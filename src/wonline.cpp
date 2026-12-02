@@ -8763,24 +8763,19 @@ bool Handle_Preview_Download(void)
 	return false;
 }
 
-static inline int Current_Channel_Type(void)
-{
-	return g_CurrentChannel.type;
-}
-
 // FUNCTION: GAMEMD 0x00796960
 void Poke_The_Host(void)
 {
 	if (Session.Type != GAME_INTERNET) {
 		IPXAddressClass address;
-		if (g_UserList.length() >= 2 && !Is_Channel_Owner() && !g_GameStarted && Current_Channel_Type() != 0) {
+		if (g_UserList.length() >= 2 && !Is_Channel_Owner() && !g_GameStarted && g_CurrentChannel.type != 0) {
 			User user;
 			g_UserList.get(user, 0);
 			user.next = NULL;
 			User_List_To_Session_Players(&user);
 			Call_Back();
 			Ipx.Set_Timing(50, -1, 5000);
-			FUN_004068E0("Poke_The_Host - Host address is %s\n", Session.HostAddress.As_String(NULL));
+			FUN_004068E0("Poke_The_Host - Host address is %s\n", Session.HostAddress.As_String());
 			GlobalPacketType packet;
 			memset(&packet, 0, sizeof(packet));
 			packet.Command = NET_PING;

@@ -10,9 +10,7 @@ class IPXAddressClass
 {
 	public:
 		IPXAddressClass(void);
-		IPXAddressClass(NetNumType net, NetNodeType node);
 		IPXAddressClass(NetNumType net, NetNodeType node, unsigned short port);
-		IPXAddressClass(IPXHeaderType *header);
 
 		void Set_Address(NetNumType net, NetNodeType node);
 		void Set_Address(NetNumType net, NetNodeType node, unsigned short port);
@@ -40,9 +38,15 @@ class IPXAddressClass
 		bool Is_Same_Node(IPXAddressClass & addr);
 
 		const char *As_String(IPXAddressClass *address);
+		const char *As_String(void);
 
 	private:
 		NetNumType NetworkNumber;
 		NetNodeType NodeAddress;
 		unsigned short : 16;
 };
+
+inline const char *IPXAddressClass::As_String(void)
+{
+	return As_String(0);
+}
