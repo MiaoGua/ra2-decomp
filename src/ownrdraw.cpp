@@ -12174,8 +12174,9 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 				data->ListBox.columns = columns;
 			}
 			column = NULL;
+			int column_count = columns->length();
 			int col = 0;
-			while (col < columns->length()) {
+			while (col < column_count) {
 				columns->getPointer(&column, col);
 				if (column->xPos == lparam) {
 					return(lparam);
@@ -12337,10 +12338,9 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 			if (sel_states == NULL) {
 				return(0);
 			}
-			int count = sel_states->length();
 			int selected = 0;
 			int total = 0;
-			for (int i = 0; i < count; i++) {
+			for (int i = 0; i < sel_states->length(); i++) {
 				sel_states->get(selected, i);
 				if (selected) {
 					total++;
@@ -12574,9 +12574,8 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 			RECT update_rect;
 			if (GetUpdateRect(window, &update_rect, FALSE)) {
 				int count = SendMessage(window, LB_GETCOUNT, 0, 0);
-				int index = 0;
 				LONG style = GetWindowLong(window, GWL_STYLE);
-				index = SendMessage(window, LB_GETTOPINDEX, 0, 0);
+				int index = SendMessage(window, LB_GETTOPINDEX, 0, 0);
 				while (index < count) {
 					RECT item_rect;
 					if (SendMessage(window, LB_GETITEMRECT, index, (LPARAM)&item_rect) != -1) {
