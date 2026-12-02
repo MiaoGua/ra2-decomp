@@ -688,7 +688,7 @@ MapRegionClass * MapRegionClass::Create_Region_From_Cell(CellClass * cptr)
 // FUNCTION: GAMEMD 0x0058CE90
 void MapRegionClass::Destroy_Cell_Regions(void)
 {
-	if (RMGCellData != NULL) {
+	if (RMGCellData) {
 		int grid_size = MapCellStride * MapCellStride;
 		for (int i = 0; i < grid_size; i++) {
 			RMGCellData[i].RegionID = -1;
@@ -698,7 +698,7 @@ void MapRegionClass::Destroy_Cell_Regions(void)
 
 	for (int i = MapRegionClass::MapRegions.Count() - 1; i >= 0; i--) {
 		MapRegionClass * region = MapRegionClass::MapRegions[i];
-		if (region != NULL) {
+		if (region) {
 			delete region;
 		}
 	}
@@ -2475,30 +2475,10 @@ MapGeneratorClass::MapGeneratorClass(void) :
 {
 }
 
-static inline void Reset_Cell_Data(void)
-{
-	if (RMGCellData != NULL) {
-		int grid_size = MapCellStride * MapCellStride;
-		for (int i = 0; i < grid_size; i++) {
-			RMGCellData[i].RegionID = -1;
-			RMGCellData[i].SpreadID = -1;
-		}
-	}
-}
-
-static inline void Delete_Regions(void)
-{
-	for (int i = MapRegionClass::MapRegions.Count() - 1; i >= 0; i--) {
-		delete MapRegionClass::MapRegions[i];
-	}
-}
-
 // FUNCTION: GAMEMD 0x005958E0
 MapGeneratorClass::~MapGeneratorClass(void)
 {
-	Reset_Cell_Data();
-	Delete_Regions();
-	MapRegionClass::TotalCount = 0;
+	MapRegionClass::Destroy_Cell_Regions();
 
 	if (RMGCellData != NULL) {
 		delete [] RMGCellData;
@@ -3681,7 +3661,9 @@ void MapGeneratorClass::Generate_Random_Map(bool full_init, HWND dialog)
 	Scatter_Green_Tiles();
 	DebugString("RMG: Recalculating cell attributes\n");
 	Map.Reset_Iterator();
-	for (cell = Map.Iterate(); cell; cell = Map.Iterate()) cell->Recalc_Attributes(-1);
+	while ((cell = Map.Iterate()) != NULL) {
+		cell->Recalc_Attributes();
+	}
 	if (RMGCallback) RMGCallback();
 	Update_Progress(75);
 	DebugString("RMG: Creating starting points\n");
@@ -3711,7 +3693,9 @@ void MapGeneratorClass::Generate_Random_Map(bool full_init, HWND dialog)
 	MapRegionClass::TotalCount = 0;
 	DebugString("RMG: Recalculating cell attributes\n");
 	Map.Reset_Iterator();
-	for (cell = Map.Iterate(); cell; cell = Map.Iterate()) cell->Recalc_Attributes(-1);
+	while ((cell = Map.Iterate()) != NULL) {
+		cell->Recalc_Attributes();
+	}
 	Update_Progress(80);
 	if (RMGCallback) RMGCallback();
 	if (full_init) {
@@ -3734,7 +3718,9 @@ void MapGeneratorClass::Generate_Random_Map(bool full_init, HWND dialog)
 	if (RMGCallback) RMGCallback();
 	DebugString("RMG: Recalculating cell attributes\n");
 	Map.Reset_Iterator();
-	for (cell = Map.Iterate(); cell; cell = Map.Iterate()) cell->Recalc_Attributes(-1);
+	while ((cell = Map.Iterate()) != NULL) {
+		cell->Recalc_Attributes();
+	}
 	if (RMGCallback) RMGCallback();
 	DebugString("RMG: Creating hills\n");
 	Generate_Hills();
@@ -3770,7 +3756,9 @@ void MapGeneratorClass::Generate_Random_Map(bool full_init, HWND dialog)
 	if (RMGCallback) RMGCallback();
 	DebugString("RMG: Recalculating cell attributes\n");
 	Map.Reset_Iterator();
-	for (cell = Map.Iterate(); cell; cell = Map.Iterate()) cell->Recalc_Attributes(-1);
+	while ((cell = Map.Iterate()) != NULL) {
+		cell->Recalc_Attributes();
+	}
 	if (RMGCallback) RMGCallback();
 	TiberiumClass::Init_Tiberium_Growth_System();
 	TiberiumClass::Init_Tiberium_Spread_System();
@@ -6257,12 +6245,6 @@ void MapGeneratorClass::Generate_Arctic_Vegetation(void)
 	}
 }
 
-static inline void Delete_Forest_Search(CellNode * nodes, PriorityQueueClass<CellNode> * queue)
-{
-	delete[] nodes;
-	delete queue;
-}
-
 // FUNCTION: GAMEMD 0x005A45E0
 int MapGeneratorClass::Place_Forest(CellClass const * cellptr, int count, double density)
 {
@@ -6290,7 +6272,9 @@ int MapGeneratorClass::Place_Forest(CellClass const * cellptr, int count, double
 			if (Random_Fraction() < density) {
 				char tree_name[20];
 				int tree_index = Pick_Random_UInt(1, 25);
-				sprintf(tree_name, "TREE%d%d", tree_index / 10, tree_index % 10);
+				int tens = tree_index / 10;
+				int ones = tree_index % 10;
+				sprintf(tree_name, "TREE%d%d", tens, ones);
 				new TerrainClass(TerrainTypes[TerrainTypeClass::From_Name(tree_name)], cptr->Fetch_CellID());
 				i++;
 			}
@@ -6299,8 +6283,7 @@ int MapGeneratorClass::Place_Forest(CellClass const * cellptr, int count, double
 		FacingType dir = FACING_FIRST;
 		CellNode * newnode = &nodes[node_count];
 		for (; dir < FACING_COUNT; dir++) {
-			Cell const & offset = AdjacentCell[(int)dir & 7];
-			Cell newcell(offset.X + node->Element.X, offset.Y + node->Element.Y);
+			Cell newcell = AdjacentCell[(int)dir & 7] + node->Element;
 			if (My_In_Radar(newcell)) {
 				MapRegionClass::CellData & data = MapRegionClass::Get_Cell_Data(newcell);
 				if (!data.Forested && !data.Inviolate && node_count < 25 * count) {
@@ -6316,7 +6299,8 @@ int MapGeneratorClass::Place_Forest(CellClass const * cellptr, int count, double
 		node = queue->Extract_Min();
 	}
 
-	Delete_Forest_Search(nodes, queue);
+	delete[] nodes;
+	delete queue;
 	return i;
 }
 
@@ -6325,9 +6309,8 @@ double MapGeneratorClass::Get_Forest_Score(const Cell & cell1, const Cell & cell
 {
 	static const double _random_range = 5.0;
 
-	int x = cell1.X - cell2.X;
-	int y = cell1.Y - cell2.Y;
-	double dist = fastmath::sqrt(x * x + y * y);
+	Point2D delta(cell1.X - cell2.X, cell1.Y - cell2.Y);
+	double dist = fastmath::sqrt(delta.Dot_Product(delta));
 	return(RMG_RANDOM_DOUBLE(_random_range) + dist);
 }
 

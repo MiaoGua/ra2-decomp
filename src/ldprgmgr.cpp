@@ -280,7 +280,7 @@ inline void __fastcall FUN_005541C0(wchar_t const * text, Surface * surface, Poi
 }
 
 namespace OwnerDraw {
-void __fastcall DrawWideText(Surface * surface, wchar_t const * text, LTRBStruct * rect, BitFont * font, unsigned color, int a, int flags, int b, int c, int d);
+int __fastcall DrawWideText(Surface * surface, wchar_t const * text, LTRBStruct * rect, BitFont * font, unsigned color, int a, int flags, int b, int c, int d);
 }
 
 inline RGBClass Int_To_RGB(unsigned short color)
@@ -423,7 +423,7 @@ static wchar_t const * Country_Brief(int country)
 	return brief;
 }
 
-static Rect Coop_Brief_Rect(void)
+static Rect Brief_Rect(int high_res_y)
 {
 	Rect rect;
 	if (VideoModeWidth == DAT_007F5BE0) {
@@ -433,34 +433,7 @@ static Rect Coop_Brief_Rect(void)
 		rect.Height = 0x68;
 	} else {
 		rect.X = 0x14;
-		rect.Y = 0x17c;
-		rect.Width = 0x18e;
-		rect.Height = 0x82;
-	}
-	FUN_00554100(&rect);
-	return rect;
-}
-
-static void Upper_Case(wchar_t * text)
-{
-	for (; *text; text++) {
-		if ((*text >= 'a' && *text <= 'z') || (*text >= 0xe0 && *text <= 0xfe)) {
-			*text -= 0x20;
-		}
-	}
-}
-
-static Rect Brief_Rect(void)
-{
-	Rect rect;
-	if (VideoModeWidth == DAT_007F5BE0) {
-		rect.X = 0x10;
-		rect.Y = 0x7e;
-		rect.Width = 0x13e;
-		rect.Height = 0x68;
-	} else {
-		rect.X = 0x14;
-		rect.Y = 0x9e;
+		rect.Y = high_res_y;
 		rect.Width = 0x18e;
 		rect.Height = 0x82;
 	}
@@ -590,14 +563,10 @@ void LoadProgressMgr::Draw(void)
 		wchar_t const * country_name = Country_Name(country);
 		Rect name_rect;
 		if (VideoModeWidth == DAT_007F5BE0) {
-			name_rect.X = 0x181;
-			name_rect.Y = 0x1b4;
+			name_rect.Set(0x181, 0x1b4, 200, 20);
 		} else {
-			name_rect.X = 0x21c;
-			name_rect.Y = 0x136;
+			name_rect.Set(0x21c, 0x136, 200, 20);
 		}
-		name_rect.Width = 200;
-		name_rect.Height = 20;
 		FUN_00554100(&name_rect);
 		Rect box(name_rect);
 		origin = FUN_0072A9C0(&box);
@@ -607,17 +576,17 @@ void LoadProgressMgr::Draw(void)
 		if (!Is_Observer()) {
 			wchar_t unit_name[128];
 			wcscpy(unit_name, Country_Unit_Name(country));
-			Upper_Case(unit_name);
+			for (wchar_t * p = unit_name; *p; ++p) {
+				if ((*p >= 'a' && *p <= 'z') || (*p >= 0xe0 && *p <= 0xfe)) {
+					*p -= 0x20;
+				}
+			}
 			Rect unit_rect;
 			if (VideoModeWidth == DAT_007F5BE0) {
-				unit_rect.X = 0x10;
-				unit_rect.Y = 0x48;
+				unit_rect.Set(0x10, 0x48, 200, 20);
 			} else {
-				unit_rect.X = 0x14;
-				unit_rect.Y = 0x5a;
+				unit_rect.Set(0x14, 0x5a, 200, 20);
 			}
-			unit_rect.Width = 200;
-			unit_rect.Height = 20;
 			FUN_00554100(&unit_rect);
 			box = unit_rect;
 			int black = DSurface::Build_Hicolor_Pixel(BlackColor);
@@ -625,9 +594,9 @@ void LoadProgressMgr::Draw(void)
 
 			wchar_t const * brief = Country_Brief(country);
 			if (Session.MPGameMode != NULL && Session.MPGameMode->vt_entry_08()) {
-				box = Coop_Brief_Rect();
+				box = Brief_Rect(0x17c);
 			} else {
-				box = Brief_Rect();
+				box = Brief_Rect(0x9e);
 			}
 			origin = FUN_0072A9C0(&box);
 			FUN_005541C0(brief, ProgressSurface, origin, box.Width, 0, true);
