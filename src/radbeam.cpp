@@ -256,19 +256,8 @@ bool RadBeam::Draw_Swing(void)
 		if (SegmentCount > 0) {
 			do {
 				Compute_Swing_Step();
-				short color = DSurface::Build_Hicolor_Pixel(Tint);
-				Coord * b = &PointB;
-				Coord * a = &PointA;
-				Point2D p1;
-				TacticalMap->Coord_To_Pixel(*a, p1);
-				Point2D p2;
-				TacticalMap->Coord_To_Pixel(*b, p2);
-				Rect bounds = DSurface::ViewBounds;
-				if (Line_In_Bounds(p1, p2, bounds)) {
-					int d1 = ZAdjust - Tactical::Z_Lepton_To_Pixel(a->Z) - 2;
-					int d2 = -2 - Tactical::Z_Lepton_To_Pixel(b->Z);
-					DSurface::Temp->Draw_Depth_Shaded_Line(DSurface::ViewBounds, p1, p2, color, d1, d2, false);
-				}
+				short color = DSurface::Build_Hicolor_Pixel(Tint.Get_Red(), Tint.Get_Green(), Tint.Get_Blue());
+				Draw_Line(PointA, PointB, color);
 				Segment++;
 			} while (Segment < SegmentCount);
 		}
@@ -279,12 +268,14 @@ bool RadBeam::Draw_Swing(void)
 // FUNCTION: GAMEMD 0x00659E30
 void RadBeam::Setup_Swing(void)
 {
-	Delta = TargetLocation - SourceLocation;
-	int squared_length = Delta.X * Delta.X + Delta.Y * Delta.Y + Delta.Z * Delta.Z;
-	Length = fastmath::sqrt(squared_length);
+	FUN_006599C0();
 	SegmentCount = (int)(Length / SegmentLength);
 	Point3D step(Delta.X, Delta.Y, Delta.Z);
-	step /= SegmentCount;
+	if (SegmentCount) {
+		Point2D const horizontal(step.X / SegmentCount, step.Y / SegmentCount);
+		int const height = step.Z / SegmentCount;
+		step = Point3D(horizontal, height);
+	}
 	AnotherLocation = step;
 }
 
