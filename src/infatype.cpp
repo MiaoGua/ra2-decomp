@@ -49,18 +49,11 @@
 // SYNTHETIC: GAMEMD 0x00523680 SYMBOL
 // _$E41
 
-enum { DOINFO_COUNT = 42 };
+enum { DOINFO_COUNT = sizeof(SequenceStruct) / sizeof(DoInfoStruct) };
 
-static inline void Init_Controls(InfantryTypeClass * type)
+inline DoInfoStruct & SequenceStruct::GetSequence(int sequence)
 {
-	type->DoControls = new DoInfoStruct[DOINFO_COUNT];
-	for (int i = 0; i < DOINFO_COUNT; i++) {
-		((DoInfoStruct *)type->DoControls)[i].Frame = 0;
-		((DoInfoStruct *)type->DoControls)[i].Count = 0;
-		((DoInfoStruct *)type->DoControls)[i].Jump = 0;
-		((DoInfoStruct *)type->DoControls)[i].Facing = FACING_NONE;
-		((DoInfoStruct *)type->DoControls)[i].SoundCount = 0;
-	}
+	return Sequences[sequence];
 }
 
 // FUNCTION: GAMEMD 0x005236A0
@@ -131,7 +124,14 @@ InfantryTypeClass::InfantryTypeClass(char const * ininame) :
 	ConsideredAircraft = false;
 	Bunkerable = false;
 
-	Init_Controls(this);
+	DoControls = new SequenceStruct;
+	for (int i = 0; i < DOINFO_COUNT; i++) {
+		DoControls->GetSequence(i).Frame = 0;
+		DoControls->GetSequence(i).Count = 0;
+		DoControls->GetSequence(i).Jump = 0;
+		DoControls->GetSequence(i).Facing = FACING_NONE;
+		DoControls->GetSequence(i).SoundCount = 0;
+	}
 }
 
 // FUNCTION: GAMEMD 0x00523980
@@ -148,7 +148,7 @@ InfantryTypeClass::~InfantryTypeClass(void)
 {
 	Detach_This_From_All(this);
 	InfantryTypes.Delete(this);
-	delete (DoInfoStruct *)DoControls;
+	delete DoControls;
 	DoControls = NULL;
 }
 
@@ -213,7 +213,7 @@ void InfantryTypeClass::Read_Sequence_INI(void)
 	char seqname[32];
 
 	if (ArtINI.Get_String(Graphic_Name(), "Sequence", "", seqname, sizeof(seqname)) > 0) {
-		DoInfoStruct * control = (DoInfoStruct *)DoControls;
+		DoInfoStruct * control = DoControls->Sequences;
 
 		for (int i = 0; i < DOINFO_COUNT; i++) {
 			char dostring[32];
@@ -364,7 +364,7 @@ void InfantryTypeClass::Compute_CRC(CRCEngine & crc) const
 {
 	BASECLASS::Compute_CRC(crc);
 	crc(Pip);
-	crc(DoControls, sizeof(*DoControls) * DOINFO_COUNT);
+	crc(DoControls, sizeof(*DoControls));
 	crc(FireLaunch);
 	crc(ProneLaunch);
 	crc(VoiceComment.Count());
@@ -399,7 +399,7 @@ template <class T> static inline void Load_List(IStream *stream, TypeList<T> &li
 HRESULT __stdcall InfantryTypeClass::Load(IStream *stream)
 {
 	if (DoControls != 0) {
-		operator delete((void *)DoControls);
+		delete DoControls;
 		DoControls = 0;
 	}
 	HRESULT result = TechnoTypeClass::Load(stream);
@@ -417,8 +417,8 @@ HRESULT __stdcall InfantryTypeClass::Load(IStream *stream)
 		for (index = 0; index < DeathAnims.Count(); index++) {
 			Swizzle_Pointer(&DeathAnims[index]);
 		}
-		DoControls = (DoInfoStruct *)operator new(DOINFO_COUNT * sizeof(DoInfoStruct));
-		stream->Read((void *)DoControls, DOINFO_COUNT * sizeof(DoInfoStruct), 0);
+		DoControls = new SequenceStruct;
+		stream->Read(DoControls, sizeof(*DoControls), 0);
 		Swizzle_Pointer(&OccupyWeapon.Weapon);
 		Swizzle_Pointer(&EliteOccupyWeapon.Weapon);
 	}
@@ -449,7 +449,7 @@ HRESULT STDMETHODCALLTYPE InfantryTypeClass::Save(IStream * stream, BOOL cleardi
 			stream->Write(&DeathAnims[index], sizeof(AnimTypeClass *), NULL);
 		}
 
-		stream->Write((void *)DoControls, sizeof(DoInfoStruct) * DOINFO_COUNT, NULL);
+		stream->Write(DoControls, sizeof(*DoControls), NULL);
 	}
 	return(result);
 }

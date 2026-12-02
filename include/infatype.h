@@ -10,8 +10,6 @@
 #include "infantry.hh"
 #include "pip.hh"
 
-class AnimTypeClass;
-
 class InfantryTypeClass : public TechnoTypeClass
 {
 		typedef TechnoTypeClass BASECLASS;
@@ -22,7 +20,7 @@ class InfantryTypeClass : public TechnoTypeClass
 		PipEnum OccupyPip;
 		YRWeaponDataStruct OccupyWeapon;
 		YRWeaponDataStruct EliteOccupyWeapon;
-		DoInfoStruct const * DoControls;
+		SequenceStruct * DoControls;
 		int FireLaunch;
 		int ProneLaunch;
 		int SecondaryFire;

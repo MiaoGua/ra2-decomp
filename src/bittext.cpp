@@ -5,28 +5,15 @@
 
 #include "always.h"
 #include "rect.h"
+#include "dsurface.h"
 #include "bitfont.h"
 #include "rgb.h"
 
 struct Drawing {
-	static int RedShiftLeft;
-	static int RedShiftRight;
-	static int GreenShiftLeft;
-	static int GreenShiftRight;
-	static int BlueShiftLeft;
-	static int BlueShiftRight;
 	static int RGB_To_Int(int red, int green, int blue);
 };
 
 extern RGBClass WhiteColor;
-
-inline RGBClass Int_To_RGB(int color)
-{
-	return RGBClass(
-		(unsigned char)((unsigned short)color >> Drawing::RedShiftLeft) << Drawing::RedShiftRight,
-		(unsigned char)((unsigned short)color >> Drawing::GreenShiftLeft) << Drawing::GreenShiftRight,
-		(unsigned char)((unsigned short)color >> Drawing::BlueShiftLeft) << Drawing::BlueShiftRight);
-}
 
 inline int RGB_To_Int(RGBClass const & rgb)
 {
@@ -46,18 +33,9 @@ inline int Align_Offset(int w, int width, int flags)
 	return offset;
 }
 
-inline unsigned char * Char_Bitmap(BitFont * font, wchar_t ch)
+inline bool Draw_Line(BitFont * font, wchar_t const * & start, wchar_t const * end, Point2D const & line_start, int w, int width, int flags, int & index, int & xpos, int color, int count, int fade)
 {
-	unsigned char * bmp = font->GetCharacterBitmap(ch);
-	if (!bmp) {
-		bmp = font->GetCharacterBitmap('?');
-	}
-	return bmp;
-}
-
-inline bool Draw_Line(BitFont * font, wchar_t const * & start, wchar_t const * end, int x, int y, int w, int width, int flags, int & index, int & xpos, int color, int count, int fade)
-{
-	xpos = x + Align_Offset(w, width, flags);
+	xpos = line_start.X + Align_Offset(w, width, flags);
 	while (start < end) {
 		index++;
 		int c = color;
@@ -67,7 +45,7 @@ inline bool Draw_Line(BitFont * font, wchar_t const * & start, wchar_t const * e
 			} else {
 				int remain = count - index - 1;
 				if (remain < fade) {
-					RGBClass rgb = Int_To_RGB(color);
+					RGBClass rgb = DSurface::Deconstruct_Hicolor_Pixel(color);
 					rgb.Adjust((255 / fade) * (fade - remain), WhiteColor);
 					c = RGB_To_Int(rgb);
 				}
@@ -76,7 +54,7 @@ inline bool Draw_Line(BitFont * font, wchar_t const * & start, wchar_t const * e
 		if (c == -1) {
 			return false;
 		}
-		xpos = font->Blit(*start++, xpos, y, c);
+		xpos = font->Blit(*start++, xpos, line_start.Y, c);
 	}
 	return true;
 }
@@ -197,7 +175,7 @@ bool BitText::DrawText(BitFont * font, Surface * surface, wchar_t const * text, 
 			case '\r':
 			case '\n':
 				if (prev != '\r') {
-					if (!Draw_Line(font, start, text, x, y, w, width, a8, index, xpos, color, a9, a10)) {
+					if (!Draw_Line(font, start, text, Point2D(x, y), w, width, a8, index, xpos, color, a9, a10)) {
 						font->UnLock(surface);
 						return true;
 					}
@@ -224,7 +202,10 @@ bool BitText::DrawText(BitFont * font, Surface * surface, wchar_t const * text, 
 
 			default:
 				{
-					unsigned char * bmp = Char_Bitmap(font, ch);
+					unsigned char * bmp = font->GetCharacterBitmap(ch);
+					if (!bmp) {
+						bmp = font->GetCharacterBitmap('?');
+					}
 					if (!bmp) {
 						break;
 					}
@@ -241,7 +222,8 @@ bool BitText::DrawText(BitFont * font, Surface * surface, wchar_t const * text, 
 							width -= cw;
 							text--;
 						}
-						xpos = x + Align_Offset(w, width, a8);
+						Point2D const line_start(x + Align_Offset(w, width, a8), y);
+						xpos = line_start.X;
 						while (start < text) {
 							index++;
 							int c = color;
@@ -251,7 +233,7 @@ bool BitText::DrawText(BitFont * font, Surface * surface, wchar_t const * text, 
 								} else {
 									int remain = a9 - index - 1;
 									if (remain < a10) {
-										RGBClass rgb = Int_To_RGB(color);
+										RGBClass rgb = DSurface::Deconstruct_Hicolor_Pixel(color);
 										rgb.Adjust((255 / a10) * (a10 - remain), WhiteColor);
 										c = RGB_To_Int(rgb);
 									}
@@ -261,7 +243,7 @@ bool BitText::DrawText(BitFont * font, Surface * surface, wchar_t const * text, 
 								font->UnLock(surface);
 								return true;
 							}
-							xpos = font->Blit(*start++, xpos, y, c);
+							xpos = font->Blit(*start++, xpos, line_start.Y, c);
 						}
 						if (text == saved) {
 							saved = 0;
@@ -284,7 +266,8 @@ bool BitText::DrawText(BitFont * font, Surface * surface, wchar_t const * text, 
 		ch = *text;
 	}
 
-	xpos = x + Align_Offset(w, width, a8);
+	Point2D const line_start(x + Align_Offset(w, width, a8), y);
+	xpos = line_start.X;
 	while (start < text) {
 		index++;
 		int c = color;
@@ -294,7 +277,7 @@ bool BitText::DrawText(BitFont * font, Surface * surface, wchar_t const * text, 
 			} else {
 				int remain = a9 - index - 1;
 				if (remain < a10) {
-					RGBClass rgb = Int_To_RGB(color);
+					RGBClass rgb = DSurface::Deconstruct_Hicolor_Pixel(color);
 					rgb.Adjust((255 / a10) * (a10 - remain), WhiteColor);
 					c = RGB_To_Int(rgb);
 				}
@@ -304,7 +287,7 @@ bool BitText::DrawText(BitFont * font, Surface * surface, wchar_t const * text, 
 			font->UnLock(surface);
 			return true;
 		}
-		xpos = font->Blit(*start++, xpos, y, c);
+		xpos = font->Blit(*start++, xpos, line_start.Y, c);
 	}
 	font->UnLock(surface);
 	return true;
@@ -353,7 +336,7 @@ bool BitText::DrawBold(BitFont * font, Surface * surface, wchar_t const * text, 
 // FUNCTION: GAMEMD 0x004355D0
 int Drawing::RGB_To_Int(int red, int green, int blue)
 {
-	return ((red >> RedShiftRight) << RedShiftLeft)
-		| ((green >> GreenShiftRight) << GreenShiftLeft)
-		| ((blue >> BlueShiftRight) << BlueShiftLeft);
+	return ((red >> DSurface::RedLeft) << DSurface::RedRight)
+		| ((green >> DSurface::GreenLeft) << DSurface::GreenRight)
+		| ((blue >> DSurface::BlueLeft) << DSurface::BlueRight);
 }

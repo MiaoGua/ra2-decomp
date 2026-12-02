@@ -6,12 +6,7 @@
 
 #include "facing.hh"
 
-struct DoStruct {
-	bool Interrupt;
-	bool IsMobile;
-	bool RandomStart;
-	unsigned char Rate;
-};
+struct DoStruct;
 
 struct DoInfoStruct {
 	int Frame;
@@ -23,4 +18,9 @@ struct DoInfoStruct {
 	int Sound1Index;
 	int Sound2StartFrame;
 	int Sound2Index;
+};
+
+struct SequenceStruct {
+	DoInfoStruct Sequences[42];
+	DoInfoStruct & GetSequence(int sequence);
 };

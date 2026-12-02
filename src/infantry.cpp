@@ -72,6 +72,13 @@
 #include "bench.hh"
 #include "cast.h"
 
+struct DoStruct {
+	bool Interrupt;
+	bool IsMobile;
+	bool RandomStart;
+	unsigned char Rate;
+};
+
 // SYNTHETIC: GAMEMD 0x00517840 SYMBOL
 // _$E2
 // SYNTHETIC: GAMEMD 0x00517870 SYMBOL
@@ -450,19 +457,19 @@ int InfantryClass::Shape_Number(void) const
 		type = (InfantryTypeClass const *)GetDisguise(true);
 	}
 
-	int shapenum = Animation.Fetch_Stage() % MAX(type->DoControls[doit].Count, 1);
+	int shapenum = Animation.Fetch_Stage() % MAX(type->DoControls->Sequences[doit].Count, 1);
 
 	if (Is_JumpJet() && TarCom != NULL && !Class->JumpJetTurn) {
-		if (type->DoControls[doit].Jump > 0) {
-			shapenum += HumanShape[GetTargetDirection(TarCom).As_Dir32()] * type->DoControls[doit].Jump;
+		if (type->DoControls->Sequences[doit].Jump > 0) {
+			shapenum += HumanShape[GetTargetDirection(TarCom).As_Dir32()] * type->DoControls->Sequences[doit].Jump;
 		}
 	} else {
-		if (type->DoControls[doit].Jump > 0) {
-			shapenum += HumanShape[PrimaryFacing.Current().As_Dir32()] * type->DoControls[doit].Jump;
+		if (type->DoControls->Sequences[doit].Jump > 0) {
+			shapenum += HumanShape[PrimaryFacing.Current().As_Dir32()] * type->DoControls->Sequences[doit].Jump;
 		}
 	}
 
-	shapenum += type->DoControls[doit].Frame;
+	shapenum += type->DoControls->Sequences[doit].Frame;
 	return(shapenum);
 }
 
@@ -1172,11 +1179,6 @@ deploy_fire:
 	unknown_bool_68E = false;
 }
 
-static inline double _Tube_Divisor(FacingType dir)
-{
-	return((dir % 2) ? CELL_LEPTON_H * M_SQRT2 : CELL_LEPTON_H);
-}
-
 static inline DirType _Direction(ObjectClass const * from, Coord const & to)
 {
 	return(DirType().Direction(from->Center_Coord(), to));
@@ -1213,7 +1215,12 @@ void InfantryClass::Tunnel_AI(void)
 
 				DirType dir = _Direction(this, LastTubeCoord);
 				Coord new_coord = Move_Coord(PositionCoord, dir, speed - distance);
-				double divisor = _Tube_Divisor(tube_dir);
+				double divisor;
+				if (tube_dir % 2) {
+					divisor = Cell_To_Lepton(1) * M_SQRT2;
+				} else {
+					divisor = Cell_To_Lepton(1);
+				}
 				new_coord.Z += (speed - distance) / divisor * height_step;
 				PositionCoord = new_coord;
 				return;
@@ -1221,7 +1228,12 @@ void InfantryClass::Tunnel_AI(void)
 		} else {
 			FacingType tube_dir = tube->Dirs[CurrentTubeDir];
 			Coord new_coord = Move_Coord(Get_Coord(), direction, speed);
-			double divisor = _Tube_Divisor(tube_dir);
+			double divisor;
+			if (tube_dir % 2) {
+				divisor = Cell_To_Lepton(1) * M_SQRT2;
+			} else {
+				divisor = Cell_To_Lepton(1);
+			}
 			new_coord.Z += speed / divisor * height_step;
 			PositionCoord = new_coord;
 			return;
@@ -1903,7 +1915,7 @@ void InfantryClass::Scatter(Coord const & threat, bool forced, bool nokidding)
 // FUNCTION: GAMEMD 0x0051D6F0
 bool InfantryClass::Do_Action(DoType todo, bool force, bool randomize)
 {
-	if (todo == DO_NOTHING || Class->DoControls[todo].Count == 0) {
+	if (todo == DO_NOTHING || Class->DoControls->Sequences[todo].Count == 0) {
 		return(false);
 	}
 
@@ -1949,7 +1961,7 @@ bool InfantryClass::Do_Action(DoType todo, bool force, bool randomize)
 		unknown_int_6E8 = surface;
 	}
 
-	if (In_Air() && !IsOnBridge && Class->DoControls[0x17].Frame > 0 && todo == 0) {
+	if (In_Air() && !IsOnBridge && Class->DoControls->Sequences[0x17].Frame > 0 && todo == 0) {
 		todo = (DoType)0x17;
 	} else if (todo == 3 && Fear >= 200) {
 		todo = (DoType)0x25;
@@ -1987,7 +1999,7 @@ idle_rate:
 	}
 
 	if (randomize) {
-		Animation.Set_Stage(Random_Pick(0, MAX((int)Class->DoControls[todo].Count, 1) - 1));
+		Animation.Set_Stage(Random_Pick(0, MAX((int)Class->DoControls->Sequences[todo].Count, 1) - 1));
 	} else {
 		Animation.Set_Stage(0);
 	}
@@ -2620,7 +2632,7 @@ int InfantryClass::Do_MISSION_MOVE(void)
 		}
 		if (Class->UndeployDelay <= -1) {
 			Do_Action((DoType)0x1f, false, false);
-			return(Class->DoControls[0x1f].Count);
+			return(Class->DoControls->Sequences[0x1f].Count);
 		}
 	}
 	return(BASECLASS::Do_MISSION_MOVE());
@@ -2644,7 +2656,7 @@ undeploy:
 			WeaponDataStruct const * weapon = GetDeployWeapon();
 			if (FUN_0070E240(weapon) && weapon->Weapon->AreaFire) {
 				if (Is_Type_Named("DESO")) {
-					delay = Class->DoControls[0x1b].Count + 1;
+					delay = Class->DoControls->Sequences[0x1b].Count + 1;
 				} else {
 					Assign_Target(&Map[Get_Cell()]);
 				}
@@ -3006,9 +3018,9 @@ deployed:
 						Do_Action((DoType)0x1d);
 					} else if (Airstrike != NULL && (Doing == 0x28 || Doing == 0x29)) {
 						Animation.Set_Stage(0);
-					} else if (primary != 0 && IsProne && Class->DoControls[0x29].Count != 0) {
+					} else if (primary != 0 && IsProne && Class->DoControls->Sequences[0x29].Count != 0) {
 						Do_Action((DoType)0x29);
-					} else if (primary != 0 && Class->DoControls[0x28].Count != 0) {
+					} else if (primary != 0 && Class->DoControls->Sequences[0x28].Count != 0) {
 						Do_Action((DoType)0x28);
 					} else if (IsProne) {
 						Do_Action((DoType)8);
@@ -3030,8 +3042,8 @@ deployed:
 		int firestage = Class->FireLaunch;
 		if (IsProne) firestage = Class->ProneLaunch;
 		if (primary != 0) {
-			if (IsProne && Class->DoControls[0x29].Count != 0) firestage = Class->SecondaryProne;
-			if (!IsProne && Class->DoControls[0x28].Count != 0) firestage = Class->SecondaryFire;
+			if (IsProne && Class->DoControls->Sequences[0x29].Count != 0) firestage = Class->SecondaryProne;
+			if (!IsProne && Class->DoControls->Sequences[0x28].Count != 0) firestage = Class->SecondaryFire;
 		}
 
 		if (IsFiring && Animation.Fetch_Stage() == firestage) {
@@ -3071,7 +3083,7 @@ deployed_idle:
 // FUNCTION: GAMEMD 0x00520AE0
 void InfantryClass::Doing_AI(void)
 {
-	if (Doing == -1 || Animation.Fetch_Stage() >= Class->DoControls[Doing].Count) {
+	if (Doing == -1 || Animation.Fetch_Stage() >= Class->DoControls->Sequences[Doing].Count) {
 		switch (Doing) {
 			case 0x1b:
 				Do_Action((DoType)0x1c, true, false);
@@ -3105,7 +3117,7 @@ void InfantryClass::Doing_AI(void)
 			case 0xd:
 			case 0xe:
 			case 0xf:
-				if (Animation.Fetch_Stage() >= Class->DoControls[Doing].Count) {
+				if (Animation.Fetch_Stage() >= Class->DoControls->Sequences[Doing].Count) {
 					if (Class->DeadBodies.Count() > 0) {
 						new AnimClass(Class->DeadBodies.Pick(Scen->RandomNumber), Center_Coord());
 					} else if (!Class->NotHuman) {
@@ -3118,7 +3130,7 @@ void InfantryClass::Doing_AI(void)
 			case 0x14:
 			case 0x15:
 			case 0x24:
-				if (Animation.Fetch_Stage() >= Class->DoControls[Doing].Count) {
+				if (Animation.Fetch_Stage() >= Class->DoControls->Sequences[Doing].Count) {
 					Delete_Me();
 				}
 				break;
@@ -3128,8 +3140,8 @@ void InfantryClass::Doing_AI(void)
 
 			default:
 				if (Doing != -1) {
-					if (Class->DoControls[Doing].Facing != -1) {
-						PrimaryFacing.Set((DirType)(Class->DoControls[Doing].Facing << 13));
+					if (Class->DoControls->Sequences[Doing].Facing != -1) {
+						PrimaryFacing.Set((DirType)(Class->DoControls->Sequences[Doing].Facing << 13));
 					}
 				}
 
@@ -3168,7 +3180,7 @@ settle:
 		Do_Action((DoType)0, true, false);
 	}
 
-	DoInfoStruct const * info = &Class->DoControls[Doing];
+	DoInfoStruct const * info = &Class->DoControls->Sequences[Doing];
 	for (int i = 0; i < info->SoundCount; i++) {
 		if (Animation.Has_Changed()) {
 			if (Animation.Fetch_Stage() % MAX(info->Count, 1) == (&info->Sound1StartFrame)[i * 2]) {
@@ -3237,7 +3249,7 @@ int InfantryClass::Update_Deployed_Attack(void)
 deployed:
 		if (Class->UndeployDelay > -1) {
 			Do_Action((DoType)0x1f, false, false);
-			return(Class->DoControls[0x1f].Count);
+			return(Class->DoControls->Sequences[0x1f].Count);
 		}
 		if (Class->DeployFire) {
 			if (Class->ImmuneToRadiation) {
@@ -3250,7 +3262,7 @@ deployed:
 						Fire_At(TarCom, 1);
 						Assign_Target(NULL);
 						Do_Action((DoType)0x1d, false, false);
-						return(Class->DoControls[0x1d].Count);
+						return(Class->DoControls->Sequences[0x1d].Count);
 					}
 					Assign_Target(NULL);
 				}
@@ -3660,7 +3672,7 @@ int InfantryClass::Deploy_Or_Stop(void)
 {
 	if (!Locomotion->Is_Moving()) {
 		Do_Action((DoType)0x1b, false, false);
-		return(Class->DoControls[0x1b].Count);
+		return(Class->DoControls->Sequences[0x1b].Count);
 	}
 	Locomotion->Stop_Moving();
 	ShouldDeploy = true;
