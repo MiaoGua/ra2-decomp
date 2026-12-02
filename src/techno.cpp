@@ -4309,7 +4309,7 @@ bool TechnoClass::Captured(HouseClass * newowner, bool announce)
 			default:
 				break;
 		}
-		House->WhoLastHurtMe = newowner->Class->House;
+		House->WhoLastHurtMe = static_cast<HousesType>(newowner->Class->House);
 		if (!IsInLimbo) {
 			Mark(MARK_UP);
 		}

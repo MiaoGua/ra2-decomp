@@ -334,7 +334,7 @@ bool TeamTypeClass::Read_INI(CCINIClass & ini)
 	if (BASECLASS::Read_INI(ini)) {
 		HousesType house = HOUSE_NONE;
 		if (House != NULL) {
-			house = House->Class->House;
+			house = static_cast<HousesType>(House->Class->House);
 		}
 		house = ini.Get_HousesType(IniName, "House", house);
 		if (FUN_00510F60(house)) {
@@ -406,7 +406,7 @@ bool TeamTypeClass::Write_INI(CCINIClass & ini) const
 	if (BASECLASS::Write_INI(ini)) {
 		HousesType house = HOUSE_NONE;
 		if (House != NULL) {
-			house = House->Class->House;
+			house = static_cast<HousesType>(House->Class->House);
 		} else if (FUN_00510F60(idxHouse)) {
 			house = (HousesType)idxHouse;
 		}

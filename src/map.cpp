@@ -3036,7 +3036,7 @@ bool MapClass::Base_Region(Cell const & cell, HousesType & house, ZoneType & zon
 			if (h && !h->IsDefeated && h->Get_Base_Coord() != COORD_NONE) {
 				zone = h->Which_Zone(cell);
 				if (zone != ZONE_NONE) {
-					house = h->Class->House;
+					house = static_cast<HousesType>(h->Class->House);
 					return(true);
 				}
 			}

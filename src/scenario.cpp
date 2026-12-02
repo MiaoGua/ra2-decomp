@@ -3046,7 +3046,7 @@ bool ScenarioClass::Read_INI(CCINIClass & ini)
 			index = 0;
 		}
 		PlayerPtr = Houses[index];
-		PlayerHouse = PlayerPtr->Class->House;
+		PlayerHouse = static_cast<HousesType>(PlayerPtr->Class->House);
 	} else {
 		Assign_Houses();
 	}

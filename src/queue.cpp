@@ -2722,7 +2722,7 @@ static void Queue_AI_Normal(void)
 		Queue_Record();
 	}
 
-	if (!Execute_DoList(1, PlayerPtr->Class->House, NULL, NULL, NULL)) {
+	if (!Execute_DoList(1, static_cast<HousesType>(PlayerPtr->Class->House), NULL, NULL, NULL)) {
 		GameActive = 0;
 		return;
 	}
@@ -2807,7 +2807,7 @@ static void Queue_Playback(void)
 
 	if (Session.Type == GAME_NORMAL) {
 		max_houses = 1;
-		base_house = PlayerPtr->Class->House;
+		base_house = static_cast<HousesType>(PlayerPtr->Class->House);
 	}
 	else {
 		max_houses = Session.MaxPlayers;

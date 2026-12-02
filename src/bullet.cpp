@@ -1080,7 +1080,7 @@ void BulletClass::Detonate(Coord const & coord)
 		if (aptr == NULL && Warhead == Rule->NukeWarhead) {
 			HousesType house = HOUSE_NONE;
 			if (Payback != NULL) {
-				house = Payback->House->Class->House;
+				house = static_cast<HousesType>(Payback->House->Class->House);
 			}
 			AnimClass::Do_Atom_Damage(house, blast.As_Cell());
 		}

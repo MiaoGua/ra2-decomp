@@ -2533,11 +2533,11 @@ bool HouseClass::Flag_Attach(Cell const & cell, bool set_home)
 		Flag_Remove(FlagLocation, set_home);
 
 		Cell newcell = cell;
-		rc = Map[newcell].Flag_Place(Class->House);
+		rc = Map[newcell].Flag_Place(static_cast<HousesType>(Class->House));
 		if (!rc) {
 			newcell = Map.Nearby_Location(cell, SPEED_TRACK);
 			if (newcell != CELL_NONE) {
-				rc = Map[newcell].Flag_Place(Class->House);
+				rc = Map[newcell].Flag_Place(static_cast<HousesType>(Class->House));
 			}
 		}
 
@@ -2556,7 +2556,7 @@ bool HouseClass::Flag_Attach(UnitClass * object, bool set_home)
 	if (object && !object->IsInLimbo) {
 		Flag_Remove(FlagLocation, set_home);
 
-		object->Flag_Attach(Class->House);
+		object->Flag_Attach(static_cast<HousesType>(Class->House));
 		FlagLocation = object;
 		return(true);
 	}

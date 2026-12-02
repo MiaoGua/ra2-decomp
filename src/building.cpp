@@ -1390,7 +1390,7 @@ bool BuildingClass::Mark(MarkType mark)
 						return(false);
 					}
 				} else if (Class->IsWall) {
-					new OverlayClass(Class->ToOverlay, cell, House->Class->House);
+					new OverlayClass(Class->ToOverlay, cell, static_cast<HousesType>(House->Class->House));
 					SendToEachLink(RADIO_OVER_OUT);
 					Delete_Me();
 
@@ -2263,7 +2263,7 @@ void BuildingClass::Init(void)
 {
 	BASECLASS::Init();
 	if (House != NULL) {
-		WhoLastHurtMe = House->Class->House;
+		WhoLastHurtMe = static_cast<HousesType>(House->Class->House);
 		House->Tracking_Add(this);
 	}
 	if (Class != NULL) {

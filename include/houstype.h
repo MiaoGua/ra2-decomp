@@ -32,7 +32,7 @@ class HouseTypeClass : public AbstractTypeClass
 
 		CountryName ParentCountry;
 		HousesType HeapID;
-		HousesType House;
+		int House;
 		SideType Side;
 		int Scheme;
 		double FirepowerBias;

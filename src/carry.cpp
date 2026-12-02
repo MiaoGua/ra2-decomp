@@ -79,7 +79,7 @@ CarryoverClass::CarryoverClass(TechnoClass * techno) :
 				break;
 		}
 
-		House = techno->House->Class->House;
+		House = static_cast<HousesType>(techno->House->Class->House);
 		Strength = techno->Strength;
 		CellID = techno->PositionCell;
 	}
