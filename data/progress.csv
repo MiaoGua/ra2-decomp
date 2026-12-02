@@ -11290,6 +11290,7 @@ address,name,result,size,source,symbol
 0x00637070,Planning_Reset,MATCH,46,src/planmgr.cpp,?Planning_Reset@@YIXXZ
 0x006370A0,Planning_Shutdown,MATCH,5,src/planmgr.cpp,?Planning_Shutdown@@YIXXZ
 0x006370B0,Planning_Reset_State,MATCH,446,src/planmgr.cpp,?Planning_Reset_State@@YIXXZ
+0x00637270,Planning_Update,MATCH,734,src/planmgr.cpp,?Planning_Update@@YIXXZ
 0x00637550,Planning_Free_Nodes,MATCH,92,src/planmgr.cpp,?Planning_Free_Nodes@@YIXXZ
 0x006375B0,Planning_Store_Event,MATCH,139,src/planmgr.cpp,?Planning_Store_Event@@YIXABVEventClass@@@Z
 0x00637640,PlanningNodeClass::Planning_Unlist_Node,MATCH,264,src/planmgr.cpp,?Planning_Unlist_Node@PlanningNodeClass@@SIXPAV1@@Z
@@ -11441,7 +11442,6 @@ address,name,result,size,source,symbol
 0x0063F000,?Delete_Index@?$DynamicVectorClass@PAVTechnoClass@@@@QAE_NH@Z,MATCH,49,src/planmgr.cpp,?Delete_Index@?$DynamicVectorClass@PAVTechnoClass@@@@QAE_NH@Z
 0x00634B20,FUN_00634B20,MATCH,407,src/planmgr.cpp,?FUN_00634B20@@YIXPAVPlanningNodeClass@@@Z
 0x006395B0,Planning_Path_Add,MATCH,388,src/planmgr.cpp,?Planning_Path_Add@@YIXPAVTechnoClass@@PAVPlanningNodeClass@@@Z
-0x00637270,Planning_Update,MATCH,734,src/planmgr.cpp,?Planning_Update@@YIXXZ
 0x00638F90,Planning_Node_At,MATCH,173,src/planmgr.cpp,?Planning_Node_At@@YIPAVPlanningNodeClass@@VPoint2D@@@Z
 0x0063AB60,Planning_Mouse_Move,MATCH,252,src/planmgr.cpp,?Planning_Mouse_Move@@YG_NHH@Z
 0x00637E00,Planning_Execute,MATCH,786,src/planmgr.cpp,?Planning_Execute@@YIXPAVEventClass@@@Z

@@ -122,7 +122,7 @@ int __fastcall Planning_House(TechnoClass * techno)
 {
 	HouseClass * house = techno->House;
 	int index = house->HeapID;
-	if (house->Is_Player_Control() && PlayerPtr) {
+	if (house->Is_Player_Control() && PlayerPtr != NULL) {
 		index = PlayerPtr->HeapID;
 	}
 	return index;
@@ -1187,14 +1187,6 @@ bool PlanningTokenClass::Has_Started(void)
 	return PlanningNodes.Count() > 0 && (F8C == -1 || F8C > 0);
 }
 
-static inline void Finish_Consumed_Step(PlanningTokenClass * token)
-{
-	token->F8C = max(-1, token->F8C - 1);
-	if (token->Node_Count() == 0) {
-		Planning_Unlist_Techno(token->Get_Owner());
-	}
-}
-
 // FUNCTION: GAMEMD 0x00636590
 EventClass PlanningTokenClass::Pop_Front(void)
 {
@@ -1212,7 +1204,10 @@ EventClass PlanningTokenClass::Pop_Front(void)
 			Dec_Loop_Start();
 		}
 	}
-	Finish_Consumed_Step(this);
+	F8C = max(-1, F8C - 1);
+	if (Node_Count() == 0) {
+		Planning_Unlist_Techno(Get_Owner());
+	}
 	return packet;
 }
 
@@ -1363,7 +1358,7 @@ EventClass PlanningTokenClass::Event_At(int index)
 {
 	PlanningNodeClass * node = PlanningNodes[index];
 	TechnoClass * owner = OwnerUnit;
-	return *node->Get_Member(owner)->Packet;
+	return *node->Get_Member(owner)->Get_Packet();
 }
 
 // FUNCTION: GAMEMD 0x00636F60
@@ -1508,6 +1503,50 @@ void __fastcall Planning_Reset_State(void)
 	DAT_00AC4CF5 = false;
 	DAT_00AC4C90 = -1;
 	memset(DAT_00AC4BF4, 0, sizeof(DAT_00AC4BF4));
+}
+
+void __fastcall Planning_Hover(void);
+void __fastcall Planning_Process_Queue(void);
+void __fastcall Planning_Refuse_Command(int kind);
+
+// FUNCTION: GAMEMD 0x00637270
+void __fastcall Planning_Update(void)
+{
+	Planning_Hover();
+	if (DAT_00AC4BF0 && DAT_00A8ECC8 > 0) {
+		DAT_00AC4BF0 = 0;
+	}
+	int count = PlanningTokenClass::Array.Count();
+	for (int i = 0; i < count; ++i) {
+		PlanningTokenClass * token = PlanningTokenClass::Array[i];
+		TechnoClass * owner = token->OwnerUnit;
+		for (int j = token->PlanningNodes.Count() - 1; j >= 0; --j) {
+			EventClass event = token->Event_At(j);
+			bool remove = true;
+			if (event.Type == EventClass::MEGAMISSION) {
+				if (event.Data.MegaMission.Target.Is_Valid()) {
+					remove = event.Data.MegaMission.Target.As_Abstract() == 0;
+				} else if (event.Data.MegaMission.Destination.Is_Valid()) {
+					remove = event.Data.MegaMission.Destination.As_Abstract() == 0;
+				}
+			}
+			if (!remove) {
+				continue;
+			}
+			PlanningNodeClass * node = token->Node_At(j);
+			PlanningNodeClass * next = node->Next_Node(owner);
+			Planning_Queue_Node(next);
+			token->Remove_Node_At(j);
+		}
+	}
+	Planning_Process_Queue();
+	int refusal = DAT_00AC4C90;
+	if (refusal != -1) {
+		Planning_Refuse_Command(refusal);
+		DAT_00AC4C90 = -1;
+	}
+	Reset_Planning_Command_Flags();
+	DAT_00AC4C08 = false;
 }
 
 // FUNCTION: GAMEMD 0x00637550
@@ -1850,11 +1889,6 @@ static inline TargetClass Planning_Target(xTargetClass const & packed)
 	return target;
 }
 
-static inline EventClass Last_Planning_Event(PlanningTokenClass * token)
-{
-	return token->Event_At(token->Node_Count() - 1);
-}
-
 // FUNCTION: GAMEMD 0x00638CE0
 int __fastcall Planning_Order_Kind(TechnoClass * techno, EventClass const & event)
 {
@@ -1868,7 +1902,7 @@ int __fastcall Planning_Order_Kind(TechnoClass * techno, EventClass const & even
 	}
 	PlanningTokenClass * token = techno->FUN_00705D20();
 	if (token != NULL && token->Node_Count() > 0) {
-		EventClass previous = Last_Planning_Event(token);
+		EventClass previous = token->Event_At(token->Node_Count() - 1);
 		int last = previous.Data.MegaMission.Mission;
 		if (Planning_Terminal_Mission(last)) {
 			return 1;
@@ -3408,46 +3442,6 @@ void __fastcall Planning_Path_Add(TechnoClass * techno, PlanningNodeClass * node
 	} else {
 		Planning_Path_Append(techno, node);
 	}
-}
-
-// FUNCTION: GAMEMD 0x00637270
-void __fastcall Planning_Update(void)
-{
-	Planning_Hover();
-	if (DAT_00AC4BF0 && DAT_00A8ECC8 > 0) {
-		DAT_00AC4BF0 = 0;
-	}
-	int count = PlanningTokenClass::Array.Count();
-	for (int i = 0; i < count; ++i) {
-		PlanningTokenClass * token = PlanningTokenClass::Array[i];
-		TechnoClass * owner = token->OwnerUnit;
-		for (int j = token->PlanningNodes.Count() - 1; j >= 0; --j) {
-			EventClass event = token->Event_At(j);
-			bool remove = true;
-			if (event.Type == EventClass::MEGAMISSION) {
-				if (event.Data.MegaMission.Target.Is_Valid()) {
-					remove = event.Data.MegaMission.Target.As_Abstract() == 0;
-				} else if (event.Data.MegaMission.Destination.Is_Valid()) {
-					remove = event.Data.MegaMission.Destination.As_Abstract() == 0;
-				}
-			}
-			if (!remove) {
-				continue;
-			}
-			PlanningNodeClass * node = token->Node_At(j);
-			PlanningNodeClass * next = node->Next_Node(owner);
-			Planning_Queue_Node(next);
-			token->Remove_Node_At(j);
-		}
-	}
-	Planning_Process_Queue();
-	int refusal = DAT_00AC4C90;
-	if (refusal != -1) {
-		Planning_Refuse_Command(refusal);
-		DAT_00AC4C90 = -1;
-	}
-	Reset_Planning_Command_Flags();
-	DAT_00AC4C08 = false;
 }
 
 // FUNCTION: GAMEMD 0x00638F90
