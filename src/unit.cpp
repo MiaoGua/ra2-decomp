@@ -2265,11 +2265,6 @@ plain:
 
 #include "filesystem.h"
 
-inline void Coord_Pixel(Coord coord, Point2D & pixel)
-{
-	TacticalMap->Coord_To_Pixel(coord, pixel);
-}
-
 // FUNCTION: GAMEMD 0x0073C5F0
 void UnitClass::Unit_Draw_Shape(Point2D xdrawpoint, Rect xcliprect, int brightness, int tint)
 {
@@ -2435,7 +2430,8 @@ void UnitClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 		if (Class->Harvester && IsHarvesting && !Locomotion->Is_Moving_Now()) {
 			Point2D pixel;
 			FacingType face = (FacingType)PrimaryFacing.Current().As_Dir8();
-			Coord_Pixel(Move_Coord(Render_Coord(), face, 30), pixel);
+			Point3D const harvest_position = Move_Coord(Render_Coord(), face, 30);
+			TacticalMap->Coord_To_Pixel(harvest_position, pixel);
 			FacingType face2 = (FacingType)PrimaryFacing.Current().As_Dir8();
 			int row = 7 - face2;
 			if (TemporalTargetingMe == NULL) {

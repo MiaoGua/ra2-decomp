@@ -19,8 +19,10 @@
 #include "conquer.h"
 #include "convert.h"
 #include "dbgprint.h"
+#include "filesystem.h"
 #include "findmake.h"
 #include "geometry.h"
+#include "inline.h"
 #include "globals.h"
 #include "house.h"
 #include "houstype.h"
@@ -53,10 +55,6 @@
 #include "weapon.h"
 #include "bench.hh"
 #include <cstring>
-
-struct FileSystem {
-	static void const * LoadFile(char const * name, bool as_shape);
-};
 
 template<> void VectorClass<ColorScheme *>::Clear(void);
 void FUN_006269A0(void);
@@ -1051,17 +1049,13 @@ bool RulesClass::Special_Weapons(CCINIClass & ini)
 
 static char const * AUDIOVISUAL = "AudioVisual";
 
-static inline int Sound_From_Name(char const * name, int fallback)
+static inline VocType Read_Sound(INIClass const & ini, char const * section, char const * key, VocType fallback)
 {
-	int index = VocClass::FindIndex(name);
-	return index == -1 ? fallback : index;
-}
-
-static inline int Read_Sound(CCINIClass const & ini, char const * section, char const * key, int fallback)
-{
-	char name[128];
-	if (ini.Get_String(section, key, "", name, sizeof(name)))
-		return Sound_From_Name(name, fallback);
+	char buffer[128];
+	if (ini.Get_String(section, key, "", buffer, sizeof(buffer))) {
+		int voc = VocClass::FindIndex(buffer);
+		return voc == VOC_NONE ? fallback : (VocType)voc;
+	}
 	return fallback;
 }
 
@@ -1073,82 +1067,83 @@ bool RulesClass::Audio_Visual_Rules(CCINIClass const & ini)
 		DetailMinFrameRateMovie = ini.Get_Int(AUDIOVISUAL, "DetailMinFrameRateMovie", DetailMinFrameRateMovie);
 		DetailBufferZoneWidth = ini.Get_Int(AUDIOVISUAL, "DetailBufferZoneWidth", DetailBufferZoneWidth);
 		PoseDir = (Dir256)ini.Get_Int(AUDIOVISUAL, "PoseDir", PoseDir);
-		DeployDir = ini.Get_Int(AUDIOVISUAL, "DeployDir", DeployDir >> 5) << 5;
+		FacingType deploy_facing = (FacingType)ini.Get_Int(AUDIOVISUAL, "DeployDir", DeployDir >> 5);
+		DeployDir = Facing_Dir(deploy_facing);
 		DropPodPuff = TGet_Class(ini, AUDIOVISUAL, "DropPodPuff", DropPodPuff);
 		WaypointAnimationSpeed = ini.Get_Int(AUDIOVISUAL, "WaypointAnimationSpeed", WaypointAnimationSpeed);
 		VeinAttack = TGet_Class(ini, AUDIOVISUAL, "VeinAttack", VeinAttack);
 		DigSound = ini.Get_VocType(AUDIOVISUAL, "DigSound", DigSound);
-		GUIMainButtonSound = Read_Sound(ini, AUDIOVISUAL, "GUIMainButtonSound", GUIMainButtonSound);
-		GUIBuildSound = Read_Sound(ini, AUDIOVISUAL, "GUIBuildSound", GUIBuildSound);
-		GUITabSound = Read_Sound(ini, AUDIOVISUAL, "GUITabSound", GUITabSound);
-		GUIOpenSound = Read_Sound(ini, AUDIOVISUAL, "GUIOpenSound", GUIOpenSound);
-		GUICloseSound = Read_Sound(ini, AUDIOVISUAL, "GUICloseSound", GUICloseSound);
-		GUIMoveOutSound = Read_Sound(ini, AUDIOVISUAL, "GUIMoveOutSound", GUIMoveOutSound);
-		GUIMoveInSound = Read_Sound(ini, AUDIOVISUAL, "GUIMoveInSound", GUIMoveInSound);
-		GUIComboOpenSound = Read_Sound(ini, AUDIOVISUAL, "GUIComboOpenSound", GUIComboOpenSound);
-		GUIComboCloseSound = Read_Sound(ini, AUDIOVISUAL, "GUIComboCloseSound", GUIComboCloseSound);
-		GUICheckboxSound = Read_Sound(ini, AUDIOVISUAL, "GUICheckboxSound", GUICheckboxSound);
-		ScoreAnimSound = Read_Sound(ini, AUDIOVISUAL, "ScoreAnimSound", ScoreAnimSound);
-		CheerSound = Read_Sound(ini, AUDIOVISUAL, "CheerSound", CheerSound);
-		DefaultChronoSound = Read_Sound(ini, AUDIOVISUAL, "DefaultChronoSound", DefaultChronoSound);
-		StartPlanningModeSound = Read_Sound(ini, AUDIOVISUAL, "StartPlanningModeSound", StartPlanningModeSound);
-		EndPlanningModeSound = Read_Sound(ini, AUDIOVISUAL, "EndPlanningModeSound", EndPlanningModeSound);
-		CrateMoneySound = Read_Sound(ini, AUDIOVISUAL, "CrateMoneySound", CrateMoneySound);
-		CrateRevealSound = Read_Sound(ini, AUDIOVISUAL, "CrateRevealSound", CrateRevealSound);
-		CrateFireSound = Read_Sound(ini, AUDIOVISUAL, "CrateFireSound", CrateFireSound);
-		CrateArmourSound = Read_Sound(ini, AUDIOVISUAL, "CrateArmourSound", CrateArmourSound);
-		CrateSpeedSound = Read_Sound(ini, AUDIOVISUAL, "CrateSpeedSound", CrateSpeedSound);
-		CrateUnitSound = Read_Sound(ini, AUDIOVISUAL, "CrateUnitSound", CrateUnitSound);
-		CratePromoteSound = Read_Sound(ini, AUDIOVISUAL, "CratePromoteSound", CratePromoteSound);
-		ImpactWaterSound = Read_Sound(ini, AUDIOVISUAL, "ImpactWaterSound", ImpactWaterSound);
-		ImpactLandSound = Read_Sound(ini, AUDIOVISUAL, "ImpactLandSound", ImpactLandSound);
-		SinkingSound = Read_Sound(ini, AUDIOVISUAL, "SinkingSound", SinkingSound);
-		ChronoInSound = Read_Sound(ini, AUDIOVISUAL, "ChronoInSound", ChronoInSound);
-		ChronoOutSound = Read_Sound(ini, AUDIOVISUAL, "ChronoOutSound", ChronoOutSound);
-		BombTickingSound = Read_Sound(ini, AUDIOVISUAL, "BombTickingSound", BombTickingSound);
-		BombAttachSound = Read_Sound(ini, AUDIOVISUAL, "BombAttachSound", BombAttachSound);
-		YuriMindControlSound = Read_Sound(ini, AUDIOVISUAL, "YuriMindControlSound", YuriMindControlSound);
-		AddPlanningModeCommandSound = Read_Sound(ini, AUDIOVISUAL, "AddPlanningModeCommandSound", AddPlanningModeCommandSound);
-		ExecutePlanSound = Read_Sound(ini, AUDIOVISUAL, "ExecutePlanSound", ExecutePlanSound);
-		PlaceBeaconSound = Read_Sound(ini, AUDIOVISUAL, "PlaceBeaconSound", PlaceBeaconSound);
-		BuildingGarrisonedSound = Read_Sound(ini, AUDIOVISUAL, "BuildingGarrisonedSound", BuildingGarrisonedSound);
-		BuildingAbandonedSound = Read_Sound(ini, AUDIOVISUAL, "BuildingAbandonedSound", BuildingAbandonedSound);
-		BuildingRepairedSound = Read_Sound(ini, AUDIOVISUAL, "BuildingRepairedSound", BuildingRepairedSound);
-		BaseUnderAttackSound = Read_Sound(ini, AUDIOVISUAL, "BaseUnderAttackSound", BaseUnderAttackSound);
-		UpgradeVeteranSound = Read_Sound(ini, AUDIOVISUAL, "UpgradeVeteranSound", UpgradeVeteranSound);
-		UpgradeEliteSound = Read_Sound(ini, AUDIOVISUAL, "UpgradeEliteSound", UpgradeEliteSound);
-		VoiceIFVRepair = Read_Sound(ini, AUDIOVISUAL, "VoiceIFVRepair", VoiceIFVRepair);
-		SlavesFreeSound = Read_Sound(ini, AUDIOVISUAL, "SlavesFreeSound", SlavesFreeSound);
-		SlaveMinerDeploySound = Read_Sound(ini, AUDIOVISUAL, "SlaveMinerDeploySound", SlaveMinerDeploySound);
-		SlaveMinerUndeploySound = Read_Sound(ini, AUDIOVISUAL, "SlaveMinerUndeploySound", SlaveMinerUndeploySound);
-		BunkerWallsUpSound = Read_Sound(ini, AUDIOVISUAL, "BunkerWallsUpSound", BunkerWallsUpSound);
-		BunkerWallsDownSound = Read_Sound(ini, AUDIOVISUAL, "BunkerWallsDownSound", BunkerWallsDownSound);
-		RepairBridgeSound = Read_Sound(ini, AUDIOVISUAL, "RepairBridgeSound", RepairBridgeSound);
-		PsychicDominatorActivateSound = Read_Sound(ini, AUDIOVISUAL, "PsychicDominatorActivateSound", PsychicDominatorActivateSound);
-		GeneticMutatorActivateSound = Read_Sound(ini, AUDIOVISUAL, "GeneticMutatorActivateSound", GeneticMutatorActivateSound);
-		PsychicRevealActivateSound = Read_Sound(ini, AUDIOVISUAL, "PsychicRevealActivateSound", PsychicRevealActivateSound);
-		MasterMindOverloadDeathSound = Read_Sound(ini, AUDIOVISUAL, "MasterMindOverloadDeathSound", MasterMindOverloadDeathSound);
-		AirstrikeAbortSound = Read_Sound(ini, AUDIOVISUAL, "AirstrikeAbortSound", AirstrikeAbortSound);
-		AirstrikeAttackVoice = Read_Sound(ini, AUDIOVISUAL, "AirstrikeAttackVoice", AirstrikeAttackVoice);
-		MindClearedSound = Read_Sound(ini, AUDIOVISUAL, "MindClearedSound", MindClearedSound);
-		EnterGrinderSound = Read_Sound(ini, AUDIOVISUAL, "EnterGrinderSound", EnterGrinderSound);
-		LeaveGrinderSound = Read_Sound(ini, AUDIOVISUAL, "LeaveGrinderSound", LeaveGrinderSound);
-		EnterBioReactorSound = Read_Sound(ini, AUDIOVISUAL, "EnterBioReactorSound", EnterBioReactorSound);
-		LeaveBioReactorSound = Read_Sound(ini, AUDIOVISUAL, "LeaveBioReactorSound", LeaveBioReactorSound);
-		ActivateSound = Read_Sound(ini, AUDIOVISUAL, "ActivateSound", ActivateSound);
-		DeactivateSound = Read_Sound(ini, AUDIOVISUAL, "DeactivateSound", DeactivateSound);
-		SpyPlaneCamera = Read_Sound(ini, AUDIOVISUAL, "SpyPlaneCamera", SpyPlaneCamera);
-		LetsDoTheTimeWarpOutAgain = Read_Sound(ini, AUDIOVISUAL, "LetsDoTheTimeWarpOutAgain", LetsDoTheTimeWarpOutAgain);
-		LetsDoTheTimeWarpInAgain = Read_Sound(ini, AUDIOVISUAL, "LetsDoTheTimeWarpInAgain", LetsDoTheTimeWarpInAgain);
-		DiskLaserChargeUp = Read_Sound(ini, AUDIOVISUAL, "DiskLaserChargeUp", DiskLaserChargeUp);
+		GUIMainButtonSound = Read_Sound(ini, AUDIOVISUAL, "GUIMainButtonSound", (VocType)GUIMainButtonSound);
+		GUIBuildSound = Read_Sound(ini, AUDIOVISUAL, "GUIBuildSound", (VocType)GUIBuildSound);
+		GUITabSound = Read_Sound(ini, AUDIOVISUAL, "GUITabSound", (VocType)GUITabSound);
+		GUIOpenSound = Read_Sound(ini, AUDIOVISUAL, "GUIOpenSound", (VocType)GUIOpenSound);
+		GUICloseSound = Read_Sound(ini, AUDIOVISUAL, "GUICloseSound", (VocType)GUICloseSound);
+		GUIMoveOutSound = Read_Sound(ini, AUDIOVISUAL, "GUIMoveOutSound", (VocType)GUIMoveOutSound);
+		GUIMoveInSound = Read_Sound(ini, AUDIOVISUAL, "GUIMoveInSound", (VocType)GUIMoveInSound);
+		GUIComboOpenSound = Read_Sound(ini, AUDIOVISUAL, "GUIComboOpenSound", (VocType)GUIComboOpenSound);
+		GUIComboCloseSound = Read_Sound(ini, AUDIOVISUAL, "GUIComboCloseSound", (VocType)GUIComboCloseSound);
+		GUICheckboxSound = Read_Sound(ini, AUDIOVISUAL, "GUICheckboxSound", (VocType)GUICheckboxSound);
+		ScoreAnimSound = Read_Sound(ini, AUDIOVISUAL, "ScoreAnimSound", (VocType)ScoreAnimSound);
+		CheerSound = Read_Sound(ini, AUDIOVISUAL, "CheerSound", (VocType)CheerSound);
+		DefaultChronoSound = Read_Sound(ini, AUDIOVISUAL, "DefaultChronoSound", (VocType)DefaultChronoSound);
+		StartPlanningModeSound = Read_Sound(ini, AUDIOVISUAL, "StartPlanningModeSound", (VocType)StartPlanningModeSound);
+		EndPlanningModeSound = Read_Sound(ini, AUDIOVISUAL, "EndPlanningModeSound", (VocType)EndPlanningModeSound);
+		CrateMoneySound = Read_Sound(ini, AUDIOVISUAL, "CrateMoneySound", (VocType)CrateMoneySound);
+		CrateRevealSound = Read_Sound(ini, AUDIOVISUAL, "CrateRevealSound", (VocType)CrateRevealSound);
+		CrateFireSound = Read_Sound(ini, AUDIOVISUAL, "CrateFireSound", (VocType)CrateFireSound);
+		CrateArmourSound = Read_Sound(ini, AUDIOVISUAL, "CrateArmourSound", (VocType)CrateArmourSound);
+		CrateSpeedSound = Read_Sound(ini, AUDIOVISUAL, "CrateSpeedSound", (VocType)CrateSpeedSound);
+		CrateUnitSound = Read_Sound(ini, AUDIOVISUAL, "CrateUnitSound", (VocType)CrateUnitSound);
+		CratePromoteSound = Read_Sound(ini, AUDIOVISUAL, "CratePromoteSound", (VocType)CratePromoteSound);
+		ImpactWaterSound = Read_Sound(ini, AUDIOVISUAL, "ImpactWaterSound", (VocType)ImpactWaterSound);
+		ImpactLandSound = Read_Sound(ini, AUDIOVISUAL, "ImpactLandSound", (VocType)ImpactLandSound);
+		SinkingSound = Read_Sound(ini, AUDIOVISUAL, "SinkingSound", (VocType)SinkingSound);
+		ChronoInSound = Read_Sound(ini, AUDIOVISUAL, "ChronoInSound", (VocType)ChronoInSound);
+		ChronoOutSound = Read_Sound(ini, AUDIOVISUAL, "ChronoOutSound", (VocType)ChronoOutSound);
+		BombTickingSound = Read_Sound(ini, AUDIOVISUAL, "BombTickingSound", (VocType)BombTickingSound);
+		BombAttachSound = Read_Sound(ini, AUDIOVISUAL, "BombAttachSound", (VocType)BombAttachSound);
+		YuriMindControlSound = Read_Sound(ini, AUDIOVISUAL, "YuriMindControlSound", (VocType)YuriMindControlSound);
+		AddPlanningModeCommandSound = Read_Sound(ini, AUDIOVISUAL, "AddPlanningModeCommandSound", (VocType)AddPlanningModeCommandSound);
+		ExecutePlanSound = Read_Sound(ini, AUDIOVISUAL, "ExecutePlanSound", (VocType)ExecutePlanSound);
+		PlaceBeaconSound = Read_Sound(ini, AUDIOVISUAL, "PlaceBeaconSound", (VocType)PlaceBeaconSound);
+		BuildingGarrisonedSound = Read_Sound(ini, AUDIOVISUAL, "BuildingGarrisonedSound", (VocType)BuildingGarrisonedSound);
+		BuildingAbandonedSound = Read_Sound(ini, AUDIOVISUAL, "BuildingAbandonedSound", (VocType)BuildingAbandonedSound);
+		BuildingRepairedSound = Read_Sound(ini, AUDIOVISUAL, "BuildingRepairedSound", (VocType)BuildingRepairedSound);
+		BaseUnderAttackSound = Read_Sound(ini, AUDIOVISUAL, "BaseUnderAttackSound", (VocType)BaseUnderAttackSound);
+		UpgradeVeteranSound = Read_Sound(ini, AUDIOVISUAL, "UpgradeVeteranSound", (VocType)UpgradeVeteranSound);
+		UpgradeEliteSound = Read_Sound(ini, AUDIOVISUAL, "UpgradeEliteSound", (VocType)UpgradeEliteSound);
+		VoiceIFVRepair = Read_Sound(ini, AUDIOVISUAL, "VoiceIFVRepair", (VocType)VoiceIFVRepair);
+		SlavesFreeSound = Read_Sound(ini, AUDIOVISUAL, "SlavesFreeSound", (VocType)SlavesFreeSound);
+		SlaveMinerDeploySound = Read_Sound(ini, AUDIOVISUAL, "SlaveMinerDeploySound", (VocType)SlaveMinerDeploySound);
+		SlaveMinerUndeploySound = Read_Sound(ini, AUDIOVISUAL, "SlaveMinerUndeploySound", (VocType)SlaveMinerUndeploySound);
+		BunkerWallsUpSound = Read_Sound(ini, AUDIOVISUAL, "BunkerWallsUpSound", (VocType)BunkerWallsUpSound);
+		BunkerWallsDownSound = Read_Sound(ini, AUDIOVISUAL, "BunkerWallsDownSound", (VocType)BunkerWallsDownSound);
+		RepairBridgeSound = Read_Sound(ini, AUDIOVISUAL, "RepairBridgeSound", (VocType)RepairBridgeSound);
+		PsychicDominatorActivateSound = Read_Sound(ini, AUDIOVISUAL, "PsychicDominatorActivateSound", (VocType)PsychicDominatorActivateSound);
+		GeneticMutatorActivateSound = Read_Sound(ini, AUDIOVISUAL, "GeneticMutatorActivateSound", (VocType)GeneticMutatorActivateSound);
+		PsychicRevealActivateSound = Read_Sound(ini, AUDIOVISUAL, "PsychicRevealActivateSound", (VocType)PsychicRevealActivateSound);
+		MasterMindOverloadDeathSound = Read_Sound(ini, AUDIOVISUAL, "MasterMindOverloadDeathSound", (VocType)MasterMindOverloadDeathSound);
+		AirstrikeAbortSound = Read_Sound(ini, AUDIOVISUAL, "AirstrikeAbortSound", (VocType)AirstrikeAbortSound);
+		AirstrikeAttackVoice = Read_Sound(ini, AUDIOVISUAL, "AirstrikeAttackVoice", (VocType)AirstrikeAttackVoice);
+		MindClearedSound = Read_Sound(ini, AUDIOVISUAL, "MindClearedSound", (VocType)MindClearedSound);
+		EnterGrinderSound = Read_Sound(ini, AUDIOVISUAL, "EnterGrinderSound", (VocType)EnterGrinderSound);
+		LeaveGrinderSound = Read_Sound(ini, AUDIOVISUAL, "LeaveGrinderSound", (VocType)LeaveGrinderSound);
+		EnterBioReactorSound = Read_Sound(ini, AUDIOVISUAL, "EnterBioReactorSound", (VocType)EnterBioReactorSound);
+		LeaveBioReactorSound = Read_Sound(ini, AUDIOVISUAL, "LeaveBioReactorSound", (VocType)LeaveBioReactorSound);
+		ActivateSound = Read_Sound(ini, AUDIOVISUAL, "ActivateSound", (VocType)ActivateSound);
+		DeactivateSound = Read_Sound(ini, AUDIOVISUAL, "DeactivateSound", (VocType)DeactivateSound);
+		SpyPlaneCamera = Read_Sound(ini, AUDIOVISUAL, "SpyPlaneCamera", (VocType)SpyPlaneCamera);
+		LetsDoTheTimeWarpOutAgain = Read_Sound(ini, AUDIOVISUAL, "LetsDoTheTimeWarpOutAgain", (VocType)LetsDoTheTimeWarpOutAgain);
+		LetsDoTheTimeWarpInAgain = Read_Sound(ini, AUDIOVISUAL, "LetsDoTheTimeWarpInAgain", (VocType)LetsDoTheTimeWarpInAgain);
+		DiskLaserChargeUp = Read_Sound(ini, AUDIOVISUAL, "DiskLaserChargeUp", (VocType)DiskLaserChargeUp);
 		SpyPlaneCameraFrames = ini.Get_Int(AUDIOVISUAL, "SpyPlaneCameraFrames", SpyPlaneCameraFrames);
-		CreateUnitSound = Read_Sound(ini, AUDIOVISUAL, "CreateUnitSound", CreateUnitSound);
-		CreateInfantrySound = Read_Sound(ini, AUDIOVISUAL, "CreateInfantrySound", CreateInfantrySound);
-		CreateAircraftSound = Read_Sound(ini, AUDIOVISUAL, "CreateAircraftSound", CreateAircraftSound);
-		IFVTransformSound = Read_Sound(ini, AUDIOVISUAL, "IFVTransformSound", IFVTransformSound);
-		PsychicSensorDetectSound = Read_Sound(ini, AUDIOVISUAL, "PsychicSensorDetectSound", PsychicSensorDetectSound);
-		SpySatActivationSound = Read_Sound(ini, AUDIOVISUAL, "SpySatActivationSound", SpySatActivationSound);
-		SpySatDeactivationSound = Read_Sound(ini, AUDIOVISUAL, "SpySatDeactivationSound", SpySatDeactivationSound);
+		CreateUnitSound = Read_Sound(ini, AUDIOVISUAL, "CreateUnitSound", (VocType)CreateUnitSound);
+		CreateInfantrySound = Read_Sound(ini, AUDIOVISUAL, "CreateInfantrySound", (VocType)CreateInfantrySound);
+		CreateAircraftSound = Read_Sound(ini, AUDIOVISUAL, "CreateAircraftSound", (VocType)CreateAircraftSound);
+		IFVTransformSound = Read_Sound(ini, AUDIOVISUAL, "IFVTransformSound", (VocType)IFVTransformSound);
+		PsychicSensorDetectSound = Read_Sound(ini, AUDIOVISUAL, "PsychicSensorDetectSound", (VocType)PsychicSensorDetectSound);
+		SpySatActivationSound = Read_Sound(ini, AUDIOVISUAL, "SpySatActivationSound", (VocType)SpySatActivationSound);
+		SpySatDeactivationSound = Read_Sound(ini, AUDIOVISUAL, "SpySatDeactivationSound", (VocType)SpySatDeactivationSound);
 		Dig = TGet_Class(ini, AUDIOVISUAL, "Dig", Dig);
 		AtmosphereEntry = TGet_Class(ini, AUDIOVISUAL, "AtmosphereEntry", AtmosphereEntry);
 		GateUpSound = ini.Get_VocType(AUDIOVISUAL, "GateUp", GateUpSound);
@@ -1160,7 +1155,7 @@ bool RulesClass::Audio_Visual_Rules(CCINIClass const & ini)
 		SellSound = ini.Get_VocType(AUDIOVISUAL, "SellSound", SellSound);
 		GameClosed = ini.Get_VocType(AUDIOVISUAL, "GameClosed", GameClosed);
 		IncomingMessage = ini.Get_VocType(AUDIOVISUAL, "IncomingMessage", IncomingMessage);
-		MessageCharTyped = Read_Sound(ini, AUDIOVISUAL, "MessageCharTyped", MessageCharTyped);
+		MessageCharTyped = Read_Sound(ini, AUDIOVISUAL, "MessageCharTyped", (VocType)MessageCharTyped);
 		SystemError = ini.Get_VocType(AUDIOVISUAL, "SystemError", SystemError);
 		OptionsChanged = ini.Get_VocType(AUDIOVISUAL, "OptionsChanged", OptionsChanged);
 		GameForming = ini.Get_VocType(AUDIOVISUAL, "GameForming", GameForming);
@@ -1168,16 +1163,16 @@ bool RulesClass::Audio_Visual_Rules(CCINIClass const & ini)
 		PlayerJoined = ini.Get_VocType(AUDIOVISUAL, "PlayerJoined", PlayerJoined);
 		Construction = ini.Get_VocType(AUDIOVISUAL, "Construction", Construction);
 		CreditTicks = ini.Get_VocType_List(ini, AUDIOVISUAL, "CreditTicks", CreditTicks);
-		BuildingDieSound = Read_Sound(ini, AUDIOVISUAL, "BuildingDieSound", BuildingDieSound);
+		BuildingDieSound = Read_Sound(ini, AUDIOVISUAL, "BuildingDieSound", (VocType)BuildingDieSound);
 		BuildingSlam = ini.Get_VocType(AUDIOVISUAL, "BuildingSlam", BuildingSlam);
 		RadarOn = ini.Get_VocType(AUDIOVISUAL, "RadarOn", RadarOn);
 		RadarOff = ini.Get_VocType(AUDIOVISUAL, "RadarOff", RadarOff);
-		MovieOn = Read_Sound(ini, AUDIOVISUAL, "MovieOn", MovieOn);
-		MovieOff = Read_Sound(ini, AUDIOVISUAL, "MovieOff", MovieOff);
+		MovieOn = Read_Sound(ini, AUDIOVISUAL, "MovieOn", (VocType)MovieOn);
+		MovieOff = Read_Sound(ini, AUDIOVISUAL, "MovieOff", (VocType)MovieOff);
 		ScoldSound = ini.Get_VocType(AUDIOVISUAL, "ScoldSound", ScoldSound);
 		TeslaCharge = ini.Get_VocType(AUDIOVISUAL, "TeslaCharge", TeslaCharge);
 		TeslaZap = ini.Get_VocType(AUDIOVISUAL, "TeslaZap", TeslaZap);
-		BuildingDamageSound = Read_Sound(ini, AUDIOVISUAL, "BuildingDamageSound", BuildingDamageSound);
+		BuildingDamageSound = Read_Sound(ini, AUDIOVISUAL, "BuildingDamageSound", (VocType)BuildingDamageSound);
 		ChuteSound = ini.Get_VocType(AUDIOVISUAL, "ChuteSound", ChuteSound);
 		GenericClick = ini.Get_VocType(AUDIOVISUAL, "GenericClick", GenericClick);
 		GenericBeep = ini.Get_VocType(AUDIOVISUAL, "GenericBeep", GenericBeep);
@@ -1185,9 +1180,9 @@ bool RulesClass::Audio_Visual_Rules(CCINIClass const & ini)
 		StopSound = ini.Get_VocType(AUDIOVISUAL, "StopSound", StopSound);
 		GuardSound = ini.Get_VocType(AUDIOVISUAL, "GuardSound", GuardSound);
 		ScatterSound = ini.Get_VocType(AUDIOVISUAL, "ScatterSound", ScatterSound);
-		StormSound = Read_Sound(ini, AUDIOVISUAL, "StormSound", StormSound);
+		StormSound = Read_Sound(ini, AUDIOVISUAL, "StormSound", (VocType)StormSound);
 		LightningSounds = ini.Get_VocType_List(ini, AUDIOVISUAL, "LightningSounds", LightningSounds);
-		ShellButtonSlideSound = Read_Sound(ini, AUDIOVISUAL, "ShellButtonSlideSound", ShellButtonSlideSound);
+		ShellButtonSlideSound = Read_Sound(ini, AUDIOVISUAL, "ShellButtonSlideSound", (VocType)ShellButtonSlideSound);
 		TreeFire = TGet_TypeList<AnimTypeClass>(ini, AUDIOVISUAL, "TreeFire", TreeFire);
 		OnFire = TGet_TypeList<AnimTypeClass>(ini, AUDIOVISUAL, "OnFire", OnFire);
 		Smoke1 = TGet_Class(ini, AUDIOVISUAL, "Smoke", Smoke1);
