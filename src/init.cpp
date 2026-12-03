@@ -2161,7 +2161,6 @@ extern MFCD * DAT_00884E24;
 extern MFCD * DAT_00884E60;
 extern MFCD * DAT_00884E64;
 extern MFCD * DAT_00884DD8;
-extern MFCD * DAT_0087E738;
 extern MFCD * DAT_00884E2C;
 extern DynamicVectorClass<MFCD *> ExpandSideMix;
 extern DynamicVectorClass<MFCD *> MoviesMixLocal;

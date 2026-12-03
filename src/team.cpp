@@ -2553,7 +2553,7 @@ void TeamClass::Flash(int count)
 {
 	FootClass *unit = Member;
 	while (unit != NULL) {
-		unit->Flashing.FlashCount = count;
+		unit->FlashCount = count;
 		unit = unit->Member;
 	}
 }

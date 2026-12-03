@@ -20,12 +20,14 @@ class LightConvertClass;
 class BulletClass;
 class HouseClass;
 
-class AnimClass : public ObjectClass
+class AnimClass : public ObjectClass, public StageClass
 {
 		typedef ObjectClass BASECLASS;
 
 	public:
-		StageClass Animation;
+		AnimClass & Get_Animation_Stage(void) {return(*this);};
+		AnimClass const & Get_Animation_Stage(void) const {return(*this);};
+		__declspec(property(get=Get_Animation_Stage)) AnimClass Animation;
 		AnimTypeClass * Type;
 		ObjectClass * OwnerObject;
 		unsigned int unknown_D0;
@@ -72,7 +74,7 @@ class AnimClass : public ObjectClass
 		static DynamicVectorClass<AnimClass *> Array;
 
 		AnimClass(AnimTypeClass const * type, Coord const & coord, int timedelay = 0, int loop = 1, ShapeFlags_Type flags = ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), int zadjust = 0, bool reverse = false);
-		AnimClass(NoInitClass const & x) : BASECLASS(x), Animation(x), Bounce(x) {};
+		AnimClass(NoInitClass const & x) : BASECLASS(x), StageClass(x), Bounce(x) {};
 		AnimClass(void);
 		virtual ~AnimClass(void) override;
 

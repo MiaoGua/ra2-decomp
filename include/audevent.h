@@ -9,7 +9,7 @@
 #include "audlock.h"
 #include "audtimer.h"
 
-class VocClass;
+class AudioEventClass;
 struct AudioCache;
 struct AudioCacheItem;
 struct AudioChannel;
@@ -66,7 +66,7 @@ class AudioEvent
 		volatile int flags;
 		volatile int state;
 		volatile int nextState;
-		VocClass * eclass;
+		AudioEventClass * eclass;
 		AudioCacheItem * item[MAX_AUDIO_EVENT_SAMPLES];
 		int numItems;
 		int currentItem;
@@ -96,4 +96,4 @@ class AudioEvent
 		unsigned : 32;
 };
 
-AudioEvent * __fastcall AudioEventCreate(VocClass * eclass);
+AudioEvent * __fastcall AudioEventCreate(AudioEventClass * eclass);

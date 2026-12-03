@@ -8547,8 +8547,8 @@ LRESULT CALLBACK OwnerDraw::TrackBarHandler(HWND window, UINT message, WPARAM wp
 
 	int message_result = data->TrackBar.result;
 	int dragging = data->TrackBar.dragging;
-	int range = data->TrackBar.range;
 	int value = data->TrackBar.value;
+	int range = data->TrackBar.range;
 	int minimum = data->TrackBar.minimum;
 	int maximum;
 	int thumb_pos = data->TrackBar.thumbPos;

@@ -60,7 +60,6 @@ template<> void VectorClass<ColorScheme *>::Clear(void);
 void FUN_006269A0(void);
 void __fastcall FUN_00626AB0(char const * name, HSVClass & hsv);
 void Difficulty_Get(CCINIClass const & ini, DifficultyClass & diff, char const * section);
-extern unsigned int CoopCampUniqueID;
 int FUN_005D5ED0(void);
 namespace Powerups {
 extern char const * Effects[19];
@@ -69,10 +68,6 @@ extern AnimType Anims[19];
 extern double Arguments[19];
 extern bool Naval[19];
 }
-extern int DAT_008427CC;
-void __fastcall FUN_006CFD20(int button, int slot);
-int __fastcall FUN_006CFCC0(char const * name);
-void __fastcall FUN_006CFDB0(int count);
 
 // SYNTHETIC: GAMEMD 0x00664B10 SYMBOL
 // _$E35
@@ -2371,6 +2366,11 @@ bool RulesClass::Do_Movies(CCINIClass const & ini)
 	return(false);
 }
 
+extern int DAT_008427CC;
+void __fastcall FUN_006CFD20(int button, int slot);
+int __fastcall FUN_006CFCC0(char const * name);
+void __fastcall FUN_006CFDB0(int count);
+
 // FUNCTION: GAMEMD 0x00674650
 bool RulesClass::Read_AdvancedCommandBar(CCINIClass const & ini, bool multiplayer)
 {
@@ -3161,6 +3161,7 @@ bool RulesClass::Objects(CCINIClass & ini)
 }
 
 extern bool CoopCampLoaded;
+extern unsigned int CoopCampUniqueID;
 
 // FUNCTION: GAMEMD 0x00679CC0
 int Coop_Camp_Unique_ID(void)

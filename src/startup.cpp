@@ -351,7 +351,6 @@ LONG Top_Level_Exception_Filter(EXCEPTION_POINTERS *e_info)
 	return(Exception_Handler(e_info->ExceptionRecord->ExceptionCode, e_info));
 }
 
-struct VirtualObject { virtual ~VirtualObject(); };
 class BitText { public: virtual ~BitText(); static BitText * Instance; };
 namespace FileSystem { extern SHPStruct * GRFXTXT_SHP; extern ConvertClass * GRFXTXT_Convert; extern unsigned char * GRFXTXT_PAL; }
 extern CCINIClass INI_AI, INI_UIMD, DAT_00887058, INI_RA2MD;
@@ -955,6 +954,7 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 	return(retval);
 }
 
+struct VirtualObject { virtual ~VirtualObject(); };
 extern DynamicVectorClass<VirtualObject *> DAT_00884D90;
 extern DynamicVectorClass<VirtualObject *> DAT_00884DC0;
 extern VirtualObject * DAT_0087F6CC;

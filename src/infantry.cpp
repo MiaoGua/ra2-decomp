@@ -505,7 +505,7 @@ int InfantryClass::Shape_Number(void) const
 		type = (InfantryTypeClass const *)GetDisguise(true);
 	}
 
-	int shapenum = Animation.Fetch_Stage() % MAX(type->DoControls->Sequences[doit].Count, 1);
+	int shapenum = Fetch_Stage() % MAX(type->DoControls->Sequences[doit].Count, 1);
 
 	if (Is_JumpJet() && TarCom != NULL && !Class->JumpJetTurn) {
 		if (type->DoControls->Sequences[doit].Jump > 0) {
@@ -1419,7 +1419,7 @@ no_scatter:
 		Mark(MARK_CHANGE);
 	}
 
-	if (IsFiring && Animation.Fetch_Rate() == 0) {
+	if (IsFiring && Fetch_Rate() == 0) {
 		IsFiring = false;
 		if (Doing == 0x1b) goto deploy_fire;
 		if (Doing == 0x1c) goto deploy_fire;
@@ -2041,15 +2041,15 @@ bool InfantryClass::Do_Action(DoType todo, bool force, bool randomize)
 	if (todo == 0x17) goto idle_rate;
 	if (todo == 0x20) {
 idle_rate:
-		Animation.Set_Rate(Options.Normalize_Delay(InfantrySequenceControls[todo].Rate));
+		Set_Rate(Options.Normalize_Delay(InfantrySequenceControls[todo].Rate));
 	} else {
-		Animation.Set_Rate(InfantrySequenceControls[todo].Rate);
+		Set_Rate(InfantrySequenceControls[todo].Rate);
 	}
 
 	if (randomize) {
-		Animation.Set_Stage(Random_Pick(0, MAX((int)Class->DoControls->Sequences[todo].Count, 1) - 1));
+		Set_Stage(Random_Pick(0, MAX((int)Class->DoControls->Sequences[todo].Count, 1) - 1));
 	} else {
-		Animation.Set_Stage(0);
+		Set_Stage(0);
 	}
 
 	if (Strength == 0) {
@@ -3065,7 +3065,7 @@ void InfantryClass::Firing_AI(void)
 deployed:
 						Do_Action((DoType)0x1d);
 					} else if (Airstrike != NULL && (Doing == 0x28 || Doing == 0x29)) {
-						Animation.Set_Stage(0);
+						Set_Stage(0);
 					} else if (primary != 0 && IsProne && Class->DoControls->Sequences[0x29].Count != 0) {
 						Do_Action((DoType)0x29);
 					} else if (primary != 0 && Class->DoControls->Sequences[0x28].Count != 0) {
@@ -3094,7 +3094,7 @@ deployed:
 			if (!IsProne && Class->DoControls->Sequences[0x28].Count != 0) firestage = Class->SecondaryFire;
 		}
 
-		if (IsFiring && Animation.Fetch_Stage() == firestage) {
+		if (IsFiring && Fetch_Stage() == firestage) {
 			primary = What_Weapon_Should_I_Use(TarCom);
 			if (Can_Fire(TarCom, primary, true) == FIRE_OK) {
 				Fire_At(TarCom, primary);
@@ -3131,7 +3131,7 @@ deployed_idle:
 // FUNCTION: GAMEMD 0x00520AE0
 void InfantryClass::Doing_AI(void)
 {
-	if (Doing == -1 || Animation.Fetch_Stage() >= Class->DoControls->Sequences[Doing].Count) {
+	if (Doing == -1 || Fetch_Stage() >= Class->DoControls->Sequences[Doing].Count) {
 		switch (Doing) {
 			case 0x1b:
 				Do_Action((DoType)0x1c, true, false);
@@ -3165,7 +3165,7 @@ void InfantryClass::Doing_AI(void)
 			case 0xd:
 			case 0xe:
 			case 0xf:
-				if (Animation.Fetch_Stage() >= Class->DoControls->Sequences[Doing].Count) {
+				if (Fetch_Stage() >= Class->DoControls->Sequences[Doing].Count) {
 					if (Class->DeadBodies.Count() > 0) {
 						new AnimClass(Class->DeadBodies.Pick(Scen->RandomNumber), Center_Coord());
 					} else if (!Class->NotHuman) {
@@ -3178,7 +3178,7 @@ void InfantryClass::Doing_AI(void)
 			case 0x14:
 			case 0x15:
 			case 0x24:
-				if (Animation.Fetch_Stage() >= Class->DoControls->Sequences[Doing].Count) {
+				if (Fetch_Stage() >= Class->DoControls->Sequences[Doing].Count) {
 					Delete_Me();
 				}
 				break;
@@ -3230,8 +3230,8 @@ settle:
 
 	DoInfoStruct const * info = &Class->DoControls->Sequences[Doing];
 	for (int i = 0; i < info->SoundCount; i++) {
-		if (Animation.Has_Changed()) {
-			if (Animation.Fetch_Stage() % MAX(info->Count, 1) == (&info->Sound1StartFrame)[i * 2]) {
+		if (Has_Changed()) {
+			if (Fetch_Stage() % MAX(info->Count, 1) == (&info->Sound1StartFrame)[i * 2]) {
 				VocClass::PlayAt((&info->Sound1StartFrame)[i * 2 + 1], PositionCoord);
 			}
 		}
