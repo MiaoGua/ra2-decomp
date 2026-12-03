@@ -384,7 +384,7 @@ class DataObjectTests(unittest.TestCase):
         obj, layout2 = hybrid.data_object(retail, [data_piece, piece, bss_piece])
         self.assertEqual(layout, layout2)
         nsec = struct.unpack_from("<H", obj, 2)[0]
-        self.assertEqual(nsec, struct.unpack_from("<H", plain, 2)[0] + 2 + 2)   # two pieces split their regions' fill
+        self.assertEqual(nsec, struct.unpack_from("<H", plain, 2)[0] + 6)   # each of three pieces splits its region
         secs = []
         for i in range(nsec):
             off = 20 + 40 * i
@@ -398,6 +398,8 @@ class DataObjectTests(unittest.TestCase):
         self.assertEqual(rd[1][1], 8)
         self.assertEqual(rd[0][4] & 0x00F00000, 0x00300000)   # the region keeps its alignment
         self.assertEqual(rd[1][4] & 0x00F00000, 0x00100000)   # pieces are byte-aligned
+        bss = [(size, ptr) for name, size, ptr, _, _ in secs if name == ".bss"]
+        self.assertEqual(bss, [(0x100, 0), (4, 0), (0xFFC, 0)])
         # total bytes per region unchanged
         for region in (".rdata", ".data"):
             a = sum(s[1] for s in secs if s[0] == region)

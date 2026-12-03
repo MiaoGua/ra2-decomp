@@ -28,6 +28,34 @@ class LibraryOrderTests(unittest.TestCase):
         self.assertEqual(set(link.IMPORT_LIBS) - set(libs), set())
 
 
+class ResourcePlacementTests(unittest.TestCase):
+    def setUp(self):
+        from test_hybrid import FakeRetail
+        self.retail = FakeRetail()
+        self.start, self.size, _, _ = self.retail.by_name[".rsrc"]
+        self.section = (".rsrc", self.start, self.size, self.retail.fill(self.start, self.size))
+
+    def test_project_ranges_and_retail_complement_tile_section(self):
+        pieces = link.resource_placement(self.retail, [self.section], [(10, 24, "dialog"), (0, 6, "menu")])
+        self.assertEqual([(va - self.start, size, origin) for _, va, size, origin, _ in pieces],
+                         [(0, 6, "project"), (6, 4, "retail"), (10, 24, "project"),
+                          (34, self.size - 34, "retail")])
+
+    def test_requires_the_complete_resource_section_at_its_retail_address(self):
+        name, va, size, data = self.section
+        for sections in ([], [self.section] * 2, [(name, va + 1, size, data)],
+                         [(name, va, size - 1, data)], [(name, va, size, data[:-1])],
+                         [(name, va, size, bytes(size))]):
+            with self.subTest(sections=len(sections)), self.assertRaises(ValueError):
+                link.resource_placement(self.retail, sections, [])
+
+    def test_rejects_overlapping_and_out_of_bounds_attribution(self):
+        for ranges in ([(4, 2, "a"), (5, 1, "b")], [(-1, 2, "a")], [(0, 0, "a")],
+                       [(0, self.size + 1, "a")]):
+            with self.subTest(ranges=ranges), self.assertRaises(ValueError):
+                link.resource_placement(self.retail, [self.section], ranges)
+
+
 def toolchain_ready():
     return shutil.which("wine") and (paths.BIN / "LINK.EXE").is_file()
 

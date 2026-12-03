@@ -21,6 +21,12 @@ class OriginCounts(unittest.TestCase):
         self.assertEqual(c[".data"]["project"], 0x20)
         self.assertEqual(c[".data"]["retail"], 0x60)
 
+    def test_explicit_retail_and_unlisted_bytes_both_count_as_fill(self):
+        sections = [(".rsrc", 0x1000, 16, bytes(16))]
+        pieces = [[".rsrc", 0x1000, 6, "retail", "icon"], [".rsrc", 0x1008, 8, "project", "menu"]]
+        c = compare_image.origin_counts(sections, pieces)[".rsrc"]
+        self.assertEqual((c["project"], c["retail"]), (8, 8))
+
     def test_a_piece_outside_the_section_is_clipped(self):
         c = compare_image.origin_counts([(".text", 0x1000, 0x10, bytes(0x10))], [[".text", 0x1008, 0x100, "project", "a"]])
         self.assertEqual(c[".text"]["project"], 8)

@@ -47,6 +47,8 @@ from pathlib import Path
 import coffgen
 import datasource
 import hybrid as hybrid_module
+import import_thunks
+import libdata
 import pindata
 import rttimap
 import taillink
@@ -227,7 +229,8 @@ def link_order(index, manifest):
 
 def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents=None, symbol_bindings=None,
          pin_data=False, pin_plan=None, order_tail=False, libdir=None, tail_layout=None, retail=None,
-         source_data=False, data_reject=(), data_search=(), library_imports=False, keep=()):
+         source_data=False, data_reject=(), data_search=(), library_imports=False, keep=(),
+         import_archives=None, import_pieces=()):
     hybrid = retail is not None   # hybrid.Retail: stubs carry retail bytes, leftovers leave the image
 
     def code_fill(va, size):
@@ -595,14 +598,23 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
         # remove): pin such names to what the call sites say.
         placed_at = {name: va for va, name in tail_plan["names_at"].items()}
         if hybrid:
-            # Import thunks come from the image, not from the import libraries (whose members would
-            # bring their own import tables): same name, same 6 bytes, and the __imp_ slot as an absolute.
-            # With library_imports the members are pulled and supply thunks and tables alike.
-            for name, addr in ([] if library_imports else tail_plan["thunks"]):
-                body = retail.fill(addr, 6)
-                writer.add_code_comdat([name], 6, 1, fill=body)
-                writer.add_absolute("__imp_" + name, struct.unpack_from("<I", body, 2)[0])
+            # When using pinned import tables, keep each verified archive thunk's actual code
+            # and COFF relocation. Unverified thunks stay retail fill. Native library_imports
+            # pulls the original import members and their tables together.
+            thunks = [] if library_imports else tail_plan["thunks"]
+            verified = import_thunks.verified_thunks(import_archives, thunks, retail)
+            for name, addr in thunks:
+                if name in verified:
+                    body, align, reloc, slot, _ = verified[name]
+                    writer.add_code_comdat([name], len(body), align, fill=body, relocs=[reloc])
+                    text_pieces.append([addr, len(body), "library", name])
+                else:
+                    body = retail.fill(addr, 6)
+                    slot, = struct.unpack_from("<I", body, 2)
+                    writer.add_code_comdat([name], len(body), 1, fill=body)
+                writer.add_absolute("__imp_" + name, slot)
                 stub_names.add(name)
+            tail_plan["report"]["import_thunk_members"] = {n: evidence[-1] for n, evidence in sorted(verified.items())}
             tail_copies = {}
             for sec in tail_layout["sections"]:
                 path = out / "tail" / f"{sec['library'].split('.')[0].lower()}_{sec['member_index']:04d}.obj"
@@ -833,6 +845,12 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
     data_pieces, data_report = [], None
     if source_data:
         data_pieces, data_rejected = datasource.assign(data_candidates, data_rejected)
+        data_pieces.extend(libdata.available(import_pieces, data_pieces))
+        if tail_plan:
+            data_pieces.extend(libdata.placements(libdir or paths.LIBDIR, tail_layout, tail_pins,
+                                                  resolver, retail, regions, data_pieces, tail_sites=tail_sites,
+                                                  rejected_extents=data_reject))
+        data_pieces.sort(key=lambda p: p["va"])
         for piece in data_pieces:   # data targets of a piece are absolute, like the references of matched code
             for _, tname, _ in piece["relocs"]:
                 va = datasource.pin_address(tname)

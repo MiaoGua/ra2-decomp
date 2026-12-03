@@ -70,6 +70,16 @@ uv run tools/exelink/link.py --hybrid --source-data --search-literals
   placed data piece points at a definition in its own object that has no other known address, the
   original's dword there, less the addend, gives that address. The definition is then checked
   against the original like any other, and the piece pointing at it is placed only if it is.
+- The source-data link also uses the import libraries and the CRT, C++ runtime and UUID
+  archives. It converts short imports to COFF with VC6 `LIB /CONVERT /LINK50COMPAT`,
+  places each verified thunk with its IAT relocation, and orders the import records at
+  the addresses identified by the original's import directory. LINK resolves each RVA
+  against a section-relative symbol. A differing import hint stays retail fill.
+- For archive data, a section needs an address established by a symbol binding, a reference
+  from placed code, or a verified pointer from a placed table. Archive payloads retain
+  their addends and relocations. A virtual BSS contribution reserves its declared extent.
+  The placement report identifies each library member, and the section comparison checks
+  the resulting image.
 - **The linker resolves everything.** There is no `/FORCE`. A name no placed code explains
   gets a stub, and `link_report.json` lists every one.
 
@@ -121,6 +131,7 @@ meanwhile:
 | `pindata.py` | derives every pinned address from the original's relocation sites |
 | `hybrid.py` | the original's data as an object; checks and trims compiled bodies |
 | `datasource.py`, `rttimap.py` | source data: which data pieces equal the original's, and RTTI names |
+| `import_thunks.py`, `idata.py`, `libdata.py` | archive-backed thunks, PE import records and library data |
 | `taillink.py`, `tail_layout.py`, `crt_ident.py` | find and order the library tail |
 | `mapcheck.py`, `compare_image.py` | the address check and the section comparison |
 | `export_map.py` | the shareable symbol map (address, name, size, kind) |

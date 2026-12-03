@@ -70,15 +70,14 @@ def compare(image, retail, merge=16):
 def origin_counts(sections, pieces):
     """{section: {"vsize", "file", "project", "library", "retail"}} from placement pieces.
 
-    sections: [(name, VA, virtual size, file bytes)]; pieces: [[section, VA, size, origin, name]] for every
-    byte that does not come from the pinned image (origin "project": compiled project objects, "library":
-    toolchain library members). Every other byte of the section is retail fill. Counts are bytes of the
+    sections: [(name, VA, virtual size, file bytes)]; pieces: [[section, VA, size, origin, name]] where origin is "project" for
+    compiled project objects or "library" for toolchain members. Retail fill may be explicit or implicit. Counts are bytes of the
     virtual size, so an uninitialised symbol past the file-backed part counts too."""
     out = {}
     for name, va, vsize, data in sections:
         counts = {"project": 0, "library": 0}
         for pname, pva, size, origin, _ in pieces:
-            if pname != name:
+            if pname != name or origin == "retail":
                 continue
             lo, hi = max(pva, va), min(pva + size, va + vsize)
             if hi > lo:

@@ -15,7 +15,7 @@ import hybrid
 import link_diag
 import pindata
 from test_pindata import build_object, sym
-from verify_vtable import parse_coff
+from verify_vtable import parse_coff, parse_coff_bytes
 import paths
 
 RDATA, DATA, RSRC = 0x7E1000, 0x812000, 0xB7A000
@@ -93,6 +93,51 @@ class DataObjectTests(unittest.TestCase):
         # contents are the image's bytes
         sec = headers[".rsrc$01"]
         self.assertEqual(obj[sec[3]:sec[3] + 0x40], retail.fill(RSRC, 0x40))
+
+    def test_import_record_uses_its_own_addend_and_section_relative_symbol(self):
+        retail = FakeRetail()
+        target = RDATA + 0x120
+        pieces = [{"va": RDATA + 4, "size": 4, "data": struct.pack("<I", 2), "relocs": [(0, "_target", 7)]}]
+        obj, _ = hybrid.data_object(retail, pieces, import_targets={"_target": target})
+        raw, sections, symbols, _ = parse_coff_bytes(obj)
+        iat = next(s for s in sections.values() if s["name"] == ".idata$5")
+        self.assertEqual(raw[iat["raw_ptr"] + 4:iat["raw_ptr"] + 8], struct.pack("<I", 2))
+        off, idx, kind = iat["relocs"][0]
+        symbol = symbols[idx]
+        self.assertEqual((off, kind, symbol["storage_class"]), (4, 7, coffgen.CLASS_STATIC))
+        self.assertEqual(sections[symbol["section"]]["name"], ".idata$6")
+        self.assertEqual(symbol["value"], target - retail.import_layout()[-1][0])
+        with self.assertRaisesRegex(hybrid.VerifyError, "target lies outside"):
+            hybrid.data_object(retail, pieces, import_targets={"_target": DATA})
+
+    def test_overlapping_sources_cannot_both_own_an_import_record(self):
+        p = {"va": RDATA, "size": 4, "data": bytes(4), "relocs": []}
+        with self.assertRaisesRegex(hybrid.VerifyError, "overlap"):
+            hybrid.data_object(FakeRetail(), [p, dict(p, va=RDATA + 2)])
+        with self.assertRaisesRegex(hybrid.VerifyError, "compete with native imports"):
+            hybrid.data_object(FakeRetail(), [p], library_imports=True)
+
+    def test_bss_crossing_the_raw_boundary_has_a_zero_file_prefix(self):
+        retail = FakeRetail()
+        p = {"va": DATA + 0xFFC, "size": 8, "data": None, "relocs": []}
+        with self.assertRaisesRegex(hybrid.VerifyError, "nonzero file-backed prefix"):
+            hybrid.data_object(retail, [p])
+        retail.patch(p["va"], bytes(4))
+        obj, _ = hybrid.data_object(retail, [p])
+        _, sections, _, _ = parse_coff_bytes(obj)
+        bss = [s for s in sections.values() if s["name"] == ".bss"]
+        self.assertEqual([s["raw_size"] for s in bss], [4, 0x10FC])
+        self.assertTrue(all(s["uninitialized"] for s in bss))
+        data = [s for s in sections.values() if s["name"] == ".data"]
+        self.assertEqual([s["raw_size"] for s in data], [0xFFC, 4])
+        ptr = data[1]["raw_ptr"]
+        self.assertEqual(obj[ptr:ptr + 4], bytes(4))
+        # Two adjacent archive or project reservations still have their individual reported sizes.
+        adjacent = dict(p, va=DATA + 0x1004, size=12)
+        obj, _ = hybrid.data_object(retail, [p, adjacent])
+        _, sections, _, _ = parse_coff_bytes(obj)
+        self.assertEqual([s["raw_size"] for s in sections.values() if s["name"] == ".bss"], [16, 0x10F0])
+        self.assertEqual((p["size"], adjacent["size"]), (8, 12))
 
     def test_nonzero_gap_after_the_iat_is_refused(self):
         retail = FakeRetail()

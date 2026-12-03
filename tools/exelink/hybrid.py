@@ -104,15 +104,17 @@ class Retail:
         return iat, descriptors, terminator, (ilt_lo, ilt_hi - ilt_lo), (ilt_hi, 0)
 
 
-def write_object(sections):
+def write_object(sections, definitions=None):
     """COFF object from [(name, flags, data or None, size) or (.., relocs)]: relocations are
-    [(offset, symbol name, type)] against undefined externals; no other symbols.
+    [(offset, symbol name, type)]. definitions maps internal relocation targets to
+    (COFF section number, offset). Other relocation targets remain undefined externals.
 
     data None gives an uninitialised section of `size` bytes."""
     strtab = bytearray(4)
     index = {}
     symbols = bytearray()
     sections = [tuple(sec) + (() ,) * (5 - len(sec)) for sec in sections]
+    definitions = definitions or {}
     for sec in sections:
         for _, name, _ in sec[4]:
             if name not in index:
@@ -121,7 +123,9 @@ def write_object(sections):
                 if len(raw) > 8:
                     strtab += raw + b"\0"
                 index[name] = len(index)
-                symbols += field + struct.pack("<IhHBB", 0, 0, 0, coffgen.CLASS_EXTERNAL, 0)
+                section, value = definitions.get(name, (0, 0))
+                storage = coffgen.CLASS_STATIC if section else coffgen.CLASS_EXTERNAL
+                symbols += field + struct.pack("<IhHBB", value, section, 0, storage, 0)
     struct.pack_into("<I", strtab, 0, len(strtab))
     offset = 20 + 40 * len(sections)
     headers, body = bytearray(), bytearray()
@@ -149,25 +153,43 @@ def region_sections(name, flags, va, size, retail, pieces):
     alignment; the rest are byte-aligned so nothing is padded between them."""
     out, cursor = [], va
 
-    def add(lo, data, length, relocs=()):
-        first = not out
-        out.append((name, flags if first else (flags & ~0x00F00000) | coffgen.ALIGN[1], data, length, list(relocs)))
+    def add(data, length, relocs=()):
+        out.append((name, flags if not out else (flags & ~0x00F00000) | coffgen.ALIGN[1],
+                    data, length, list(relocs)))
+
+    def gap(start, length):
+        add(None if name == ".bss" else retail.fill(start, length), length)
 
     for p in pieces:
+        if p["va"] < cursor or p["va"] + p["size"] > va + size:
+            raise VerifyError(f"overlap or misplaced piece in {name} at {p['va']:#x}")
         if p["va"] > cursor:
-            add(cursor, retail.fill(cursor, p["va"] - cursor), p["va"] - cursor)
-        add(p["va"], p["data"], p["size"], p["relocs"])
+            gap(cursor, p["va"] - cursor)
+        add(p["data"], p["size"], p["relocs"])
         cursor = p["va"] + p["size"]
     if cursor < va + size or not out:
-        add(cursor, retail.fill(cursor, va + size - cursor), va + size - cursor)
+        gap(cursor, va + size - cursor)
     return out
 
 
-def data_object(retail, pieces=(), library_imports=False, rsrc=True, debug_directory=0):
+def import_section(parts):
+    """One contribution per .idata suffix. Keep member relocations at their new offsets
+    without letting LINK align or regroup individual records of the same table."""
+    name, flags = parts[0][:2]
+    data = bytearray()
+    relocs = []
+    for _, _, body, _, records in parts:
+        relocs.extend((len(data) + off, sym, kind) for off, sym, kind in records)
+        data.extend(body)
+    return name, flags, bytes(data), len(data), relocs
+
+
+def data_object(retail, pieces=(), library_imports=False, rsrc=True, debug_directory=0, import_targets=None):
     """(object bytes, [(section name, VA, size)]) reproducing retail's .rdata, .data and .rsrc.
 
     pieces: source-placed definitions (datasource.assign) that replace retail fill; each lies inside one
-    of the pieces below (initialised ones only: uninitialised definitions need no section).
+    of the regions below. Uninitialised definitions reserve their COFF extents in .bss.
+    import_targets: private names for real section-relative targets of archive RVA relocations.
     library_imports: leave out the import tables ($5, $2, $3, $4, $6): the import libraries supply them.
     rsrc: False leaves .rsrc out; the project's own resource object (rsrc_pack.py, cvtres) supplies it.
     debug_directory: bytes at the start of the plain .rdata to leave out, for a /DEBUG link. LINK puts its own
@@ -193,32 +215,65 @@ def data_object(retail, pieces=(), library_imports=False, rsrc=True, debug_direc
     d_start, d_vsize, _, d_rawsize = retail.by_name[".data"]
     s_start, s_vsize, _, _ = retail.by_name[".rsrc"]
     regions.append((".data", d_start, d_rawsize))
+    raw_end = d_start + d_rawsize
+    if d_vsize > d_rawsize:
+        regions.append((".bss", raw_end, d_vsize - d_rawsize))
     if rsrc:
         regions.append((".rsrc$01", s_start, s_vsize))
-    pieces = sorted((p for p in pieces if p["data"] is not None), key=lambda p: p["va"])
-    sections, layout = [], []
+    # One zero-initialised symbol may straddle the end of the file-backed part.
+    # Keep its COFF extent on each side, emitting zeros only for the file-backed prefix.
+    tiled = []
+    for p in sorted(pieces, key=lambda p: p["va"]):
+        if p["data"] is None and p["va"] < raw_end < p["va"] + p["size"]:
+            prefix = raw_end - p["va"]
+            if any(retail.fill(p["va"], prefix)):
+                raise VerifyError(f"nonzero file-backed prefix of bss at {p['va']:#x}")
+            tiled.append(dict(p, size=prefix, data=bytes(prefix)))
+            p = dict(p, va=raw_end, size=p["size"] - prefix)
+        # Adjacent BSS reservations can share a COFF section without introducing fill.
+        # Keep their individual extents in the placement report.
+        prev = tiled[-1] if tiled else None
+        if prev and prev["data"] is None and p["data"] is None and prev["va"] + prev["size"] == p["va"]:
+            tiled[-1] = dict(prev, size=prev["size"] + p["size"])
+        else:
+            tiled.append(p)
+    pieces = tiled
+    sections, layout, definitions = [], [], {}
+    import_targets = import_targets or {}
     for name, va, size in regions:
+        inside = [p for p in pieces if va <= p["va"] and p["va"] + p["size"] <= va + size]
         if library_imports and name.startswith(".idata"):
+            if inside:
+                raise VerifyError(f"data pieces compete with native imports in {name}")
             layout.append((name, va, size))
             continue
-        inside = [p for p in pieces if va <= p["va"] and p["va"] + p["size"] <= va + size]
         # The attributes of an import library's sections: LINK 6 gives sections of one name with
         # different attributes (alignment included) separate output sections.
         if name.startswith(".idata"):
             flags = IDATA_FLAGS
+        elif name == ".bss":
+            flags = BSS_FLAGS
         elif name == ".data":
             flags = DATA_FLAGS | coffgen.SCN_MEM_WRITE
         else:
             flags = DATA_FLAGS
-        sections.extend(region_sections(name, flags, va, size, retail, inside))
+        if any((p["data"] is None) != (name == ".bss") for p in inside):
+            raise VerifyError(f"source storage class disagrees with region {name}")
+        parts = region_sections(name, flags, va, size, retail, inside)
+        if name.startswith(".idata"):
+            definitions.update({sym: (len(sections) + 1, addr - va) for sym, addr in import_targets.items()
+                                if va <= addr < va + size})
+            sections.append(import_section(parts))
+        else:
+            sections.extend(parts)
         layout.append((name, va, size))
-        if name == ".data" and d_vsize > d_rawsize:
-            sections.append((".bss", BSS_FLAGS, None, d_vsize - d_rawsize))
-            layout.append((".bss", d_start + d_rawsize, d_vsize - d_rawsize))
-    stray = [p for p in pieces if not any(va <= p["va"] and p["va"] + p["size"] <= va + size for _, va, size in regions)]
+    stray = [p for p in pieces if not any(va <= p["va"] and p["va"] + p["size"] <= va + size
+                                          for _, va, size in layout)]
     if stray:
         raise VerifyError(f"a source piece lies outside the data regions: 0x{stray[0]['va']:X}")
-    return write_object(sections), layout
+    if import_targets.keys() - definitions.keys():
+        raise VerifyError("an import relocation target lies outside the import tables")
+    return write_object(sections, definitions), layout
 
 
 def harden(data, order_set, tag):
