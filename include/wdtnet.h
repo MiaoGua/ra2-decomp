@@ -567,10 +567,10 @@ namespace WorldDominationTour
 
 	typedef DynamicVectorClass<unsigned int> VOICEINDEX_LIST;
 
-	Wstring const * __fastcall FUN_007AF2A0(int faction);
+	Wstring const * __fastcall WDT_Faction_Name_Out_Of_Line(int faction);
 
 	struct YRVoiceStream {
-		void FUN_00407A90(void);
+		void AudioStreamerDestroy(void);
 	};
 
 	class Voices {
@@ -641,7 +641,7 @@ namespace WorldDominationTour
 			virtual bool Advance(Surface * surface, Rect & rect);
 			virtual void Redraw(Surface * surface, Rect const * rect = NULL);
 			virtual Rect Get_Rect(void) const;
-			void FUN_005CD3C0(bool value);
+			void Set_Flag(bool value);
 
 		public:
 			WideWstring Text;
@@ -686,7 +686,6 @@ namespace WorldDominationTour
 			bool Present_Ticks(int tick_from, int tick_to);
 			void Presentation(int index);
 			bool Present_History(int tick_from, int tick_to);
-			void FUN_0076EBE0(Wstring const & name);
 			void Start(void);
 
 		public:
@@ -734,3 +733,5 @@ enum WDTStateRequestEnum {
 	WDT_REQ_STATE_EVERYTHING = 3,
 	WDT_REQ_STATE_LAST_CYCLE = 5,
 };
+
+void __fastcall WDT_Resume_Campaign(rc_ptr<WDTState> const & state);

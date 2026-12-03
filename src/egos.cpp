@@ -114,7 +114,7 @@ void EgoClass::Wipe (Surface *background)
 	DSurface::Temp->Blit_From(r, *background, r);
 }
 
-static wchar_t Egos_ExpandedCreditsTextBuffer[1024];
+static wchar_t Egos_ExpandedCreditsTextBuffer[0x1400];
 
 static wchar_t * Expand_Credits_Labels(char const * text)
 {

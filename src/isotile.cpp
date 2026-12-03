@@ -4,8 +4,8 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
-#include "always.h"
 #include "geometry.h"
+#include "always.h"
 #include "isotile.h"
 #include "_isotile.h"
 #include "_map.h"

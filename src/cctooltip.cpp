@@ -209,3 +209,5 @@ void CCToolTip::Draw(ToolTipText const * text)
 			bounds.Right - bounds.Left, bounds.Bottom - bounds.Top, 0, 0, 0);
 	}
 }
+
+CCToolTip * ToolTips;

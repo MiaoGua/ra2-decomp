@@ -4,6 +4,7 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+#include "incdec.h"
 #include "always.h"
 #include "geometry.h"
 #include "tevent.h"
@@ -11,7 +12,6 @@
 #include "builtype.h"
 #include "globals.h"
 #include "house.h"
-#include "incdec.h"
 #include "scenario.h"
 #include "sun.h"
 #include "swizzle.h"

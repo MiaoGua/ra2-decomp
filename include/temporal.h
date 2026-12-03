@@ -51,7 +51,7 @@ class TemporalClass : public AbstractClass
 		void Invalidate_Pointer(AbstractClass * ptr);
 		void Clear_Warp_Target(void);
 		void Restore_Target(void);
-		void FUN_0071AD30(void);
+		void No_Op(void);
 		void Handle_Target_Loss(void);
 		bool CanWarpTarget(TechnoClass * target);
 		void Fire(TechnoClass * target);

@@ -804,7 +804,8 @@ wchar_t const * __fastcall GetTeamColorTooltip(int color)
 }
 
 struct GDLetterEntry { void const *Text; int Value; int Owner; };
-GDLetterEntry GDlg_TeamLetterTable[5];
+// The lobby reserves eight 12-byte slots for each selector table. Five team labels are used.
+GDLetterEntry GDlg_TeamLetterTable[8];
 
 // FUNCTION: GAMEMD 0x004E5AC0
 void InitTeamLabels(void)
@@ -940,3 +941,6 @@ int __fastcall GetPlayerTeamComboValue(HWND dialog, int id, int index)
 	}
 	return SendDlgItemMessage(dialog, id, CB_GETITEMDATA, index, 0);
 }
+
+GDNameEntry GDlg_StartPositionEntries[9];
+GDColorEntry GDlg_PlayerColorEntries[9];

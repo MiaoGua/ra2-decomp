@@ -42,7 +42,6 @@ struct AudioChannel
 	ListNode nd;
 	int Type;
 	AudioAttribs ChannelAttribs;
-	char pad88[8];
 	AudioAttribs * SfxAttribs;
 	AudioAttribs * GroupAttribs;
 	AudioAttribs * CompAttribs;
@@ -109,18 +108,18 @@ void __fastcall AudioChannelResume(AudioChannel * chan);
 int __fastcall AudioChannelStart(AudioChannel * chan);
 void __fastcall AudioChannelSetSample(AudioChannel * chan, AudioSample * sample);
 
-StmStream * FUN_004087F0(void);
-void __fastcall FUN_00408840(StmStream * stream);
-void __fastcall FUN_00408970(StmStream * stream);
-void __fastcall FUN_00408A70(StmStream * stream);
-void __fastcall FUN_00408B10(StmStream * stream, StmBuffer * buffer);
-StmBlock * __fastcall FUN_00408C30(StmStream * stream, int id);
-unsigned __fastcall FUN_00408D50(StmStream * stream);
-StmBuffer * __fastcall FUN_00408D80(unsigned size, int flags);
-void __fastcall FUN_00408E70(StmBlock * access);
-int __fastcall FUN_00408F80(StmBlock * access, FileClass * file, int bytes, int * transfered);
-void __fastcall FUN_004091C0(StmBlock * access, int bytes);
-void __fastcall FUN_00409310(StmBlock * access);
+StmStream * STM_StreamCreate_Call(void);
+void __fastcall STM_StreamDestroy_Call(StmStream * stream);
+void __fastcall STM_StreamDestroyBuffers_Call(StmStream * stream);
+void __fastcall STM_StreamReset_Call(StmStream * stream);
+void __fastcall STM_StreamAddSBuffer_Call(StmStream * stream, StmBuffer * buffer);
+StmBlock * __fastcall STM_StreamAcquireAccess_Call(StmStream * stream, int id);
+unsigned __fastcall STM_StreamTotalBytes_Call(StmStream * stream);
+StmBuffer * __fastcall STM_SBufferCreate_Call(unsigned size, int flags);
+void __fastcall STM_AccessRelease_Call(StmBlock * access);
+int __fastcall STM_AccessFileTransfer_Call(StmBlock * access, FileClass * file, int bytes, int * transfered);
+void __fastcall STM_AccessAdvance_Call(StmBlock * access, int bytes);
+void __fastcall STM_AccessGetBlock_Call(StmBlock * access);
 void __cdecl DebugString(const char * format, ...);
 
 static DWORD WINAPI streamerThread(void * data);
@@ -147,14 +146,14 @@ static __forceinline int recalcBuffering(AudioStreamer * as, TimeStamp buffering
 	stm = as->stream;
 	size = AudioFormatBytes(format, buffering);
 	as->frame_size = AudioFormatBytes(format, as->channel->frameTime * 2);
-	if (FUN_00408D50(stm) != size) {
-		FUN_00408970(stm);
-		buffer = FUN_00408D80(size, 0);
+	if (STM_StreamTotalBytes_Call(stm) != size) {
+		STM_StreamDestroyBuffers_Call(stm);
+		buffer = STM_SBufferCreate_Call(size, 0);
 		if (buffer) {
-			FUN_00408B10(stm, buffer);
+			STM_StreamAddSBuffer_Call(stm, buffer);
 		}
 	}
-	return FUN_00408D50(stm) == size;
+	return STM_StreamTotalBytes_Call(stm) == size;
 }
 
 static int streamFill(AudioStreamer * as, TimeStamp amount)
@@ -173,7 +172,7 @@ static int streamFill(AudioStreamer * as, TimeStamp amount)
 		bytes = as->bytes_left;
 	}
 	Game::IsReadingAudioFile = true;
-	result = FUN_00408F80(as->in, as->file, bytes, &transfered);
+	result = STM_AccessFileTransfer_Call(as->in, as->file, bytes, &transfered);
 	Game::IsReadingAudioFile = false;
 	as->bytes_left -= transfered;
 	if (as->bytes_left <= 0 || result == STM_EOF || result == STM_FAIL) {
@@ -303,7 +302,7 @@ AudioStreamer * __fastcall AudioStreamerCreate(AudioDevice * dev, TimeStamp buff
 	as->channel->CB_NextFrame = streamNextFrame;
 	as->channel->CB_SampleDone = streamSampleDone;
 	as->channel->CB_Stop = streamStop;
-	as->stream = FUN_004087F0();
+	as->stream = STM_StreamCreate_Call();
 	if (!as->stream) {
 		goto error;
 	}
@@ -321,8 +320,8 @@ static int __fastcall streamNextFrame(AudioChannel * channel)
 {
 	AudioStreamer * as = (AudioStreamer *)channel->Data;
 
-	FUN_004091C0(as->out, as->pending_bytes);
-	FUN_00409310(as->out);
+	STM_AccessAdvance_Call(as->out, as->pending_bytes);
+	STM_AccessGetBlock_Call(as->out);
 	if (as->frame_size > as->out->Bytes) {
 		as->pending_bytes = as->out->Bytes;
 	} else {
@@ -370,15 +369,15 @@ void __fastcall AudioStreamerDestroy(AudioStreamer * as)
 	}
 	streamStopChannel(as);
 	if (as->in) {
-		FUN_00408E70(as->in);
+		STM_AccessRelease_Call(as->in);
 		as->in = NULL;
 	}
 	if (as->out) {
-		FUN_00408E70(as->out);
+		STM_AccessRelease_Call(as->out);
 		as->out = NULL;
 	}
 	if (as->stream) {
-		FUN_00408840(as->stream);
+		STM_StreamDestroy_Call(as->stream);
 	}
 	if (as->channel) {
 		AudioChannelRelease(as->channel);
@@ -440,19 +439,19 @@ int __fastcall AudioStreamerPlayWAV(AudioStreamer * as, const char * filename, i
 	as->bytes_left = as->total_bytes;
 	as->data_start = as->file->Seek(0, SEEK_CUR);
 	if (as->in) {
-		FUN_00408E70(as->in);
+		STM_AccessRelease_Call(as->in);
 		as->in = NULL;
 	}
 	if (as->out) {
-		FUN_00408E70(as->out);
+		STM_AccessRelease_Call(as->out);
 		as->out = NULL;
 	}
 	if (!recalcBuffering(as, as->buffering, &as->format)) {
 		goto cleanup;
 	}
-	FUN_00408A70(as->stream);
-	as->in = FUN_00408C30(as->stream, 0);
-	as->out = FUN_00408C30(as->stream, 1);
+	STM_StreamReset_Call(as->stream);
+	as->in = STM_StreamAcquireAccess_Call(as->stream, 0);
+	as->out = STM_StreamAcquireAccess_Call(as->stream, 1);
 	if (!as->in || !as->out) {
 		goto cleanup;
 	}
@@ -462,7 +461,7 @@ int __fastcall AudioStreamerPlayWAV(AudioStreamer * as, const char * filename, i
 	if (!streamFill(as, time)) {
 		goto cleanup;
 	}
-	FUN_00409310(as->out);
+	STM_AccessGetBlock_Call(as->out);
 	as->sample.Data = as->out->Data;
 	as->sample.Bytes = AudioFormatBytes(&as->format, as->channel->frameTime);
 	if (as->sample.Bytes > as->out->Bytes) {
@@ -475,9 +474,9 @@ int __fastcall AudioStreamerPlayWAV(AudioStreamer * as, const char * filename, i
 	as->flags |= AS_PLAYING;
 	if (AudioChannelStart(as->channel)) {
 		as->flags &= ~AS_PLAYING;
-		FUN_00408E70(as->in);
+		STM_AccessRelease_Call(as->in);
 		as->in = NULL;
-		FUN_00408E70(as->out);
+		STM_AccessRelease_Call(as->out);
 		as->out = NULL;
 		goto cleanup;
 	}
@@ -488,11 +487,11 @@ int __fastcall AudioStreamerPlayWAV(AudioStreamer * as, const char * filename, i
 cleanup:
 error:
 	if (as->in) {
-		FUN_00408E70(as->in);
+		STM_AccessRelease_Call(as->in);
 		as->in = NULL;
 	}
 	if (as->out) {
-		FUN_00408E70(as->out);
+		STM_AccessRelease_Call(as->out);
 		as->out = NULL;
 	}
 	return 0;

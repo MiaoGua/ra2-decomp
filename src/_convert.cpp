@@ -44,3 +44,14 @@ template class VectorClass<LightConvertClass *>;
 // ??_G?$VectorClass@PAVLightConvertClass@@@@UAEPAXI@Z
 // SYNTHETIC: GAMEMD 0x0040C540
 // ??_G?$DynamicVectorClass@PAVLightConvertClass@@@@UAEPAXI@Z
+
+ConvertClass * CameoDrawer = NULL;
+ConvertClass * VoxelDrawer = NULL;
+ConvertClass * TerrainDrawer = NULL;
+ConvertClass * TiberiumDrawer = NULL;
+ConvertClass * AnimDrawer = NULL;
+ConvertClass * NormalDrawer = NULL;
+ConvertClass * MouseDrawer = NULL;
+ConvertClass * SidebarDrawer = NULL;
+ConvertClass * Sidebar_ObserverDrawer = NULL;
+ConvertClass * IsometricDrawer = NULL;

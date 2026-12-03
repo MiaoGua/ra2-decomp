@@ -4,6 +4,8 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+class SmudgeTypeClass;
+#include <objidl.h>
 #include "always.h"
 #include "smudtype.h"
 #include "_map.h"

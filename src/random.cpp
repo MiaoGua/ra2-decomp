@@ -22,6 +22,12 @@ int Random3Class::Mix2[TABLE_SIZE] = {
 	0x0ac4874f6, 0x0a9df0913, 0x086be4c74, 0x0ed2c123b
 };
 
+// FUNCTION: GAMEMD 0x0065C630
+RandomClass::RandomClass(unsigned seed) :
+	Seed(seed)
+{
+}
+
 // FUNCTION: GAMEMD 0x0065C640
 int RandomClass::operator ()(void)
 {

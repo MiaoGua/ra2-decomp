@@ -487,3 +487,7 @@ void BuildingLightClass::Draw_It(Point2D const & point, Rect const & cliprect) c
 											 zstart, zend);
 	}
 }
+
+char const * BuildingLight_BehaviorNames[] = {
+    "None (Invisible)", "Sweep", "Circle", "Follow"
+};

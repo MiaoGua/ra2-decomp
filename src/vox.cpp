@@ -59,7 +59,7 @@ DynamicVectorClass<VoxClass *> VoxArray;
 
 extern int Audio_Device_Available(void);
 extern AudioDevice * AudioGetDevice(void);
-extern unsigned __int64 __fastcall FUN_004093B0(void);
+extern unsigned __int64 __fastcall AudioGetTime(void);
 
 struct VoxNode : SoundLink
 {
@@ -98,10 +98,10 @@ int Speech_Init(void)
 	Vox_SpeechHoldCount = 0;
 	Vox_SpeechSuspendCount = 0;
 	for (int i = 0; i < 4; i++) {
-		Vox_SpeechQueuesByPriority[i].FUN_004072C0();
+		Vox_SpeechQueuesByPriority[i].ListInit();
 	}
-	Vox_CriticalSpeechQueue.FUN_004072C0();
-	Vox_QueuedInterrupts.FUN_004072C0();
+	Vox_CriticalSpeechQueue.ListInit();
+	Vox_QueuedInterrupts.ListInit();
 	Vox_PendingSpeech = NULL;
 	Vox_SpeechQueuesInitialized = 1;
 	if (!Vox_SpeechStreamer) {
@@ -155,17 +155,17 @@ void Flush_Speech(void)
 		Vox_PendingSpeech = NULL;
 	}
 	VoxNode * node;
-	while ((node = (VoxNode *)Vox_CriticalSpeechQueue.FUN_004073C0()) != NULL) {
-		node->FUN_00407450();
+	while ((node = (VoxNode *)Vox_CriticalSpeechQueue.ListFirstItem()) != NULL) {
+		node->ListNodeRemove();
 		Release_Vox_Node(node, true);
 	}
-	while ((node = (VoxNode *)Vox_QueuedInterrupts.FUN_004073C0()) != NULL) {
-		node->FUN_00407450();
+	while ((node = (VoxNode *)Vox_QueuedInterrupts.ListFirstItem()) != NULL) {
+		node->ListNodeRemove();
 		Release_Vox_Node(node, true);
 	}
 	for (int i = 0; i < 4; i++) {
-		while ((node = (VoxNode *)Vox_SpeechQueuesByPriority[i].FUN_004073C0()) != NULL) {
-			node->FUN_00407450();
+		while ((node = (VoxNode *)Vox_SpeechQueuesByPriority[i].ListFirstItem()) != NULL) {
+			node->ListNodeRemove();
 			Release_Vox_Node(node, true);
 		}
 	}
@@ -194,8 +194,8 @@ void VoxClass::PlayIndex(int index, int a, int b)
 			}
 			if (Vox_CurrentSpeech && a == 2) {
 				VoxNode * node;
-				while ((node = (VoxNode *)Vox_QueuedInterrupts.FUN_004073C0()) != NULL) {
-					node->FUN_00407450();
+				while ((node = (VoxNode *)Vox_QueuedInterrupts.ListFirstItem()) != NULL) {
+					node->ListNodeRemove();
 					Release_Vox_Node(node, true);
 				}
 				if (Vox_CurrentSpeech) {
@@ -221,7 +221,7 @@ void VoxClass::PlayIndex(int index, int a, int b)
 void __fastcall Speech_Enqueue(VoxClass * vox, int type, int priority)
 {
 	VoxNode * node = (VoxNode *)operator new(0x20);
-	node->FUN_004072D0();
+	node->ListNodeInit();
 	node->Vox = vox;
 	node->Priority = priority;
 	node->Type = type;
@@ -229,15 +229,15 @@ void __fastcall Speech_Enqueue(VoxClass * vox, int type, int priority)
 	Vox_NextSpeechId++;
 	vox->State = 1;
 	if (type == 3) {
-		Vox_QueuedInterrupts.FUN_00407420(node);
+		Vox_QueuedInterrupts.ListNodeInsert(node);
 		return;
 	}
 	if (type == 1) {
-		Vox_SpeechQueuesByPriority[priority].FUN_00407420(node);
+		Vox_SpeechQueuesByPriority[priority].ListNodeInsert(node);
 		return;
 	}
 	if (priority == 3) {
-		Vox_CriticalSpeechQueue.FUN_00407420(node);
+		Vox_CriticalSpeechQueue.ListNodeInsert(node);
 		return;
 	}
 	if (Vox_QueuedInterrupts.Prev == &Vox_QueuedInterrupts && Vox_CriticalSpeechQueue.Prev == &Vox_CriticalSpeechQueue) {
@@ -254,7 +254,7 @@ void __fastcall Speech_Enqueue(VoxClass * vox, int type, int priority)
 VoxNode * __fastcall Speech_Find(VoxClass * vox)
 {
 	VoxNode * node;
-	for (node = (VoxNode *)Vox_CriticalSpeechQueue.FUN_004073C0(); node; node = (VoxNode *)node->FUN_004073E0()) {
+	for (node = (VoxNode *)Vox_CriticalSpeechQueue.ListFirstItem(); node; node = (VoxNode *)node->ListNextItem()) {
 		if (node->Vox == vox) {
 			return node;
 		}
@@ -263,13 +263,13 @@ VoxNode * __fastcall Speech_Find(VoxClass * vox)
 		return Vox_PendingSpeech;
 	}
 	for (int i = 3; i >= 0; i--) {
-		for (node = (VoxNode *)Vox_SpeechQueuesByPriority[i].FUN_004073C0(); node; node = (VoxNode *)node->FUN_004073E0()) {
+		for (node = (VoxNode *)Vox_SpeechQueuesByPriority[i].ListFirstItem(); node; node = (VoxNode *)node->ListNextItem()) {
 			if (node->Vox == vox) {
 				return node;
 			}
 		}
 	}
-	for (node = (VoxNode *)Vox_QueuedInterrupts.FUN_004073C0(); node; node = (VoxNode *)node->FUN_004073E0()) {
+	for (node = (VoxNode *)Vox_QueuedInterrupts.ListFirstItem(); node; node = (VoxNode *)node->ListNextItem()) {
 		if (node->Vox == vox) {
 			return node;
 		}
@@ -301,7 +301,7 @@ void Speak_AI(void)
 	if (Init_DebugQuietByte || !Audio_Device_Available() || !Vox_SpeechStreamer || AudioStreamerIsPlaying(Vox_SpeechStreamer)) {
 		return;
 	}
-	if (FUN_004093B0() <= Vox_SpeechRepeatDelay + AudioStreamerEndTimeStamp(Vox_SpeechStreamer) || Vox_SpeechSuspendCount) {
+	if (AudioGetTime() <= Vox_SpeechRepeatDelay + AudioStreamerEndTimeStamp(Vox_SpeechStreamer) || Vox_SpeechSuspendCount) {
 		return;
 	}
 	if (Vox_CurrentSpeech) {
@@ -310,17 +310,17 @@ void Speak_AI(void)
 	}
 	int type = 0;
 	int priority = 0;
-	VoxNode * node = (VoxNode *)Vox_QueuedInterrupts.FUN_004073C0();
+	VoxNode * node = (VoxNode *)Vox_QueuedInterrupts.ListFirstItem();
 	if (node) {
-		node->FUN_00407450();
+		node->ListNodeRemove();
 		if (Vox_PendingSpeech) {
 			delete Vox_PendingSpeech;
 			Vox_PendingSpeech = NULL;
 		}
 	} else {
-		node = (VoxNode *)Vox_CriticalSpeechQueue.FUN_004073C0();
+		node = (VoxNode *)Vox_CriticalSpeechQueue.ListFirstItem();
 		if (node) {
-			node->FUN_00407450();
+			node->ListNodeRemove();
 			if (Vox_PendingSpeech) {
 				delete Vox_PendingSpeech;
 				Vox_PendingSpeech = NULL;
@@ -330,9 +330,9 @@ void Speak_AI(void)
 			Vox_PendingSpeech = NULL;
 		} else {
 			for (int i = 3; i >= 0; --i) {
-				node = (VoxNode *)Vox_SpeechQueuesByPriority[i].FUN_004073C0();
+				node = (VoxNode *)Vox_SpeechQueuesByPriority[i].ListFirstItem();
 				if (node) {
-					node->FUN_00407450();
+					node->ListNodeRemove();
 					break;
 				}
 			}
@@ -401,7 +401,7 @@ void VoxClass::SilenceIndex(int index)
 		VoxNode * node;
 		while ((node = Speech_Find(VoxArray[index])) != NULL) {
 			if (node->Prev != node) {
-				node->FUN_00407450();
+				node->ListNodeRemove();
 			}
 			if (node == Vox_PendingSpeech) {
 				Vox_PendingSpeech = NULL;
@@ -678,7 +678,7 @@ char const * VoxClass::GetFilename(void) const
 }
 
 // FUNCTION: GAMEMD 0x007533A0
-bool FUN_007533A0(void)
+bool Get_Speech_State(void)
 {
 	return true;
 }
@@ -862,3 +862,24 @@ template class DynamicVectorClass<VoxClass *>;
 // ??_G?$VectorClass@PAVVoxClass@@@@UAEPAXI@Z
 // SYNTHETIC: GAMEMD 0x00753960
 // ??_G?$DynamicVectorClass@PAVVoxClass@@@@UAEPAXI@Z
+
+int Vox_CurrentSpeechType;
+SoundLink Vox_QueuedInterrupts;
+volatile int Vox_SpeechHoldCount;
+int Vox_CurrentSpeechPriority;
+SoundLink Vox_CriticalSpeechQueue;
+volatile int Vox_SpeechSuspendCount;
+SoundLink Vox_SpeechQueuesByPriority[4];
+int Vox_TauntHoldCount;
+VoxNode * Vox_PendingSpeech;
+int Vox_SpeechQueuesInitialized;
+int Vox_NextSpeechId;
+VoxClass * Vox_CurrentSpeech;
+int Vox_EVAIndex;
+AudioStreamer * Vox_SpeechStreamer;
+unsigned __int64 Vox_SpeechRepeatDelay;
+AudioStreamer * Vox_TauntStreamer;
+
+// Unidentified zero-initialized storage bounded by the neighboring retail symbols.
+static unsigned char StorageAfterSpeechHoldCount[4] = {0};
+static unsigned char StorageAfterTauntHoldCount[4] = {0};

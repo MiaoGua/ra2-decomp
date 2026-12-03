@@ -722,8 +722,8 @@ void TabClass::Close_Thumb(void)
 	}
 }
 
-void __fastcall FUN_00723EA0(ShapeButtonClass * button);
-void __fastcall FUN_00723EB0(ShapeButtonClass * button);
+void __fastcall ToggleClass_Turn_On(ShapeButtonClass * button);
+void __fastcall ToggleClass_Turn_Off(ShapeButtonClass * button);
 
 // FUNCTION: GAMEMD 0x006D1770
 bool TabClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
@@ -731,14 +731,14 @@ bool TabClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
 	if (unknown == 0x11C7) {
 		ShapeButtonClass * b = Get_Button(Tab_PlanningModeCommandIndex);
 		if (b && !b->IsOn) {
-			FUN_00723EA0(b);
+			ToggleClass_Turn_On(b);
 		}
 		return true;
 	}
 	if (unknown == 0x11C8) {
 		ShapeButtonClass * b = Get_Button(Tab_PlanningModeCommandIndex);
 		if (b && b->IsOn) {
-			FUN_00723EB0(b);
+			ToggleClass_Turn_Off(b);
 		}
 		return true;
 	}

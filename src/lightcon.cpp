@@ -38,10 +38,10 @@ bool _default_mask[256] = {
 DSurfaceColorMode PrimaryColorMode = COLORMODE_INVALID;
 
 extern "C" {
-	void __cdecl FUN_007DE53A(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask);
-	void __cdecl FUN_007DE87A(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask);
-	void __cdecl FUN_007DE200(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask);
-	void __cdecl FUN_007DEBBA(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask);
+	void __cdecl Adjust_Color_555(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask);
+	void __cdecl Adjust_Color_556(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask);
+	void __cdecl Adjust_Color_565(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask);
+	void __cdecl Adjust_Color_655(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask);
 }
 
 struct ChronoScreenEffect {
@@ -225,22 +225,22 @@ void LightConvertClass::Apply_Tint(int red_tint, int green_tint, int blue_tint, 
 
 				switch (PrimaryColorMode) {
 					case COLORMODE_555:
-						FUN_007DE53A((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
+						Adjust_Color_555((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
 						translator += PaletteClass::COLOR_COUNT;
 						break;
 
 					case COLORMODE_556:
-						FUN_007DE87A((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
+						Adjust_Color_556((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
 						translator += PaletteClass::COLOR_COUNT;
 						break;
 
 					case COLORMODE_565:
-						FUN_007DE200((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
+						Adjust_Color_565((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
 						translator += PaletteClass::COLOR_COUNT;
 						break;
 
 					case COLORMODE_655:
-						FUN_007DEBBA((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
+						Adjust_Color_655((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
 						translator += PaletteClass::COLOR_COUNT;
 						break;
 

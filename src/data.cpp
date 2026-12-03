@@ -181,7 +181,7 @@ void Texture3DCache::Clear(void)
 }
 
 // FUNCTION: GAMEMD 0x004A3650
-void Texture3DCache::FUN_004A3650(void)
+void Texture3DCache::No_Op(void)
 {
 }
 
@@ -354,7 +354,7 @@ int Load_Uncompress(FileClass & file, Buffer & uncomp_buff, Buffer & dest_buff, 
 }
 
 // FUNCTION: GAMEMD 0x004A3B30
-int FUN_004A3B30(void)
+int Data_Resource_Zero_Result(void)
 {
 	return(0);
 }
@@ -409,3 +409,5 @@ void Get_Language_Version(char * version_string)
 {
 	version_string[0] = '\0';
 }
+
+LPDIRECTDRAWSURFACE Data_CurrentTextureRenderTarget;

@@ -143,7 +143,6 @@ class MapClass: public GScreenClass
 		void Destroy_Low_Bridge_Span_NS(Cell const & cell);
 		void Destroy_Low_Bridge2_Span_EW(Cell const & cell);
 		void Destroy_Low_Bridge2_Span_NS(Cell const & cell);
-		bool FUN_0057BAA0(Cell const & cell);
 		bool Damage_Low_Bridge2(Cell const & cell);
 		bool Damage_Low_Bridge2_EW(Cell const & cell);
 		bool Damage_Low_Bridge2_NS(Cell const & cell);
@@ -157,7 +156,6 @@ class MapClass: public GScreenClass
 		void Spring_Low_Bridge2_Destroyed_EW(Cell cell);
 		static int Get_Low_Bridge2_EW_Neighbor_Mask(Cell const & cell);
 		static int Get_Low_Bridge2_NS_Neighbor_Mask(Cell const & cell);
-		void FUN_00576770(Cell const & cell);
 		void Update_Pathfinding_1(void);
 
 	private:
@@ -378,3 +376,6 @@ int SubzoneHash(unsigned int const & key);
 extern int MZonePassability[MZONE_COUNT][PASSABLE_COUNT];
 bool Is_Bridge_Span_End(int tile, int dir, CellClass * cell);
 bool Is_Bridge_Span_Start(int tile, CellClass * cell);
+
+int __fastcall Find_Compatible_Passability_Row(int zone, int other);
+void __fastcall Clear_Map_Smudges(MapClass * map);

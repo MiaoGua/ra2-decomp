@@ -30,11 +30,11 @@ struct FileSystem {
 void __fastcall Load_Title_Page(char const * name, bool visible);
 Surface * __fastcall GetPlayerFlagSurface(int index);
 Rect __fastcall Get_Title_Screen_Area(void);
-BitFont * __fastcall FUN_004A60D0(int flags);
+BitFont * __fastcall Font_From_TPF_Call(int flags);
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
 void __fastcall OwnerDraw_GetRectangle(HWND window, Rect * rect);
 void __fastcall Inset_Rect_Uniformly(Rect * rect, int amount);
-void __fastcall FUN_004F4780(bool flag, Surface * surface, bool other);
+void __fastcall Update_Visible_Surface_Call(bool flag, Surface * surface, bool other);
 extern Surface * AlternateSurface;
 extern wchar_t MP_EmptyWideString[];
 
@@ -275,7 +275,7 @@ void ProgressScreenClass::Dialog_Size(int * width, int * height)
 // Font_Cell_Size
 void __fastcall Font_Cell_Size(int * width, int * height)
 {
-	BitFont * font = FUN_004A60D0(0x46);
+	BitFont * font = Font_From_TPF_Call(0x46);
 	wchar_t text[16];
 	for (int i = 0; i < 15; i++) {
 		text[i] = *Narrow_To_Wide("W");
@@ -520,7 +520,7 @@ void ProgressScreenClass::Display_Progress(Point2D xpt)
 				Draw_Player(scheme, Session.Players[i]->Name, &pt, i, Field70);
 			}
 		}
-		FUN_004F4780(true, HiddenSurface, false);
+		Update_Visible_Surface_Call(true, HiddenSurface, false);
 	}
 }
 

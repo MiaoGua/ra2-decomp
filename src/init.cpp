@@ -196,7 +196,7 @@ void __fastcall InitMainMenuTitleControl(HWND dialog)
 void __cdecl DebugString(char const * format, ...);
 extern unsigned char Init_SpecialStorageByte;
 void __fastcall Darken_Surface(Surface * surface, bool flag);
-void __fastcall FUN_0046CE10(CCINIClass * ini);
+void __fastcall Read_Battle_INI_Call(CCINIClass * ini);
 void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool stretch, bool clrscrn_before, bool fullscreen);
 #include "audtimer.h"
 namespace Game {
@@ -248,7 +248,7 @@ static void Init_Mouse(void)
 static bool Init_CDROM_Access(void);
 
 
-void __cdecl FUN_004A4AC0(const char * text);
+void __cdecl DebugStringNoPrefix_Call(const char * text);
 bool Init_Secondary_Mixfiles(void);
 void DrawStartupLoadingScreen(void);
 void Init_Campaigns(void);
@@ -273,10 +273,10 @@ int Init_Game(void)
 	}
 	DebugString("Bootstrap.....");
 	if (!Bootstrap()) {
-		FUN_004A4AC0(" ..Failed to bootstrap!\n");
+		DebugStringNoPrefix_Call(" ..Failed to bootstrap!\n");
 		return -1;
 	}
-	FUN_004A4AC0(" ...OK\n");
+	DebugStringNoPrefix_Call(" ...OK\n");
 	DebugString("Init Mouse\n");
 	Init_Mouse();
 	DebugString("Init CDROM\n");
@@ -286,10 +286,10 @@ int Init_Game(void)
 	}
 	DebugString("Init Secondary Mixfiles.....");
 	if (!Init_Secondary_Mixfiles()) {
-		FUN_004A4AC0(" ...Failed!!!\n");
+		DebugStringNoPrefix_Call(" ...Failed!!!\n");
 		return -1;
 	}
-	FUN_004A4AC0(" ...OK\n");
+	DebugStringNoPrefix_Call(" ...OK\n");
 	Play_Movie("EA_WWLOGO", THEME_NONE, 1, 1, 1, 0);
 	DrawStartupLoadingScreen();
 	DebugString("Init Campaigns\n");
@@ -413,7 +413,7 @@ bool PlayInstallIntroMovie(void)
 }
 
 // FUNCTION: GAMEMD 0x0052CB80
-void FUN_0052CB80(void)
+void Init_Display_Startup_No_Op(void)
 {
 }
 
@@ -439,7 +439,7 @@ void Init_Campaigns(void)
 				found = true;
 			}
 
-			FUN_0046CE10(ini);
+			Read_Battle_INI_Call(ini);
 			delete ini;
 		}
 
@@ -458,7 +458,7 @@ void Init_Campaigns(void)
 
 		if (ini != NULL) {
 			ini->Load(file, false, false);
-			FUN_0046CE10(ini);
+			Read_Battle_INI_Call(ini);
 			delete ini;
 		}
 	}
@@ -650,17 +650,17 @@ BOOL CALLBACK Pick_Protocol_Dialog(HWND window, UINT message, WPARAM wparam, LPA
 }
 
 // FUNCTION: GAMEMD 0x0052D610
-void FUN_0052D610(void)
+void Set_Broadcast_Addresses(void)
 {
 }
 
 // FUNCTION: GAMEMD 0x0052D620
-void FUN_0052D620(void)
+void Write_Local_Addresses(void)
 {
 }
 
 // FUNCTION: GAMEMD 0x0052D630
-void FUN_0052D630(void)
+void Delete_Local_Addresses(void)
 {
 }
 
@@ -881,7 +881,7 @@ void __fastcall Set_IPX_Protocol(int value);
 bool Skirmish_Mode_Dialog(void);
 void __fastcall Set_WOL_Away_Message(bool a, wchar_t const * text);
 void Planning_Reset_State(void);
-void FUN_004C3E30(void);
+void Show_Who_Was_Responsible(void);
 extern unsigned char Init_SurfacesRestoredByte;
 int Init_SelectedNetworkProtocol = -1;
 
@@ -1116,7 +1116,7 @@ restart:
 
 				case 15:
 					selection = 4;
-					FUN_004C3E30();
+					Show_Who_Was_Responsible();
 					Theme.Queue_Song(Theme.From_Name("INTRO"));
 					Darken_Surface(NULL, true);
 					break;
@@ -2164,6 +2164,9 @@ extern MFCD * Mix_MultiMD;
 extern MFCD * DiscMoviesMix;
 extern DynamicVectorClass<MFCD *> ExpandSideMix;
 extern DynamicVectorClass<MFCD *> MoviesMixLocal;
+void SpotLightClass_One_Time(void);
+void IonBlastClass_One_Time(void);
+void __fastcall CD_Set_Required_Disk(int disk);
 
 // FUNCTION: GAMEMD 0x00530460
 bool Init_Secondary_Mixfiles(void)
@@ -2329,9 +2332,6 @@ bool Init_Secondary_Mixfiles(void)
 	return DiscMoviesMix ? true : false;
 }
 
-void FUN_005FF420(void);
-void FUN_0053D330(void);
-
 struct DropPodVoxelStruct {
 	VoxelLibrary * VoxLib;
 	MotionLibrary * MotLib;
@@ -2355,8 +2355,8 @@ static bool Init_One_Time_Systems(void)
 	ObjectTypeClass::One_Time();
 	AircraftTypeClass::One_Time();
 	HouseClass::One_Time();
-	FUN_005FF420();
-	FUN_0053D330();
+	SpotLightClass_One_Time();
+	IonBlastClass_One_Time();
 
 	CCFileClass dropvxl("DPOD.VXL");
 	Init_DropPodVoxel.VoxLib = new VoxelLibrary(dropvxl);
@@ -2605,7 +2605,6 @@ void Version_Dialog(void)
 }
 
 char Init_CheatInputBuffer[32];
-void __fastcall FUN_004790B0(int disk);
 void __fastcall InitMainMenuTitleControl(HWND dialog);
 
 static bool Cheat_Key_Process(char chr)
@@ -2618,7 +2617,7 @@ static bool Cheat_Key_Process(char chr)
 	char tmp[2];
 	tmp[0] = chr;
 	tmp[1] = 0;
-	FUN_004A4AC0(tmp);
+	DebugStringNoPrefix_Call(tmp);
 
 	int len = strlen(Init_CheatInputBuffer);
 	if (len >= (int)sizeof(Init_CheatInputBuffer) - 1) {
@@ -2645,7 +2644,7 @@ int Main_Menu(unsigned int timeout)
 	HWND dialog;
 	int retval = 0x12;
 
-	FUN_004790B0(-1);
+	CD_Set_Required_Disk(-1);
 
 	dialog = UI::BeginDialog(0xE2, (DLGPROC)Main_Menu_Dialog_Proc, 0);
 	if (dialog != NULL) {
@@ -2735,12 +2734,12 @@ void Title_Screen_Restore(bool force)
 }
 
 // FUNCTION: GAMEMD 0x00532130
-void FUN_00532130(void)
+void Init_Session_Pause_No_Op(void)
 {
 }
 
 // FUNCTION: GAMEMD 0x00532140
-void FUN_00532140(void)
+void Init_Menu_No_Op(void)
 {
 }
 
@@ -4460,12 +4459,12 @@ bool Allocate_Surfaces(const Rect & hidden_rect, const Rect & composite_rect, co
 	return(true);
 }
 
-void __fastcall FUN_0069E210(void);
+void __fastcall SHPUnloadAll(void);
 void __fastcall Delete_All_Electric_Bolts(void);
-void __fastcall FUN_00550000(void);
-void __fastcall FUN_00565B00(void * map);
-void __fastcall FUN_00430980(void * beacon);
-int __cdecl FUN_0041C610(const void * a, const void * b);
+void __fastcall LaserDrawClass_All_Clear(void);
+void __fastcall MapClass_Free_Cells(void * map);
+void __fastcall BeaconManagerClass_Reset(void * beacon);
+int __cdecl Compare_Target_Index_Keys(const void * a, const void * b);
 extern DynamicVectorClass<AbstractClass *> ObjectsToDelete;
 struct TargetEntryStruct {
 	int ID;
@@ -4477,8 +4476,8 @@ extern bool Init_TargetIndexSorted;
 extern int Init_TargetIndexArchive;
 class BeaconManagerClass;
 extern BeaconManagerClass BeaconManager;
-void __fastcall FUN_00725C70(void);
-void __fastcall FUN_00556DF0(void);
+void __fastcall Process_Deferred_Deletion(void);
+void __fastcall LineTrail_Delete_All(void);
 extern DynamicVectorClass<AbstractClass *> Init_BulletsForDeletion;
 extern DynamicVectorClass<TagClass *> Tags;
 extern DynamicVectorClass<TriggerClass *> Triggers;
@@ -4510,144 +4509,144 @@ void Delete_All_Objects(void)
 	ScenarioInit++;
 	ObjectsToDelete.Reset_Active();
 	ObjectsToDelete.Clear();
-	FUN_0069E210();
+	SHPUnloadAll();
 	while (Init_TargetIndexCount) {
 		if (!Init_TargetIndexSorted) {
-			qsort(Init_TargetIndexTable, Init_TargetIndexCount, 8, FUN_0041C610);
+			qsort(Init_TargetIndexTable, Init_TargetIndexCount, 8, Compare_Target_Index_Keys);
 			Init_TargetIndexArchive = 0;
 			Init_TargetIndexSorted = true;
 		}
 		delete Init_TargetIndexTable[0].Data;
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_BulletsForDeletion.Count()) {
 		Init_BulletsForDeletion[0]->Release();
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Objects.Count()) {
 		delete Objects[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Tags.Count()) {
 		delete Tags[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Triggers.Count()) {
 		delete Triggers[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Tubes.Count()) {
 		delete Tubes[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_BuildingLightsForDeletion.Count()) {
 		delete Init_BuildingLightsForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_OverlaysForDeletion.Count()) {
 		delete Init_OverlaysForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_ParticleSystemsForDeletion.Count()) {
 		delete Init_ParticleSystemsForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_WavesForDeletion.Count()) {
 		delete Init_WavesForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Factories.Count()) {
 		delete Factories[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_SidesForDeletion.Count()) {
 		delete Init_SidesForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_TeamsForDeletion.Count()) {
 		delete Init_TeamsForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Houses.Count()) {
 		delete Houses[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_AnimsForDeletion.Count()) {
 		delete Init_AnimsForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Scripts.Count()) {
 		delete Scripts[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_RadSitesForDeletion.Count()) {
 		delete Init_RadSitesForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (LightSources.Count()) {
 		delete LightSources[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_EMPulsesForDeletion.Count()) {
 		delete Init_EMPulsesForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_CaptureManagerArrayForDeletion.Count()) {
 		delete Init_CaptureManagerArrayForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_DiskLasersForDeletion.Count()) {
 		delete Init_DiskLasersForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_ParasitesForDeletion.Count()) {
 		delete Init_ParasitesForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_TemporalsForDeletion.Count()) {
 		delete Init_TemporalsForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_AirstrikesForDeletion.Count()) {
 		delete Init_AirstrikesForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_SpawnManagersForDeletion.Count()) {
 		delete Init_SpawnManagersForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_BombsForDeletion.Count()) {
 		delete Init_BombsForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (SpotLights.Count()) {
 		delete SpotLights[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_FoggyObjectsForDeletion.Count()) {
 		delete Init_FoggyObjectsForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_AlphaShapesForDeletion.Count()) {
 		delete Init_AlphaShapesForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	while (Init_TerrainsForDeletion.Count()) {
 		delete Init_TerrainsForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	Delete_All_Electric_Bolts();
-	FUN_00556DF0();
-	FUN_00550000();
+	LineTrail_Delete_All();
+	LaserDrawClass_All_Clear();
 	while (Init_AbstractTypesForDeletion.Count()) {
 		delete Init_AbstractTypesForDeletion[0];
 	}
-	FUN_00725C70();
+	Process_Deferred_Deletion();
 	delete TacticalMap;
 	TacticalMap = NULL;
-	FUN_00565B00(&Map);
-	FUN_00725C70();
-	FUN_00430980(&BeaconManager);
+	MapClass_Free_Cells(&Map);
+	Process_Deferred_Deletion();
+	BeaconManagerClass_Reset(&BeaconManager);
 	ScenarioInit--;
 }
 
@@ -4656,7 +4655,7 @@ extern MFCD * Mix_TheaterData;
 extern MFCD * Mix_TheaterDat;
 extern MFCD * Mix_TheaterPaletteMD;
 extern MFCD * Mix_IsometricTheaterData;
-void const * __fastcall FUN_005B40B0(char const * name, bool flag);
+void const * __fastcall FileSystem_LoadFile(char const * name, bool flag);
 void __fastcall Set_Scheme_Table_Theater(TheaterType theater);
 void __fastcall Load_All_Palettes(void);
 
@@ -4720,7 +4719,7 @@ void __fastcall Init_Theater(TheaterType theater)
 
 		wsprintf(n.fullname, "%s.PAL", Theaters[theater].Root);
 
-		unsigned char * ptr = (unsigned char *)FUN_005B40B0(n.fullname, false);
+		unsigned char * ptr = (unsigned char *)FileSystem_LoadFile(n.fullname, false);
 		if (ptr != NULL) {
 			for (int color = 0; color < 256; color++) {
 				unsigned char r = (unsigned char)((*ptr++)<<2);
@@ -4737,7 +4736,7 @@ void __fastcall Init_Theater(TheaterType theater)
 		OriginalPalette = GamePalette;
 
 		wsprintf(n.fullname, "UNIT%s.PAL", Theaters[theater].Suffix);
-		PaletteClass * unitpal = (PaletteClass *)FUN_005B40B0(n.fullname, false);
+		PaletteClass * unitpal = (PaletteClass *)FileSystem_LoadFile(n.fullname, false);
 
 		Call_Back();
 
@@ -4813,8 +4812,8 @@ extern CCINIClass UIMDINI;
 void Set_EVA_Index(int index);
 void Reload_Sidebar_Art(void);
 void __fastcall Set_Sidebar_Highlight_Color(int side);
-void __fastcall FUN_006D02B0(void * map);
-int __fastcall FUN_004A80D0(int drive, int arg);
+void __fastcall TabClass_Init_For_House(void * map);
+int __fastcall DiskSwap_Get_Disk_ID(int drive, int arg);
 
 // FUNCTION: GAMEMD 0x00534FA0
 bool __fastcall Prep_For_Side(int side)
@@ -4827,7 +4826,7 @@ bool __fastcall Prep_For_Side(int side)
 	}
 	int disk = side;
 	if (side == -1) {
-		int cd = FUN_004A80D0(Init_CurrentCDDrive, 0x3C);
+		int cd = DiskSwap_Get_Disk_ID(Init_CurrentCDDrive, 0x3C);
 		if (cd != 0 && cd != 1) {
 			DebugString("     FAILED!  This was not disk one or two!!!\n");
 			return(false);
@@ -4891,7 +4890,7 @@ bool __fastcall Prep_For_Side(int side)
 	CCFileClass uimd("UIMD.INI");
 	if (UIMDINI.Load(uimd, false, false)) {
 		Rule->Read_AdvancedCommandBar(UIMDINI, Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH);
-		FUN_006D02B0(&Map);
+		TabClass_Init_For_House(&Map);
 		return(true);
 	}
 	DebugString("Failed to load UIMD.INI!\n");
@@ -4964,7 +4963,7 @@ ThemeType Fetch_Main_Menu_Theme(void)
 extern IDirectDraw * DirectDrawObject;
 int Init_PerformanceProfile = -1;
 int Get_CPU_Type_Index(void);
-int FUN_005CAFC0(void);
+int Get_RDTSC_CPU_Speed(void);
 char const * Get_CPU_Type_Name(void);
 
 // FUNCTION: GAMEMD 0x005355D0
@@ -4978,7 +4977,7 @@ int Get_Performance_Profile(void)
 		Init_BlitSpeedProfileText[0] = 0;
 
 		int cpu_type = Get_CPU_Type_Index();
-		int mhz = FUN_005CAFC0();
+		int mhz = Get_RDTSC_CPU_Speed();
 		int cpu_rating;
 		int ram_rating;
 		int vram_rating;
@@ -5950,3 +5949,9 @@ static bool Bootstrap(void)
 	Init_Expansion_Files();
 	return true;
 }
+
+int Init_RecordingHouse;
+
+// Unidentified zero-initialized storage bounded by the neighboring retail symbols.
+static unsigned char StorageAfterCellSlopeAngle[4] = {0};
+static unsigned char StorageAfterCellDiagonalSlopeAngle[4] = {0};

@@ -4,9 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+#include "ahtoi.h"
 #include "always.h"
 #include "taskforc.h"
-#include "ahtoi.h"
 #include "ccini.h"
 #include "crc.h"
 #include "findmake.h"

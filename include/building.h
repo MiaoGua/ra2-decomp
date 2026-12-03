@@ -365,7 +365,6 @@ class BuildingClass : public TechnoClass
 		void Connect_Laser_Fence(FacingType dir);
 		void Disconnect_Laser_Fence(FacingType dir, bool explode);
 		static void Unlimbo_Laser_Fence_Helper(Cell const & cell);
-		static void __stdcall FUN_00453D60(Coord const & coord);
 		void Init_Laser_Fence_Frame(void);
 		void Toggle_Laser_Fence_Post(bool force);
 
@@ -413,3 +412,5 @@ inline BuildingClass const * AbstractClass::As_BuildingClass(void) const
 {
 	return(dynamic_cast<BuildingClass const *>(this));
 }
+
+bool __fastcall Building_Player_Detector_Covers_Target(TechnoClass * techno);

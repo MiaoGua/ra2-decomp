@@ -196,9 +196,11 @@ static SymInitializeType _SymInitialize = NULL;
 static SymLoadModuleType _SymLoadModule = NULL;
 static SymSetOptionsType _SymSetOptions = NULL;
 static SymUnloadModuleType _SymUnloadModule = NULL;
-static StackWalkType _StackWalk = NULL;
-static SymFunctionTableAccessType _SymFunctionTableAccess = NULL;
-static SymGetModuleBaseType _SymGetModuleBase = NULL;
+namespace FacingImageHelp {
+StackWalkType StackWalk = NULL;
+SymFunctionTableAccessType SymFunctionTableAccess = NULL;
+SymGetModuleBaseType SymGetModuleBase = NULL;
+}
 
 static char const *ImagehelpFunctionNames[] =
 {
@@ -688,3 +690,7 @@ void FacingClass::Set_ROT(int rate)
 {
 	ROT.From_Dir256((Dir256)MIN(rate, DIR_S - 1));
 }
+
+unsigned int ExceptionReturnStack = 0;
+unsigned int ExceptionReturnAddress = 0;
+unsigned int ExceptionReturnFrame = 0;

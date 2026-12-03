@@ -86,7 +86,7 @@ class SidebarClass : public PowerClass
 		void FlagActiveStripForRedraw(void);
 		void OnTechnoDestroyed(TechnoClass * techno);
 		void FlagStripForRedrawIfActive(int tab);
-		bool FUN_006A6220(int control);
+		bool SetSellButtonActive(int control);
 		bool SetRepairButtonActive(int control);
 		bool AddCameo(RTTIType type, int id);
 		void UpdateScrollButtons(void);
@@ -312,5 +312,5 @@ class SidebarClass : public PowerClass
 		int Which_Column(RTTIType type);
 
 		bool IsRepairActive;
-		bool unknown_bool_5515;
+		bool IsSellButtonActive;
 };

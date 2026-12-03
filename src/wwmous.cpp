@@ -594,3 +594,8 @@ void __cdecl Release_Mouse_Mutex(void)
 
 // SYNTHETIC: GAMEMD 0x007BA3A0
 // ??_GWWMouseClass@@UAEPAXI@Z
+
+bool AllowNegativeY;
+
+// Unidentified zero-initialized storage bounded by the neighboring retail symbols.
+static unsigned char StorageAfterMouseThreadId[4] = {0};

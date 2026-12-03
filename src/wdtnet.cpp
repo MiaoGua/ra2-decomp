@@ -450,3 +450,9 @@ bool WDTState::Create_Territories(void *data, int size)
 
 template class DynamicVectorClass<rc_ptr<WDTTerritory> >;
 template class rc_ptr<WDTTerritory>;
+
+extern const unsigned char WDT_OwnerHistoryMasks[4] = {3 << 6, 3 << 4, 3 << 2, 3};
+
+extern const int WDT_MinTerritoryRecordSize = MIN_TERRITORY_DATA_SIZE;
+
+extern const int WDT_UnidentifiedConstant = 45;

@@ -241,3 +241,7 @@ struct CDDriveTable {
 // SYNTHETIC: GAMEMD 0x00479700 SYMBOL
 // _$E12
 CDDriveTable CD_DriveLetterTable;
+
+DiskID CD::RequiredCD = DISK_ANY;
+
+bool CD::_OverrideSwap;

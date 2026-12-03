@@ -98,7 +98,7 @@ extern CCINIClass INI_RA2MD;
 extern void * AudioVoiceAttribs;
 extern void * AudioScoreAttribs;
 extern void * AudioSoundAttribs;
-void __fastcall FUN_00407150(void * p, int value);
+void __fastcall AudioLevelSet_Call(void * p, int value);
 void __fastcall Set_Speech_Volume(int volume);
 
 // FUNCTION: GAMEMD 0x005FA2E0
@@ -208,7 +208,7 @@ void OptionsClass::Set_Repeat(bool on)
 void OptionsClass::Set_Score_Volume(float volume, bool feedback)
 {
 	ScoreVolume = MIN(volume, 1.0);
-	FUN_00407150(AudioScoreAttribs, ScoreVolume * 16384.0f);
+	AudioLevelSet_Call(AudioScoreAttribs, ScoreVolume * 16384.0f);
 	Theme.Set_Volume(ScoreVolume * 255.0);
 	DebugString("ScoreVolume = %f\n", ScoreVolume);
 }
@@ -217,7 +217,7 @@ void OptionsClass::Set_Score_Volume(float volume, bool feedback)
 void OptionsClass::Set_Sound_Volume(float volume, bool feedback)
 {
 	SoundVolume = MIN(volume, 1.0);
-	FUN_00407150(AudioSoundAttribs, SoundVolume * 16384.0f);
+	AudioLevelSet_Call(AudioSoundAttribs, SoundVolume * 16384.0f);
 	if (feedback) {
 		VocClass::PlayGlobal(Rule->GenericBeep, 1.0f, 0x2000, NULL);
 	}
@@ -229,7 +229,7 @@ void OptionsClass::Set_Voice_Volume(float volume, bool feedback)
 {
 	VoiceVolume = MIN(volume, 1.0);
 	Set_Speech_Volume(VoiceVolume * 255.0);
-	FUN_00407150(AudioVoiceAttribs, VoiceVolume * 16384.0f);
+	AudioLevelSet_Call(AudioVoiceAttribs, VoiceVolume * 16384.0f);
 	if (feedback) {
 		VocClass::PlayGlobal(Rule->GenericBeep, VoiceVolume, 0x2000, NULL);
 	}

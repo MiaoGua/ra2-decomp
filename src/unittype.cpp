@@ -436,3 +436,8 @@ int UnitTypeClass::Fetch_Object_Size(void) const
 
 // SYNTHETIC: GAMEMD 0x00748190
 // ??_GUnitTypeClass@@UAEPAXI@Z
+
+Surface * EightBitSurface;
+ConvertClass * EightBitDrawer;
+void const * UnitTypeClass::SmallVisceroidShapes;
+void const * UnitTypeClass::LargeVisceroidShapes;

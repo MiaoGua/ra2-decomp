@@ -817,3 +817,5 @@ ObjectTypeClass const * ParticleSystemClass::Class_Of(void) const
 // TEMPLATE: GAMEMD 0x006302A0
 // ??0?$VectorClass@PAVParticleClass@@@@QAE@HPBQAVParticleClass@@@Z
 template class DynamicVectorClass<ParticleClass *>;
+
+extern const int ParticleSystem_FireSpreadScale = 12;

@@ -120,7 +120,7 @@ class InfantryClass : public FootClass
 		int Update_Deployed_Attack(void);
 		void Enter_Or_Assault_Garrison(BuildingClass * building);
 		bool Is_Dying(void);
-		void FUN_00522A50(int);
+		void No_Op(int);
 		bool Is_Idle_Doing(DoType) const;
 		bool Is_Death_Doing(DoType) const;
 		void Queue_Harvest_Mission(void);

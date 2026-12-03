@@ -2210,6 +2210,18 @@ static unsigned Zone_Pack8(int zone1, int zone2)
 	return(zone2 & 0xF | ((zone1 & 0xF) << 4));
 }
 
+static inline CellZoneStruct * Zone_Of(MapClass * map, Cell const & cell)
+{
+	return(&map->CellZones[map->Get_Cell_Zone_Index(cell)]);
+}
+
+static inline void Set_Zone_Record(SUBZONE_CONNECTION_HASH_SET::ObjectType & record, unsigned int key)
+{
+	record.Key = key;
+	record.Value.SubzoneID = key;
+	record.Value.IsCrossBlock = false;
+}
+
 // FUNCTION: GAMEMD 0x0056C510
 int MapClass::Zone_Reset(void)
 {
@@ -2574,11 +2586,6 @@ int MapClass::Get_Cell_Zone_Index(Cell const & cell)
 int MapClass::Get_Cell_Subzone_Index(Cell const & cell)
 {
 	return(cell.X + cell.Y * (PlayRect.Height + PlayRect.Width + 1));
-}
-
-static inline CellZoneStruct * Zone_Of(MapClass * map, Cell const & cell)
-{
-	return(&map->CellZones[map->Get_Cell_Zone_Index(cell)]);
 }
 
 // FUNCTION: GAMEMD 0x0056D460
@@ -4986,7 +4993,7 @@ void MapClass::Destroy_Low_Bridge_Span_EW(Cell const & cell)
 			}
 		}
 		for (int j = 0; j < 3; j++) {
-			if (FUN_0057BAA0(c)) {
+			if (Damage_Low_Bridge(c)) {
 				break;
 			}
 		}
@@ -5041,7 +5048,7 @@ void MapClass::Destroy_Low_Bridge_Span_NS(Cell const & cell)
 			}
 		}
 		for (int j = 0; j < 3; j++) {
-			if (FUN_0057BAA0(c)) {
+			if (Damage_Low_Bridge(c)) {
 				break;
 			}
 		}
@@ -9218,13 +9225,6 @@ void MapClass::Register_Subzone_Zone_Connections(int subzone)
 
 extern FacingType BridgeSideFacings[];
 
-static inline void Set_Zone_Record(SUBZONE_CONNECTION_HASH_SET::ObjectType & record, unsigned int key)
-{
-	record.Key = key;
-	record.Value.SubzoneID = key;
-	record.Value.IsCrossBlock = false;
-}
-
 // FUNCTION: GAMEMD 0x00582D70
 void MapClass::Register_Zone_Connection_Entries(
 	ZoneConnectionClass & connection, int index)
@@ -11399,3 +11399,8 @@ SubzoneTrackingStruct & SubzoneTrackingStruct::operator=(const SubzoneTrackingSt
 
 // SYNTHETIC: GAMEMD 0x00588C10
 // ??4AbstractClass@@QAEAAV0@ABV0@@Z
+
+FacingType BridgeSideFacings[] = {
+    FACING_N, FACING_N, FACING_NONE, FACING_E, FACING_E, FACING_NONE, FACING_N, FACING_N,
+    FACING_N, FACING_N, FACING_N, FACING_E, FACING_E, FACING_E, FACING_E, FACING_E
+};

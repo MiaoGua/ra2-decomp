@@ -397,7 +397,7 @@ int __fastcall Wide_Message_Box(HWND, wchar_t const *, wchar_t const *, UINT);
 void __cdecl Start_Mouse_Thread(void);
 void __fastcall Mono_Window_Init(HINSTANCE, HWND, bool);
 void Planning_Reset(void);
-void FUN_0052CB80(void);
+void Init_Display_Startup_No_Op(void);
 int InitDirect3DInterfaces(void);
 int InitDirect3DRendering(void);
 int __fastcall Audio_File_Init(int, int);
@@ -872,7 +872,7 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 		}
 		Mono_Window_Init(ProgramInstance, MainWindow, WindowedMode);
 		Planning_Reset();
-		FUN_0052CB80();
+		Init_Display_Startup_No_Op();
 		if (DirectDrawWrap::DoSmth) {
 			if ((result = InitDirect3DInterfaces()) != DD_OK) {
 				ShutdownDirect3DRendering();
@@ -999,20 +999,20 @@ extern VirtualObject * Startup_EightBitDrawer;
 extern unsigned char * Startup_BuildingZShape;
 extern HINSTANCE LanguageResources;
 void Speech_Free_All(void);
-void FUN_00534450(void);
-void FUN_0069E180(void);
-void FUN_0069E210(void);
-void FUN_005FF800(void);
-void FUN_0053D550(void);
-void FUN_0065FD50(void);
-void FUN_006D0270(MouseClass *);
-void FUN_00626FF0(void);
-void FUN_00552AA0(void);
-void FUN_005BE940(void);
-void FUN_005DB6F0(void);
-void FUN_007513F0(void);
-void FUN_0047ADC0(void);
-void FUN_005DA720(void);
+void Delete_All_Objects(void);
+void SHPFreeAll(void);
+void SHPUnloadAll(void);
+void SpotLightClass_Clear_All(void);
+void IonBlastClass_Clear_All(void);
+void RadarEventClass_Clear(void);
+void TabClass_DisposeOfArt(MouseClass *);
+void SchemeLibrary_Destroy(void);
+void LoadProgressMgr_Destroy(void);
+void Free_Mouse_Shapes(void);
+void Net2Shutdown_Network(void);
+void Free_Vocs(void);
+void CDFileClass_Clear_Search_Drives(void);
+void Shutdown_Network(void);
 void Audio_File_Shutdown(void);
 void Stop_Mouse_Thread(void);
 
@@ -1043,9 +1043,9 @@ void __cdecl Prog_End(void)
 	}
 	ColorSchemes.Clear();
 
-	FUN_00534450();
-	FUN_0069E180();
-	FUN_0069E210();
+	Delete_All_Objects();
+	SHPFreeAll();
+	SHPUnloadAll();
 	MixFileClass::DestroyCache();
 
 	while (Movies.Count()) {
@@ -1070,8 +1070,8 @@ void __cdecl Prog_End(void)
 	INI_RA2MD.Clear();
 	INI_RA2MD.Clear();
 
-	FUN_005FF800();
-	FUN_0053D550();
+	SpotLightClass_Clear_All();
+	IonBlastClass_Clear_All();
 	if (MouseCursor != NULL) {
 		delete MouseCursor;
 		MouseCursor = NULL;
@@ -1328,28 +1328,28 @@ void __cdecl Prog_End(void)
 		TacticalMap = NULL;
 	}
 
-	FUN_0065FD50();
-	FUN_006D0270(&Map);
-	FUN_00626FF0();
+	RadarEventClass_Clear();
+	TabClass_DisposeOfArt(&Map);
+	SchemeLibrary_Destroy();
 	Mono_Window_Shutdown();
 	Free_Object_Indicator_Shapes();
 	Shutdown_Owner_Draw();
 	Planning_Shutdown();
 	Free_All_Art();
 	ClearTypeSelectList();
-	FUN_00552AA0();
-	FUN_005BE940();
-	FUN_005DB6F0();
-	FUN_007513F0();
+	LoadProgressMgr_Destroy();
+	Free_Mouse_Shapes();
+	Net2Shutdown_Network();
+	Free_Vocs();
 	Speech_Free_All();
-	FUN_0047ADC0();
+	CDFileClass_Clear_Search_Drives();
 
 	if (Keyboard != NULL) {
 		delete Keyboard;
 		Keyboard = NULL;
 	}
 
-	FUN_005DA720();
+	Shutdown_Network();
 
 	if (Startup_ShutdownBuffer != NULL) {
 		delete Startup_ShutdownBuffer;
@@ -2556,3 +2556,11 @@ template class TClassFactory<AlphaShapeClass>;
 // ??_G?$DynamicVectorClass@K@@UAEPAXI@Z
 
 #include "gameguids.inc"
+
+namespace Unsorted { HANDLE AppMutex; }
+HANDLE AutoPlayMutex;
+DWORD dwRegisterTiberianSun;
+SHPReference * Init_TemporaryMouseShape;
+bool Init_TemporaryMouseShapeAllocated;
+
+OutOfLineDtor * Startup_ShutdownBuffer;

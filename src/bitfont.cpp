@@ -710,3 +710,5 @@ bool BitFont::GetTextDimension(wchar_t const * text, int * width, int * height, 
 	if (height) *height = total_height;
 	return true;
 }
+
+BitFont * BitFont::Instance;

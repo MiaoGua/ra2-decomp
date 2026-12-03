@@ -126,9 +126,9 @@ public:
 };
 extern Point2D Bldg_CoordNone;
 extern Cell Bldg_CellNone;
-extern int __fastcall FUN_0050C170(char const * name);
+extern int __fastcall HouseClass_FindIndexByName(char const * name);
 extern TPoint3D<int> Bldg_CellCenterCoord;
-SideType FUN_006A46D0(char const * name);
+SideType SideClass_From_Name(char const * name);
 AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioController * controller);
 #include "temporal.h"
 #include "airctype.h"
@@ -428,7 +428,7 @@ void BuildingClass::Remove_Damage_Fires(void)
 	}
 }
 
-bool FUN_004722C0(CaptureManagerClass const * manager);
+bool CaptureManagerClass_IsControllingSomething(CaptureManagerClass const * manager);
 
 // FUNCTION: GAMEMD 0x0043C2D0
 RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageType message, int & param)
@@ -450,7 +450,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 				if ((from->Fetch_RTTI() == RTTI_UNIT && !Class->UnitAbsorb) || (from->Fetch_RTTI() == RTTI_INFANTRY && !Class->InfantryAbsorb)) {
 					return(RADIO_NEGATIVE);
 				}
-				if (((TechnoClass *)from)->CaptureManager != NULL && FUN_004722C0(((TechnoClass *)from)->CaptureManager)) return(RADIO_NEGATIVE);
+				if (((TechnoClass *)from)->CaptureManager != NULL && CaptureManagerClass_IsControllingSomething(((TechnoClass *)from)->CaptureManager)) return(RADIO_NEGATIVE);
 				if (Cargo.How_Many() + 1 <= Class->MaxPassengers && ((TechnoClass *)from)->Techno_Type_Class()->Size <= Class->SizeLimit) {
 					goto roger;
 				}
@@ -475,7 +475,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 			if (Class->IsArmory || Class->IsHospital) {
 				if (from->Fetch_RTTI() == RTTI_INFANTRY) {
 					InfantryClass * infantry = !from ? NULL : (from->Fetch_RTTI() == RTTI_INFANTRY ? (InfantryClass *)from : NULL);
-					if (infantry->CaptureManager != NULL && FUN_004722C0(infantry->CaptureManager)) return(RADIO_NEGATIVE);
+					if (infantry->CaptureManager != NULL && CaptureManagerClass_IsControllingSomething(infantry->CaptureManager)) return(RADIO_NEGATIVE);
 					if (infantry->IsMindControlled()) return(RADIO_NEGATIVE);
 					return(Ammo != 0 ? RADIO_ROGER : RADIO_NEGATIVE);
 				}
@@ -4521,7 +4521,6 @@ void BuildingClass::FireLaser(Coord coords)
 }
 
 namespace Unsorted { extern bool ArmageddonMode; }
-void __fastcall FUN_00660B80(Cell const & cell);
 
 // FUNCTION: GAMEMD 0x0044ACF0
 int BuildingClass::Do_MISSION_ATTACK(void)
@@ -5282,7 +5281,7 @@ void BuildingClass::Death_Announcement(TechnoClass const * source) const
 {
 	if (source != NULL && House->Is_Player_Control()) {
 		Cell cell = Destination_Coord().As_Cell();
-		FUN_00660B80(cell);
+		Remember_Radar_Event_Cell(cell);
 	}
 }
 
@@ -5956,7 +5955,7 @@ void BuildingClass::Read_INI(CCINIClass & ini)
 
 		ini.Get_String(INI_NAME, entry, NULL, buf, sizeof(buf));
 
-		int bhouse = FUN_0050C170(strtok(buf, ","));
+		int bhouse = HouseClass_FindIndexByName(strtok(buf, ","));
 		if (bhouse == -1) {
 			continue;
 		}
@@ -8927,7 +8926,7 @@ void BuildingClass::Update_Garrison_Ownership(void)
 		}
 		HouseClass * civilian = NULL;
 		int count = Houses.Count();
-		SideType side = FUN_006A46D0("Civilian");
+		SideType side = SideClass_From_Name("Civilian");
 		for (int i = 0; i < count; i++) {
 			if (Houses[i]->Class->Side == side) {
 				civilian = Houses[i];
@@ -9776,3 +9775,5 @@ void BuildingClass::Disconnect_Laser_Fence(FacingType dir, bool explode)
 		}
 	}
 }
+
+FacingType Bldg_DestructionCardinalFacings[4] = { FACING_N, FACING_E, FACING_S, FACING_W };

@@ -3,6 +3,7 @@
 // Copyright 2025 Electronic Arts Inc.; 2026 OpenTS contributors
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
+#include "coord.h"
 #include "always.h"
 #include "geometry.h"
 #include "tunnel.h"
@@ -12,7 +13,6 @@
 #include "anim.h"
 #include "cell.h"
 #include "combat.h"
-#include "coord.h"
 #include "face.h"
 #include "fastmath.h"
 #include "foot.h"

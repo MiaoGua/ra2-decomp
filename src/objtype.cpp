@@ -926,3 +926,12 @@ template class VectorClass<ObjectTypeClass *>;
 // ??_G?$VectorClass@PAVObjectTypeClass@@@@UAEPAXI@Z
 // SYNTHETIC: GAMEMD 0x005F9E30
 // ??_G?$DynamicVectorClass@PAVObjectTypeClass@@@@UAEPAXI@Z
+
+void const * ObjectTypeClass::SelectShapes;
+void const * ObjectTypeClass::PipShapes;
+void const * ObjectTypeClass::Pip2Shapes;
+void const * ObjectTypeClass::TalkBubbleShapes;
+bool ObjType_OwnsSelectShapes;
+bool ObjType_OwnsPipShapes;
+bool ObjType_OwnsPip2Shapes;
+bool ObjType_OwnsTalkBubbleShapes;

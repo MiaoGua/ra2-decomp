@@ -4,6 +4,7 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+#include <cstdio>
 #include "always.h"
 #include "vein.h"
 #include "_map.h"
@@ -42,7 +43,6 @@
 #include "tracker.h"
 #include "vector.h"
 #include "ramp.hh"
-#include <cstdio>
 #include <math.h>
 
 // SYNTHETIC: GAMEMD 0x0074C170 SYMBOL
@@ -302,7 +302,6 @@ void VeinholeMonsterClass::AI(void)
 	static int _state_loop_stage[STATE_COUNT] = {8, 4, 13, 6};
 	static int _state_entry_step[STATE_COUNT] = {0, -1, -1, -1};
 	static int _state_entry_stage[STATE_COUNT] = {-1, 3, 12, 5};
-	static bool _unused_bools[FRAME_COUNT] = {true, true, false, false, false, false, false, true, false, false, false, true};
 
 	Control.Graphic_Logic();
 
@@ -997,3 +996,10 @@ template class PriorityQueueClass<CellNode>;
 
 // TEMPLATE: GAMEMD 0x0074F6F0
 // ?Delete_Index@?$DynamicVectorClass@PAVVeinholeMonsterClass@@@@QAE_NH@Z
+
+extern const int Vein_GrowthModulus = 5;
+extern const int Vein_ShrinkModulus = 4;
+
+bool Vein_MouthFrameFlags[] = {
+    true, true, false, false, false, false, false, true, false, false, false, true
+};

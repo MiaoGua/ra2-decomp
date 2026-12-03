@@ -548,3 +548,5 @@ template class DynamicVectorClass<Cell>;
 
 // TEMPLATE: GAMEMD 0x0042FCB0
 // ??0?$VectorClass@VCell@@@@QAE@HPBVCell@@@Z
+
+char const * const BaseClass::INI_NAME = "Base";

@@ -4,6 +4,8 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+class OverlayTypeClass;
+#include <objbase.h>
 #include "always.h"
 #include "rect.h"
 #include "geometry.h"

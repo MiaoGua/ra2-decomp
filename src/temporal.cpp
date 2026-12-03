@@ -310,7 +310,7 @@ void TemporalClass::Restore_Target(void)
 }
 
 // FUNCTION: GAMEMD 0x0071AD30
-void TemporalClass::FUN_0071AD30(void)
+void TemporalClass::No_Op(void)
 {
 }
 

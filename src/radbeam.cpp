@@ -472,3 +472,5 @@ void RadBeam::Compute_Swing_Step(void)
 	Tint.Set_Green(green);
 	Tint.Set_Blue(blue);
 }
+
+const double DegreesToRadians = 0.017453292519943295;

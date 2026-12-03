@@ -4137,7 +4137,7 @@ void HouseClass::Write_All(CCINIClass & ini)
 	}
 }
 
-SideType FUN_006A46D0(char const * name);
+SideType SideClass_From_Name(char const * name);
 
 
 // FUNCTION: GAMEMD 0x00501210
@@ -4227,7 +4227,7 @@ bool HouseClass::Is_Allowed_To_Ally(HouseClass * house) const
 		}
 	}
 
-	if (house->Class->Side == FUN_006A46D0("Civilian") && Session.Type != GAME_NORMAL) {
+	if (house->Class->Side == SideClass_From_Name("Civilian") && Session.Type != GAME_NORMAL) {
 		return(false);
 	}
 
@@ -7678,13 +7678,13 @@ void HouseClass::Update_Remap_Color(void)
 	RemapColorRGB = DSurface::Deconstruct_Hicolor_Pixel(scheme->Converter->Convert_Pixel(scheme->Bright));
 }
 
-extern double __cdecl FUN_004CAC40(double);
+extern double __cdecl Fast_Math_Sqrt(double);
 extern float House_DefaultTypeMultiplier;
 
 // FUNCTION: GAMEMD 0x0050B920
 void __fastcall Normalize_Color(double * r, double * g, double * b)
 {
-	double len = FUN_004CAC40(*r * *r + *b * *b + *g * *g);
+	double len = Fast_Math_Sqrt(*r * *r + *b * *b + *g * *g);
 	if (len == 0.0) {
 		*b = 255.0;
 		*g = 255.0;
@@ -9030,3 +9030,14 @@ int HouseClass::Base_Cell_Weight_By_Defense_Coverage(HouseClass const & house, C
 	}
 	return(tie_breaker + 1000 * (offset + (value * 128)));
 }
+
+extern const int House_MoneyWarningThreshold = 100;
+extern const int House_NavalYardMinimumWaterArea = 3000;
+extern const int House_NavalYardSearchRadius = 25;
+extern const int House_NavalYardSearchLimit = 30;
+extern const int House_NavalYardDummyNodeSpacing = 3;
+extern const int House_DefenseRadius = 6;
+
+bool House_RestoreThumbAfterDefeat = true;
+
+int House_LowPowerWarningIssued;

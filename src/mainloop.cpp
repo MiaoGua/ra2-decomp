@@ -339,7 +339,7 @@ int Audio_Device_Available(void);
 void Update_Chrono_Screen_Effect(void);
 void Planning_Free_Nodes(void);
 void Planning_Update(void);
-void FUN_00725C70(void);
+void Process_Deferred_Deletion(void);
 
 static inline void Do_Record_Playback()
 {
@@ -610,7 +610,7 @@ bool Main_Loop(void)
 			Scen_InputUnlockFrame = 0;
 		}
 		Sync_Delay();
-		FUN_00725C70();
+		Process_Deferred_Deletion();
 		Planning_Update();
 		InMainLoop = false;
 		return !GameActive;
@@ -1104,3 +1104,14 @@ template class IndexClass<int, CommandClass const *>;
 
 // TEMPLATE: GAMEMD 0x0055F6E0
 // ?Search_For_Node@?$IndexClass@HPBVCommandClass@@@@ABEPBUNodeElement@1@ABH@Z
+
+int MainLoop_KeyboardScrollDistance = 21;
+float MainLoop_KeyboardScrollMultiplier = 2.5f;
+
+bool InMainLoop;
+int TeamEvent;
+int TeamNumber;
+int MainLoop_LastNetFrameTimer;
+unsigned MainLoop_KeyboardScrollDirections;
+int MainLoop_ChatRecipientMode;
+bool ScenarioClass::WasGameSaved;

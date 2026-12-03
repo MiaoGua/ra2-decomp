@@ -5,6 +5,7 @@
 
 #define INCLUDE_COM
 #include "always.h"
+#include <math.h>
 #include "geometry.h"
 #include "builtype.h"
 #include "_map.h"
@@ -1938,4 +1939,7 @@ template BuildingTypeClass * TFind_Or_Make<BuildingTypeClass>(char const *, Dyna
 // SYNTHETIC: GAMEMD 0x00466080
 // ??_G?$VectorClass@V?$TPoint3D@H@@@@UAEPAXI@Z
 
-#include <math.h>
+void const * BuildingTypeClass::BuildingZShape;
+BSurface * CloakingSurface;
+void const * BuildingTypeClass::PowerOffShapes;
+void const * BuildingTypeClass::WrenchShapes;

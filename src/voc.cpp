@@ -38,9 +38,9 @@ struct SoundNode : SoundLink
 
 struct SoundPool
 {
-	void FUN_00407510(void);
-	SoundNode * FUN_00407520(void);
-	void __fastcall FUN_00407530(SoundNode * node);
+	void MemoryPoolDestroy(void);
+	SoundNode * MemoryPoolGetItem(void);
+	void __fastcall MemoryPoolReturnItem(SoundNode * node);
 };
 
 extern SoundLink Voc_StaticSoundListHead;
@@ -50,12 +50,12 @@ extern int Audio_Static_Sound_Maximum;
 
 float __fastcall Volume_At(Coord const & coord, int * panning, AudioEventClass * voc);
 AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioController * controller);
-SoundPool * __fastcall FUN_004074D0(int a, int b);
+SoundPool * __fastcall MemoryPoolCreate_Call(int a, int b);
 int __fastcall Audio_Priority_From_Name(char const * name, int * priority);
 int __fastcall Audio_Control_Apply_Keyword(int * control, char const * name);
 int __fastcall Audio_Event_Apply_Keyword(int * type, char const * name);
 void Audio_Stop_Events(void);
-void __fastcall FUN_00406E80(void);
+void __fastcall Audio_Stop_Events(void);
 
 bool Voc_VoicesEnabled = true;
 int Voc_DefaultPriority = 2;
@@ -240,7 +240,7 @@ void * VocClass::PlayGlobal(int voc, float volume, int panning, AudioController 
 	if (controller != NULL) {
 		event = controller->GetEvent();
 		if (event != NULL && AudioController::GetTypeForEvent(event) != type) {
-			event->FUN_004052F0();
+			event->AudioEventKill();
 			event = NULL;
 		}
 	}
@@ -251,7 +251,7 @@ void * VocClass::PlayGlobal(int voc, float volume, int panning, AudioController 
 			level = 0x4000;
 		}
 		if (event == NULL) {
-			event = type->FUN_00405190();
+			event = type->AudioEventCreate();
 		}
 		if (event != NULL) {
 			AudioController::AdjustAudioEventVolume(event, level);
@@ -281,7 +281,7 @@ void * VocClass::PlayAt(int voc, Coord const & coord, AudioController * controll
 	if (controller != NULL) {
 		event = controller->GetEvent();
 		if (event != NULL && AudioController::GetTypeForEvent(event) != type) {
-			event->FUN_004052F0();
+			event->AudioEventKill();
 			event = NULL;
 		}
 	}
@@ -295,14 +295,14 @@ void * VocClass::PlayAt(int voc, Coord const & coord, AudioController * controll
 				level = 0x4000;
 			}
 			if (event == NULL) {
-				event = type->FUN_00405190();
+				event = type->AudioEventCreate();
 			}
 			if (event != NULL) {
 				AudioController::AdjustAudioEventVolume(event, level);
 				AudioController::AdjustAudioEventPanning(event, panning);
 			}
 		} else if (event != NULL) {
-			event->FUN_004052F0();
+			event->AudioEventKill();
 			event = NULL;
 		}
 	}
@@ -387,7 +387,7 @@ AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioControll
 			float volume = Volume_At(coord, &panning, type);
 			if (volume > 0.0f) {
 				if (event == NULL && type->Audio_Event_Type_Loops_Forever() && Voc_VoicesEnabled) {
-					event = type->FUN_00405190();
+					event = type->AudioEventCreate();
 					if (event != NULL) {
 						event->Audio_Event_Set_Flag_8();
 					}
@@ -401,7 +401,7 @@ AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioControll
 					AudioController::AdjustAudioEventPanning(event, panning);
 				}
 			} else if (event != NULL) {
-				event->FUN_004052F0();
+				event->AudioEventKill();
 				event = NULL;
 			}
 		}
@@ -417,18 +417,18 @@ void * VocClass::PlayIndexAtPos(int voc, Coord const & coord, int flag)
 		return NULL;
 	}
 
-	SoundNode * node = Voc_StaticSoundNodes->FUN_00407520();
+	SoundNode * node = Voc_StaticSoundNodes->MemoryPoolGetItem();
 	if (node == NULL) {
 		return NULL;
 	}
 
 	node->Controller.Init();
-	node->FUN_004072D0();
+	node->ListNodeInit();
 	node->Retired = 0;
 	node->Position = coord;
 	node->Flag = flag;
 	void * event = PlayAt(voc, node->Position, &node->Controller);
-	Voc_StaticSoundListHead.FUN_00407420(node);
+	Voc_StaticSoundListHead.ListNodeInsert(node);
 	Audio_Static_Sound_Count++;
 	if (Audio_Static_Sound_Count > Audio_Static_Sound_Maximum) {
 		Audio_Static_Sound_Maximum = Audio_Static_Sound_Count;
@@ -439,17 +439,17 @@ void * VocClass::PlayIndexAtPos(int voc, Coord const & coord, int flag)
 // FUNCTION: GAMEMD 0x00750EC0
 void Sound_Service(void)
 {
-	SoundNode * node = (SoundNode *)Voc_StaticSoundListHead.FUN_004073C0();
+	SoundNode * node = (SoundNode *)Voc_StaticSoundListHead.ListFirstItem();
 	while (node != NULL) {
-		SoundNode * next = (SoundNode *)node->FUN_004073E0();
+		SoundNode * next = (SoundNode *)node->ListNextItem();
 		if (node->Retired == 0) {
 			UpdatePositionalSound(node->Position, &node->Controller);
 		}
 		if (node->Controller.GetEvent() == NULL) {
 			AudioEventClass * type = node->Controller.GetEventType();
 			if (type == NULL || !type->Audio_Event_Type_Loops_Forever()) {
-				node->FUN_00407450();
-				Voc_StaticSoundNodes->FUN_00407530(node);
+				node->ListNodeRemove();
+				Voc_StaticSoundNodes->MemoryPoolReturnItem(node);
 				Audio_Static_Sound_Count--;
 			}
 		}
@@ -460,24 +460,24 @@ void Sound_Service(void)
 // FUNCTION: GAMEMD 0x00750F40
 void __fastcall EndStaticSoundsAt(Coord const * coord, int mask)
 {
-	SoundNode * node = (SoundNode *)Voc_StaticSoundListHead.FUN_004073C0();
+	SoundNode * node = (SoundNode *)Voc_StaticSoundListHead.ListFirstItem();
 	while (node != NULL) {
 		if ((node->Flag & mask) && node->Position == *coord) {
 			node->Controller.End();
 		}
-		node = (SoundNode *)node->FUN_004073E0();
+		node = (SoundNode *)node->ListNextItem();
 	}
 }
 
 // FUNCTION: GAMEMD 0x00750FA0
 void Sound_Clear_Static(void)
 {
-	SoundNode * node = (SoundNode *)Voc_StaticSoundListHead.FUN_004073C0();
+	SoundNode * node = (SoundNode *)Voc_StaticSoundListHead.ListFirstItem();
 	while (node != NULL) {
-		SoundNode * next = (SoundNode *)node->FUN_004073E0();
+		SoundNode * next = (SoundNode *)node->ListNextItem();
 		node->Controller.Stop();
-		node->FUN_00407450();
-		Voc_StaticSoundNodes->FUN_00407530(node);
+		node->ListNodeRemove();
+		Voc_StaticSoundNodes->MemoryPoolReturnItem(node);
 		Audio_Static_Sound_Count--;
 		node = next;
 	}
@@ -511,24 +511,24 @@ void SoundNode::Resume(void)
 // FUNCTION: GAMEMD 0x00751040
 void Sound_Pause_All(void)
 {
-	SoundNode * node = (SoundNode *)Voc_StaticSoundListHead.FUN_004073C0();
+	SoundNode * node = (SoundNode *)Voc_StaticSoundListHead.ListFirstItem();
 	while (node != NULL) {
 		node->Retired++;
 		AudioEvent * event = node->Controller.GetEvent();
 		if (event != NULL) {
 			event->Audio_Event_Pause();
 		}
-		node = (SoundNode *)node->FUN_004073E0();
+		node = (SoundNode *)node->ListNextItem();
 	}
 }
 
 // FUNCTION: GAMEMD 0x00751080
 void Sound_Resume_All(void)
 {
-	SoundNode * node = (SoundNode *)Voc_StaticSoundListHead.FUN_004073C0();
+	SoundNode * node = (SoundNode *)Voc_StaticSoundListHead.ListFirstItem();
 	while (node != NULL) {
 		node->Resume();
-		node = (SoundNode *)node->FUN_004073E0();
+		node = (SoundNode *)node->ListNextItem();
 	}
 }
 
@@ -538,8 +538,8 @@ void LoadVocDefinitions(INIClass & ini)
 	char buffer[2048];
 	char name[32];
 
-	Voc_StaticSoundListHead.FUN_004072C0();
-	Voc_StaticSoundNodes = FUN_004074D0(200, 60);
+	Voc_StaticSoundListHead.ListInit();
+	Voc_StaticSoundNodes = MemoryPoolCreate_Call(200, 60);
 	Audio_Static_Sound_Count = 0;
 	Audio_Static_Sound_Maximum = 0;
 
@@ -603,7 +603,7 @@ void Free_Vocs(void)
 
 	if (Voc_StaticSoundNodes != NULL) {
 		Sound_Clear_Static();
-		Voc_StaticSoundNodes->FUN_00407510();
+		Voc_StaticSoundNodes->MemoryPoolDestroy();
 		Voc_StaticSoundNodes = NULL;
 	}
 }
@@ -674,10 +674,10 @@ char const * VocClass::Name(void)
 // FUNCTION: GAMEMD 0x00751620
 HRESULT __fastcall Voc_Static_Save(IStream * stream)
 {
-	int count = Voc_StaticSoundListHead.FUN_004073B0();
+	int count = Voc_StaticSoundListHead.ListCountItems();
 	HRESULT result = stream->Write(&count, sizeof(count), NULL);
 	if (SUCCEEDED(result)) {
-		SoundNode * node = (SoundNode *)Voc_StaticSoundListHead.FUN_004073C0();
+		SoundNode * node = (SoundNode *)Voc_StaticSoundListHead.ListFirstItem();
 		while (node) {
 			struct VocStaticRecord {
 				int Index;
@@ -695,7 +695,7 @@ HRESULT __fastcall Voc_Static_Save(IStream * stream)
 			entry.Position.Z = node->Position.Z;
 			result = stream->Write(&entry, sizeof(entry), NULL);
 			if (FAILED(result)) return result;
-			node = (SoundNode *)node->FUN_004073E0();
+			node = (SoundNode *)node->ListNextItem();
 		}
 	}
 	return result;
@@ -705,7 +705,7 @@ HRESULT __fastcall Voc_Static_Save(IStream * stream)
 HRESULT __fastcall Static_Sounds_Load(IStream * stream)
 {
 	Sound_Clear_Static();
-	FUN_00406E80();
+	Audio_Stop_Events();
 	int count;
 	HRESULT result = stream->Read(&count, sizeof(count), NULL);
 	if (SUCCEEDED(result)) {

@@ -40,7 +40,7 @@ __declspec(dllimport) int __stdcall BinkCopyToBuffer(BinkInfo *, void *, int, un
 void __cdecl DebugString(char const *, ...);
 extern int MessageLoopCount;
 int Audio_Device_Available(void);
-unsigned int FUN_0040A7A0(void);
+unsigned int GetDirectSoundObject_Call(void);
 extern float BinkVolume;
 
 int __fastcall Peek_Windows_Message(MSG * msg, HWND window, unsigned int filter_min, unsigned int filter_max, unsigned int remove);
@@ -98,7 +98,7 @@ bool BinkHandle::Open(char const * name)
 	Close();
 	StartFrame = 0;
 	if (Audio_Device_Available()) {
-		BinkSetSoundSystem(BinkOpenDirectSound, FUN_0040A7A0());
+		BinkSetSoundSystem(BinkOpenDirectSound, GetDirectSoundObject_Call());
 	}
 	bool exists = (RawFileClass(name).Is_Available(0) == 1);
 	if (exists) {
@@ -543,3 +543,5 @@ unsigned int __fastcall Bit_Unstuff_String(unsigned char * source, wchar_t * des
 	dest[count - 1] = 0;
 	return words;
 }
+
+float BinkVolume;

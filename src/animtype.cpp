@@ -7,6 +7,7 @@
 #include "always.h"
 #include "geometry.h"
 #include "animtype.h"
+#include "anim.h"
 #include "_mixfile.h"
 #include "_rules.h"
 #include "_theater.h"

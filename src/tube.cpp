@@ -4,6 +4,7 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+#include "tracker.h"
 #include "always.h"
 #include "geometry.h"
 #include "tube.h"
@@ -14,7 +15,6 @@
 #include "crc.h"
 #include "globals.h"
 #include "inline.h"
-#include "tracker.h"
 #include <cstdio>
 
 // SYNTHETIC: GAMEMD 0x00727DC0 SYMBOL

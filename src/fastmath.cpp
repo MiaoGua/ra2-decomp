@@ -327,3 +327,10 @@ void Sabotage_Sine(void)
 {
 	Sabotage_Routine(fastmath::sin);
 }
+
+// Both games retain 2052 zero bytes after the CPU data paragraph boundary
+// and 2048 after the five lookup tables. Keep this storage file-backed.
+#pragma data_seg(".data")
+unsigned char FastMathTableLeadingStorage[2052] = {0};
+unsigned char FastMathTableTrailingStorage[2048] = {0};
+#pragma data_seg()

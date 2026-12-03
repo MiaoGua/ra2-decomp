@@ -47,11 +47,11 @@ class HouseClass;
 class MPRevealMap
 {
 	public:
-		void FUN_00577F30(HouseClass * house);
+		void MapClass_Reveal_The_Map(HouseClass * house);
 };
 
 extern MPRevealMap MP_RevealMapInstance;
-bool __stdcall FUN_005D8C90(int index);
+bool __stdcall MultiplayerTeam_IsTeamIncluded(int index);
 
 // FUNCTION: GAMEMD 0x005C93E0
 Megawealth::Megawealth(WideWstring const & title, WideWstring const & tooltip, Wstring const & inifile, Wstring const & mapfilter, bool aiallowed, int modeindex) :
@@ -67,7 +67,7 @@ Megawealth::~Megawealth(void)
 // FUNCTION: GAMEMD 0x005C9430
 bool Megawealth::FinalizeScenarioSetup(void)
 {
-	MP_RevealMapInstance.FUN_00577F30(NULL);
+	MP_RevealMapInstance.MapClass_Reveal_The_Map(NULL);
 	return(true);
 }
 
@@ -83,7 +83,7 @@ MultiplayerObserverTeam::MultiplayerObserverTeam(void) :
 // FUNCTION: GAMEMD 0x005C94C0
 bool MultiplayerObserverTeam::IsTeamIncluded(int index)
 {
-	return(FUN_005D8C90(index));
+	return(MultiplayerTeam_IsTeamIncluded(index));
 }
 
 // SYNTHETIC: GAMEMD 0x005C94D0

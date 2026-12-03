@@ -1851,12 +1851,12 @@ void RadarClass::Redraw_Radar(bool complete)
 }
 
 void Flush_Speech(void);
-void FUN_00752480(int index, int position, int flags);
+void VoxClass_PlayIndex(int index, int position, int flags);
 void Add_Speech_Hold(void);
 bool Is_Speech_Finished(int index);
-void FUN_00408390(void);
-int FUN_00408410(void);
-void FUN_005BF580(void);
+void AudioStreamerFadeOutAllStreams(void);
+int AudioStreamerAllFaded(void);
+void Movie_Audio_Suspend(void);
 
 // FUNCTION: GAMEMD 0x00656EC0
 void RadarClass::Render_Radar(void)
@@ -1979,23 +1979,23 @@ void RadarClass::Update_Transmission(void)
 	switch (unknown_14B8) {
 		case 0:
 			Flush_Speech();
-			FUN_00752480(TransmissionVox, 0, 3);
+			VoxClass_PlayIndex(TransmissionVox, 0, 3);
 			Add_Speech_Hold();
 			unknown_14B8 = 1;
 			break;
 		case 1:
 			if (Is_Speech_Finished(TransmissionVox)) {
 				if (Global_IngameMovieCount) {
-					FUN_00408390();
+					AudioStreamerFadeOutAllStreams();
 				}
 				unknown_14B8 = 2;
 			}
 			break;
 		case 2:
-			if (Global_IngameMovieCount == 0 || FUN_00408410()) {
+			if (Global_IngameMovieCount == 0 || AudioStreamerAllFaded()) {
 				if (Global_IngameMovieCount) {
 					Remove_Speech_Hold();
-					FUN_005BF580();
+					Movie_Audio_Suspend();
 				}
 				Radar_Activate(3, false);
 				unknown_14C0.EndLooping();
@@ -2007,7 +2007,7 @@ void RadarClass::Update_Transmission(void)
 }
 
 int IsSpeechPlayingOrQueued(void);
-void FUN_005BF530(void);
+void Movie_Audio_Resume(void);
 void __fastcall Hold_Scenario(int seconds);
 void Release_Scenario(void);
 
@@ -2065,7 +2065,7 @@ void RadarClass::Play_Movie(void)
 		DebugString("Radar: Movie done.\n");
 		RadarState = RSTATE_MOVIE_DONE;
 		Radar_Activate(SuspendedRadarMode, false);
-		FUN_005BF530();
+		Movie_Audio_Resume();
 		hold = has;
 		unknown_14C0.EndLooping();
 		unknown_14C0.SetEvent((AudioEvent *)VocClass::PlayGlobal(Rule->MovieOff, 1.0f, 0x2000), NULL);
@@ -2470,3 +2470,17 @@ template class DynamicVectorClass<HashObject<RadarTrackingStruct, TechnoClass *>
 // ??0?$VectorClass@VPoint2D@@@@QAE@HPBVPoint2D@@@Z
 // TEMPLATE: GAMEMD 0x00658DE0
 // ??0?$DynamicVectorClass@U?$HashObject@URadarTrackingStruct@@PAVTechnoClass@@@@@@QAE@IPBU?$HashObject@URadarTrackingStruct@@PAVTechnoClass@@@@@Z
+
+const double Radar_IsometricTileWidthInPixels = 60.0;
+const double ONE_RAD = M_PI / 180.0;
+
+char const * BriefingButtonShapeName = "DIPLOBTN.SHP";
+char const * OptionsButtonShapeName = "OPTBTN.SHP";
+
+Rect OptionsButtonRect;
+void * BriefingButtonShape;
+bool IsOptionsButtonShapeLoaded;
+bool IsBriefingButtonShapeLoaded;
+int Radar_ButtonInputFlags;
+
+void const * RadarClass::RadarAnim;

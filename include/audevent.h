@@ -57,7 +57,7 @@ class AudioEvent
 {
 	public:
 		void Audio_Event_Set_Flag_8(void);
-		void FUN_004052F0(void);
+		void AudioEventKill(void);
 		void Audio_Event_Pause(void);
 		void Audio_Event_Resume(void);
 
@@ -73,8 +73,6 @@ class AudioEvent
 		AudioChannel * channel;
 		unsigned : 32;
 		AudioAttribs attribs;
-		unsigned : 32;
-		unsigned : 32;
 		int stamp;
 		volatile unsigned delay;
 		volatile TimeStamp timeOut;

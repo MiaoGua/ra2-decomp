@@ -54,13 +54,13 @@ extern int VideoModeWidth;
 extern int VideoModeHeight;
 
 extern Surface * HiddenSurface;
-void __fastcall FUN_004F4780(bool flag, Surface * surface, bool other);
+void __fastcall Update_Visible_Surface_Call(bool flag, Surface * surface, bool other);
 void __fastcall Load_Mission_Score_Art(int side);
 void Free_Mission_Score_Art(void);
 void __fastcall Draw_Mission_Score_Screen(Surface * surface, Rect const * rect);
 int __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus);
 int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
-int __fastcall FUN_00622B50(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+int __fastcall UI_StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
 // SYNTHETIC: GAMEMD 0x006C8E50 SYMBOL
 // _$E38
@@ -83,10 +83,10 @@ void STLScoreScreen::Present(void)
 	Load_Mission_Score_Art(Scen->PlayerSideIndex);
 	Rect rect(0, 0, VideoModeWidth, VideoModeHeight);
 	Draw_Mission_Score_Screen(HiddenSurface, &rect);
-	FUN_004F4780(true, HiddenSurface, false);
+	Update_Visible_Surface_Call(true, HiddenSurface, false);
 	RunModalGameDialog(0x103, Score_Dialog_Proc, false);
 	Draw_Mission_Score_Screen(HiddenSurface, &rect);
-	FUN_004F4780(true, HiddenSurface, false);
+	Update_Visible_Surface_Call(true, HiddenSurface, false);
 	Free_Mission_Score_Art();
 }
 
@@ -118,7 +118,7 @@ extern int House_ArrayCount;
 // FUNCTION: GAMEMD 0x006C8FF0
 int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
-	int handled = FUN_00622B50(window, message, wparam, lparam);
+	int handled = UI_StandardWndProc(window, message, wparam, lparam);
 	if (handled) {
 		return handled;
 	}
@@ -199,3 +199,5 @@ int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM 
 	}
 	return 0;
 }
+
+AudioController Score_AnimationAudio;

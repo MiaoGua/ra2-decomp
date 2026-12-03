@@ -34,7 +34,7 @@ extern int VideoModeWidth;
 extern int VideoModeHeight;
 
 SHPStruct * __fastcall Load_Cached_Or_Allocated_File_Wstring(Wstring const & name, bool * loaded);
-void __fastcall FUN_00406670(char const * name, int volume);
+void __fastcall AudioEventPlayByName(char const * name, int volume);
 
 // FUNCTION: GAMEMD 0x005CB590
 ConvertClass * Create_Drawer(Wstring const & palette_name)
@@ -983,7 +983,7 @@ bool MSWordAnim::Advance(Surface * surface, Rect & rect)
 	Timer = PrintDelay;
 
 	if (LineStart >= Text.length()) {
-		FUN_00406670("bleep1", int(Options.SoundVolume * 64.0f));
+		AudioEventPlayByName("bleep1", int(Options.SoundVolume * 64.0f));
 		return(true);
 	}
 
@@ -1011,7 +1011,7 @@ bool MSWordAnim::Advance(Surface * surface, Rect & rect)
 		LineRect.Set(0, 0, 0, 0);
 		LineStart = line_end_index;
 		if (character == '\n') {
-			FUN_00406670("bleep1", int(Options.SoundVolume * 64.0f));
+			AudioEventPlayByName("bleep1", int(Options.SoundVolume * 64.0f));
 			LineYPos += Font->Get_Font_Height();
 		}
 	} else {
@@ -1245,3 +1245,10 @@ bool MSPCXAnim::Has_Finished(void) const
 
 // SYNTHETIC: GAMEMD 0x005CED70
 // ??_GMSPCXAnim@@UAEPAXI@Z
+
+ShapeFlags_Type FadeStages[4] = {
+    ShapeFlags_Type(SHAPE_WIN_REL | SHAPE_TRANSLUCENT75),
+    ShapeFlags_Type(SHAPE_WIN_REL | SHAPE_TRANSLUCENT50),
+    ShapeFlags_Type(SHAPE_WIN_REL | SHAPE_TRANSLUCENT25),
+    ShapeFlags_Type(SHAPE_WIN_REL | SHAPE_NORMAL)
+};

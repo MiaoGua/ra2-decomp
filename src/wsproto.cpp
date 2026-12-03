@@ -604,3 +604,8 @@ template class DynamicVectorClass<WinsockInterfaceClass::WinsockBufferType *>;
 // ??_G?$VectorClass@PAUWinsockBufferType@WinsockInterfaceClass@@@@UAEPAXI@Z
 // SYNTHETIC: GAMEMD 0x007B2B50
 // ??_G?$DynamicVectorClass@PAUWinsockBufferType@WinsockInterfaceClass@@@@UAEPAXI@Z
+
+bool WSock_PacketLossWarningShown;
+int WSock_SimulatedPacketLoss;
+
+WinsockInterfaceClass * PacketTransport;

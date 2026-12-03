@@ -47,7 +47,7 @@
 
 char * __fastcall Wide_To_Narrow(wchar_t const * text);
 wchar_t * __fastcall Narrow_To_Wide(char const * narrow);
-void __fastcall FUN_00694760(char * name, int type, bool a, bool b);
+void __fastcall Send_Remote_File_Call(char * name, int type, bool a, bool b);
 wchar_t * __fastcall wcstrim(wchar_t * buffer);
 extern char ModemRXString[];
 namespace Randomizer { extern Random2Class Global; }
@@ -1433,7 +1433,7 @@ bool ModemHost::StartGame(bool load_game)
 
 			if (receivepacket.Command == SERIAL_REQ_SCENARIO) {
 				DebugString("About to call 'Send_Remote_File'.\n");
-				FUN_00694760(Scen->ScenarioName, GAME_MODEM, false, false);
+				Send_Remote_File_Call(Scen->ScenarioName, GAME_MODEM, false, false);
 				break;
 			}
 		}

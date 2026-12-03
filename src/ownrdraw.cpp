@@ -249,7 +249,7 @@ namespace OwnerDraw {
 int _mouse_counter;
 
 bool Is_Owner_Draw_Message(unsigned int msg);
-bool __fastcall FUN_00602AE0(unsigned int msg);
+bool __fastcall Is_Owner_Draw_Subset_Message_Out_Of_Line(unsigned int msg);
 
 LRESULT CALLBACK Custom_Message_Box_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
@@ -959,7 +959,7 @@ inline bool Is_Flag_Control_A_Type(int type)
 
 inline bool Is_Flag_Control_A(int type, int id)
 {
-	return (Is_Flag_Control_A_Type(type) || FUN_00602AE0(type)) && id == 0x694;
+	return (Is_Flag_Control_A_Type(type) || Is_Owner_Draw_Subset_Message_Out_Of_Line(type)) && id == 0x694;
 }
 
 inline bool Is_Flag_Control_B(int type, int id)
@@ -3049,7 +3049,7 @@ BOOL CALLBACK SetTransitionChildSkipDrawProc(HWND window, LPARAM lparam)
 	int id = GetDlgCtrlID(window);
 	bool value = lparam != 0;
 
-	if (((type == 0x10c || type == 0x94 || type == 0xa3 || type == 0x73 || type == 0xd8 || type == 0xbbb || type == 0xf5 || type == 0x105 || type == 0xe2 || type == 0xd5 || type == 0x2b5 || type == 0xb7 || type == 0x2b4 || type == 0xbc7 || type == 0x101 || type == 0x129 || type == 0xbc6 || type == 0xd7 || type == 0x108 || type == 0xbc || type == 0xbd || type == 0xbb || type == 0xb5 || type == 0xbba || type == 0xff || type == 0x6b || type == 0x100 || type == 0x102 || type == 0xb8 || type == 0xd6 || type == 0x103 || FUN_00602AE0(type)) && id == 0x694) ||
+	if (((type == 0x10c || type == 0x94 || type == 0xa3 || type == 0x73 || type == 0xd8 || type == 0xbbb || type == 0xf5 || type == 0x105 || type == 0xe2 || type == 0xd5 || type == 0x2b5 || type == 0xb7 || type == 0x2b4 || type == 0xbc7 || type == 0x101 || type == 0x129 || type == 0xbc6 || type == 0xd7 || type == 0x108 || type == 0xbc || type == 0xbd || type == 0xbb || type == 0xb5 || type == 0xbba || type == 0xff || type == 0x6b || type == 0x100 || type == 0x102 || type == 0xb8 || type == 0xd6 || type == 0x103 || Is_Owner_Draw_Subset_Message_Out_Of_Line(type)) && id == 0x694) ||
 		(Is_Owner_Draw_Message(type) && id == 0x695) ||
 		((type == 0x94 || type == 0xd8 || type == 0xf5 || type == 0xe2 || type == 0xd5 || type == 0x101 || type == 0x129 || type == 0xd7 || type == 0xbb || type == 0x100 || type == 0xd6 || type == 0x125 || type == 0x122 || type == 0x112 || type == 0xe7 || type == 0x116 || type == 0x11d || type == 0x11c || type == 0xfe || type == 0x10f || type == 0x117 || type == 0x114 || type == 0xe6 || type == 0xf3 || type == 0xf4 || type == 0x2bc || type == 0x10e || type == 0x108 || type == 0xbc6 || type == 0xbc7) && id == 0x71c) ||
 		(Has_Top_Panel_Animation(type) && id == 0x468) ||
@@ -3328,7 +3328,7 @@ void DrawPendingCloseAnimation(HWND dialog)
 }
 
 bool __fastcall Main_Loop_Flag(void);
-void __fastcall FUN_005D4D50(void);
+void __fastcall Windows_Message_Handler(void);
 bool __fastcall IsTypewriterTextControl(HWND parent, HWND child);
 namespace OwnerDraw {
 BOOL CALLBACK ClassifyLayoutBand(HWND window, LPARAM lparam);
@@ -3363,7 +3363,7 @@ bool RunCloseAnimationIfNeeded(HWND dialog)
 	InvalidateRect(dialog, NULL, FALSE);
 	DWORD start = GetTickCount();
 	do {
-		FUN_005D4D50();
+		Windows_Message_Handler();
 		if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH || Session.NetOpen || Session.Suspended) {
 			Call_Back();
 		} else if (!Main_Loop_Flag() && Main_Loop()) {
@@ -5113,7 +5113,7 @@ int __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus)
 			InitMainMenuTitleControl(dialog);
 		}
 		while (result == 0) {
-			FUN_005D4D50();
+			Windows_Message_Handler();
 			if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH || Session.NetOpen || Session.Suspended) {
 				Call_Back();
 			} else if (!Main_Loop_Flag() && Main_Loop()) {
@@ -5567,10 +5567,10 @@ void __fastcall Inset_Rect_By_Axis(Rect * rect, int dx, int dy);
 // FUNCTION: GAMEMD 0x00610CA0
 LRESULT CALLBACK OwnerDraw::DefaultHandler(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
+	static bool was_in_focus = true;
 	static POINT min_update_rect = {0xFFFFFF, 0xFFFFFF};
 	static POINT max_update_rect;
 	static int num_rect_updates;
-	static bool was_in_focus = true;
 	static char in_programmatic_reorder;
 
 	if (message == WM_SETCURSOR) {
@@ -6210,7 +6210,7 @@ void __fastcall DrawBeveledBorder(Surface & surface, Rect const & rect, int offs
 // OwnerDraw::SysTabHandler
 LRESULT CALLBACK OwnerDraw::SysTabHandler(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
-	static char string1[64];
+	static char string1[256];
 	static wchar_t string2[256];
 
 	LRESULT result = 0;
@@ -6329,7 +6329,7 @@ LRESULT CALLBACK OwnerDraw::SysTabHandler(HWND window, UINT message, WPARAM wpar
 				TC_ITEM item;
 				memset(&item, 0, sizeof(item));
 				item.pszText = string1;
-				item.cchTextMax = sizeof(string1);
+				item.cchTextMax = 64;
 				strcpy(string1, "Title");
 				item.mask = TCIF_TEXT;
 				TabCtrl_GetItem(window, tab, &item);
@@ -10326,7 +10326,7 @@ namespace UI { bool Updated(void); }
 // UI::Updated
 bool UI::Updated(void)
 {
-	FUN_005D4D50();
+	Windows_Message_Handler();
 	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH || Session.NetOpen || Session.Suspended) {
 		Call_Back();
 		return false;
@@ -10732,7 +10732,7 @@ int __fastcall ShowOkCancelDialog(wchar_t const * text)
 		SetForegroundWindow(dialog);
 		Keyboard->Clear();
 		while (result < 0) {
-			FUN_005D4D50();
+			Windows_Message_Handler();
 			if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && !Session.NetOpen && !Session.Suspended) {
 				if (!Main_Loop_Flag() && Main_Loop()) {
 					break;
@@ -10930,7 +10930,7 @@ int __fastcall Run_Dialog_Control(int resource, DLGPROC proc, OwnerDraw::DialogC
 	SetForegroundWindow(dialog);
 	Keyboard->Clear();
 	while (!control->F2() && !control->F4()) {
-		FUN_005D4D50();
+		Windows_Message_Handler();
 		if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH || Session.NetOpen || Session.Suspended) {
 			Call_Back();
 		} else if (!Main_Loop_Flag() && Main_Loop()) {
@@ -12886,3 +12886,17 @@ HWND OwnerDraw_OwnerComboHandle;
 int Game::PCXInitialized;
 char const * OwnerDraw_DialogBackgroundFilename = "dbak6440.pcx";
 char const * OwnerDraw_SidebarWarningAnimationFilename = "SDWRNANM.SHP";
+
+char const * OwnerDraw_SidebarTransitionFiles[] = {
+    "RADTRANS.SHP", "BTRANSTP.SHP", "BTRANSMD.SHP", "BTRANSBT.SHP",
+    "AMBTTN.SHP", "SMBTTN.SHP", "TMBTTN.SHP"
+};
+
+// Unreferenced initialized storage at 0x00833650.
+int OwnerDraw_InitialValue = 72;
+
+// Unidentified zero-initialized storage bounded by the neighboring retail symbols.
+static unsigned char StorageAfterCaretColor[8] = {0};
+static unsigned char StorageAfterPrimaryTextColor[8] = {0};
+static unsigned char StorageAfterDialogProcs[8] = {0};
+static unsigned char StorageAfterPixelsPerLepton[8] = {0};

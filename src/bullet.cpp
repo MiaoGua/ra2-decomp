@@ -1455,3 +1455,8 @@ template class TVelocity3D<double>;
 
 // FUNCTION: GAMEMD 0x0046B9A0
 // BulletClass::Release
+
+extern const int Bullet_FlightTimeLimit = 4 * TICKS_PER_SECOND;
+
+double Bullet_RockingPercentDivisor = 100.0;
+int Bullet_FlatVoxelDepthAdjustment = -65;

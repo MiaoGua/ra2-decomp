@@ -1149,14 +1149,14 @@ void __fastcall Update_Campaign_Ready_Button(HWND dialog)
 	}
 }
 
-bool FUN_005DAF20(void);
+bool Net2Callback(void);
 bool WOL_Wait_Callback(void);
 
 // FUNCTION: GAMEMD 0x0046FBD0
 bool Campaign_Score_Service(void)
 {
 	if (Session.Type == GAME_IPX) {
-		return FUN_005DAF20();
+		return Net2Callback();
 	}
 	if (Session.Type == GAME_INTERNET) {
 		return WOL_Wait_Callback();
@@ -1171,8 +1171,8 @@ wchar_t CampScore_CooperativeCampaignName[32];
 BOOL CALLBACK Campaign_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 void __fastcall Load_Mission_Score_Art(int side);
 void Free_Mission_Score_Art(void);
-void __fastcall FUN_00543080(IPXManagerClass * ipx);
-void __fastcall FUN_00543090(IPXManagerClass * ipx);
+void __fastcall IPXManagerClass_Global_Channel_Clear_FieldC8(IPXManagerClass * ipx);
+void __fastcall IPXManagerClass_Global_Channel_Set_FieldC8(IPXManagerClass * ipx);
 void Windows_Message_Handler(void);
 bool __fastcall Process_Global_Packet(GlobalPacketType * packet, IPXAddressClass * address);
 unsigned int __fastcall Compute_Name_CRC_W(wchar_t * name);
@@ -1203,7 +1203,7 @@ void CampaignScoreClass::Show(DynamicVectorClass<MPlayerScoreType *> list, int a
 	Load_Mission_Score_Art(Scen->PlayerSideIndex);
 	Darken_Surface(NULL, true);
 	if (Session.Type == GAME_INTERNET) {
-		FUN_00543080(&Ipx);
+		IPXManagerClass_Global_Channel_Clear_FieldC8(&Ipx);
 	}
 
 	HWND dialog = UI::BeginDialog(0xbc6, Campaign_Score_Dialog_Proc, 0);
@@ -1378,7 +1378,7 @@ void CampaignScoreClass::Show(DynamicVectorClass<MPlayerScoreType *> list, int a
 		Darken_Surface(NULL, true);
 	}
 	if (Session.Type == GAME_INTERNET) {
-		FUN_00543090(&Ipx);
+		IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
 	}
 	Free_Mission_Score_Art();
 }
@@ -1609,3 +1609,6 @@ void CampaignEndScoreClass::Show(DynamicVectorClass<MPlayerScoreType *> list, in
 
 // SYNTHETIC: GAMEMD 0x00471520
 // ??_GCampaignEndScoreClass@@UAEPAXI@Z
+
+// Unidentified zero-initialized storage bounded by the neighboring retail symbols.
+static unsigned char StorageAfterBridgeLeptonHeight[8] = {0};

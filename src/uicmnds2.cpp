@@ -489,3 +489,8 @@ wchar_t * __fastcall Narrow_To_Wide(char const * text)
 	UICmd_WideConversionSlot = (UICmd_WideConversionSlot + 1) & 7;
 	return buffer;
 }
+
+char UICmd_CsfFilename[100];
+
+// Unidentified zero-initialized storage bounded by the neighboring retail symbols.
+static unsigned char StorageAfterStrFileMode[4] = {0};

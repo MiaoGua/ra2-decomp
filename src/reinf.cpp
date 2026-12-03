@@ -63,14 +63,13 @@ class FootClass;
 class TechnoClass;
 
 // FUNCTION: GAMEMD 0x0065D8D0
-bool FUN_0065D8D0(void)
+bool _Need_To_Take(AircraftClass const *)
 {
 	return false;
 }
 
 FootClass * _Create_Group(TeamTypeClass const * teamtype);
 bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Cell const & cell, bool atwaypoint);
-void __fastcall FUN_00660B80(Cell const & cell);
 
 static bool _Pop_Group_Out_Of_Object(FootClass * group, TechnoClass * object, Cell origin)
 {
@@ -218,7 +217,7 @@ bool __fastcall Do_Reinforcements(TeamTypeClass const * teamtype, WAYPOINT wp)
 		ok = _Create_Paradrop(teamtype, object, origin);
 	}
 	if (ok && teamtype->Get_House() != NULL && teamtype->Get_House()->Is_Ally(PlayerPtr)) {
-		FUN_00660B80(origin);
+		Remember_Radar_Event_Cell(origin);
 	}
 	return true;
 }
@@ -627,7 +626,6 @@ int __fastcall Create_Spy_Planes(HouseClass * house, int air, int number, Missio
 #include "_rules.h"
 #include "rules.h"
 
-void __fastcall FUN_00660B80(Cell const & cell);
 
 // FUNCTION: GAMEMD 0x0065EC30
 bool __fastcall Do_Chrono_Reinforcements(TeamTypeClass const * teamtype, WAYPOINT wp)
@@ -749,7 +747,7 @@ bool __fastcall Do_Chrono_Reinforcements(TeamTypeClass const * teamtype, WAYPOIN
 	}
 
 	if (teamtype->Get_House() && teamtype->Get_House()->Is_Ally(PlayerPtr)) {
-		FUN_00660B80(origin);
+		Remember_Radar_Event_Cell(origin);
 	}
 	return(true);
 }

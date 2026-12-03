@@ -235,7 +235,7 @@ void STDMETHODCALLTYPE FlyLocomotionClass::Stop_Moving(void)
 			} else {
 				AbstractClass * target;
 				if (LinkedTo->Get_Mission() == MISSION_ATTACK) {
-					target = ((AircraftClass *)foot)->FUN_0041A160();
+					target = ((AircraftClass *)foot)->Good_LZ_Call();
 				} else {
 					target = ((AircraftClass *)foot)->New_LZ(&Map[cell]);
 				}
@@ -1306,3 +1306,8 @@ template class _com_ptr_t<_com_IIID<IFlyControl, &__uuidof(IFlyControl)> >;
 
 // FUNCTION: GAMEMD 0x004D0530
 // LocomotionClass::Release
+
+extern const int Fly_DropshipClimbStep = 16;
+extern const int Fly_DropshipDescentStep = 16;
+extern const int Fly_DropshipApproachStep = 6;
+extern const int Fly_MinimumHeight = 0;

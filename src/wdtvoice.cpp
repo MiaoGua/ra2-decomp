@@ -85,7 +85,7 @@ Voices::~Voices(void)
 	}
 	Timer = 0;
 	if (Stream != NULL) {
-		Stream->FUN_00407A90();
+		Stream->AudioStreamerDestroy();
 	}
 }
 
@@ -107,7 +107,7 @@ void Voices::Init(INIClass const & ini, Wstring const & section)
 // WorldDominationTour::Voices::Init_Standalone
 void Voices::Init_Standalone(INIClass const & ini, Wstring const & section, int voice, Wstring const & name)
 {
-	Wstring entry = operator+(*FUN_007AF2A0(Side), name);
+	Wstring entry = operator+(*WDT_Faction_Name_Out_Of_Line(Side), name);
 	Wstring result;
 	{
 		Wstring none("");
@@ -210,7 +210,7 @@ bool Voices::Category::Pick_Emphasis_Sound(int side, int outcome, Wstring & out)
 
 extern bool IsSpeechPlayingOrQueued(void);
 extern int __fastcall Vox_From_Name(char const * name);
-extern void __fastcall FUN_00752480(int index, int position, int flags);
+extern void __fastcall VoxClass_PlayIndex(int index, int position, int flags);
 
 extern char Global_EmptyString[];
 
@@ -218,7 +218,7 @@ extern char Global_EmptyString[];
 // WorldDominationTour::Voices::Category::Read_Voiceover
 void Voices::Category::Read_Voiceover(INIClass const & ini, Wstring const & section, int side, int outcome, Wstring const & name)
 {
-	Wstring entry = operator+(*FUN_007AF2A0(side), Name).operator+(name);
+	Wstring entry = operator+(*WDT_Faction_Name_Out_Of_Line(side), Name).operator+(name);
 	Wstring result;
 	{
 		Wstring none(Global_EmptyString);
@@ -287,7 +287,7 @@ void Voices::Advance(void)
 			}
 		}
 		if (QueuedSamples.Count() > 0) {
-			FUN_00752480(Vox_From_Name(QueuedSamples[0].get()), -1, -1);
+			VoxClass_PlayIndex(Vox_From_Name(QueuedSamples[0].get()), -1, -1);
 			IsIdle = false;
 		} else {
 			QueuedSampleCount = 0;

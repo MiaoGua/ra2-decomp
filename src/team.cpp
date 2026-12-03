@@ -91,8 +91,8 @@ ThreatType __fastcall Threat_From_Quarry(QuarryType quarry);
 bool __fastcall Is_Deployer(FootClass * infantry);
 void __fastcall LightningStorm_Start(int duration, int deferment, int center, bool flag);
 extern int TAction_TeamStormCellNone;
-void __fastcall FUN_005BF260(VQType movie, ThemeType theme, bool a, bool b, bool c);
-void __fastcall FUN_0070F120(FootClass * unit, TalkType bubble);
+void __fastcall Play_Movie_Call(VQType movie, ThemeType theme, bool a, bool b, bool c);
+void __fastcall TechnoClass_Set_Talker(FootClass * unit, TalkType bubble);
 
 BuildingClass * __fastcall Pick_Building_With_Property(BuildingTypeClass * type, HouseClass * house, FootClass * unit, TargetPropertyType prop, bool only_enemy);
 BuildingClass * __fastcall Pick_Own_Building_With_Property(BuildingTypeClass * type, HouseClass * house, FootClass * unit, TargetPropertyType prop, bool only_enemy);
@@ -2012,7 +2012,7 @@ void TeamClass::TMission_PLAY_SOUND(TeamMissionClass * mission, bool)
 // FUNCTION: GAMEMD 0x006EDEC0
 void TeamClass::TMission_PLAY_MOVIE(TeamMissionClass * mission, bool)
 {
-	FUN_005BF260(mission->Data.Movie, THEME_NONE, true, true, true);
+	Play_Movie_Call(mission->Data.Movie, THEME_NONE, true, true, true);
 	IsNextMission = true;
 }
 
@@ -2581,7 +2581,7 @@ void TeamClass::TMission_PLAY_ANIM(TeamMissionClass * mission, bool first_time)
 void TeamClass::TMission_TALK_BUBBLE(TeamMissionClass * mission, bool first_time)
 {
 	if (first_time) {
-		FUN_0070F120(Member, (TalkType)mission->Data.Value);
+		TechnoClass_Set_Talker(Member, (TalkType)mission->Data.Value);
 		IsNextMission = true;
 	}
 }

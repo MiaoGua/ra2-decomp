@@ -273,6 +273,7 @@ class MapGeneratorClass
 		void Init_Map(bool full_init);
 		void Cleanup(void);
 		void Update_Progress(int percent_progress);
+		void Report_Map_Progress(int percent_progress);
 		void Seed_Land(void);
 		int Spread_Land(int size, Rect const & bounds, Point2D const & seed, bool flag, Cell const & center, double ratio, bool flag2);
 		double Direction_Weighted_Cell_Distance(Cell const & from, Cell const & to, Rect const & rect, Cell const & center, float weight_x, float weight_y);
@@ -348,7 +349,6 @@ class MapGeneratorClass
 		bool Generate_Rural_Roads(const Cell & cell);
 		void Generate_Lights(void);
 		void Generate_Neutral_Buildings(void);
-		void Generate_Veinholes(void);
 
 		Cell Plan_Paved_Road_Junction(Cell const & cell, Rect const & rect, FacingType dir);
 		Cell Plan_Paved_Road(Cell const & cell, Rect const & rect, FacingType dir);

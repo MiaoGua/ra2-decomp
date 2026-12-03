@@ -191,3 +191,5 @@ void CreditClass::AI(bool forced)
 	Map.Flag_To_Redraw();
 	Map.IsToRedrawCredits = true;
 }
+
+wchar_t Credits_FormattedTime[64];

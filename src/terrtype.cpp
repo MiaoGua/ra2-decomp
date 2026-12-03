@@ -4,6 +4,8 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+class TerrainTypeClass;
+#include <objbase.h>
 #include "always.h"
 #include "geometry.h"
 #include "terrtype.h"

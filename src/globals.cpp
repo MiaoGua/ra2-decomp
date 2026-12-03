@@ -1591,3 +1591,53 @@ bool SinglePlayerSpeedControl = false;
 // ??_G?$VectorClass@PAVAbstractTypeClass@@@@UAEPAXI@Z
 // SYNTHETIC: GAMEMD 0x004F0E80
 // ??_G?$DynamicVectorClass@PAVAbstractTypeClass@@@@UAEPAXI@Z
+
+bool Globals_UnknownGlobalBool = true;
+
+bool PlayerRestarts;
+bool PlayerAborts;
+bool PlayerWins;
+HouseClass * PlayerPtr;
+int MapTriggerID;
+int NewMaxAheadFrame1;
+ScenarioClass * Scen;
+bool TacticalActive;
+unsigned int ScenarioCRC;
+int ScenarioInit;
+SpecialClass Special;
+bool GameActive;
+int LParam;
+int TargetScan;
+bool PlayerLoses;
+bool Debug_Create_Maps = false;
+bool Debug_SpeedBuild = false;
+bool Debug_Inert = false;
+bool Debug_Cheat = false;
+bool Debug_Remap = false;
+bool Debug_Icon = false;
+bool Debug_Flag = false;
+bool Debug_Lose = false;
+bool Debug_Win = false;
+bool Debug_Passable = false;
+bool Debug_Unshroud = false;
+bool Debug_Threat = false;
+bool Debug_Find_Path = false;
+bool Debug_Check_Map = false;
+bool Debug_Playtest = false;
+bool Debug_Modem_Dump = false;
+int LogLevel = 0;
+unsigned int LogLevelTime[MAX_LOG_LEVEL] = { 0 };
+unsigned int LogLastTime = 0;
+bool LogDump_Print = false;
+
+// Diagnostic counters declared by the engine globals header.
+int PathCount;
+int SidebarRedraws;
+
+// Unidentified zero-initialized storage bounded by the neighboring retail symbols.
+static unsigned char StorageAfterRadians90[8] = {0};
+static unsigned char StorageAfterHouses[136] = {0};
+static unsigned char StorageAfterHouseTypes[8] = {0};
+static unsigned char StorageAfterCreditDisplay[8] = {0};
+static unsigned char StorageAfterDebugMotionCapture[1] = {0};
+static unsigned char StorageAfterFrame[4] = {0};

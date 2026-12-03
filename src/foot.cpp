@@ -2752,7 +2752,7 @@ bool FootClass::Limbo(void)
 	return(BASECLASS::Limbo());
 }
 
-void __fastcall FUN_004E02C0(void * loco);
+void __fastcall Release_Locomotion_Ptr_Out_Of_Line(void * loco);
 
 // FUNCTION: GAMEMD 0x004DB3C0
 HRESULT STDMETHODCALLTYPE FootClass::Load(IStream * stream)
@@ -2800,7 +2800,7 @@ HRESULT STDMETHODCALLTYPE FootClass::Load(IStream * stream)
 		}
 
 		Locomotion.Detach();
-		FUN_004E02C0(&reinterpret_cast<char &>(Locomotion));
+		Release_Locomotion_Ptr_Out_Of_Line(&reinterpret_cast<char &>(Locomotion));
 		Locomotion.Detach();
 		OleLoadFromStream(stream, IID_ILocomotion, (LPVOID *)&reinterpret_cast<char &>(Locomotion));
 		unknown_5A0 = NULL;
@@ -4549,3 +4549,10 @@ int FootClass::RespondMegaEventMission(void * data)
 	}
 	return mission;
 }
+
+const double Foot_CrashSidewaysRockRange = 0.15;
+
+bool Foot_PsychicDetectionDashMask[] = {
+	true, true, true, true, true, false, false, false,
+	true, true, true, true, true, false, false, false
+};

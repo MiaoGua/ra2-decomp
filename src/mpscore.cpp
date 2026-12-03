@@ -58,7 +58,7 @@ extern Surface * HiddenSurface;
 void __fastcall Load_Multiplayer_Score_Art(int side);
 void Free_Multiplayer_Score_Art(void);
 void __fastcall Draw_Multiplayer_Score_Screen(Surface * surface, Rect const * rect);
-void __fastcall FUN_004F4780(bool flag, Surface * surface, bool other);
+void __fastcall Update_Visible_Surface_Call(bool flag, Surface * surface, bool other);
 int __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus);
 int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
@@ -88,10 +88,10 @@ void MPScoreScreen::Present(void)
 	Load_Multiplayer_Score_Art(Scen->PlayerSideIndex);
 	Rect rect(0, 0, VideoModeWidth, VideoModeHeight);
 	Draw_Multiplayer_Score_Screen(HiddenSurface, &rect);
-	FUN_004F4780(true, HiddenSurface, false);
+	Update_Visible_Surface_Call(true, HiddenSurface, false);
 	RunModalGameDialog(0x108, Multiplayer_Score_Dialog_Proc, false);
 	Draw_Multiplayer_Score_Screen(HiddenSurface, &rect);
-	FUN_004F4780(true, HiddenSurface, false);
+	Update_Visible_Surface_Call(true, HiddenSurface, false);
 	Free_Multiplayer_Score_Art();
 }
 
@@ -468,3 +468,6 @@ Surface * __fastcall Get_Score_Artwork(int index)
 	}
 	return NULL;
 }
+
+int MPScore_FirstResetValue;
+int MPScore_SecondResetValue;

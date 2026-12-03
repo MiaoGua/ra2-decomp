@@ -861,4 +861,16 @@ align 32
 
 		_TEXT$mmx ends
 
+
+; The two pinned starts are 641 dwords apart in the retail scan-line
+; buffers; LineBuffer itself retains the archived 640-dword extent.
+; The following codec table starts at the next paragraph in both games.
+_DATA segment para public use32 'DATA'
+public C WinasmBottomLine
+public C WinasmLineBuffer
+WinasmBottomLine dd 641 dup (0)
+WinasmLineBuffer dd 640 dup (0)
+align 16
+_DATA ends
+
 end

@@ -66,3 +66,6 @@ AStarClass Search;
 // ?ID@?$VectorClass@USubzoneConnectionStruct@@@@UAEHPBUSubzoneConnectionStruct@@@Z
 // SYNTHETIC: GAMEMD 0x0040B300
 // ??_G?$VectorClass@USubzoneConnectionStruct@@@@UAEPAXI@Z
+
+// Unreferenced initialized storage at 0x00816844.
+int AStar_InitialValue = 1;

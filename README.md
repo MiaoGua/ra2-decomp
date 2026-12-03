@@ -14,8 +14,8 @@ from people are just as welcome and go through the same checker and rules (`CONT
 **Status (December 2026):** every function in the game is matched or reconstructed. 3.81 MB
 of the game's 3.82 MB of engine code matches byte for byte, in 19,347 of its 19,353 functions,
 and the other 6 are hand-written assembly routines reconstructed from the executable. Each function is checked on
-its own, and `tools/exelink/` (`--hybrid --source-data --search-literals --source-resources`) links the whole executable with every matched function, data table, RTTI/vtable record, `.CRT$XCU` initialiser, import record and reconstructed Win32 dialog/menu/version/string resource at its
-original address: the linked image is byte-identical to retail 1.001 across `.text`, `.rdata`, `.data` and `.rsrc`, with **100.00% of `.text`** (`4,060,045` B, `0` B retail fill) and **99.55% of the whole image** (`7,890,122 / 7,926,029` B: `98.06%` project source + `1.49%` toolchain libraries; `35,907` B retail fill) built from source and libraries. Across symbols and class layouts, 99.87% of matched functions (`19,321 / 19,347`) carry real names, `0` `DAT_*` global placeholders, `0` `vt_entry_*` placeholders, `0` vtable slot aliases and `0` RTTI/class checker warnings remain, and `data/names.csv` binds 9,155 globals and statics (`99.91%` of all 173,822 relocation fields verified).
+its own, and `tools/exelink/` (`--hybrid --source-data --search-literals --source-resources`) links the whole executable with every matched function, data table, `.bss` extent, RTTI/vtable record, `.CRT$X*` initialiser, import record, PE debug directory and Win32 resource at its
+original address: the linked image is byte-identical to retail 1.001 across `.text`, `.rdata`, `.data` and `.rsrc` with **`0` bytes of retail fill across all four sections (`7,926,029 / 7,926,029` B = `100.00%`:** `98.44%` project source, `1.49%` toolchain libraries and `0.07%` `RC`/`CVTRES`-compiled icon/cursor art unpacked from the player's executable at build time). Across symbols, relocations and class layouts, **100.00%** of matched functions (`19,347 / 19,347`) carry non-placeholder names (`0` `FUN_*`), **`0` `DAT_*`** global placeholders, **`0` `vt_entry_*`** placeholders, **`0`** vtable slot aliases and **`0`** RTTI/class checker warnings remain, and `data/names.csv` binds 9,566 globals, statics and caller ABI aliases (**100.00%** of relocation fields verified, `0` unverified, `0` mismatching).
 `docs/PLAN.md` has the method, and `docs/rounds/` records every batch.
 
 ## Getting started
@@ -135,9 +135,10 @@ This repository is **source code only**. It contains no game files: no executabl
 audio, maps, strings or other assets, and it never will. You must own a legal copy of
 *Red Alert 2* and *Yuri's Revenge* (for example from Steam) to build or run anything here.
 
-- **Building** reads your own `gamemd.exe`: the checker compares against it, and the hybrid
-  resource build compiles `src/resources/gamemd.rc` (`93.16%` of `.rsrc`) while taking the
-  remaining copyrighted icon and cursor bitmaps (`6,744` B) from your `gamemd.exe`.
+- **Building** reads your own `gamemd.exe`: the checker compares against it, and the resource
+  build compiles `src/resources/gamemd.rc` (`94.08%` of `.rsrc`) together with the remaining
+  copyrighted icon and cursor bitmaps (`5,836` B, `5.92%`) unpacked from your `gamemd.exe`
+  through `RC.EXE` and `CVTRES.EXE` (`0` B raw section fill).
 - **Running** the result needs your installed game for all of its data.
 
 `tools/setup_toolchain.sh` fetches Visual C++ 6.0, Service Pack 3 and the Processor Pack

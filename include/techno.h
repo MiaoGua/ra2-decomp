@@ -544,12 +544,11 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		virtual void UpdateAttackMove(void);
 		virtual bool RefreshMegaMission(void);
 
-		bool FUN_005F6C70(void) const;
+		bool ObjectClass_CanBeSelectedNow(void) const;
 		EBolt * CreateEBolt(AbstractClass * target, WeaponTypeClass * weapon, Coord const & source_coord);
 		EBolt * FireEBolt(ObjectClass * target);
 		RadBeam * CreateRadBeam(ObjectClass * target, int type);
 		void CreateRadBeams(int spread);
-		void FUN_006FF950(void);
 		int Estimate_Damage(TechnoClass * target, WeaponTypeClass const * weapon) const;
 		LaserDrawClass * CreateLaser(AbstractClass * target, int which, WeaponTypeClass * weapon, Coord const & source_coord);
 		bool CanPassiveAcquireTargets(void) const;
@@ -757,3 +756,5 @@ inline TechnoClass const * AbstractClass::As_TechnoClass(void) const
 {
 	return(dynamic_cast<TechnoClass const *>(this));
 }
+
+int __fastcall Attack_Move_Action(int action, Cell const & cell, ObjectClass * object);

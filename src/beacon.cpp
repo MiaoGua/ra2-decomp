@@ -162,7 +162,7 @@ void BeaconClass::Draw(Surface * surface, Rect bounds)
 }
 
 // FUNCTION: GAMEMD 0x00430580
-void __stdcall FUN_00430580(int, int, int, int, int, int, int)
+void __stdcall Beacon_Draw_No_Op(int, int, int, int, int, int, int)
 {
 }
 
@@ -185,7 +185,7 @@ void BeaconClass::SetFlashing(bool flashing)
 }
 
 // FUNCTION: GAMEMD 0x00430600
-void FUN_00430600(void)
+void Beacon_State_No_Op(void)
 {
 }
 
@@ -241,7 +241,7 @@ bool BeaconClass::VisibleToPlayer(void) const
 #include "rawfile.h"
 #include "filesystem.h"
 void * Load_Alloc_Data(FileClass & file);
-extern double __cdecl FUN_004CAC40(double);
+extern double __cdecl Fast_Math_Sqrt(double);
 void __cdecl DebugString(char const * format, ...);
 void __fastcall Unselect_All(void);
 
@@ -374,7 +374,7 @@ bool BeaconManagerClass::CanPlaceBeacon(int house)
 }
 
 // FUNCTION: GAMEMD 0x00430F60
-Point2D __stdcall FUN_00430F60(void)
+Point2D __stdcall Beacon_Origin_Point(void)
 {
 	return Point2D(0, 0);
 }
@@ -634,3 +634,6 @@ bool BeaconManagerClass::RadarBeaconPulsing(void)
 	}
 	return false;
 }
+
+ShapeSet * BeaconArt;
+ShapeSet * RadarBeaconArt;

@@ -608,3 +608,8 @@ template class DynamicVectorClass<HashObject<HashString, SchemeNode *> >;
 // TEMPLATE: GAMEMD 0x00628ED0
 // ??0?$VectorClass@U?$HashObject@VHashString@@PAVSchemeNode@@@@@@QAE@HPBU?$HashObject@VHashString@@PAVSchemeNode@@@@@Z
 template class VectorClass<HashObject<HashString, SchemeNode *> >;
+
+char * Palette_TheaterFileExtensions[] = { "SNO", "TEM" };
+char * Data_PaletteFileExtension = "PAL";
+
+SchemeLibrary * Data_PaletteSchemeLibrary;

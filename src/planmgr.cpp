@@ -38,7 +38,7 @@ PlanningNodeClass * __fastcall Planning_Get_Selected_Node(void);
 void __fastcall Planning_Set_Selected_Node(PlanningNodeClass * node);
 void __fastcall Planning_Connect_Selection(void);
 
-extern double __cdecl FUN_004CAC40(double);
+extern double __cdecl Fast_Math_Sqrt(double);
 extern Rect __fastcall Get_Title_Screen_Area(void);
 Coord __fastcall Planning_Event_Coord(EventClass const & event);
 extern ConvertClass * FileSystem_MOUSE_PAL;
@@ -193,7 +193,7 @@ void __fastcall Planning_Draw_Midpoint_Shape(Point2D a, Point2D b, int outline, 
 		Point2D d(a.X - b.X, a.Y - b.Y);
 		double dx = d.X;
 		double dy = d.Y;
-		if ((int)FUN_004CAC40(dx * dx + dy * dy) < 37) {
+		if ((int)Fast_Math_Sqrt(dx * dx + dy * dy) < 37) {
 			return;
 		}
 	}
@@ -3548,3 +3548,12 @@ bool __fastcall Planning_Add_Order(TechnoClass * techno, EventClass * event)
 	}
 	return true;
 }
+
+bool Plan_WaypointDashPattern[] = {
+	true, true, true, true, false, false, false, false,
+	true, true, true, true, false, false, false, false
+};
+
+bool Plan_MouseButtonDown;
+bool Plan_LoopClosureHandled;
+bool Plan_PathSelectionHandled;

@@ -198,7 +198,7 @@ bool GScreenClass::Remove_A_Button(GadgetClass & gadget)
 
 namespace Unsorted { extern bool ArmageddonMode; }
 extern bool Chrono_Effect_Overrides_Display(void);
-extern void FUN_0055F1E0(bool);
+extern void Multiplayer_Debug_Print(bool);
 
 // FUNCTION: GAMEMD 0x004F4480
 void GScreenClass::Render(void)
@@ -233,7 +233,7 @@ void GScreenClass::Render(void)
 	}
 
 	if (Session.EnableMultiplayerDebug) {
-		FUN_0055F1E0(false);
+		Multiplayer_Debug_Print(false);
 	}
 
 	MouseCursor->Draw_Mouse(CompositeSurface);
@@ -475,3 +475,7 @@ bool operator!=(HashString const & a, HashString const & b)
 {
 	return !(a == b);
 }
+
+extern "C" const IID IID_IGameMap = {
+	0x96F02EC7, 0x6FE8, 0x11D1, {0xB6, 0xFD, 0x00, 0xA0, 0x24, 0xDD, 0xAF, 0xD1}
+};

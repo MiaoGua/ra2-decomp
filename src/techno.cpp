@@ -2836,7 +2836,7 @@ bool TechnoClass::CanBeSelectedNow(void) const
 			return(false);
 		}
 	}
-	return(FUN_005F6C70());
+	return(ObjectClass_CanBeSelectedNow());
 }
 
 // FUNCTION: GAMEMD 0x006FC090
@@ -8512,7 +8512,7 @@ void TechnoClass::Reduce_Ammunition(void)
 	}
 }
 
-extern BulletClass * __fastcall FUN_0046B050(BulletTypeClass const * type, AbstractClass * target, TechnoClass * payback, int strength, WarheadTypeClass const * warhead, int max_speed, bool bright);
+extern BulletClass * __fastcall Create_Bullet(BulletTypeClass const * type, AbstractClass * target, TechnoClass * payback, int strength, WarheadTypeClass const * warhead, int max_speed, bool bright);
 
 // FUNCTION: GAMEMD 0x0070D690
 int TechnoClass::FireDeathWeapon(int additional_damage)
@@ -8539,7 +8539,7 @@ int TechnoClass::FireDeathWeapon(int additional_damage)
 		return(0);
 	}
 	damage += additional_damage;
-	BulletClass * bullet = FUN_0046B050(weapon->Bullet, this, this, damage, weapon->WarheadPtr, 0, weapon->IsBright);
+	BulletClass * bullet = Create_Bullet(weapon->Bullet, this, this, damage, weapon->WarheadPtr, 0, weapon->IsBright);
 	if (bullet != NULL) {
 		bullet->Set_Weapon_Type((WeaponTypeClass *)weapon);
 		bullet->Limbo();
@@ -10107,3 +10107,22 @@ int const TechnoClass::BodyShape[FACING_COUNT * 4] = {
 	12, 11, 10, 9, 8, 7, 6, 5,
 	4, 3, 2, 1, 0, 31, 30, 29
 };
+
+extern const int Techno_MinimumThreatRangeCells = 7;
+extern const int Techno_MaximumThreatRangeCells = 16;
+extern const int Techno_HighTileZAdjust = -2;
+extern const int Techno_DefaultZAdjust = -1;
+extern const int Techno_UnloadingZAdjust = -3;
+extern const int Techno_RefineryZAdjust = -14;
+extern const int Techno_ParasiteSuppressionTime = 50;
+extern const int Techno_SubterraneanDepth = -20;
+
+bool Techno_ActionLineDashMask[] = {
+	true, true, true, true, true, false, false, false,
+	true, true, true, true, true, false, false, false
+};
+
+bool TechnoClass::ActionLines = true;
+
+TechnoClass * TechnoClass::TalkBubbleOwner;
+TalkType TechnoClass::TalkBubbleType;

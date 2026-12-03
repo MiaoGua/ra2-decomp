@@ -650,3 +650,8 @@ RTTIType TerrainClass::Fetch_RTTI(void) const
 
 // SYNTHETIC: GAMEMD 0x0071D350
 // ??_GTerrainClass@@UAEPAXI@Z
+
+char const * const TerrainClass::INI_NAME = "Terrain";
+
+extern const int Terrain_TiberiumDestructionDamage = 100;
+extern const int Terrain_TiberiumGrowthInterval = 100;

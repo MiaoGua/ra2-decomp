@@ -15,13 +15,8 @@ Verdicts:
 | address | function | file | construct | verdict |
 |---|---|---|---|---|
 | 0x0051D0D0 | InfantryClass::Scatter | src/infantry.cpp | single-use helper `Cell_Fraction` (evidence: none) | FORCING 82.8% (1562/1568) |
-| 0x00598960 | MapGeneratorClass::Generate_Random_Map | src/mapgen.cpp | single-use helper `Initialize_Map_Progress` (evidence: none) | FORCING 94.2% (3042/3018) |
-| 0x005E6230 | LBRestoreSelections | src/netshare.cpp | single-use helper `LBSelectText` (evidence: moderate) | FORCING 60.2% (672/516) |
-| 0x005EA3E0 | Refresh_Lobby_Slot_Controls | src/netshare.cpp | single-use helper `Build_Country_String` (evidence: none) | FORCING 63.6% (1338/1277) |
-| 0x00646480 | Axis_To_Quat (+ Trackball) | src/quat.cpp | single-use helper `Quat_Normalize` (evidence: moderate (site)) | FORCING 36.4% (252/266) |
 | 0x00552D60 | LoadProgressMgr::Draw | src/ldprgmgr.cpp | single-use helper `Background_Name` (evidence: none) | FORCING 18.0% (5460/5010), also suppresses 0x005541C0 and 0x00554280 |
 | 0x00533FD0 | Allocate_Surfaces | src/init.cpp | wrapper used several times in one function `System_Memory_Flag` (evidence: none) | FORCING 57.8% (1133/1137) |
-| 0x0078F200 | Player_Info_Tooltip | src/wonline.cpp | wrapper used several times in one function `Wide_Squad_Name` (evidence: none) | FORCING 61.6% (968/959) |
 | 0x00789B60 | Create_WOL_Game (WOL create-game dialog) | src/wonline.cpp | one `bool test` reused in seven split comparisons (`test = cond; if (test)`): `Options.ScreenWidth >= 1024`, `== IDCANCEL`, `g_MaxPlayers < 2`, `result == 0x800401F8`, `result != 0`, `index < 0`, `window != NULL` (evidence: none) | FORCING 99.8% (2312/2312) without any one of the seven |
 
-FORCING 9, SIDE-EFFECT 0.
+FORCING 4, SIDE-EFFECT 0.

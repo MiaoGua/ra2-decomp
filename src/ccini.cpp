@@ -66,13 +66,12 @@
 namespace Powerups {
 extern char const * Effects[19];
 }
-int __fastcall FUN_0050C170(char const * name);
+int __fastcall HouseClass_FindIndexByName(char const * name);
 int __fastcall GetPlayerAtFromString(char const * name);
 bool Index_IsMP(int index);
 char const * __fastcall Format_Player_Slot_Name(int index, char * buffer, int size);
 char const * __fastcall Voc_Name(int index);
 char const * Name_From_BuildCat(int value);
-int BuildCat_From_Name(char const * name);
 VoxType Vox_From_Name(char const * name);
 char const * Name_From_Layer(LayerType layer);
 LayerType Layer_From_Name(char const * name);
@@ -627,7 +626,7 @@ int CCINIClass::Get_Houses(char const * section, char const * entry, int defvalu
 		char * name = strtok(buffer, ",");
 
 		while (name) {
-			ownable |= (1 << FUN_0050C170(name));
+			ownable |= (1 << HouseClass_FindIndexByName(name));
 			name = strtok(NULL, ",");
 		}
 	}

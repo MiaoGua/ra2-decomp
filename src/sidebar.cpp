@@ -150,7 +150,7 @@ SidebarClass::SidebarClass(void) :
 	IsToRedraw(true),
 	IsToRedrawCredits(false),
 	IsRepairActive(false),
-	unknown_bool_5515(false)
+	IsSellButtonActive(false)
 {
 	for (int index = 0; index < STRIPS; index++) {
 		new (&Column[index]) StripClass(InitClass());
@@ -195,7 +195,7 @@ void SidebarClass::Init_Clear(void)
 	BASECLASS::Init_Clear();
 
 	IsToRedraw = true;
-	unknown_bool_5515 = false;
+	IsSellButtonActive = false;
 	IsRepairActive = false;
 
 	for (int index = 0; index < STRIPS; index++) {
@@ -554,7 +554,7 @@ void SidebarClass::Init_For_House(void)
 }
 
 void * Sidebar_TabTransitionFirstShape;
-bool __fastcall FUN_004E1470(GadgetClass * gadget);
+bool __fastcall GadgetClass_Is_Enabled(GadgetClass * gadget);
 
 void * Sidebar_TabTransitionSecondShape;
 void * Sidebar_TabTransitionThirdShape;
@@ -650,7 +650,6 @@ void SidebarClass::FlagStripForRedrawIfActive(int tab)
 	}
 }
 
-int __fastcall FUN_005004E0(RTTIType type, int id);
 
 // FUNCTION: GAMEMD 0x006A6140
 bool SidebarClass::Factory_Link(FactoryClass * factory, RTTIType type, int id)
@@ -659,26 +658,26 @@ bool SidebarClass::Factory_Link(FactoryClass * factory, RTTIType type, int id)
 }
 
 // FUNCTION: GAMEMD 0x006A6220
-bool SidebarClass::FUN_006A6220(int control)
+bool SidebarClass::SetSellButtonActive(int control)
 {
-	bool old = unknown_bool_5515;
+	bool old = IsSellButtonActive;
 	if (control == -1) {
-		control = unknown_bool_5515 ? 0 : 1;
+		control = IsSellButtonActive ? 0 : 1;
 	}
 	switch (control) {
 		case 1:
-			unknown_bool_5515 = true;
+			IsSellButtonActive = true;
 			break;
 
 		default:
 		case 0:
-			unknown_bool_5515 = false;
+			IsSellButtonActive = false;
 			break;
 	}
-	if (old != unknown_bool_5515) {
+	if (old != IsSellButtonActive) {
 		Flag_To_Redraw();
 		IsToRedraw = true;
-		if (!unknown_bool_5515) {
+		if (!IsSellButtonActive) {
 			Set_Default_Mouse(MOUSE_NORMAL, false);
 		}
 	}
@@ -745,34 +744,34 @@ void SidebarClass::UpdateScrollButtons(void)
 	if (PlayerPtr != ObserverHouse) {
 		int visible = GetVisibleCameoCount();
 		if (Column[ActiveTabIndex].BuildableCount > visible) {
-			if (!FUN_004E1470(&Upgrade)) {
+			if (!GadgetClass_Is_Enabled(&Upgrade)) {
 				Upgrade.Enable();
 			}
-			if (!FUN_004E1470(&Waypoint)) {
+			if (!GadgetClass_Is_Enabled(&Waypoint)) {
 				Waypoint.Enable();
 			}
 		} else {
-			if (FUN_004E1470(&Upgrade)) {
+			if (GadgetClass_Is_Enabled(&Upgrade)) {
 				Upgrade.Disable();
 			}
-			if (FUN_004E1470(&Waypoint)) {
+			if (GadgetClass_Is_Enabled(&Waypoint)) {
 				Waypoint.Disable();
 			}
 		}
 	} else {
 		int visible = GetVisibleCameoCount();
 		if (Sidebar_DiplomacyNumHouses * 4 > visible) {
-			if (!FUN_004E1470(&Upgrade)) {
+			if (!GadgetClass_Is_Enabled(&Upgrade)) {
 				Upgrade.Enable();
 			}
-			if (!FUN_004E1470(&Waypoint)) {
+			if (!GadgetClass_Is_Enabled(&Waypoint)) {
 				Waypoint.Enable();
 			}
 		} else {
-			if (FUN_004E1470(&Upgrade)) {
+			if (GadgetClass_Is_Enabled(&Upgrade)) {
 				Upgrade.Disable();
 			}
-			if (FUN_004E1470(&Waypoint)) {
+			if (GadgetClass_Is_Enabled(&Waypoint)) {
 				Waypoint.Disable();
 			}
 		}
@@ -786,7 +785,7 @@ void SidebarClass::EnableTab(int tab)
 		unknown_5398 = 1;
 		unknown_5394 = 0;
 	}
-	if (!FUN_004E1470(&TabButtons[tab])) {
+	if (!GadgetClass_Is_Enabled(&TabButtons[tab])) {
 		TabButtons[tab].Enable();
 	}
 	if (tab == ActiveTabIndex) {
@@ -1102,7 +1101,7 @@ void SidebarClass::Recalc(void)
 	}
 }
 
-void FUN_005BF450(void);
+void Stop_Ingame_Movie(void);
 
 // FUNCTION: GAMEMD 0x006A7D70
 bool SidebarClass::Activate(int control)
@@ -1168,7 +1167,7 @@ bool SidebarClass::Activate(int control)
 			Map.IsForceCompleteRedraw = true;
 			UpdateScrollButtons();
 		} else {
-			FUN_005BF450();
+			Stop_Ingame_Movie();
 			Remove_A_Button(Power);
 			Remove_A_Button(Repair);
 			Remove_A_Button(Background);
@@ -2588,7 +2587,7 @@ int SidebarClass::GetObjectTabIdx(RTTIType type, int id, bool naval)
 		return 3;
 	}
 	if (type == RTTI_BUILDING || type == RTTI_BUILDINGTYPE) {
-		return FUN_005004E0(type, id) == 5;
+		return Build_Category(type, id) == 5;
 	}
 	if (type == RTTI_SUPERWEAPON || type == RTTI_SUPERWEAPONTYPE || type == RTTI_SPECIAL) {
 		return 1;
@@ -2829,7 +2828,7 @@ found:
 	} else if (rtti == RTTI_UNIT || rtti == RTTI_UNITTYPE || rtti == RTTI_AIRCRAFT || rtti == RTTI_AIRCRAFTTYPE) {
 		tab = 3;
 	} else if (rtti == RTTI_BUILDING || rtti == RTTI_BUILDINGTYPE) {
-		tab = FUN_005004E0(rtti, id) == 5;
+		tab = Build_Category(rtti, id) == 5;
 	} else if (rtti == RTTI_SUPERWEAPON || rtti == RTTI_SUPERWEAPONTYPE || rtti == RTTI_SPECIAL) {
 		tab = 1;
 	} else {
@@ -2905,17 +2904,17 @@ char const * SidebarClass::Help_Text(int id)
 	bool disabled = false;
 	if (id == 200) {
 		text = StringTable::LoadString("Tip:ScrollUp", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13cd);
-		disabled = !FUN_004E1470(&Waypoint);
+		disabled = !GadgetClass_Is_Enabled(&Waypoint);
 	} else if (id == 201) {
 		text = StringTable::LoadString("Tip:ScrollDown", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13d3);
-		disabled = !FUN_004E1470(&Upgrade);
+		disabled = !GadgetClass_Is_Enabled(&Upgrade);
 	} else if (id >= 203 && id < 207) {
 		int tab = id - 203;
 		if (tab == 0) text = StringTable::LoadString("Tip:Tab1", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13db);
 		else if (tab == 1) text = StringTable::LoadString("Tip:Tab2", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13dd);
 		else if (tab == 2) text = StringTable::LoadString("Tip:Tab3", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13df);
 		else if (tab == 3) text = StringTable::LoadString("Tip:Tab4", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13e1);
-		disabled = !FUN_004E1470(&TabButtons[tab]);
+		disabled = !GadgetClass_Is_Enabled(&TabButtons[tab]);
 	} else {
 		int rows = Max_Visible_Cameos();
 		if (id >= 1000 && id < 1000 + rows * 2) return (char const *)Column[ActiveTabIndex].Help_Text(id - 1000);
@@ -2940,7 +2939,7 @@ void SidebarClass::StripClass::InsertBuildableInOrder(RTTIType type, int id)
 			}
 			Buildables[index].BuildableType = type;
 			Buildables[index].BuildableID = id;
-			if (type == RTTI_BUILDINGTYPE) Buildables[index].IsAlt = FUN_005004E0(type, id);
+			if (type == RTTI_BUILDINGTYPE) Buildables[index].IsAlt = Build_Category(type, id);
 			Buildables[index].Factory = NULL;
 			Buildables[index].unknown_10 = 0;
 			Buildables[index].Progress.Set_Stage(0);
@@ -3005,3 +3004,8 @@ void SidebarClass::UpdateSidebarLayout(bool full)
 
 // SYNTHETIC: GAMEMD 0x006AC890
 // ??_EBuildType@StripClass@SidebarClass@@QAEPAXI@Z
+
+wchar_t Sidebar_ObserverHouseName[128];
+
+// Unreferenced initialized storage at 0x0083F8C0.
+int Sidebar_InitialValues[2] = {2, 0};

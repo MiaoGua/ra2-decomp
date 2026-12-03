@@ -103,7 +103,18 @@ Detect_MMX_Availability proc C uses ebx ecx edx
 
 Detect_MMX_Availability endp
 
-		.data
+_DATA segment para public use32 'DATA'
+; The archive supplies the four detection bytes at the start of this segment.
+		db	4 dup (0)
 CPUModel	db	0
+public C DetProcVendorIdText
+DetProcVendorIdText db "Not available",0,0,0,0,0,0
+
+; Both games have this byte immediately after VendorID. Their different CPU
+; record lengths leave different amounts of padding before the next paragraph.
+public C DetProcVendorTrailer
+DetProcVendorTrailer db 1
+		align	16
+_DATA ends
 
 		end

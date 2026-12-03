@@ -86,7 +86,7 @@ namespace Unsorted { extern int CurrentFrame; extern bool MoveFeedback; }
 
 template class IndexClass<int, StaticBufferClass::Entry *>;
 
-extern int __fastcall FUN_0050C170(char const * name);
+extern int __fastcall HouseClass_FindIndexByName(char const * name);
 extern const double Global_RandomFractionScale;
 
 // SYNTHETIC: GAMEMD 0x00735180 SYMBOL
@@ -4366,7 +4366,7 @@ void UnitClass::Read_INI(CCINIClass & ini)
 
 		ini.Get_String(INI_NAME, entry, NULL, buf, sizeof(buf));
 
-		inhouse = FUN_0050C170(strtok(buf, ","));
+		inhouse = HouseClass_FindIndexByName(strtok(buf, ","));
 		if (inhouse != -1) {
 			classid = UnitTypeClass::From_Name(strtok(NULL, ","));
 			HouseClass * inhousep = Houses[inhouse];
@@ -5108,7 +5108,7 @@ bool UnitClass::AStarAttempt(Cell const * from, Cell const * to)
 }
 
 
-extern BulletClass * __fastcall FUN_0046B050(BulletTypeClass const * type, AbstractClass * target, TechnoClass * payback, int strength, WarheadTypeClass const * warhead, int max_speed, bool bright);
+extern BulletClass * __fastcall Create_Bullet(BulletTypeClass const * type, AbstractClass * target, TechnoClass * payback, int strength, WarheadTypeClass const * warhead, int max_speed, bool bright);
 // FUNCTION: GAMEMD 0x00746100
 bool UnitClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
 {
@@ -5142,7 +5142,7 @@ bool UnitClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
 			payback = BeingManipulatedBy;
 		}
 
-		BulletClass * bullet = FUN_0046B050(Rule->DeathWeapon->Bullet, this, payback, damage, Rule->CrushWarhead, 0, true);
+		BulletClass * bullet = Create_Bullet(Rule->DeathWeapon->Bullet, this, payback, damage, Rule->CrushWarhead, 0, true);
 		Coord coord = Center_Coord();
 		coord.Z -= Get_Height_AGL();
 		if (bullet != NULL) {
@@ -5158,7 +5158,7 @@ bool UnitClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
 		}
 
 		coord = Center_Coord();
-		bullet = FUN_0046B050(Rule->DeathWeapon->Bullet, this, payback, damage, Rule->C4Warhead, 0, true);
+		bullet = Create_Bullet(Rule->DeathWeapon->Bullet, this, payback, damage, Rule->C4Warhead, 0, true);
 		if (bullet != NULL) {
 			bullet->Limbo();
 			bullet->Detonate(coord);
@@ -5552,3 +5552,5 @@ Rect UnitCompositeDirtyRect = RECT_NONE;
 int UnitClass::Visceroid_Fire_List[FACING_COUNT] = {100, 105, 110, 115, 120, 125, 90, 95};
 int UnitClass::Harvester_Load_List[FACING_COUNT] = {4, 5, 6, 7, 0, 1, 2, 3};
 char const * const UnitClass::INI_NAME = "Units";
+
+extern const int Unit_CompositeStripHeight = 16;

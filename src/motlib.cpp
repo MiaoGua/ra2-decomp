@@ -241,8 +241,8 @@ extern int Vox_ArrayCount;
 extern DebugPage * MotLib_AKeyPage;
 extern DebugPage * MotLib_MKeyPage;
 extern DebugPage * MotLib_IKeyPage;
-extern void __fastcall FUN_005BCC90(DebugPage * page);
-extern void __fastcall FUN_00752480(int index, int a, int b);
+extern void __fastcall DebugPage_Reset_Out_Of_Line(DebugPage * page);
+extern void __fastcall VoxClass_PlayIndex(int index, int a, int b);
 struct AudioStreamer;
 struct AudioDevice;
 extern AudioDevice * AudioGetDevice(void);
@@ -264,7 +264,7 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 		if (page != NULL && MotLib_MonoWindowVisible) {
 			if (MotLib_CurrentMonoPage != page) {
 				MotLib_CurrentMonoPage = page;
-				FUN_005BCC90(page);
+				DebugPage_Reset_Out_Of_Line(page);
 			}
 			page->Refresh(0, 0, 80, 25);
 		}
@@ -289,7 +289,7 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= Vox_ArrayCount) {
 				MotLib_TestSpeechIndex = 0;
 			}
-			FUN_00752480(MotLib_TestSpeechIndex, 1, MotLib_TestSpeechPriority);
+			VoxClass_PlayIndex(MotLib_TestSpeechIndex, 1, MotLib_TestSpeechPriority);
 			MotLib_TestSpeechIndex++;
 			return FALSE;
 		case 'W':
@@ -297,7 +297,7 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= Vox_ArrayCount) {
 				MotLib_TestSpeechIndex = 0;
 			}
-			FUN_00752480(MotLib_TestSpeechIndex, 0, MotLib_TestSpeechPriority);
+			VoxClass_PlayIndex(MotLib_TestSpeechIndex, 0, MotLib_TestSpeechPriority);
 			MotLib_TestSpeechIndex++;
 			return FALSE;
 		case 'E':
@@ -305,7 +305,7 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= Vox_ArrayCount) {
 				MotLib_TestSpeechIndex = 0;
 			}
-			FUN_00752480(MotLib_TestSpeechIndex, 2, MotLib_TestSpeechPriority);
+			VoxClass_PlayIndex(MotLib_TestSpeechIndex, 2, MotLib_TestSpeechPriority);
 			MotLib_TestSpeechIndex++;
 			return FALSE;
 		case 'O':
@@ -313,7 +313,7 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= Vox_ArrayCount) {
 				MotLib_TestSpeechIndex = 0;
 			}
-			FUN_00752480(MotLib_TestSpeechIndex, -1, -1);
+			VoxClass_PlayIndex(MotLib_TestSpeechIndex, -1, -1);
 			MotLib_TestSpeechIndex++;
 			return FALSE;
 		case 'L':
@@ -360,19 +360,19 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 		case 'A':
 		case 'a':
 			MotLib_CurrentMonoPage = MotLib_AKeyPage;
-			FUN_005BCC90(MotLib_CurrentMonoPage);
+			DebugPage_Reset_Out_Of_Line(MotLib_CurrentMonoPage);
 			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;
 		case 'I':
 		case 'i':
 			MotLib_CurrentMonoPage = MotLib_IKeyPage;
-			FUN_005BCC90(MotLib_CurrentMonoPage);
+			DebugPage_Reset_Out_Of_Line(MotLib_CurrentMonoPage);
 			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;
 		case 'M':
 		case 'm':
 			MotLib_CurrentMonoPage = MotLib_MKeyPage;
-			FUN_005BCC90(MotLib_CurrentMonoPage);
+			DebugPage_Reset_Out_Of_Line(MotLib_CurrentMonoPage);
 			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;
 		case ',':
@@ -426,7 +426,7 @@ DebugPage::DebugPage(int index) :
 }
 
 // FUNCTION: GAMEMD 0x005BCC20
-void FUN_005BCC20(void)
+void Debug_Page_No_Op(void)
 {
 }
 
@@ -804,3 +804,21 @@ void MotionLibrary::Clear()
 	}
 	LayerMatrices = NULL;
 }
+
+extern const int Mono_BlankCharacter = ' ';
+
+int MotLib_ButtonFaceColor;
+AudioController MotLib_TestAudioController;
+int MotLib_NKeyToggle;
+int MotLib_TestSpeechIndex;
+AudioController * MotLib_TestControllerPtr;
+int MotLib_TestStreamCount;
+int MotLib_TestSpeechPriority;
+HINSTANCE MonoInstance;
+HWND MonoParent;
+bool MonoWindowAllowed;
+bool MonoWindowRequested;
+bool MotLib_MonoWindowVisible;
+DebugPage * MotLib_CurrentMonoPage;
+HWND MotLib_MonoWindow;
+HGDIOBJ MotLib_MonoFont;

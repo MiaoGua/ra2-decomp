@@ -83,7 +83,7 @@ int UICmd_LastGroupSelectTime = -100;
 int UICmd_LastSelectedGroup = -1;
 void __fastcall Group_Reselect(int group);
 void __fastcall Clear_Tactical_Selection(Tactical * tactical);
-void FUN_0070D150(void);
+void TechnoClass_Reset_Action_Line_Timer(void);
 namespace Unsorted { extern bool MoveFeedback; }
 extern Coord UICmd_NoCoord;
 extern Coord UICmd_CellCenterCoord;
@@ -393,7 +393,7 @@ void __fastcall SelectCommandGroup(int group)
 		}
 	}
 	Unsorted::MoveFeedback = true;
-	FUN_0070D150();
+	TechnoClass_Reset_Action_Line_Timer();
 }
 
 // FUNCTION: GAMEMD 0x007313A0
@@ -676,7 +676,7 @@ wchar_t * __fastcall FormatSelectionScopeMessage(wchar_t * buffer)
 extern int UICmd_CurrentObjectCount;
 unsigned char __fastcall Is_Techno(ObjectClass * object);
 bool __fastcall Is_Owned_Active(TechnoClass * techno, int unused);
-int __fastcall FUN_007325C0(TechnoClass * techno, int unused);
+int __fastcall Is_Selectable_Combatant_Out_Of_Line(TechnoClass * techno, int unused);
 void __fastcall Unselect_Nonplayer_Object(Tactical * tactical);
 extern Tactical * TacticalMap;
 
@@ -857,7 +857,7 @@ void __fastcall SelectCombatants(bool clear)
 	int count = list->Count();
 	for (int i = 0; i < count; ++i) {
 		TechnoClass * techno = (*list)[i];
-		if ((unsigned char)FUN_007325C0(techno, 0)) {
+		if ((unsigned char)Is_Selectable_Combatant_Out_Of_Line(techno, 0)) {
 			techno->Select();
 		}
 	}
@@ -892,7 +892,7 @@ int __fastcall Is_Selectable_Combatant(TechnoClass * techno, int unused)
 	return false;
 }
 
-bool __fastcall FUN_00732770(TechnoClass * techno, char const * name);
+bool __fastcall Is_Player_Alive_Unit_Of_Out_Of_Line(TechnoClass * techno, char const * name);
 
 static inline TechnoList * Visible_Of_Name(char const * name)
 {
@@ -902,7 +902,7 @@ static inline TechnoList * Visible_Of_Name(char const * name)
 		ObjectClass * object = TacticalMap->Selectable_Object(i);
 		if (object && object->Is_Techno()) {
 			TechnoClass * item = (TechnoClass *)object;
-			if (FUN_00732770(item, name)) {
+			if (Is_Player_Alive_Unit_Of_Out_Of_Line(item, name)) {
 				list->Add(item);
 			}
 		}
@@ -916,7 +916,7 @@ static inline TechnoList * All_Of_Name(char const * name)
 	int count = Technos.Count();
 	for (int i = 0; i < count; i++) {
 		TechnoClass * techno = Technos[i];
-		if (FUN_00732770(techno, name)) {
+		if (Is_Player_Alive_Unit_Of_Out_Of_Line(techno, name)) {
 			list->Add(techno);
 		}
 	}
@@ -1125,7 +1125,7 @@ void __fastcall For_Each_Of_Type(char const * name, void (__fastcall * fn)(Objec
 		int count = Technos.Count();
 		for (int i = 0; i < count; i++) {
 			TechnoClass * techno = Technos[i];
-			if (FUN_00732770(techno, name)) {
+			if (Is_Player_Alive_Unit_Of_Out_Of_Line(techno, name)) {
 				list->Add(techno);
 			}
 		}
@@ -1363,7 +1363,7 @@ void ResetCommandTimers(void)
 	UICmd_LastCheerFrame = -100;
 }
 
-BuildingClass * UICmd_StructureTabBuilding;
+extern BuildingClass * UICmd_StructureTabBuilding;
 BuildingClass * UICmd_DefenseTabBuilding;
 
 // FUNCTION: GAMEMD 0x00734250
@@ -1555,3 +1555,8 @@ void __fastcall CycleSelectionByTypeCost(bool redraw)
 	UICmd_AttackMoveActive = false;
 	delete all;
 }
+
+// Keep these pointers at their native four-byte alignment in the image.
+#pragma bss_seg(".bss$uicmd")
+BuildingClass * UICmd_StructureTabBuilding;
+#pragma bss_seg()

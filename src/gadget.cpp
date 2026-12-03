@@ -416,3 +416,10 @@ void GadgetClass::Set_Size(int w, int h)
 
 // SYNTHETIC: GAMEMD 0x004E1AD0
 // ??_GLinkClass@@UAEPAXI@Z
+
+char const * GadgetClass::CurrentColorScheme = "Grey";
+
+GadgetClass * GadgetClass::StuckOn = 0;
+GadgetClass * GadgetClass::LastList = 0;
+GadgetClass * GadgetClass::Focused = 0;
+GadgetClass * GScreen_HoveredGadget;

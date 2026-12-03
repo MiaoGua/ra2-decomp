@@ -3,6 +3,7 @@
 // Copyright 2025 Electronic Arts Inc.; 2026 OpenTS contributors
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
+#include <new.h>
 #include "always.h"
 #include "geometry.h"
 #include "mech.h"
@@ -20,7 +21,6 @@
 #include "tactical.h"
 #include "tube.h"
 #include "layer.hh"
-#include <new.h>
 
 // SYNTHETIC: GAMEMD 0x005AFCE0 SYMBOL
 // _$E2

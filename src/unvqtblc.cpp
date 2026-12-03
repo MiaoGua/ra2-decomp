@@ -630,3 +630,5 @@ void __cdecl UnVQ1_4x2_Table(unsigned char *codebook, unsigned char *pointers, u
 		}
 	}
 }
+
+extern "C" { unsigned short * HicolorTable; }

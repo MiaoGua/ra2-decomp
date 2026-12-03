@@ -156,7 +156,7 @@ static DoStruct const InfantrySequenceControls[ARRAY_SIZE(((SequenceStruct *)0)-
 // SYNTHETIC: GAMEMD 0x00517A30 SYMBOL
 // _$E47
 
-extern int __fastcall FUN_0050C170(char const * name);
+extern int __fastcall HouseClass_FindIndexByName(char const * name);
 
 // FUNCTION: GAMEMD 0x00517A50
 InfantryClass::InfantryClass(InfantryTypeClass const * type, HouseClass * house) :
@@ -2818,7 +2818,7 @@ void InfantryClass::Read_INI(CCINIClass & ini)
 		char buf[128];
 		ini.Get_String(INI_Name, entry, NULL, buf, sizeof(buf));
 
-		int inhouse = FUN_0050C170(strtok(buf, ","));
+		int inhouse = HouseClass_FindIndexByName(strtok(buf, ","));
 		if (inhouse != -1) {
 			HouseClass * inhousep = Houses[inhouse];
 			InfantryType classid = InfantryTypeClass::From_Name(strtok(NULL, ","));
@@ -3625,7 +3625,7 @@ bool InfantryClass::Should_JumpJet_Fly(Cell const & from, Cell const & to)
 
 	if (House->Is_Human_Player()) {
 		CellClass * startptr = &Map[from];
-		if (startptr != NULL && startptr->FUN_00484AE0()) {
+		if (startptr != NULL && startptr->Is_Near_Tunnel_NW()) {
 			return(false);
 		}
 	}
@@ -3863,7 +3863,7 @@ void InfantryClass::Enter_Or_Assault_Garrison(BuildingClass * building)
 }
 
 // FUNCTION: GAMEMD 0x00522A50
-void InfantryClass::FUN_00522A50(int)
+void InfantryClass::No_Op(int)
 {
 }
 
@@ -4154,3 +4154,5 @@ int const InfantryClass::HumanShape[32] = {
 	3, 3, 2, 2, 2, 2, 1, 1,
 	1, 1, 0, 0, 0, 0, 7, 7
 };
+
+extern const int Infantry_WallDamageFrameStride = 16;

@@ -76,7 +76,7 @@ namespace Game { void * hIMC; }
 namespace Unsorted { extern bool ScenarioStarted; extern int CurrentFrame; extern bool ArmageddonMode; }
 
 void __cdecl DebugString(char const * format, ...);
-void __fastcall FUN_005BF500(bool state);
+void __fastcall Pause_Ingame_Movie(bool state);
 void Audio_Focus_Lose(void);
 void Audio_Focus_Regain(void);
 
@@ -90,7 +90,7 @@ bool Win_MouseWasCaptured;
 void Focus_Loss(void)
 {
 	DebugString("Focus_Loss()\n");
-	FUN_005BF500(true);
+	Pause_Ingame_Movie(true);
 	Audio_Focus_Lose();
 	if (Win_WWMouseCursor) {
 		Win_MouseWasCaptured = Win_WWMouseCursor->Is_Captured();
@@ -99,7 +99,7 @@ void Focus_Loss(void)
 	}
 }
 
-HWND FUN_00775B10(void);
+HWND WS_Top_Window(void);
 
 // FUNCTION: GAMEMD 0x00777420
 void Focus_Restore(void)
@@ -141,10 +141,10 @@ void Focus_Restore(void)
 	}
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);
 	InvalidateRect(MainWindow, 0, 0);
-	FUN_005BF500(false);
-	if (FUN_00775B10()) {
-		SetActiveWindow(FUN_00775B10());
-		SetFocus(FUN_00775B10());
+	Pause_Ingame_Movie(false);
+	if (WS_Top_Window()) {
+		SetActiveWindow(WS_Top_Window());
+		SetFocus(WS_Top_Window());
 	}
 }
 
@@ -385,11 +385,11 @@ HICON ProgramIcon;
 HCURSOR ProgramCursor;
 int ShowCommand;
 wchar_t IMECompositionTerminator;
-void * __stdcall FUN_007C8A22(HWND window);
-void * __stdcall FUN_007C8A1C(HWND window, void * context);
-int __stdcall FUN_007C8A28(void * context, int action, int index, int value);
-unsigned int __stdcall FUN_007C8A2E(void * context, unsigned int index, void * list, unsigned int length);
-int __stdcall FUN_007C8A34(void * context, unsigned int type, void * buffer, unsigned int length);
+void * __stdcall ImmGetContext_Thunk(HWND window);
+void * __stdcall ImmAssociateContext_Thunk(HWND window, void * context);
+int __stdcall ImmNotifyIME_Thunk(void * context, int action, int index, int value);
+unsigned int __stdcall ImmGetCandidateListA_Thunk(void * context, unsigned int index, void * list, unsigned int length);
+int __stdcall ImmGetCompositionStringA_Thunk(void * context, unsigned int type, void * buffer, unsigned int length);
 extern "C" unsigned int __cdecl _mbsnccnt(const unsigned char * string, unsigned int count);
 
 namespace OwnerDraw {
@@ -434,8 +434,8 @@ void Create_Main_Window(HINSTANCE instance, int command_show, int width, int hei
 		MainWindow = CreateWindowEx(WS_EX_TOPMOST, "Yuri's Revenge", "Yuri's Revenge", WS_POPUP|WS_CLIPCHILDREN, 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN), NULL, NULL, instance, NULL);
 	}
 
-	Game::hIMC = FUN_007C8A22(MainWindow);
-	FUN_007C8A1C(MainWindow, NULL);
+	Game::hIMC = ImmGetContext_Thunk(MainWindow);
+	ImmAssociateContext_Thunk(MainWindow, NULL);
 
 	ShowWindow(MainWindow, SW_NORMAL);
 	ShowCommand = command_show;
@@ -456,7 +456,7 @@ void OwnerDraw::CancelIMEComposition(void)
 	IMEComposing = 0;
 	IMEResultString[0] = 0;
 	if (Game::hIMC) {
-		FUN_007C8A28(Game::hIMC, 0x15, 4, 0);
+		ImmNotifyIME_Thunk(Game::hIMC, 0x15, 4, 0);
 	}
 }
 
@@ -474,7 +474,7 @@ struct IMECandidateList {
 void __fastcall IME_Get_Candidate_Text(void * context, unsigned int index, char * buffer, int length)
 {
 	if (context) {
-		unsigned int size = FUN_007C8A2E(context, index, NULL, 0);
+		unsigned int size = ImmGetCandidateListA_Thunk(context, index, NULL, 0);
 		if (size) {
 			IMECandidateList * list = (IMECandidateList *)malloc(size);
 			if (list) {
@@ -496,7 +496,7 @@ void OwnerDraw::UpdateIMECompositionString(void)
 	IMECompositionCursorPos = 0;
 	if (Game::hIMC) {
 		char buffer[513];
-		int size = FUN_007C8A34(Game::hIMC, 8, buffer, 512);
+		int size = ImmGetCompositionStringA_Thunk(Game::hIMC, 8, buffer, 512);
 		if (size > 0) {
 			buffer[size] = 0;
 			int wide = MultiByteToWideChar(0, 0, buffer, -1, IMECompositionString, 256);
@@ -505,7 +505,7 @@ void OwnerDraw::UpdateIMECompositionString(void)
 			if (wide < 0) {
 				length = 0;
 			} else {
-				IMECompositionCursorPos = FUN_007C8A34(Game::hIMC, 0x80, NULL, 0) & 0xFFFF;
+				IMECompositionCursorPos = ImmGetCompositionStringA_Thunk(Game::hIMC, 0x80, NULL, 0) & 0xFFFF;
 				length = wcslen(IMECompositionString);
 			}
 			int cursor = _mbsnccnt((unsigned char *)buffer, IMECompositionCursorPos);
@@ -526,7 +526,7 @@ void __fastcall IME_Send_Result(HWND window)
 {
 	if (Game::hIMC) {
 		char buffer[513];
-		int size = FUN_007C8A34(Game::hIMC, 0x800, buffer, 512);
+		int size = ImmGetCompositionStringA_Thunk(Game::hIMC, 0x800, buffer, 512);
 		if (size > 0) {
 			buffer[size] = 0;
 			wchar_t wide[257];
@@ -581,7 +581,7 @@ int __fastcall OwnerDraw::ServiceIMEMessage(HWND hwnd, UINT message, WPARAM wPar
 extern int WideScreenThreshold;
 extern bool __fastcall Fill_Surface_Rect(Surface * surface, Rect const & rect, int color);
 extern Rect __fastcall Get_Title_Screen_Area(void);
-int __stdcall FUN_007C8A3A(void * context, int enable);
+int __stdcall ImmSetOpenStatus_Thunk(void * context, int enable);
 
 namespace OwnerDraw {
 	int GetIMEResult(void);
@@ -598,7 +598,7 @@ int OwnerDraw::GetIMEResult(void)
 void IME_Close(void)
 {
 	if (Game::hIMC) {
-		FUN_007C8A3A(Game::hIMC, 0);
+		ImmSetOpenStatus_Thunk(Game::hIMC, 0);
 	}
 }
 
@@ -606,7 +606,7 @@ void IME_Close(void)
 void IME_Close_Alt(void)
 {
 	if (Game::hIMC) {
-		FUN_007C8A3A(Game::hIMC, 1);
+		ImmSetOpenStatus_Thunk(Game::hIMC, 1);
 	}
 }
 
@@ -619,14 +619,14 @@ void On_Message_Edit_Removed(void)
 void Associate_Main_Window_IME_Context(void)
 {
 	if (Game::hIMC) {
-		FUN_007C8A1C(MainWindow, Game::hIMC);
+		ImmAssociateContext_Thunk(MainWindow, Game::hIMC);
 	}
 }
 
 // FUNCTION: GAMEMD 0x007781A0
 void Disassociate_Main_Window_IME_Context(void)
 {
-	FUN_007C8A1C(MainWindow, NULL);
+	ImmAssociateContext_Thunk(MainWindow, NULL);
 }
 
 // FUNCTION: GAMEMD 0x007781B0
@@ -683,3 +683,12 @@ void __fastcall Load_Title_Screen(char const * name, Surface * surface, PaletteC
 
 // SYNTHETIC: GAMEMD 0x007784A0
 // ??_GCCToolTip@@UAEPAXI@Z
+
+ThemeType WinStub_OldTheme = THEME_NONE;
+
+// Unreferenced initialized storage at 0x00849E68.
+int WinStub_InitialValue = 1;
+
+// Unidentified zero-initialized storage bounded by the neighboring retail symbols.
+static unsigned char StorageAfterIMEResultString[4] = {0};
+static unsigned char StorageAfterUnusedWindow[4] = {0};

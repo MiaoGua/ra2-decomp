@@ -58,7 +58,7 @@ extern PKey FastKey;
 
 void __fastcall Free_Campaign_Load_Screen_Palettes(void);
 void __fastcall Free_Multiplayer_Load_Screen_Palettes(void);
-void __cdecl FUN_004A4AC0(const char * text);
+void __cdecl DebugStringNoPrefix_Call(const char * text);
 Point2D __fastcall Get_Rect_Top_Left(Rect const * rect);
 void __fastcall Inset_Rect_Uniformly(Rect * rect, int amount);
 void __fastcall Load_Campaign_Load_Screen_Palettes(int side);
@@ -173,7 +173,7 @@ int LoadProgressMgr::Get_Row_Width(void)
 void LoadProgressMgr::Load_Mixes(void)
 {
 	if (LoadMDMix == NULL) {
-		FUN_004A4AC0(" loadmd.MIX");
+		DebugStringNoPrefix_Call(" loadmd.MIX");
 		LoadMDMix = new MixFileClass("LOADMD.MIX", &FastKey);
 		if (LoadMDMix == NULL) {
 			return;

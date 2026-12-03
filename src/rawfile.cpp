@@ -412,3 +412,8 @@ int RawFileClass::Raw_Seek(int pos, int dir)
 
 // FUNCTION: GAMEMD 0x0065D420
 // RawFileClass::Is_Open
+
+namespace Game { bool IsReadingAudioFile; }
+
+// Unidentified zero-initialized storage bounded by the neighboring retail symbols.
+static unsigned char StorageAfterIsReadingAudioFile[51] = {0};

@@ -719,3 +719,5 @@ void ParticleClass::Spark_Behavior_AI(void)
 		}
 	}
 }
+
+extern const int Particle_HalfTranslucency = 50;

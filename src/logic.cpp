@@ -373,3 +373,15 @@ void LogicClass::Remove(ObjectClass * object)
 // TEMPLATE: GAMEMD 0x0055BB40
 // ??0?$VectorClass@PAVTeamClass@@@@QAE@HPBQAVTeamClass@@@Z
 template class VectorClass<TeamClass *>;
+
+unsigned Detail::MinFrameRate = 15;
+unsigned Detail::BufferZoneWidth = 5;
+
+unsigned long COMRefCount;
+unsigned FramesThisSecond = 0;
+namespace FPSCounter {
+	unsigned CurrentFrameRate;
+	unsigned TotalFramesElapsed;
+	unsigned TotalTimeElapsed;
+	bool ReducedEffects;
+}

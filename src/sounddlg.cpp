@@ -230,3 +230,5 @@ BOOL CALLBACK SoundControlsClass::Sound_Option_Dialog_Func(HWND window, UINT mes
 
 	return(rc);
 }
+
+bool GScreen_SoundControlsReady;

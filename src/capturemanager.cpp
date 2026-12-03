@@ -22,7 +22,7 @@
 #include "voc.h"
 #include "ccrand.h"
 
-extern SideType FUN_006A46D0(char const * name);
+extern SideType SideClass_From_Name(char const * name);
 extern "C" const CLSID CLSID_CaptureManagerClass;
 
 // SYNTHETIC: GAMEMD 0x00471540 SYMBOL
@@ -351,7 +351,7 @@ HouseClass * CaptureManagerClass::GetOriginalOwner(TechnoClass * techno) const
 bool CaptureManagerClass::Set_Civilian_Original_Owner(TechnoClass * techno)
 {
 	int count = Houses.Count();
-	SideType side = FUN_006A46D0("Civilian");
+	SideType side = SideClass_From_Name("Civilian");
 	HouseClass * civilian = NULL;
 	for (int i = 0; i < count; i++) {
 		if (Houses[i]->Class->Side == side) {

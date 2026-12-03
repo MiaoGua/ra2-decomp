@@ -433,3 +433,5 @@ int WWKeyboardClass::Available_Buffer_Room(void) const
 {
 	return(ARRAY_SIZE(Buffer) - abs(Tail - Head));
 }
+
+KeyboardClass * Keyboard;

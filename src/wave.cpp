@@ -4,6 +4,7 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+#include <objidl.h>
 #include "always.h"
 #include "geometry.h"
 #include "rect.h"

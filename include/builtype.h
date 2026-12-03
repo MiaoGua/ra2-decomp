@@ -26,7 +26,6 @@ class BuildingTypeClass : public TechnoTypeClass
 
 		bool Can_Deploy(void) const;
 		bool IsVehicle(void) const;
-		BuildingTypeClass * FUN_00465D80(void);
 		StructType HeapID;
 
 		Cell const * OccupyList;
@@ -498,3 +497,5 @@ inline BuildingTypeClass * AbstractClass::As_BuildingTypeClass(void) { return(dy
 inline BuildingTypeClass const * AbstractClass::As_BuildingTypeClass(void) const { return(dynamic_cast<BuildingTypeClass const *>(this)); }
 
 extern BSurface * CloakingSurface;
+
+int BuildCat_From_Name(char const * name);

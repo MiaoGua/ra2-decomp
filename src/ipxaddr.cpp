@@ -676,3 +676,5 @@ void IPXAddressClass::Set_Port(unsigned short port)
 		*(unsigned short *)NetworkNumber = port;
 	}
 }
+
+int IPXProtocol = 1;

@@ -55,7 +55,7 @@ void ReferenceCounted::Release(void)
 }
 
 // FUNCTION: GAMEMD 0x0065D690
-bool ReferenceCounted::FUN_0065D690(int)
+bool ReferenceCounted::Default_Query(int)
 {
 	return false;
 }

@@ -207,3 +207,7 @@ HRESULT STDMETHODCALLTYPE ApplicationClass::get_Swizzle_Interface(ISwizzle **pVa
 {
 	return(Swizzler.QueryInterface(IID_ISwizzle, (void**)pVal));
 }
+
+extern "C" const IID IID_IApplication = {
+	0x96F02EC3, 0x6FE8, 0x11D1, {0xB6, 0xFD, 0x00, 0xA0, 0x24, 0xDD, 0xAF, 0xD1}
+};

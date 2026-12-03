@@ -513,7 +513,7 @@ address,name,result,size,source,symbol
 0x00412B40,AircraftTrackerClass::FillCurrentVector,MATCH,2373,src/ahandle2.cpp,?FillCurrentVector@AircraftTrackerClass@@QAEXPAVCellClass@@H@Z
 0x00413490,AircraftTrackerClass::PointerGotInvalid,MATCH,3,src/ahandle2.cpp,?PointerGotInvalid@AircraftTrackerClass@@QAEXPAVAbstractClass@@@Z
 0x004134A0,AircraftTrackerClass::Add,MATCH,236,src/ahandle2.cpp,?Add@AircraftTrackerClass@@QAEXPAVTechnoClass@@@Z
-0x00413590,FUN_00413590,MATCH,6,src/ahandle2.cpp,?FUN_00413590@@YIHXZ
+0x00413590,Aircraft_Tracker_Constant_750,MATCH,6,src/ahandle2.cpp,?Aircraft_Tracker_Constant_750@@YIHXZ
 0x004135A0,AircraftTrackerClass::IsJumpjet,MATCH,41,src/ahandle2.cpp,?IsJumpjet@AircraftTrackerClass@@QAE_NPAVTechnoClass@@@Z
 0x004135D0,AircraftTrackerClass::Remove,MATCH,233,src/ahandle2.cpp,?Remove@AircraftTrackerClass@@QAEXPAVTechnoClass@@@Z
 0x004136C0,AircraftTrackerClass::Load,MATCH,218,src/ahandle2.cpp,?Load@AircraftTrackerClass@@QAEJPAUIStream@@@Z
@@ -1216,10 +1216,10 @@ address,name,result,size,source,symbol
 0x00430980,BeaconManagerClass::Reset,MATCH,67,src/beacon.cpp,?Reset@BeaconManagerClass@@QAEXXZ
 0x00430210,BeaconClass::BeaconClass,MATCH,55,src/beacon.cpp,??0BeaconClass@@QAE@XZ
 0x00430250,BeaconClass::Draw,MATCH,810,src/beacon.cpp,?Draw@BeaconClass@@QAEXPAVSurface@@V?$TRect@H@@@Z
-0x00430580,FUN_00430580,MATCH,3,src/beacon.cpp,?FUN_00430580@@YGXHHHHHHH@Z
+0x00430580,Beacon_Draw_No_Op,MATCH,3,src/beacon.cpp,?Beacon_Draw_No_Op@@YGXHHHHHHH@Z
 0x00430590,BeaconClass::SetCoordAndHouse,MATCH,78,src/beacon.cpp,?SetCoordAndHouse@BeaconClass@@QAEXVCoord@@H@Z
 0x004305E0,BeaconClass::SetFlashing,MATCH,22,src/beacon.cpp,?SetFlashing@BeaconClass@@QAEX_N@Z
-0x00430600,FUN_00430600,MATCH,1,src/beacon.cpp,?FUN_00430600@@YIXXZ
+0x00430600,Beacon_State_No_Op,MATCH,1,src/beacon.cpp,?Beacon_State_No_Op@@YIXXZ
 0x00430610,BeaconClass::ClearActive,MATCH,5,src/beacon.cpp,?ClearActive@BeaconClass@@QAEXXZ
 0x00430620,BeaconClass::SetText,MATCH,39,src/beacon.cpp,?SetText@BeaconClass@@QAEXPBG@Z
 0x00430650,BeaconClass::DrawRadar,MATCH,608,src/beacon.cpp,?DrawRadar@BeaconClass@@QAEXPAVSurface@@V?$TRect@H@@_N@Z
@@ -1228,7 +1228,7 @@ address,name,result,size,source,symbol
 0x00430AC0,BeaconManagerClass::Draw,MATCH,212,src/beacon.cpp,?Draw@BeaconManagerClass@@QAEXPAVSurface@@V?$TRect@H@@@Z
 0x00430BA0,BeaconManagerClass::PlaceBeacon,MATCH,909,src/beacon.cpp,?PlaceBeacon@BeaconManagerClass@@QAEXHVCoord@@H@Z
 0x00430F30,BeaconManagerClass::CanPlaceBeacon,MATCH,36,src/beacon.cpp,?CanPlaceBeacon@BeaconManagerClass@@QAE_NH@Z
-0x00430F60,FUN_00430F60,MATCH,16,src/beacon.cpp,?FUN_00430F60@@YG?AVPoint2D@@XZ
+0x00430F60,Beacon_Origin_Point,MATCH,16,src/beacon.cpp,?Beacon_Origin_Point@@YG?AVPoint2D@@XZ
 0x00430F70,BeaconManagerClass::SelectBeacon,MATCH,237,src/beacon.cpp,?SelectBeacon@BeaconManagerClass@@QAE_NVCoord@@@Z
 0x00431060,BeaconManagerClass::ClearSelection,MATCH,42,src/beacon.cpp,?ClearSelection@BeaconManagerClass@@QAEXXZ
 0x00431090,BeaconManagerClass::FindBeaconAt,MATCH,218,src/beacon.cpp,?FindBeaconAt@BeaconManagerClass@@QAEPAVBeaconClass@@VCoord@@@Z
@@ -1423,7 +1423,7 @@ address,name,result,size,source,symbol
 0x00438B40,BombClass::Load,MATCH,130,src/bomb.cpp,?Load@BombClass@@UAGJPAUIStream@@@Z
 0x00438BD0,BombClass::Save,MATCH,23,src/bomb.cpp,?Save@BombClass@@UAGJPAUIStream@@H@Z
 0x00438BF0,BombListClass::Update,MATCH,618,src/bomb.cpp,?Update@BombListClass@@QAEXXZ
-0x00438E60,BombListClass::FUN_00438E60,MATCH,1,src/bomb.cpp,?FUN_00438E60@BombListClass@@QAEXXZ
+0x00438E60,BombListClass::No_Op,MATCH,1,src/bomb.cpp,?No_Op@BombListClass@@QAEXXZ
 0x00438E70,BombListClass::Plant,MATCH,443,src/bomb.cpp,?Plant@BombListClass@@QAEXPAVTechnoClass@@PAVObjectClass@@@Z
 0x00439030,BombListClass::Add_Bomb,MATCH,70,src/bomb.cpp,?Add_Bomb@BombListClass@@QAEXPAVBombClass@@@Z
 0x00439080,BombListClass::AddDetector,MATCH,71,src/bomb.cpp,?AddDetector@BombListClass@@QAEXPAVTechnoClass@@@Z
@@ -3499,14 +3499,14 @@ address,name,result,size,source,symbol
 0x004A35F0,Triangle3D::Set_Vertex,MATCH,53,src/data.cpp,?Set_Vertex@Triangle3D@@QAEXHMMMMM@Z
 0x004A3630,Texture3DCache::Texture3DCache,MATCH,13,src/data.cpp,??0Texture3DCache@@QAE@XZ
 0x004A3640,Texture3DCache::Clear,MATCH,11,src/data.cpp,?Clear@Texture3DCache@@QAEXXZ
-0x004A3650,Texture3DCache::FUN_004A3650,MATCH,1,src/data.cpp,?FUN_004A3650@Texture3DCache@@QAEXXZ
+0x004A3650,Texture3DCache::No_Op,MATCH,1,src/data.cpp,?No_Op@Texture3DCache@@QAEXXZ
 0x004A3660,Texture3DCache::Flush,MATCH,476,src/data.cpp,?Flush@Texture3DCache@@QAEJPAUIDirectDrawSurface@@@Z
 0x004A3840,Texture3DCache::Add,MATCH,65,src/data.cpp,?Add@Texture3DCache@@QAEHABUTriangle3D@@@Z
 0x004A3890,Load_Alloc_Data,MATCH,56,src/data.cpp,?Load_Alloc_Data@@YIPAXAAVFileClass@@@Z
 0x004A38D0,FileSystem::LoadWholeFileEx,MATCH,151,src/data.cpp,?LoadWholeFileEx@FileSystem@@SIPAXPBDAA_N@Z
 0x004A3970,Load_Cached_Or_Allocated_File_Wstring,MATCH,158,src/data.cpp,?Load_Cached_Or_Allocated_File_Wstring@@YIPAXABVWstring@@PA_N@Z
 0x004A3A10,Load_Uncompress,MATCH,276,src/data.cpp,?Load_Uncompress@@YIHAAVFileClass@@AAVBuffer@@1PAX@Z
-0x004A3B30,FUN_004A3B30,MATCH,3,src/data.cpp,?FUN_004A3B30@@YIHXZ
+0x004A3B30,Data_Resource_Zero_Result,MATCH,3,src/data.cpp,?Data_Resource_Zero_Result@@YIHXZ
 0x004A3B40,Fetch_Resource,MATCH,52,src/data.cpp,?Fetch_Resource@@YIPBXPBD0@Z
 0x004A3B80,Load_Picture,MATCH,39,src/data.cpp,?Load_Picture@@YIHAAVFileClass@@AAVBuffer@@1PAEW4PicturePlaneType@@@Z
 0x004A3BB0,Hires_Load,MATCH,55,src/data.cpp,?Hires_Load@@YIPAXAAVFileClass@@@Z
@@ -6330,7 +6330,7 @@ address,name,result,size,source,symbol
 0x005228C0,InfantryClass::CanAttackOnTheMove,MATCH,5,src/infantry.cpp,?CanAttackOnTheMove@InfantryClass@@UBE_NXZ
 0x005228D0,InfantryClass::IsDeployed,MATCH,51,src/infantry.cpp,?IsDeployed@InfantryClass@@UBE_NXZ
 0x00522910,InfantryClass::Enter_Or_Assault_Garrison,MATCH,318,src/infantry.cpp,?Enter_Or_Assault_Garrison@InfantryClass@@QAEXPAVBuildingClass@@@Z
-0x00522A50,InfantryClass::FUN_00522A50,MATCH,3,src/infantry.cpp,?FUN_00522A50@InfantryClass@@QAEXH@Z
+0x00522A50,InfantryClass::No_Op,MATCH,3,src/infantry.cpp,?No_Op@InfantryClass@@QAEXH@Z
 0x00522A60,InfantryClass::INoticeSink_Unknown,MATCH,343,src/infantry.cpp,?INoticeSink_Unknown@InfantryClass@@UAE_NKK@Z
 0x00522BC0,InfantryClass::CanCheer,MATCH,64,src/infantry.cpp,?CanCheer@InfantryClass@@UBE_NXZ
 0x00522C00,InfantryClass::Cheer,MATCH,43,src/infantry.cpp,?Cheer@InfantryClass@@UAEX_N@Z
@@ -6527,14 +6527,14 @@ address,name,result,size,source,symbol
 0x0052B9B0,InitMainMenuTitleControl,MATCH,161,src/init.cpp,?InitMainMenuTitleControl@@YIXPAUHWND__@@@Z
 0x0052BA60,Init_Game,MATCH,4333,src/init.cpp,?Init_Game@@YIHXZ
 0x0052CB50,PlayInstallIntroMovie,MATCH,44,src/init.cpp,?PlayInstallIntroMovie@@YI_NXZ
-0x0052CB80,FUN_0052CB80,MATCH,1,src/init.cpp,?FUN_0052CB80@@YIXXZ
+0x0052CB80,Init_Display_Startup_No_Op,MATCH,1,src/init.cpp,?Init_Display_Startup_No_Op@@YIXXZ
 0x0052CB90,Init_Campaigns,MATCH,473,src/init.cpp,?Init_Campaigns@@YIXXZ
 0x0052CD70,Init_Rules,MATCH,1728,src/init.cpp,?Init_Rules@@YI_NXZ
 0x0052D430,Rules_Choice_Dialog_Proc,MATCH,374,src/init.cpp,?Rules_Choice_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z
 0x0052D5B0,Pick_Protocol_Dialog,MATCH,83,src/init.cpp,?Pick_Protocol_Dialog@@YGHPAUHWND__@@IIJ@Z
-0x0052D610,FUN_0052D610,MATCH,1,src/init.cpp,?FUN_0052D610@@YIXXZ
-0x0052D620,FUN_0052D620,MATCH,1,src/init.cpp,?FUN_0052D620@@YIXXZ
-0x0052D630,FUN_0052D630,MATCH,1,src/init.cpp,?FUN_0052D630@@YIXXZ
+0x0052D610,Set_Broadcast_Addresses,MATCH,1,src/init.cpp,?Set_Broadcast_Addresses@@YIXXZ
+0x0052D620,Write_Local_Addresses,MATCH,1,src/init.cpp,?Write_Local_Addresses@@YIXXZ
+0x0052D630,Delete_Local_Addresses,MATCH,1,src/init.cpp,?Delete_Local_Addresses@@YIXXZ
 0x0052D640,Single_Player_Dialog_Proc,MATCH,328,src/init.cpp,?Single_Player_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z
 0x0052D790,MoviesAndCreditsDialogProc,MATCH,214,src/init.cpp,?MoviesAndCreditsDialogProc@@YGHPAUHWND__@@IIJ@Z
 0x0052D870,Movie_List_Dialog_Proc,MATCH,297,src/init.cpp,?Movie_List_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z
@@ -6559,8 +6559,8 @@ address,name,result,size,source,symbol
 0x00531CC0,Main_Menu,MATCH,671,src/init.cpp,?Main_Menu@@YIHI@Z
 0x00531F60,Main_Menu_Dialog_Proc,MATCH,415,src/init.cpp,?Main_Menu_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z
 0x00532100,Title_Screen_Restore,MATCH,45,src/init.cpp,?Title_Screen_Restore@@YIX_N@Z
-0x00532130,FUN_00532130,MATCH,1,src/init.cpp,?FUN_00532130@@YIXXZ
-0x00532140,FUN_00532140,MATCH,1,src/init.cpp,?FUN_00532140@@YIXXZ
+0x00532130,Init_Session_Pause_No_Op,MATCH,1,src/init.cpp,?Init_Session_Pause_No_Op@@YIXXZ
+0x00532140,Init_Menu_No_Op,MATCH,1,src/init.cpp,?Init_Menu_No_Op@@YIXXZ
 0x00532150,Init_Commands,MATCH,7118,src/init.cpp,?Init_Commands@@YIXXZ
 0x00533D20,Init_Hotkeys,MATCH,549,src/init.cpp,?Init_Hotkeys@@YI_NXZ
 0x00533F50,Execute_Command,MATCH,116,src/init.cpp,?Execute_Command@@YIXPBD@Z
@@ -6963,7 +6963,7 @@ address,name,result,size,source,symbol
 0x0053AE50,Start_Psychic_Dominator,MATCH,227,src/ion.cpp,?Start_Psychic_Dominator@@YIXPAVHouseClass@@VCell@@@Z
 0x0053AF40,Update_Psychic_Dominator,MATCH,316,src/ion.cpp,?Update_Psychic_Dominator@@YIXXZ
 0x0053B080,Fire_Psychic_Dominator,MATCH,877,src/ion.cpp,?Fire_Psychic_Dominator@@YIXXZ
-0x0053B3F0,FUN_0053B3F0,MATCH,1,src/ion.cpp,?FUN_0053B3F0@@YIXXZ
+0x0053B3F0,Psychic_Dominator_No_Op,MATCH,1,src/ion.cpp,?Psychic_Dominator_No_Op@@YIXXZ
 0x0053B460,Start_Chrono_Screen_Effect,MATCH,252,src/ion.cpp,?Start_Chrono_Screen_Effect@@YIXH@Z
 0x0053B560,Update_Chrono_Screen_Effect,MATCH,544,src/ion.cpp,?Update_Chrono_Screen_Effect@@YIXXZ
 0x0053B780,Draw_Chrono_White_Fade,MATCH,838,src/ion.cpp,?Draw_Chrono_White_Fade@@YIXPAVDSurface@@@Z
@@ -8941,7 +8941,7 @@ address,name,result,size,source,symbol
 0x005BC6E0,MonoWindowDialogProc,MATCH,1148,src/motlib.cpp,?MonoWindowDialogProc@@YGHPAUHWND__@@IIJ@Z
 0x005BCB60,DebugPoint::Cell_Origin,MATCH,48,src/motlib.cpp,?Cell_Origin@DebugPoint@@QAEPAU1@HH@Z
 0x005BCB90,DebugPage::DebugPage,MATCH,132,src/motlib.cpp,??0DebugPage@@QAE@H@Z
-0x005BCC20,FUN_005BCC20,MATCH,1,src/motlib.cpp,?FUN_005BCC20@@YIXXZ
+0x005BCC20,Debug_Page_No_Op,MATCH,1,src/motlib.cpp,?Debug_Page_No_Op@@YIXXZ
 0x005BCC30,DebugPage::Get_Index,MATCH,7,src/motlib.cpp,?Get_Index@DebugPage@@QAEHXZ
 0x005BCC40,DebugPage::Set_Cursor,MATCH,23,src/motlib.cpp,?Set_Cursor@DebugPage@@QAEXHH@Z
 0x005BCC60,DebugPage::Set_Window,MATCH,43,src/motlib.cpp,?Set_Window@DebugPage@@QAEXHHHH@Z
@@ -11981,7 +11981,7 @@ address,name,result,size,source,symbol
 0x0065C5F0,FileClass::Get_Date_Time,MATCH,3,src/ramfile.cpp,?Get_Date_Time@FileClass@@UAEIXZ
 0x0065C600,FileClass::Set_Date_Time,MATCH,5,src/ramfile.cpp,?Set_Date_Time@FileClass@@UAE_NI@Z
 0x0065C610,??_GFileClass@@UAEPAXI@Z,MATCH,32,src/ramfile.cpp,??_GFileClass@@UAEPAXI@Z
-0x0065C630,FUN_0065C630,MATCH,11,src/ramfile.cpp,?FUN_0065C630@@YIPAHPAHHH@Z
+0x0065C630,RandomClass::RandomClass,MATCH,11,src/random.cpp,??0RandomClass@@QAE@I@Z
 0x0065C640,RandomClass::operator(),MATCH,24,src/random.cpp,??RRandomClass@@QAEHXZ
 0x0065C660,RandomClass::operator(),MATCH,106,src/random.cpp,??RRandomClass@@QAEHHH@Z
 0x0065C890,Random3Class::Random3Class,MATCH,18,src/random.cpp,??0Random3Class@@QAE@II@Z
@@ -12020,7 +12020,7 @@ address,name,result,size,source,symbol
 0x0065D5C0,Read_Line,MATCH,152,src/readline.cpp,?Read_Line@@YIHAAVStraw@@PADHAA_N@Z
 0x0065D660,ReferenceCounted::~ReferenceCounted,MATCH,7,src/readline.cpp,??1ReferenceCounted@@UAE@XZ
 0x0065D670,ReferenceCounted::Release,MATCH,20,src/readline.cpp,?Release@ReferenceCounted@@UAEXXZ
-0x0065D690,ReferenceCounted::FUN_0065D690,MATCH,5,src/readline.cpp,?FUN_0065D690@ReferenceCounted@@UAE_NH@Z
+0x0065D690,ReferenceCounted::Default_Query,MATCH,5,src/readline.cpp,?Default_Query@ReferenceCounted@@UAE_NH@Z
 0x0065D6A0,??_GReferenceCounted@@UAEPAXI@Z,MATCH,32,src/readline.cpp,??_GReferenceCounted@@UAEPAXI@Z
 0x0065D6C0,_$E2,MATCH,40,src/reinf.cpp,_$E2
 0x0065D6F0,_$E5,MATCH,19,src/reinf.cpp,_$E5
@@ -12036,7 +12036,7 @@ address,name,result,size,source,symbol
 0x0065D870,_$E35,MATCH,18,src/reinf.cpp,_$E35
 0x0065D890,_$E38,MATCH,26,src/reinf.cpp,_$E38
 0x0065D8B0,_$E41,MATCH,23,src/reinf.cpp,_$E41
-0x0065D8D0,FUN_0065D8D0,MATCH,3,src/reinf.cpp,?FUN_0065D8D0@@YI_NXZ
+0x0065D8D0,_Need_To_Take,MATCH,3,src/reinf.cpp,?_Need_To_Take@@YI_NPBVAircraftClass@@@Z
 0x0065D8E0,Do_Reinforcements,MATCH,1093,src/reinf.cpp,?Do_Reinforcements@@YI_NPBVTeamTypeClass@@H@Z
 0x0065DD30,_Create_Group,MATCH,734,src/reinf.cpp,?_Create_Group@@YIPAVFootClass@@PBVTeamTypeClass@@@Z
 0x0065E010,Create_Reinforcement,MATCH,1599,src/reinf.cpp,?Create_Reinforcement@@YI_NPBVTeamTypeClass@@PAVFootClass@@ABVCell@@_N@Z
@@ -12408,7 +12408,7 @@ address,name,result,size,source,symbol
 0x0067F7E0,Save_Misc_Values,MATCH,476,src/saveload.cpp,?Save_Misc_Values@@YIHPAUIStream@@@Z
 0x0067F9C0,Load_Misc_Values,MATCH,855,src/saveload.cpp,?Load_Misc_Values@@YIHPAUIStream@@@Z
 0x0067FD20,Get_Savefile_Info,MATCH,153,src/saveload.cpp,?Get_Savefile_Info@@YI_NPBDPAVSaveVersionInfo@@@Z
-0x0067FDC0,FUN_0067FDC0,MATCH,1,src/saveload.cpp,?FUN_0067FDC0@@YIXXZ
+0x0067FDC0,MPlayer_Save_Message,MATCH,1,src/saveload.cpp,?MPlayer_Save_Message@@YIXXZ
 0x0067FDD0,?_Release@?$_com_ptr_t@V?$_com_IIID@UIStorage@@$1?_GUID_0000000b_0000_0000_c000_000000000046@@3U__s_GUID@@A@@@@AAEXXZ,MATCH,13,src/saveload.cpp,?_Release@?$_com_ptr_t@V?$_com_IIID@UIStorage@@$1?_GUID_0000000b_0000_0000_c000_000000000046@@3U__s_GUID@@A@@@@AAEXXZ
 0x0067FDE0,?_Release@?$_com_ptr_t@V?$_com_IIID@UILinkStream@@$1?_GUID_0d5cd78e_6470_11d2_9b74_00104b972fe8@@3U__s_GUID@@A@@@@AAEXXZ,MATCH,13,src/saveload.cpp,?_Release@?$_com_ptr_t@V?$_com_IIID@UILinkStream@@$1?_GUID_0d5cd78e_6470_11d2_9b74_00104b972fe8@@3U__s_GUID@@A@@@@AAEXXZ
 0x0067FDF0,?Save_Vector@@YIJPAUIStream@@ABV?$DynamicVectorClass@PAVFactoryClass@@@@@Z,MATCH,127,src/saveload.cpp,?Save_Vector@@YIJPAUIStream@@ABV?$DynamicVectorClass@PAVFactoryClass@@@@@Z
@@ -12843,7 +12843,7 @@ address,name,result,size,source,symbol
 0x0069B740,SessionClass::Get_Selected_Start,MATCH,22,src/session.cpp,?Get_Selected_Start@SessionClass@@QBEHXZ
 0x0069B760,SessionClass::Set_Country,MATCH,124,src/session.cpp,?Set_Country@SessionClass@@QAEXH_N@Z
 0x0069B7E0,SessionClass::Set_Color,MATCH,205,src/session.cpp,?Set_Color@SessionClass@@QAEXH_N@Z
-0x0069B8B0,FUN_0069B8B0,MATCH,3,src/session.cpp,?FUN_0069B8B0@@YGXHH@Z
+0x0069B8B0,Session_Assignment_No_Op,MATCH,3,src/session.cpp,?Session_Assignment_No_Op@@YGXHH@Z
 0x0069B8C0,SessionClass::Process_Random_Assignments,MATCH,494,src/session.cpp,?Process_Random_Assignments@SessionClass@@QAEXXZ
 0x0069BAB0,SessionClass::Resume,MATCH,144,src/session.cpp,?Resume@SessionClass@@QAEXXZ
 0x0069BB40,SessionClass::Pause,MATCH,157,src/session.cpp,?Pause@SessionClass@@QAEXXZ
@@ -13093,7 +13093,7 @@ address,name,result,size,source,symbol
 0x006A60A0,SidebarClass::RepaintSidebar,MATCH,59,src/sidebar.cpp,?RepaintSidebar@SidebarClass@@QAEXH@Z
 0x006A60E0,SidebarClass::FlagStripForRedrawIfActive,MATCH,85,src/sidebar.cpp,?FlagStripForRedrawIfActive@SidebarClass@@QAEXH@Z
 0x006A6140,SidebarClass::Factory_Link,MATCH,216,src/sidebar.cpp,?Factory_Link@SidebarClass@@QAE_NPAVFactoryClass@@W4RTTIType@@H@Z
-0x006A6220,SidebarClass::FUN_006A6220,MATCH,97,src/sidebar.cpp,?FUN_006A6220@SidebarClass@@QAE_NH@Z
+0x006A6220,SidebarClass::SetSellButtonActive,MATCH,97,src/sidebar.cpp,?SetSellButtonActive@SidebarClass@@QAE_NH@Z
 0x006A6290,SidebarClass::SetRepairButtonActive,MATCH,97,src/sidebar.cpp,?SetRepairButtonActive@SidebarClass@@QAE_NH@Z
 0x006A6300,SidebarClass::Add,MATCH,777,src/sidebar.cpp,?Add@SidebarClass@@QAE_NW4RTTIType@@H@Z
 0x006A6610,SidebarClass::UpdateScrollButtons,MATCH,396,src/sidebar.cpp,?UpdateScrollButtons@SidebarClass@@QAEXXZ
@@ -14167,7 +14167,7 @@ address,name,result,size,source,symbol
 0x006CC2B0,SuperClass::NameReadiness,MATCH,163,src/super.cpp,?NameReadiness@SuperClass@@QBEPBGXZ
 0x006CC360,SuperClass::CanFire,MATCH,36,src/super.cpp,?CanFire@SuperClass@@QBEDXZ
 0x006CC390,SuperClass::Launch,MATCH,6884,src/super.cpp,?Launch@SuperClass@@QAEXABVCell@@_N@Z
-0x006CDE80,FUN_006CDE80,MATCH,3,src/super.cpp,?FUN_006CDE80@@YGXHH@Z
+0x006CDE80,SuperClass::Deactivate_Firestorm,MATCH,3,src/super.cpp,?Deactivate_Firestorm@SuperClass@@QBEXH_N@Z
 0x006CDE90,SuperClass::ShouldDrawProgress,MATCH,27,src/super.cpp,?ShouldDrawProgress@SuperClass@@QBE_NXZ
 0x006CDEB0,SuperClass::GetClassID,MATCH,56,src/super.cpp,?GetClassID@SuperClass@@UAGJPAU_GUID@@@Z
 0x006CDEF0,SuperClass::Load,MATCH,219,src/super.cpp,?Load@SuperClass@@UAGJPAUIStream@@@Z
@@ -15474,7 +15474,7 @@ address,name,result,size,source,symbol
 0x0071ABC0,TemporalClass::LetGo,MATCH,234,src/temporal.cpp,?LetGo@TemporalClass@@QAEXXZ
 0x0071ACB0,TemporalClass::Clear_Warp_Target,MATCH,28,src/temporal.cpp,?Clear_Warp_Target@TemporalClass@@QAEXXZ
 0x0071ACD0,TemporalClass::Restore_Target,MATCH,93,src/temporal.cpp,?Restore_Target@TemporalClass@@QAEXXZ
-0x0071AD30,TemporalClass::FUN_0071AD30,MATCH,1,src/temporal.cpp,?FUN_0071AD30@TemporalClass@@QAEXXZ
+0x0071AD30,TemporalClass::No_Op,MATCH,1,src/temporal.cpp,?No_Op@TemporalClass@@QAEXXZ
 0x0071AD40,TemporalClass::JustLetGo,MATCH,98,src/temporal.cpp,?JustLetGo@TemporalClass@@QAEXXZ
 0x0071ADB0,TemporalClass::Handle_Target_Loss,MATCH,36,src/temporal.cpp,?Handle_Target_Loss@TemporalClass@@QAEXXZ
 0x0071ADE0,TemporalClass::Detach,MATCH,106,src/temporal.cpp,?Detach@TemporalClass@@QAEXXZ
@@ -16871,7 +16871,7 @@ address,name,result,size,source,symbol
 0x00753330,Vox_Name,MATCH,28,src/vox.cpp,?Vox_Name@@YIPBDW4VoxType@@@Z
 0x00753350,GetVoxIndex,MATCH,36,src/vox.cpp,?GetVoxIndex@@YIHPAVVoxClass@@@Z
 0x00753380,VoxClass::GetFilename,MATCH,25,src/vox.cpp,?GetFilename@VoxClass@@QBEPBDXZ
-0x007533A0,FUN_007533A0,MATCH,3,src/vox.cpp,?FUN_007533A0@@YI_NXZ
+0x007533A0,Get_Speech_State,MATCH,3,src/vox.cpp,?Get_Speech_State@@YI_NXZ
 0x007533B0,Speech_Save,MATCH,57,src/vox.cpp,?Speech_Save@@YIJPAUIStream@@@Z
 0x007533F0,Speech_Load,MATCH,229,src/vox.cpp,?Speech_Load@@YIJPAUIStream@@@Z
 0x007534E0,Set_EVA_Index,MATCH,20,src/vox.cpp,?Set_EVA_Index@@YIXH@Z
@@ -18367,7 +18367,7 @@ address,name,result,size,source,symbol
 0x00795CD0,Negotiate_Scenario_Transfer,MATCH,2618,src/wonline.cpp,?Negotiate_Scenario_Transfer@@YIH_N@Z
 0x00796710,Handle_Preview_Download,MATCH,589,src/wonline.cpp,?Handle_Preview_Download@@YI_NXZ
 0x00796960,Poke_The_Host,MATCH,441,src/wonline.cpp,?Poke_The_Host@@YIXXZ
-0x00796B20,FUN_00796B20,MATCH,1,src/wonline.cpp,?FUN_00796B20@@YIXXZ
+0x00796B20,Init_WDT,MATCH,1,src/wonline.cpp,?Init_WDT@@YIXXZ
 0x00796B30,Select_WDT_Location,MATCH,83,src/wonline.cpp,?Select_WDT_Location@@YIHXZ
 0x00796B90,Select_WDT_Location_Proc,MATCH,580,src/wonline.cpp,?Select_WDT_Location_Proc@@YGHPAUHWND__@@IIJ@Z
 0x00796DE0,Add_Ol_Cruddy_Test_Player,MATCH,231,src/wonline.cpp,?Add_Ol_Cruddy_Test_Player@@YIXXZ

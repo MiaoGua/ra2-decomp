@@ -56,7 +56,7 @@
 
 extern int Audio_Device_Available(void);
 extern AudioDevice * AudioGetDevice(void);
-extern int __fastcall FUN_004790A0(int timeout);
+extern int __fastcall CD_Get_Current_Disk(int timeout);
 extern void __cdecl DebugString(char const * format, ...);
 extern char Global_EmptyString[];
 char Theme_WaveFilenameBuffer[_MAX_FNAME + _MAX_EXT];
@@ -283,7 +283,7 @@ int ThemeClass::Play_Song(ThemeType theme)
 		if (theme != THEME_NONE && theme != THEME_QUIET) {
 			if (theme > THEME_NONE && Volume > 0) {
 				Score = theme;
-				int cd = Init_CDOverrideSwap ? 0 : FUN_004790A0(0);
+				int cd = Init_CDOverrideSwap ? 0 : CD_Get_Current_Disk(0);
 				if (Stream && cd > -1) {
 					AudioStreamerPlayWAV(Stream, Theme_File_Name(theme), 1);
 					Current = theme;

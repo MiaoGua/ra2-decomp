@@ -167,7 +167,7 @@ void Map::Load(INIClass const & ini, Selection * selection, bool value)
 	ini.Get_String("MAPS", Wstring_FromInt(ID), "", name);
 
 	Wstring section;
-	ini.Get_String(name, *FUN_007AF2A0(Faction), "", section);
+	ini.Get_String(name, *WDT_Faction_Name_Out_Of_Line(Faction), "", section);
 
 	Wstring art;
 	bool found = ini.Get_String(section, "Art_" + Wstring_FromInt(VideoModeWidth), "", art) > 0;
@@ -692,3 +692,6 @@ template class TRect<int>;
 
 // TEMPLATE: GAMEMD 0x0076A7E0
 // ??0?$VectorClass@V?$rc_ptr@VTerritory@WorldDominationTour@@@@@@QAE@HPBV?$rc_ptr@VTerritory@WorldDominationTour@@@@@Z
+
+bool WDT_DrawFrameOnAdvance = true;
+bool WDT_DrawFrameOnRedraw = true;

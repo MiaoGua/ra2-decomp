@@ -61,7 +61,6 @@ struct AudioDevice
 	AudioFormat DefaultFormat;
 	unsigned Reserved3;
 	AudioAttribs Attribs;
-	unsigned Reserved4[2];
 	AudioAttribs * GroupAttribs;
 	int Unit;
 	int channels;
@@ -71,9 +70,7 @@ struct AudioDevice
 	unsigned Reserved8;
 	AudioDeviceCB * deviceHandler;
 	AudioServiceInfo attribsUpdate;
-	unsigned Reserved5[2];
 	AudioServiceInfo mixerUpdate;
-	unsigned Reserved9[2];
 	AudioChannelDriver * driver;
 	unsigned Reserved6;
 	int Frames;
@@ -88,7 +85,7 @@ struct AudioSearch
 	unsigned stamp;
 };
 
-void __fastcall FUN_004085A0(AudioFormat * format);
+void __fastcall AudioFormatInit(AudioFormat * format);
 
 void __fastcall audioAddChannel(AudioDevice * dev, AudioChannel * chan);
 void __fastcall audioRemoveChannel(AudioChannel * chan);

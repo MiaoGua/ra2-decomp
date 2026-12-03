@@ -26,7 +26,6 @@ int Sound_Effect(VocType voc, float volume=1, int=0);
 int Voice_Sound_Effect(VocType voc, float volume=1);
 int Sound_Effect(VocType voc, Coord const & coord);
 VocClass * VocClass_From_Name(char const * name);
-VocClass * __fastcall FUN_00751520(char const * name);
 int __fastcall GetVocIndex(VocClass * entry);
 char const * Voc_Name(int index);
 
@@ -43,7 +42,7 @@ class AudioEventClass
 		int Audio_Event_Type_Range(void);
 		float Audio_Event_Type_Get_Rate(void);
 		int Audio_Event_Type_Flags(void);
-		AudioEvent * FUN_00405190(void);
+		AudioEvent * AudioEventCreate(void);
 		int Audio_Event_Type_Loops_Forever(void);
 		int __fastcall Audio_Event_Type_Add_Sample(char const * sample);
 		void __fastcall Audio_Event_Type_Set_Intro(int attack);
@@ -112,3 +111,5 @@ class VocClass
 
 		AudioEventClass * Voc;
 };
+
+void Sound_Clear_Static(void);

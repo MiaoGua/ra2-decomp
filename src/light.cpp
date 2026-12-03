@@ -4,6 +4,7 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+#include "milsectmr.h"
 #include "always.h"
 #include "geometry.h"
 #include "light.h"
@@ -15,7 +16,6 @@
 #include "isotype.h"
 #include "lightcon.h"
 #include "map.h"
-#include "milsectmr.h"
 #include "goptions.h"
 #include "sun.h"
 #include "tracker.h"

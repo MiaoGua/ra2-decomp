@@ -57,17 +57,10 @@
 #include <cstring>
 
 template<> void VectorClass<ColorScheme *>::Clear(void);
-void FUN_006269A0(void);
-void __fastcall FUN_00626AB0(char const * name, HSVClass & hsv);
+void SchemeLibrary_Free(void);
+void __fastcall SchemeLibrary_Add_Call(char const * name, HSVClass & hsv);
 void Difficulty_Get(CCINIClass const & ini, DifficultyClass & diff, char const * section);
-int FUN_005D5ED0(void);
-namespace Powerups {
-extern char const * Effects[19];
-extern int Weights[19];
-extern AnimType Anims[19];
-extern double Arguments[19];
-extern bool Naval[19];
-}
+int Game_Mode_Total(void);
 
 // SYNTHETIC: GAMEMD 0x00664B10 SYMBOL
 // _$E35
@@ -894,7 +887,7 @@ void RulesClass::Initialize(CCINIClass & ini)
 		delete ColorSchemes[0];
 	}
 	ColorSchemes.Clear();
-	FUN_006269A0();
+	SchemeLibrary_Free();
 	while (TeamTypes.Count()) {
 		delete TeamTypes[0];
 	}
@@ -1430,7 +1423,7 @@ bool RulesClass::Color_Schemes(CCINIClass const & ini)
 		for (int i = 0; i < count; i++) {
 			char const * name = ini.Get_Entry(COLORS, i);
 			HSVClass hsv = ini.Get_HSVClass(COLORS, name, HSVClass(0, 0, 0));
-			FUN_00626AB0(name, hsv);
+			SchemeLibrary_Add_Call(name, hsv);
 			ColorScheme::Find_Or_Make(name, hsv, SchemePalette, GamePalette, 1);
 			ColorScheme::Find_Or_Make(name, hsv, SchemePalette, GamePalette, 0x35);
 		}
@@ -2229,6 +2222,14 @@ bool RulesClass::AI(CCINIClass const & ini)
 		return(true);
 	}
 	return(false);
+}
+
+namespace Powerups {
+extern char const * Effects[19];
+extern int Weights[19];
+extern AnimType Anims[19];
+extern double Arguments[19];
+extern bool Naval[19];
 }
 
 #include "trim.h"
@@ -3181,7 +3182,7 @@ int Coop_Camp_Unique_ID(void)
 int RulesClass::Get_Rule_Unique_ID(void)
 {
 	int id = RuleINI->Get_Unique_ID();
-	int count = FUN_005D5ED0();
+	int count = Game_Mode_Total();
 	for (int index = 1; index <= count; index++) {
 		MultiplayerGameMode * mode = MultiplayerGameMode::Get(index);
 		if (mode != NULL) {

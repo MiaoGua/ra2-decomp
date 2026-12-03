@@ -688,3 +688,7 @@ template class VectorClass<SpawnManagerClass::SpawnControl *>;
 // TEMPLATE: GAMEMD 0x006B8880
 // ??0?$VectorClass@PAUSpawnControl@SpawnManagerClass@@@@QAE@HPBQAUSpawnControl@SpawnManagerClass@@@Z
 template class VectorClass<SpawnManagerClass *>;
+
+char const * Spawn_CruiseMissileTakeoffAnimName = "V3TAKOFF";
+int Spawn_CruiseMissileLaunchOffsetX = 40;
+int Spawn_CruiseMissileLaunchOffsetY = 40;

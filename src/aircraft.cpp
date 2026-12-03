@@ -59,7 +59,7 @@ template class TVelocity2D<double>;
 template class TVelocity3D<double>;
 template class IndexClass<int, AbstractClass *>;
 
-extern int __fastcall FUN_0050C170(char const * name);
+extern int __fastcall HouseClass_FindIndexByName(char const * name);
 
 // SYNTHETIC: GAMEMD 0x00413AC0 SYMBOL
 // _$E117
@@ -2285,7 +2285,7 @@ void AircraftClass::Read_INI(CCINIClass & ini)
 
 		ini.Get_String(INI_NAME, entry, NULL, buf, sizeof(buf));
 
-		inhouse = FUN_0050C170(strtok(buf, ","));
+		inhouse = HouseClass_FindIndexByName(strtok(buf, ","));
 		if (inhouse != -1) {
 			classid = AircraftTypeClass::From_Name(strtok(NULL, ","));
 
@@ -2642,7 +2642,7 @@ BuildingClass * AircraftClass::TryNearestDockBuilding(TypeList<BuildingTypeClass
 	return(((AircraftClass *)this)->DockNowHeadingTo = BASECLASS::TryNearestDockBuilding(list, 0, unk3));
 }
 
-extern BulletClass * __fastcall FUN_0046B050(BulletTypeClass const * type, AbstractClass * target, TechnoClass * payback, int strength, WarheadTypeClass const * warhead, int max_speed, bool bright);
+extern BulletClass * __fastcall Create_Bullet(BulletTypeClass const * type, AbstractClass * target, TechnoClass * payback, int strength, WarheadTypeClass const * warhead, int max_speed, bool bright);
 
 // FUNCTION: GAMEMD 0x0041BC30
 bool AircraftClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
@@ -2657,7 +2657,7 @@ bool AircraftClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
 			payback = BeingManipulatedBy;
 		}
 
-		BulletClass * bullet = FUN_0046B050(Rule->DeathWeapon->Bullet, this, payback, damage, Rule->C4Warhead, 0, true);
+		BulletClass * bullet = Create_Bullet(Rule->DeathWeapon->Bullet, this, payback, damage, Rule->C4Warhead, 0, true);
 		Coord coord = Center_Coord();
 		coord.Z -= Get_Height_AGL();
 		if (bullet != NULL) {
@@ -2673,7 +2673,7 @@ bool AircraftClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
 		}
 
 		coord = Center_Coord();
-		bullet = FUN_0046B050(Rule->DeathWeapon->Bullet, this, payback, damage, Rule->C4Warhead, 0, true);
+		bullet = Create_Bullet(Rule->DeathWeapon->Bullet, this, payback, damage, Rule->C4Warhead, 0, true);
 		if (bullet != NULL) {
 			bullet->Limbo();
 			bullet->Detonate(coord);
@@ -3394,3 +3394,5 @@ void AircraftClass::Write_INI(CCINIClass & ini)
 		}
 	}
 }
+
+char const * const AircraftClass::INI_NAME = "Aircraft";

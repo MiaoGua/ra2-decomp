@@ -641,14 +641,18 @@ AStarClass::~AStarClass(void)
 // FUNCTION: GAMEMD 0x0042AA40
 FacingType Facing_Between(Cell const & cell1, Cell const & cell2)
 {
-	static FacingType _table[3][3] = {
+	// Both the original game and the expansion align this table on an eight-byte boundary.
+	static union {
+		FacingType values[3][3];
+		double alignment;
+	} _table = { {
 		{ FACING_SE, FACING_S, FACING_SW },
 		{ FACING_E, FACING_NONE, FACING_W },
 		{ FACING_NE, FACING_N, FACING_NW }
-	};
+	} };
 
 	if (abs(cell2.Y - cell1.Y) <= 1 && abs(cell2.X - cell1.X) <= 1) {
-		return(_table[cell2.Y - cell1.Y + 1][cell2.X - cell1.X + 1]);
+		return(_table.values[cell2.Y - cell1.Y + 1][cell2.X - cell1.X + 1]);
 	}
 	return(FACING_COUNT);
 }
@@ -1815,3 +1819,5 @@ template class VectorClass<unsigned int>;
 template class DynamicVectorClass<unsigned int>;
 template class VectorClass<unsigned short>;
 template class DynamicVectorClass<unsigned short>;
+
+int AStarFacingToOffset[FACING_COUNT];

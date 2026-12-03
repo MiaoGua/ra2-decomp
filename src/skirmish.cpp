@@ -208,7 +208,7 @@ void __fastcall FillPlayerStartPositionCombos(HWND dialog);
 void __fastcall FillPlayerTeamCombos(HWND dialog);
 void __fastcall Display_Game_Mode_Name(HWND dialog, MultiplayerGameMode * mode);
 void __fastcall Set_Skirmish_Dialog_Text(HWND dialog);
-void __fastcall FUN_005E74E0(HWND dialog);
+void __fastcall Update_Network_Dialog_Preview_Out_Of_Line(HWND dialog);
 bool RunCloseAnimationIfNeeded(HWND dialog);
 
 inline int Skirmish_Spot_Limit(int count)
@@ -425,18 +425,18 @@ allied:
 				Session.Options.MPModeIndex = old_mode;
 				Session.Options.ScenarioIndex = old_scen;
 				Set_Scenario_Info_From_Index(old_scen);
-				FUN_005E74E0(window);
+				Update_Network_Dialog_Preview_Out_Of_Line(window);
 				ShowWindow(window, SW_SHOW);
 				if (Session.Scenarios[Session.Options.ScenarioIndex]->Is_Random_Map()) {
 					delete MultiplayerMapPreview;
 					MultiplayerMapPreview = new MapPreviewClass;
 					MultiplayerMapPreview->Read_PCX_Preview("RandMap.img");
 					if (MultiplayerMapPreview->Get_Preview_Surface() == NULL) {
-						FUN_005E74E0(window);
+						Update_Network_Dialog_Preview_Out_Of_Line(window);
 					}
 					InvalidateRect(window, NULL, FALSE);
 				} else {
-					FUN_005E74E0(window);
+					Update_Network_Dialog_Preview_Out_Of_Line(window);
 				}
 				InvalidateRect(window, NULL, FALSE);
 			} else {
@@ -456,11 +456,11 @@ allied:
 							MultiplayerMapPreview->Read_PCX_Preview("RandMap.img");
 						}
 						if (MultiplayerMapPreview->Get_Preview_Surface() == NULL) {
-							FUN_005E74E0(window);
+							Update_Network_Dialog_Preview_Out_Of_Line(window);
 						}
 						InvalidateRect(window, NULL, FALSE);
 					} else {
-						FUN_005E74E0(window);
+						Update_Network_Dialog_Preview_Out_Of_Line(window);
 					}
 				} else {
 					Session.Options.ScenarioIndex = old_scen;
@@ -779,7 +779,7 @@ void __fastcall SelectDefaultPlayerTeam(HWND dialog, int slot);
 void __fastcall ResetAvailableStartPositions(int count);
 void __fastcall Display_Game_Mode_Name(HWND dialog, MultiplayerGameMode * mode);
 void __fastcall Set_Skirmish_Dialog_Text(HWND dialog);
-void __fastcall FUN_005E74E0(HWND dialog);
+void __fastcall Update_Network_Dialog_Preview_Out_Of_Line(HWND dialog);
 void Store_Scenario_Start_Points(void);
 
 // FUNCTION: GAMEMD 0x006AE6E0
@@ -966,6 +966,6 @@ int __fastcall Skirmish_On_WM_INITDIALOG(HWND window, WPARAM wparam, LPARAM lpar
 			return FALSE;
 		}
 	}
-	FUN_005E74E0(window);
+	Update_Network_Dialog_Preview_Out_Of_Line(window);
 	return FALSE;
 }

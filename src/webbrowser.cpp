@@ -58,7 +58,7 @@ class WebBrowser : public IWOLBrowserEvent
 		HWND Window;
 };
 
-bool __fastcall FUN_00551630(const char *url);
+bool __fastcall ViewHTML(const char *url);
 rc_ptr<PlayerProfile> __fastcall Load_WOL_Player_Profile(Wstring const & name);
 int __fastcall StoreLogin(char const * login, char const * password, bool plain, int locale);
 void __fastcall SetControlSkipDraw(HWND dialog, bool value);
@@ -178,7 +178,7 @@ bool WebBrowser::Show_Page(char *page)
 				}
 			}
 		} else {
-			return FUN_00551630(url);
+			return ViewHTML(url);
 		}
 	}
 	return false;
@@ -475,3 +475,5 @@ extern "C" const IID IID_IWOLBrowser = {0x0315484A, 0xDC04, 0x47A5, {0x8F, 0x50,
 extern "C" const IID IID_IWOLBrowserScript = {0x4A992E36, 0x766A, 0x4FF9, {0xAF, 0x04, 0x85, 0x41, 0xDC, 0x43, 0xB2, 0xDD}};
 extern "C" const IID LIBID_WOLBrowserLib = {0x3F326056, 0x5B6D, 0x4ECB, {0x86, 0x03, 0xB3, 0x61, 0x16, 0xD3, 0xF8, 0x57}};
 extern "C" const CLSID CLSID_WOLBrowser = {0xE6F33E57, 0xC630, 0x4EAF, {0xAA, 0x4A, 0x43, 0xF3, 0xA5, 0x9E, 0xA6, 0x08}};
+
+wchar_t Web_MainTargetFrame[] = L"Main";

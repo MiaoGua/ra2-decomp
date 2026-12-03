@@ -4,6 +4,7 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+#include "incdec.h"
 #include "always.h"
 #include "geometry.h"
 #include "tiberium.h"
@@ -14,7 +15,6 @@
 #include "cell.h"
 #include "findmake.h"
 #include "globals.h"
-#include "incdec.h"
 #include "overtype.h"
 #include "priority.h"
 #include "scenario.h"

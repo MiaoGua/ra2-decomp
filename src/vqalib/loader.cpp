@@ -2541,3 +2541,17 @@ long Load_SND2(VQAHandleP *vqap, unsigned long iffsize)
 
 	return(VQAERR_NONE);
 }
+
+// The older decoder in olsosdec.asm lists these unused fields after its step table.
+// Their packed 4+4+2 bytes survive in both TS 2.03 and Yuri's Revenge.
+#pragma pack(push, 1)
+struct SosCodecDecoderScratch {
+	unsigned long byteIndex;
+	unsigned long tempStep;
+	unsigned short mask;
+};
+#pragma pack(pop)
+
+#pragma data_seg(".data")
+extern "C" SosCodecDecoderScratch SosCodecDecoderStorage = {0, 0, 0};
+#pragma data_seg()

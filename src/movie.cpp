@@ -61,16 +61,16 @@ extern void * AudioGroupAttribs2;
 
 void __cdecl DebugString(char const *, ...);
 void Theme_Suspend(void);
-void FUN_00408200(void);
-void FUN_00408270(void);
-void __fastcall FUN_00407170(void *, int);
+void AudioStreamerLockAllStreams(void);
+void AudioStreamerPauseAllStreams(void);
+void __fastcall AudioLevelAdjust_Call(void *, int);
 void Audio_Pause_Channels(void);
-void __fastcall FUN_0040A7C0(int, int, int);
-void FUN_0040A850(void);
+void __fastcall AudioSetPrimaryFormat(int, int, int);
+void AudioSetDeviceFormat(void);
 void Audio_Resume_Channels(void);
-void FUN_00408230(void);
-void FUN_004082F0(void);
-void FUN_004083D0(void);
+void AudioStreamerUnlockAllStreams(void);
+void AudioStreamerResumeAllStreams(void);
+void AudioStreamerFadeInAllStreams(void);
 void Theme_Resume(void);
 
 void Movie_Audio_Resume(void);
@@ -125,9 +125,9 @@ void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool str
 		}
 		Movie_Audio_Suspend();
 		Audio_Pause_Channels();
-		FUN_0040A7C0(0xAC44, 0x10, 2);
+		AudioSetPrimaryFormat(0xAC44, 0x10, 2);
 		bink.Play();
-		FUN_0040A850();
+		AudioSetDeviceFormat();
 		Audio_Resume_Channels();
 		Movie_Audio_Resume();
 		if (clrscrn_after == true) {
@@ -166,9 +166,9 @@ void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool str
 		}
 		Movie_Audio_Suspend();
 		Audio_Pause_Channels();
-		FUN_0040A7C0(0xAC44, 0x10, 2);
+		AudioSetPrimaryFormat(0xAC44, 0x10, 2);
 		Movie_Play(vqa, true, theme, false);
-		FUN_0040A850();
+		AudioSetDeviceFormat();
 		Audio_Resume_Channels();
 		Movie_Audio_Resume();
 		Movie_Destroy(vqa);
@@ -279,11 +279,11 @@ bool Has_Ingame_Movies(void)
 void Movie_Audio_Resume(void)
 {
 	if (GScreen_MovieAudioSuspended) {
-		FUN_00408230();
-		FUN_004082F0();
-		FUN_004083D0();
-		FUN_00407170(AudioGroupAttribs1, 0x4000);
-		FUN_00407170(AudioGroupAttribs2, 0x4000);
+		AudioStreamerUnlockAllStreams();
+		AudioStreamerResumeAllStreams();
+		AudioStreamerFadeInAllStreams();
+		AudioLevelAdjust_Call(AudioGroupAttribs1, 0x4000);
+		AudioLevelAdjust_Call(AudioGroupAttribs2, 0x4000);
 		Theme_Resume();
 		GScreen_MovieAudioSuspended = false;
 	}
@@ -294,10 +294,10 @@ void Movie_Audio_Suspend(void)
 {
 	if (!GScreen_MovieAudioSuspended) {
 		Theme_Suspend();
-		FUN_00408200();
-		FUN_00408270();
-		FUN_00407170(AudioGroupAttribs1, 0x2000);
-		FUN_00407170(AudioGroupAttribs2, 0x2000);
+		AudioStreamerLockAllStreams();
+		AudioStreamerPauseAllStreams();
+		AudioLevelAdjust_Call(AudioGroupAttribs1, 0x2000);
+		AudioLevelAdjust_Call(AudioGroupAttribs2, 0x2000);
 		GScreen_MovieAudioSuspended = true;
 	}
 }

@@ -41,12 +41,12 @@
 #include "smartdeform.h"
 #include "smudtype.h"
 #include "stringtable.h"
+#include "tiberium.h"
 #include "mapgen.h"
 #include "tactical.h"
 #include "tagtype.h"
 #include "terrain.h"
 #include "terrtype.h"
-#include "tiberium.h"
 #include "trigtype.h"
 #include "unit.h"
 #include "unittype.h"
@@ -3593,13 +3593,10 @@ static inline void Show_Progress_Control(HWND dialog, int show)
 	if (control) ShowWindow(control, show);
 }
 
-static inline void Initialize_Map_Progress(HWND dialog)
+inline void MapGeneratorClass::Report_Map_Progress(int percent_progress)
 {
-	Progress.Initialize(100.0, 1, dialog);
-	Progress.Set_Graphic_Data("PROGBAR2.SHP", NULL, 0);
-	Progress.Set_Layout(Point2D(-1, -1), NULL, false, true);
-	Progress.Display_Progress();
-	Show_Progress_Control(dialog, SW_SHOW);
+	if (RMGCallback) RMGCallback();
+	Update_Progress(percent_progress);
 }
 
 // FUNCTION: GAMEMD 0x00598960
@@ -3615,7 +3612,11 @@ void MapGeneratorClass::Generate_Random_Map(bool full_init, HWND dialog)
 
 	bool showProgress = !Scen->IsReadingScenario;
 	if (showProgress) {
-		Initialize_Map_Progress(dialog);
+		Progress.Initialize(100.0, 1, dialog);
+		Progress.Set_Graphic_Data("PROGBAR2.SHP", NULL, 0);
+		Progress.Set_Layout(Point2D(-1, -1), NULL, false, true);
+		Progress.Display_Progress();
+		Show_Progress_Control(dialog, SW_SHOW);
 	}
 	if (RMGCallback) RMGCallback();
 	DebugString("RMG: Init random map\n");
@@ -3647,8 +3648,7 @@ void MapGeneratorClass::Generate_Random_Map(bool full_init, HWND dialog)
 			Send_Preview_To_Guests(RandomMapGen.MapPreview);
 		}
 	}
-	if (RMGCallback) RMGCallback();
-	Update_Progress(60);
+	Report_Map_Progress(60);
 	if (RMGCallback) RMGCallback();
 	if (full_init) {
 		RandomMapGen.MapPreview->Create_Preview();
@@ -3680,8 +3680,7 @@ void MapGeneratorClass::Generate_Random_Map(bool full_init, HWND dialog)
 	while ((cell = Map.Iterate()) != NULL) {
 		cell->Recalc_Attributes();
 	}
-	if (RMGCallback) RMGCallback();
-	Update_Progress(75);
+	Report_Map_Progress(75);
 	DebugString("RMG: Creating starting points\n");
 	bool starts = false;
 	while (!starts) {
@@ -3721,8 +3720,7 @@ void MapGeneratorClass::Generate_Random_Map(bool full_init, HWND dialog)
 			Send_Preview_To_Guests(RandomMapGen.MapPreview);
 		}
 	}
-	if (RMGCallback) RMGCallback();
-	Update_Progress(85);
+	Report_Map_Progress(85);
 	if (RMGCallback) RMGCallback();
 	if (full_init) {
 		RandomMapGen.MapPreview->Create_Preview();
@@ -3758,8 +3756,7 @@ void MapGeneratorClass::Generate_Random_Map(bool full_init, HWND dialog)
 		Seed_Arctic_Vegetation();
 		Generate_Arctic_Vegetation();
 	}
-	if (RMGCallback) RMGCallback();
-	Update_Progress(95);
+	Report_Map_Progress(95);
 	if (RMGCallback) RMGCallback();
 	if (full_init) {
 		RandomMapGen.MapPreview->Create_Preview();
@@ -4015,9 +4012,7 @@ void MapGeneratorClass::Init_Map(bool full_init)
 			cptr = Map.Iterate();
 		}
 
-		if (RMGCallback != NULL) RMGCallback();
-
-		Update_Progress(15);
+		Report_Map_Progress(15);
 
 		Map.Compute_Zone_Connections();
 		Map.Zone_Reset();
@@ -9205,3 +9200,40 @@ const double MapGen_TeamContinentsMinLandFraction = 0.15;
 const double MapGen_TeamContinentsMaxLandFraction = 0.2;
 const double MapGen_TeamContinentsMaxSpreadFraction = 0.06;
 const double MapGen_ArchipelagoMinRegionLandFraction = 0.45;
+
+extern const int MapGen_BridgeAttemptLimit = 200;
+extern const int MapGen_BridgeInitialMaxLength = 8;
+extern const int MapGen_BridgeRegionSize = 50;
+extern const int MapGen_RampAttemptLimit = 100;
+extern const int MapGen_RampMaskWidth = 5;
+extern const int MapGen_RampMaskHeight = 5;
+extern const int MapGen_RampMargins[] = { 2, 2, 2, 2, 2, 2, 2, 2 };
+extern const int MapGen_StartPointAttemptLimit = 300;
+extern const int MapGen_StartPointClearanceRadius = 3;
+extern const int MapGen_StartPointParameters[] = { 5, 0, 0 };
+extern const int MapGen_ContinentAttemptLimit = 100;
+extern const int MapGen_TeamContinentsAttemptLimit = 100;
+extern const int MapGen_LandSpreadParameters[] = { 10, 1, 2 };
+extern const int MapGen_RiverMinimumWidth = 1;
+extern const int MapGen_RiverMinimumSeedCells = 40;
+extern const int MapGen_WaterfallPreparationDepth = 12;
+extern const int MapGen_WaterfallSeedDepth = 4;
+extern const int MapGen_WaterfallPatchDepth = 8;
+extern const double MapGen_RegionTuningFraction = 0.2;
+extern const int MapGen_LargeWaterRegionSize = 8000;
+extern const int MapGen_StartPointSpreadLimit = 400;
+extern const int MapGen_StartingResourceAmount = 500;
+extern const int MapGen_VegetationDensityScale = 10;
+extern const int MapGen_UrbanSiteAttemptLimit = 20;
+extern const int MapGen_UrbanAreaAttemptLimit = 10;
+extern const int MapGen_UrbanUnitTypeCount = 7;
+extern const int MapGen_UrbanUnitLimit = 5;
+extern const int MapGen_RuralSiteAttemptLimit = 20;
+extern const int MapGen_RuralAreaAttemptLimit = 10;
+extern const int MapGen_DirtRoadQueueCapacity = 1024;
+extern const int MapGen_WaypointLightRadius = 8;
+
+int MapGen_AdditionalMaxByMapType[5] = { 100, 100, 100, 100, 100 };
+
+// Five map types, between the accessibility and city lower bounds in both game builds.
+int MapGen_AdditionalMinByMapType[5];

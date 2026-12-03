@@ -4,11 +4,11 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+#include "_convert.h"
 #include "always.h"
 #include "geometry.h"
 #include "isotype.h"
 #include "_alpha.h"
-#include "_convert.h"
 #include "_map.h"
 #include "_mixfile.h"
 #include "_palette.h"
@@ -2434,3 +2434,62 @@ void IsometricTileTypeClass::Draw_Shadow_Caster(int index, Surface * surf, Point
 			offset);
 	}
 }
+
+IsometricTileType IsometricTileTypeClass::WaterSet;
+IsometricTileType IsometricTileTypeClass::WaterfallEast;
+IsometricTileType IsometricTileTypeClass::BridgeTopRight2;
+IsometricTileType IsometricTileTypeClass::HeightBase;
+IsometricTileType IsometricTileTypeClass::ClearToGreenLat;
+IsometricTileType IsometricTileTypeClass::GreenTile;
+IsometricTileType IsometricTileTypeClass::RoughGround;
+IsometricTileType IsometricTileTypeClass::Medians;
+IsometricTileType IsometricTileTypeClass::ClearToSandLat;
+IsometricTileType IsometricTileTypeClass::BridgeSet;
+IsometricTileType IsometricTileTypeClass::BridgeBottomRight2;
+IsometricTileType IsometricTileTypeClass::WaterCliffs;
+IsometricTileType IsometricTileTypeClass::CliffSet;
+IsometricTileType IsometricTileTypeClass::MonorailSlopes;
+IsometricTileType IsometricTileTypeClass::BridgeMiddle2;
+IsometricTileType IsometricTileTypeClass::ShadowCasterTiles[5];
+IsometricTileType IsometricTileTypeClass::WaterfallSouth;
+IsometricTileType IsometricTileTypeClass::Tunnels;
+IsometricTileType IsometricTileTypeClass::RampSmooth;
+IsometricTileType IsometricTileTypeClass::WaterBridge;
+IsometricTileType IsometricTileTypeClass::PavedRoadSlopes;
+IsometricTileType IsometricTileTypeClass::SlopeSetPieces2;
+IsometricTileType IsometricTileTypeClass::MMRampBase;
+IsometricTileType IsometricTileTypeClass::WaterfallNorth;
+IsometricTileType IsometricTileTypeClass::MiscPaveTile;
+IsometricTileType IsometricTileTypeClass::ClearToPaveLat;
+IsometricTileType IsometricTileTypeClass::DirtRoadStraight;
+IsometricTileType IsometricTileTypeClass::ClearTile;
+IsometricTileType IsometricTileTypeClass::DirtTunnels;
+IsometricTileType IsometricTileTypeClass::BridgeTopLeft2;
+IsometricTileType IsometricTileTypeClass::ClearToRoughLat;
+IsometricTileType IsometricTileTypeClass::BridgeBottomLeft2;
+IsometricTileType IsometricTileTypeClass::BridgeTopRight1;
+IsometricTileType IsometricTileTypeClass::TrainBridgeSet;
+IsometricTileType IsometricTileTypeClass::DirtRoadJunction;
+IsometricTileType IsometricTileTypeClass::WaterCaves;
+IsometricTileType IsometricTileTypeClass::ShorePieces;
+IsometricTileType IsometricTileTypeClass::DirtTrackTunnels;
+IsometricTileType IsometricTileTypeClass::BridgeMiddle1;
+IsometricTileType IsometricTileTypeClass::TrackTunnels;
+IsometricTileType IsometricTileTypeClass::Rocks;
+IsometricTileType IsometricTileTypeClass::WaterfallWest;
+IsometricTileType IsometricTileTypeClass::CliffRamps;
+IsometricTileType IsometricTileTypeClass::DirtRoadSlopes;
+IsometricTileType IsometricTileTypeClass::PavedRoadEnds;
+IsometricTileType IsometricTileTypeClass::PavedRoads;
+IsometricTileType IsometricTileTypeClass::BridgeBottomLeft1;
+IsometricTileType IsometricTileTypeClass::DirtRoadCurve;
+IsometricTileType IsometricTileTypeClass::RampStart;
+IsometricTileType IsometricTileTypeClass::BridgeBottomRight1;
+IsometricTileType IsometricTileTypeClass::SlopeSetPieces;
+IsometricTileType IsometricTileTypeClass::PaveTile;
+IsometricTileType IsometricTileTypeClass::BridgeTopLeft1;
+IsometricTileType IsometricTileTypeClass::RoughTile;
+IsometricTileType IsometricTileTypeClass::DestroyableCliffs;
+IsometricTileType IsometricTileTypeClass::BlackTile;
+
+IsometricTileType IsometricTileTypeClass::SandTile;

@@ -1215,3 +1215,15 @@ long VQA_LargestLoop(VQAHandleP *vqap, long streamsize)
 	}
 	return(largest);
 }
+
+// The VQMisc32 vertag.cpp signatures accompany VQA_IDString in the executable.
+#undef VQA_DATE
+#define VQA_DATE "Oct 30 2001 17:30:47"
+
+char VQA_VerTag[] = "$VER$" VQA_IDSTRING " MSVC (" VQA_DATE ")";
+char VQA_ReqTag[] = "$REQ$" VQA_REQUIRES;
+
+// The standalone archived SOS codec initializes this dword before dwDiffTable.
+#pragma data_seg(".data")
+extern "C" unsigned long SosCodecInitFlags = 0;
+#pragma data_seg()

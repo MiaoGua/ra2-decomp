@@ -73,3 +73,6 @@ CCINIClass RA2MDINI;
 // ??_GCCINIClass@@UAEPAXI@Z
 // SYNTHETIC: GAMEMD 0x0040E4C0
 // ??_G?$List@PAUINISection@INIClass@@@@UAEPAXI@Z
+
+CCINIClass * RuleINI;
+RulesClass * Rule;

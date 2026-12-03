@@ -1130,7 +1130,7 @@ void Free_WOL_Auto_Login_Query_Palette(void)
 bool MenuUI_WOLQuickMatchDialogGraphicsAreLoaded;
 bool Shell_OnlineQuickMatchPanelShpOwned;
 SHPStruct * Shell_WOLQuickMatchBackgroundShape;
-PaletteClass * Shell_WOLQuickmatchScreenColorPaletteData;
+extern PaletteClass * Shell_WOLQuickmatchScreenColorPaletteData;
 ConvertClass * Shell_ConvertForWOLQuickmatchScreenArt;
 
 void Load_WOL_Quick_Match_Shape(void);
@@ -1664,7 +1664,7 @@ void Free_WOL_Multiplayer_Selection_Palette(void)
 bool MenuUI_AccountInfoDialogShapeOwned;
 bool MenuUI_WOLMyInformationGraphicsAreLoaded;
 SHPStruct * Shell_WOLMyInformationBackgroundShape;
-PaletteClass * Shell_LoadedWOLMyInfoUIPalette;
+extern PaletteClass * Shell_LoadedWOLMyInfoUIPalette;
 ConvertClass * MenuUI_WOLMyInfoDialogConvert;
 
 void Load_WOL_My_Information_Shape(void);
@@ -1926,7 +1926,7 @@ void Free_WOL_Custom_Match_Lobby_Palette(void)
 bool Shell_CoOpGameSetupBackgroundArtIsOwned;
 bool MenuUI_LoadedCoOpGameSetupPanelGraphics;
 SHPStruct * Shell_CoopGameSetupBackgroundShape;
-PaletteClass * Shell_CoopGameSetupDisplayPalettePtr;
+extern PaletteClass * Shell_CoopGameSetupDisplayPalettePtr;
 ConvertClass * Shell_CoopSetupImageConverter;
 
 void Load_Game_Setup_Shape(void);
@@ -3628,3 +3628,24 @@ void __fastcall Draw_Interface_Borders(Surface * surface, Rect const * area)
 		}
 	}
 }
+
+extern const int InterfaceLayoutConstant = 15;
+
+// Keep these pointers at their native four-byte alignment in the image.
+#pragma bss_seg(".bss$shellpal")
+PaletteClass * Shell_CoopGameSetupDisplayPalettePtr;
+PaletteClass * Shell_LoadedWOLMyInfoUIPalette;
+PaletteClass * Shell_WOLQuickmatchScreenColorPaletteData;
+#pragma bss_seg()
+
+#pragma bss_seg(".bss$campaign")
+// The campaign-choice loader formerly kept the FSBCSM.SHP / FSBCLG.SHP corner.
+SHPStruct * Shell_CampaignChoiceButtonCornerShape;
+bool Shell_CampaignChoiceButtonCornerShapeOwned;
+
+// The score and faction-choice art groups each have a palette, converter, and loaded flag.
+bool Shell_CampaignChoiceArtLoaded;
+#pragma bss_seg()
+
+// Unidentified zero-initialized storage bounded by the neighboring retail symbols.
+static unsigned char StorageAfterSovietDisabledButtonTextColor[1] = {0};

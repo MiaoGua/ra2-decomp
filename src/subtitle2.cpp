@@ -244,7 +244,7 @@ SubtitleAlignment SubtitleAlignments[] = {
 	{ L"Left", 0 },
 	{ L"Right", 1 },
 	{ L"Center", 2 },
-	{ NULL, 0 },
+	{ NULL, SubTitle::Center },
 };
 
 // FUNCTION: GAMEMD 0x006CA6A0

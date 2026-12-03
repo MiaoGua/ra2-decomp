@@ -45,15 +45,15 @@ extern char Global_EmptyString[];
 void __fastcall CharToWideString(wchar_t * dest, char const * source, int length);
 char * __fastcall Wide_To_Narrow(wchar_t const * text);
 void __cdecl DebugString(char const * format, ...);
-void __fastcall FUN_00684240(void);
-void __fastcall FUN_00407150(void * p, int value);
+void __fastcall Lock_Scenario_Input(void);
+void __fastcall AudioLevelSet_Call(void * p, int value);
 extern char WOL_ManglerServerHostNameCache[64][128];
 extern int WOL_AvailableManglerServicePorts[0x40];
 extern void * AudioGroupAttribs1;
 int Session_SavedGameSpeed = -1;
 extern CCToolTip * ToolTips;
-void FUN_00532130(void);
-void FUN_005BF450(void);
+void Init_Session_Pause_No_Op(void);
+void Stop_Ingame_Movie(void);
 void Audio_Stop_Events(void);
 void Sound_Clear_Static(void);
 void Speech_Reset(void);
@@ -1524,7 +1524,7 @@ void SessionClass::Set_Color(int color, bool random)
 }
 
 // FUNCTION: GAMEMD 0x0069B8B0
-void __stdcall FUN_0069B8B0(int, int)
+void __stdcall Session_Assignment_No_Op(int, int)
 {
 }
 
@@ -1585,13 +1585,13 @@ void SessionClass::Resume(void)
 			::Options.GameSpeed = 2;
 		}
 		if (!Scen->IsInputLocked) {
-			FUN_00684240();
+			Lock_Scenario_Input();
 			Scen_InputUnlockFrame = Unsorted::CurrentFrame + 3;
 		}
 		if (!MouseCursor->Is_Captured()) {
 			MouseCursor->Capture_Mouse();
 		}
-		FUN_00407150(AudioGroupAttribs1, 0x4000);
+		AudioLevelSet_Call(AudioGroupAttribs1, 0x4000);
 	}
 }
 
@@ -1604,13 +1604,13 @@ void SessionClass::Pause(void)
 			::Options.GameSpeed = Session_SavedGameSpeed;
 			Session_SavedGameSpeed = -1;
 		}
-		FUN_00532130();
-		FUN_005BF450();
+		Init_Session_Pause_No_Op();
+		Stop_Ingame_Movie();
 		Audio_Stop_Events();
 		Sound_Clear_Static();
 		Speech_Reset();
 		StopTaunt();
-		FUN_00407150(AudioGroupAttribs1, 0x4000);
+		AudioLevelSet_Call(AudioGroupAttribs1, 0x4000);
 		if (ToolTips) {
 			ToolTips->Activate(false);
 		}
@@ -2236,3 +2236,7 @@ char const * SessionClass::DialMethodCheck[DIAL_METHODS] = { "T", "P" };
 char const * const SessionClass::CallWaitStringIDs[CALL_WAIT_STRINGS_NUM] = {
 	"TXT_CWAIT_STAR70", "TXT_CWAIT_70NUM", "TXT_CWAIT_1170", "TXT_CUSTOM"
 };
+
+extern const unsigned char SessionReservedBytes[16] = { 0 };
+
+wchar_t SessionClass::Descriptions[100][40];

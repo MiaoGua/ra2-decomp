@@ -1014,3 +1014,7 @@ void Print_MP_Stats(void)
 		}
 	}
 }
+
+int Conquer_PortProbeInterval = 1200;
+
+time_t Conquer_LastMessagePumpTime;

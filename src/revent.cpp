@@ -553,3 +553,5 @@ void RadarEventClass::Draw(void)
 		}
 	}
 }
+
+extern const int Radar_EventHistoryLength = sizeof(Radar_RememberedEventCellRing) / sizeof(Radar_RememberedEventCellRing[0]);

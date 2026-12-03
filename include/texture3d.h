@@ -27,7 +27,7 @@ class Texture3DCache {
 	public:
 		Texture3DCache(void);
 		void Clear(void);
-		void FUN_004A3650(void);
+		void No_Op(void);
 		HRESULT Flush(LPDIRECTDRAWSURFACE target);
 		int Add(Triangle3D const & triangle);
 

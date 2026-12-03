@@ -4,11 +4,11 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+#include "coord.h"
 #include "always.h"
 #include "geometry.h"
 #include "_rules.h"
 #include "rules.h"
-#include "coord.h"
 #include "slavemgr.h"
 #include "swizzle.h"
 #include "infantry.h"
@@ -47,7 +47,7 @@
 
 extern "C" const CLSID CLSID_SlaveManagerClass;
 namespace Unsorted { extern int CurrentFrame; }
-extern SideType FUN_006A46D0(char const * name);
+extern SideType SideClass_From_Name(char const * name);
 
 DynamicVectorClass<SlaveManagerClass *> SlaveManagers;
 
@@ -508,7 +508,7 @@ void SlaveManagerClass::Killed(TechnoClass * killer, HouseClass * owner)
 	}
 	HouseClass * civilian = NULL;
 	int count = Houses.Count();
-	SideType side = FUN_006A46D0("Civilian");
+	SideType side = SideClass_From_Name("Civilian");
 	for (int i = 0; i < count; i++) {
 		if (Houses[i]->Class->Side == side) {
 			civilian = Houses[i];

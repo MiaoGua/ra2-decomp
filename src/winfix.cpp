@@ -561,7 +561,6 @@ char *WindowsVersionInfo::Version_String(void)
 	static char _ver98[]   	= {"Windows 98 "};
 	static char _verNT4[]	= {"Windows NT 4 "};
 	static char _verNT5[]	= {"Windows NT 5 "};
-	static char _unknown[]	= {"Unknown "};
 
 	static char version[256];
 
@@ -653,3 +652,5 @@ void Prefetch_Audio_Buffer(char *src, int size)
 		}
 	}
 }
+
+char WinFix_UnknownVersion[] = "Unknown ";

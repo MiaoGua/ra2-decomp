@@ -473,8 +473,6 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 		void Rally_Ground_Forces_At_Base(void);
 		bool Can_Rebuild_Base_Node(BaseNodeClass * node);
 		void Offset_Base_Nodes(Cell offset);
-		void FUN_0050D290(HouseClass * other);
-		void FUN_0050D2D0(HouseClass * other);
 		void RespawnStartingForces(void);
 		void Add_Starting_Unit(TechnoTypeClass const * type, Cell cell);
 		void Clear_Starting_Units(void);
@@ -776,3 +774,6 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 };
 
 HouseClass * House_From_HousesType(HousesType house);
+
+int __fastcall Build_Category(RTTIType type, int id);
+void __fastcall Normalize_Color(double * r, double * g, double * b);

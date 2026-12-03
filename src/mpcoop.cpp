@@ -63,18 +63,18 @@
 extern int MP_ObserverSlotIndex;
 extern wchar_t MP_EmptyWideString[];
 void __fastcall Fill_Side_Combos(HWND dialog);
-void __fastcall FUN_005E74E0(HWND dialog);
+void __fastcall Update_Network_Dialog_Preview_Out_Of_Line(HWND dialog);
 void __fastcall Display_Game_Mode_Name(HWND dialog, MultiplayerGameMode * mode);
 void __fastcall Set_Skirmish_Dialog_Text(HWND dialog);
-void __fastcall FUN_005E32D0(bool force, bool now);
-void __fastcall FUN_005C6120(DynamicVectorClass<NodeNameType *> * vec);
+void __fastcall PumpGameopts(bool force, bool now);
+void __fastcall Clear_Vector(DynamicVectorClass<NodeNameType *> * vec);
 extern bool CampScore_ContinueToNextCampaignMissionFlag;
 int __fastcall Get_Selected_Scenario_Row(void);
 int __fastcall Coop_House_From_Name(char const * name);
 void __cdecl DebugString(char const * format, ...);
-void __fastcall FUN_005E3720(char const * text);
-void __fastcall FUN_005E7BF0(int slot);
-int __fastcall FUN_005E6520(int value);
+void __fastcall SendPublicGameopts(char const * text);
+void __fastcall Set_Scenario_Info_From_Index_Out_Of_Line(int slot);
+int __fastcall RandomMapWaypointCount(int value);
 extern struct PendingStruct { int Ptr; int Type; int House; } MP_PendingBuildingPlacement;
 extern int Map_PendingObjectType;
 extern int Map_PendingHouseID;
@@ -83,9 +83,9 @@ void Init_Random(void);
 
 HWND WS_Find_Dialog(int id);
 HWND GameoptWindow(void);
-HWND FUN_00775B10(void);
+HWND WS_Top_Window(void);
 void __cdecl PMessagePrintf(int color, const wchar_t * fmt, ...);
-int FUN_00775B20(void);
+int WS_Top_Window_ID(void);
 extern char MPCOOP_AISettingsLogFormat[];
 extern char MPCOOP_OptionsSentMessage[];
 char * __fastcall Wide_To_Narrow(wchar_t const * text);
@@ -95,7 +95,7 @@ int __fastcall PlayerSideComboID(int index);
 void __fastcall SetPlayerSideCombo(HWND dialog, int slot, int value);
 bool __fastcall Is_Host(void);
 
-DynamicVectorClass<Cell> __fastcall FUN_00688380(char arg);
+DynamicVectorClass<Cell> __fastcall Build_Start_Waypoint_List_Out_Of_Line(char arg);
 
 static inline char const * Scenario_Filename(MultiMission const * scenario)
 {
@@ -282,18 +282,18 @@ void MPCooperative::OnGameModeActivated(void)
 {
 	MP_ObserverSlotIndex = -1;
 	DebugString("Sending observer slot of 8");
-	FUN_005E3720("O8");
+	SendPublicGameopts("O8");
 	if (WS_Find_Dialog(0xc2) != NULL || WS_Find_Dialog(0xbc) != NULL) {
 		if (Current != NULL) {
 			int index;
 			Current->Get_Campaign_Type(&index);
 			bool remove = false;
 			if (Find_Selected_Coop_Campaign(this) != index) {
-				if (FUN_00775B20() == 0x6b) {
+				if (WS_Top_Window_ID() == 0x6b) {
 					remove = true;
 				}
 			}
-			if (!remove && FUN_00775B20() != 0x6b) {
+			if (!remove && WS_Top_Window_ID() != 0x6b) {
 				remove = true;
 			}
 			if (remove) {
@@ -329,13 +329,13 @@ void MPCooperative::OnGameModeActivated(void)
 			for (i = 0; i < Session.Scenarios.Count(); i++) {
 				if (strnicmp(Scenario_Filename(Session.Scenarios[i]), (char const *)name, strlen((char const *)name)) == 0) {
 					Session.Options.ScenarioIndex = i;
-					FUN_005E7BF0(i);
+					Set_Scenario_Info_From_Index_Out_Of_Line(i);
 					break;
 				}
 			}
 			if (i == Session.Scenarios.Count()) {
 				Session.Options.ScenarioIndex = 0;
-				FUN_005E7BF0(0);
+				Set_Scenario_Info_From_Index_Out_Of_Line(0);
 			}
 		} else {
 			CampaignIndex = map;
@@ -417,7 +417,7 @@ bool MPCooperative::ApplyScenarioSelection(void)
 			return(false);
 		}
 		Field48 = true;
-	} else if (FUN_00775B20() == 0x6b) {
+	} else if (WS_Top_Window_ID() == 0x6b) {
 		CoopCampaignClass * old = Current;
 		if (old) {
 			old->Free_Map_List();
@@ -795,7 +795,7 @@ bool MPCooperative::SendCampaignPlayerAssignments(void)
 		}
 	}
 	DebugString(MPCOOP_AISettingsLogFormat, buffer);
-	FUN_005E3720(buffer);
+	SendPublicGameopts(buffer);
 	DebugString(MPCOOP_OptionsSentMessage);
 	return(true);
 }
@@ -942,7 +942,7 @@ Cell * MPCooperative::AssignStartingPositionsToHouse(Cell * result, int house, D
 // FUNCTION: GAMEMD 0x005C2EF0
 bool MPCooperative::StartingPositionsToHouseBaseCells2(bool arg)
 {
-	DynamicVectorClass<Cell> cells = FUN_00688380(arg);
+	DynamicVectorClass<Cell> cells = Build_Start_Waypoint_List_Out_Of_Line(arg);
 	unsigned char satisfied[16];
 	for (int i = 0; i < 16; i++) {
 		if (Scen->HouseIndices[i] == -1) {
@@ -991,7 +991,7 @@ bool MPCooperative::StartingPositionsToHouseBaseCells2(bool arg)
 // FUNCTION: GAMEMD 0x005C30C0
 bool MPCooperative::ConfigureAIPlayers(void)
 {
-	int aiCount = FUN_005E6520(Session.Options.ScenarioIndex) - Scen->NumCoopHumanStartSpots;
+	int aiCount = RandomMapWaypointCount(Session.Options.ScenarioIndex) - Scen->NumCoopHumanStartSpots;
 	DebugString("@@@@ Adding %d AI players\n", aiCount);
 	if (aiCount <= 0) {
 		return(false);
@@ -1194,7 +1194,7 @@ void MPCooperative::OnGameEnd(bool playerWon)
 			break;
 		}
 	}
-	FUN_005E7BF0(Session.Options.ScenarioIndex);
+	Set_Scenario_Info_From_Index_Out_Of_Line(Session.Options.ScenarioIndex);
 	Scen->IsSkipScore = true;
 	Scen->IsEndOfGame = false;
 	Scen->IsNoMapSel = true;
@@ -1358,9 +1358,9 @@ void MPCooperative::OnGameModeDeactivated(void)
 // FUNCTION: GAMEMD 0x005C3F80
 void MPCooperative::OnLobbyPlayerLeft(void)
 {
-	if (FUN_00775B20() == 0x6b) {
+	if (WS_Top_Window_ID() == 0x6b) {
 		if (Field49) {
-			HWND list = GetDlgItem(FUN_00775B10(), 0x553);
+			HWND list = GetDlgItem(WS_Top_Window(), 0x553);
 			int count = SendMessage(list, LB_GETCOUNT, 0, 0);
 			if (count == -1) {
 				if (Current) {
@@ -1397,15 +1397,15 @@ void MPCooperative::OnLobbyPlayerLeft(void)
 			}
 			Session.Options.ScenarioIndex = i;
 			Scen->Scenario = i;
-			FUN_005E7BF0(i);
+			Set_Scenario_Info_From_Index_Out_Of_Line(i);
 		}
 		HWND options = GameoptWindow();
 		if (options) {
 			Display_Game_Mode_Name(options, this);
 			Set_Skirmish_Dialog_Text(options);
-			FUN_005E74E0(options);
+			Update_Network_Dialog_Preview_Out_Of_Line(options);
 		}
-		FUN_005E32D0(true, true);
+		PumpGameopts(true, true);
 	}
 	if (Current) {
 		Current->Set_Players(MP_EmptyWideString, MP_EmptyWideString);
@@ -1430,7 +1430,7 @@ void MPCooperative::OnLobbyPlayerJoined(void)
 	if (!Current->Has_Saved_Campaign()) {
 		return;
 	}
-	if (FUN_00775B20() == 0x6b) {
+	if (WS_Top_Window_ID() == 0x6b) {
 		if (!Field49) {
 			char buffer[_MAX_PATH];
 			Current->Saved_Map_Is_Undefined(buffer);
@@ -1449,7 +1449,7 @@ void MPCooperative::OnLobbyPlayerJoined(void)
 			if (!found) {
 				return;
 			}
-			HWND list = GetDlgItem(FUN_00775B10(), 0x553);
+			HWND list = GetDlgItem(WS_Top_Window(), 0x553);
 			int count = SendMessage(list, LB_GETCOUNT, 0, 0);
 			if (count == -1) {
 				return;
@@ -1590,7 +1590,7 @@ extern unsigned char WestwoodOnline_Clan1_Players;
 extern unsigned char WestwoodOnline_Clan2_Players;
 extern ConnectionClass *IPX_LobbyChannel;
 #include "ownertalk.h"
-void __fastcall FUN_005E7460(void);
+void __fastcall PregameSetup(void);
 #include "_tooltip.h"
 #include "cctooltip.h"
 
@@ -1641,7 +1641,7 @@ void MPCooperative::SetupRematch(void)
 	Session.Options.BuildOffAlly = BuildOffAlly;
 	Session.Options.CrapEngineers = CrapEngineers;
 	Session.Options.GameSpeed = GameSpeed;
-	FUN_005E7BF0(Session.Options.ScenarioIndex);
+	Set_Scenario_Info_From_Index_Out_Of_Line(Session.Options.ScenarioIndex);
 	Options.GameSpeed = Session.Options.GameSpeed;
 	Scen->Scenario = Session.Options.ScenarioIndex;
 	switch (Session.Options.GameSpeed) {
@@ -1729,7 +1729,7 @@ void MPCooperative::SetupRematch(void)
 	WestwoodOnline_Clan1_Players = 0;
 	Options.GameSpeed = Session.Options.GameSpeed;
 	WestwoodOnline_Clan2_Players = 0;
-	FUN_005E7460();
+	PregameSetup();
 	DoList.Init();
 	OutList.Init();
 	ToolTips->Activate(false);
@@ -1749,7 +1749,7 @@ void MPCooperative::SetupRematch(void)
 // FUNCTION: GAMEMD 0x005C4CA0
 void MPCooperative::RestoreRematchPlayers(void)
 {
-	FUN_005C6120(&Session.Players);
+	Clear_Vector(&Session.Players);
 	Session.NumPlayers = 0;
 	for (int n = 0; n < Names.Count(); n++) {
 		for (int i = 0; i < Houses.Count(); i++) {
@@ -1901,3 +1901,5 @@ template class VectorClass<NodeNameType *>;
 // ??0?$VectorClass@PAUNodeNameType@@@@QAE@HPBQAUNodeNameType@@@Z
 // TEMPLATE: GAMEMD 0x005C5A80
 // ??0?$VectorClass@PAVCoopCampaignClass@@@@QAE@HPBQAVCoopCampaignClass@@@Z
+
+char MPCOOP_AISettingsLogFormat[] = "@@@@ Sending campaign game AI settings: %s\n";

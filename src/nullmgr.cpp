@@ -1303,3 +1303,6 @@ int NullModemClass::Verify_And_Convert_To_Int( char *buffer )
 
 // SYNTHETIC: GAMEMD 0x005F3650
 // ??_GNullModemClass@@UAEPAXI@Z
+
+// Unidentified zero-initialized storage bounded by the neighboring retail symbols.
+static unsigned char StorageAfterCellLeptonDiagonal[8] = {0};

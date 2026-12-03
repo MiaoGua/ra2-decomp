@@ -95,12 +95,11 @@ template<class T> inline T Bound2(T original, T minval, T maxval)
 extern bool Display_MapSmallCursor;
 void __fastcall Unselect_All(void);
 extern BeaconManagerClass BeaconManager;
-void __fastcall Bandbox_Selection_Callback(ObjectClass * object);
 bool __fastcall Is_Planning_Selection_Valid(void);
 bool __fastcall Planning_Can_Add(void);
 void __fastcall ClearAttackMoveMode(void);
 bool __fastcall IsTypeSelecting(void);
-void __fastcall FUN_00732600(char const * name);
+void __fastcall Unselect_Units_Of_Type(char const * name);
 namespace Game { void __fastcall UICommands_TypeSelect_7327D0(char const * name); }
 
 // SYNTHETIC: GAMEMD 0x004A8420 SYMBOL
@@ -1252,7 +1251,6 @@ void DisplayClass::Mouse_Right_Release(Point2D const & point)
 	Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
 }
 
-int __fastcall Attack_Move_Action(int action, Cell const & cell, ObjectClass * object);
 int GetAttackMoveCursor(void);
 int GetGuardAreaCursor(void);
 
@@ -1728,7 +1726,7 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 			action = ACTION_SELECT;
 		} else if (object->IsSelected) {
 			if (IsTypeSelecting()) {
-				FUN_00732600(object->Class_Of()->IniName);
+				Unselect_Units_Of_Type(object->Class_Of()->IniName);
 			} else {
 				object->Unselect();
 			}
@@ -2996,3 +2994,5 @@ void DisplayClass::Set_To_Follow(ObjectClass * object)
 
 // SYNTHETIC: GAMEMD 0x004AECA0
 // ??_GBufferPipe@@UAEPAXI@Z
+
+extern const int Display_LayerCount = LAYER_COUNT;

@@ -25,6 +25,8 @@
 #include <new.h>
 #include <math.h>
 
+#include "walk.h"
+
 // SYNTHETIC: GAMEMD 0x004B58A0 SYMBOL
 // _$E81
 // SYNTHETIC: GAMEMD 0x004B58D0 SYMBOL

@@ -90,8 +90,8 @@ void __fastcall Fade_Out_Nuke_Flash(void);
 void __fastcall Update_Psychic_Dominator(void);
 void __fastcall Update_Chrono_Screen_Effect(void);
 void __fastcall Apply_Lightning_Strike(Coord);
-int __fastcall FUN_006D2120(int);
-void __fastcall FUN_0065FA70(int, Cell);
+int __fastcall Tactical_Pixel_To_Z_Lepton(int);
+void __fastcall RadarEventClass_Create(int, Cell);
 DynamicVectorClass<ColorScheme *> * __fastcall GetPaletteSchemesFromIterator(HashIterator * it);
 int __fastcall SchemeLibrary_Count(void);
 extern int Ion_BridgeLeptonHeight;
@@ -352,7 +352,7 @@ void IonStormClass::Ion_Storm_Begin(int duration, int deferment, Cell cell, Hous
 		LightningStorm::Duration = duration;
 		return;
 	}
-	FUN_0065FA70(13, cell);
+	RadarEventClass_Create(13, cell);
 	LightningStorm::Duration = duration;
 	LightningStorm::StartTime = Unsorted::CurrentFrame;
 	LightningStorm::Active = true;
@@ -432,7 +432,7 @@ void IonStormClass::Lightning_Bolt(Cell cell)
 {
 	CellClass * cellptr = &Map[cell];
 	int half = ((short const *)Rule->WeatherConBolts[0]->Get_Image_Data())[2] / 2;
-	int zz = FUN_006D2120(half);
+	int zz = Tactical_Pixel_To_Z_Lepton(half);
 	int bheight = (cellptr->IsUnderBridge ? Ion_BridgeLeptonHeight : 0);
 	Coord coord(cell, zz + bheight + cellptr->Height * Ion_LevelLeptonHeight);
 	if (coord != Ion_CoordNone) {
@@ -807,7 +807,7 @@ void Fire_Psychic_Dominator(void)
 }
 
 // FUNCTION: GAMEMD 0x0053B3F0
-void FUN_0053B3F0(void)
+void Psychic_Dominator_No_Op(void)
 {
 }
 
@@ -832,7 +832,7 @@ void Release_Chrono_Screen(void);
 
 void Audio_Stop_Events(void);
 void __fastcall Speech_Stop(bool);
-void FUN_00684240(void);
+void Lock_Scenario_Input(void);
 void Add_Speech_Hold(void);
 
 // FUNCTION: GAMEMD 0x0053B460
@@ -849,7 +849,7 @@ void __fastcall Start_Chrono_Screen_Effect(int duration)
 		VocClass::PlayGlobal(Rule->LetsDoTheTimeWarpOutAgain, 1.0f, 0x2000, &Ion_ChronoAudioController);
 		SetVoicesEnabled(false);
 		Ion_ChronoInputWasLocked = Scen->IsInputLocked;
-		FUN_00684240();
+		Lock_Scenario_Input();
 		Add_Speech_Hold();
 	}
 }
@@ -1279,3 +1279,27 @@ template class DynamicVectorClass<AnimClass const *>;
 template class VectorClass<AnimClass const *>;
 
 #include <math.h>
+
+int LightningStorm::StartTime = -1;
+int LightningStorm::Duration = -1;
+int NukeFlash::StartTime = -1;
+int NukeFlash::Duration = -1;
+
+AudioController Ion_ChronoAudioController;
+bool Ion_RenderingChronoCapture;
+int Ion_ChronoFramesRemaining;
+ScreenEffect * Ion_ChronoScreenEffect;
+float Ion_ChronoSwirlAngle;
+float Ion_ChronoSwirlAngularVelocity;
+int Ion_ChronoEffectDuration;
+DSurface * Ion_SavedCompositeSurface;
+int Ion_ChronoEffectStage;
+bool Ion_ChronoInputWasLocked;
+bool LightningStorm::Active;
+int LightningStorm::Deferment;
+int NukeFlash::Status;
+int PsyDom::Status;
+AnimClass * PsyDom::Anim;
+HouseClass * PsyDom::Owner;
+HouseClass * LightningStorm::Owner;
+bool LightningStorm::TimeToEnd;

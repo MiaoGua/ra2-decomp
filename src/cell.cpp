@@ -4585,3 +4585,8 @@ template class VectorClass<ObjectClass *>;
 // TEMPLATE: GAMEMD 0x00488080
 // ??0?$VectorClass@PAVFoggedObjectClass@@@@QAE@HPBQAVFoggedObjectClass@@@Z
 template class VectorClass<FoggedObjectClass *>;
+
+extern const int Cell_ShroudSkipPixel = 0xFE;
+
+// Unidentified zero-initialized storage bounded by the neighboring retail symbols.
+static unsigned char StorageAfterLevelLeptonHeight[1] = {0};

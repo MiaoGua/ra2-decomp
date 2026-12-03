@@ -4,11 +4,11 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+#include "_tactica.h"
 #include "always.h"
 #include "_rect.h"
 #include "alphashp.h"
 #include "_alpha.h"
-#include "_tactica.h"
 #include "crc.h"
 #include "globals.h"
 #include "object.h"
@@ -434,3 +434,5 @@ template class DynamicVectorClass<AlphaShapeClass *>;
 // TEMPLATE: GAMEMD 0x00421B60
 // ?Intersect@@YI?BV?$TRect@H@@ABV1@0PAH1@Z
 template Rect const Intersect<int>(Rect const &, Rect const &, int *, int *);
+
+extern const int AlphaShapeConstants[2] = { 254, 254 };

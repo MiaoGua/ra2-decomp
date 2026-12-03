@@ -453,3 +453,5 @@ char const * PowerClass::Help_Text(int id)
 
 // SYNTHETIC: GAMEMD 0x006404B0
 // ??_GPowerClass@@UAEPAXI@Z
+
+bool GScreen_OwnsPowerPipShape;

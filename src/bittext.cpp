@@ -340,3 +340,5 @@ int Drawing::RGB_To_Int(int red, int green, int blue)
 		| ((green >> DSurface::GreenLeft) << DSurface::GreenRight)
 		| ((blue >> DSurface::BlueLeft) << DSurface::BlueRight);
 }
+
+BitText * BitText::Instance;

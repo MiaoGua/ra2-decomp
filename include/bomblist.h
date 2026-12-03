@@ -17,7 +17,7 @@ class BombListClass
 		~BombListClass(void) {Clear();}
 
 		void Update(void);
-		void FUN_00438E60(void);
+		void No_Op(void);
 		void Plant(TechnoClass * source, ObjectClass * target);
 		void AddDetector(TechnoClass * detector);
 		void RemoveDetector(TechnoClass * detector);

@@ -131,12 +131,12 @@
 
 unsigned int Queue_LatestFramesCRCWindow[256];
 void Add_CRC(unsigned int *crc, unsigned int val);
-HWND FUN_00775B10(void);
+HWND WS_Top_Window(void);
 extern int WestwoodOnline_Tournament;
-int __fastcall FUN_005422D0(IPXManagerClass *ipx);
+int __fastcall IPXManagerClass_Global_Num_Send(IPXManagerClass *ipx);
 int __fastcall Extract_Compressed_Events(void * buf, int bufsize);
 static int Extract_Uncompressed_Events(void * buf, int bufsize);
-char const * __fastcall FUN_005B3950(int mission);
+char const * __fastcall MissionClass_Mission_Name(int mission);
 int Queue_DisconnectDialogResult;
 bool Queue_PlayerReconnectMouseCapture;
 bool Queue_SavedTacticalActive;
@@ -211,14 +211,14 @@ FrameSyncStruct::FrameSyncStruct(void)
 // _$E209
 FrameSyncStruct SyncBarFrameSync[7];
 
-void __fastcall FUN_00543090(IPXManagerClass *ipx);
-void __fastcall FUN_00543080(IPXManagerClass *ipx);
+void __fastcall IPXManagerClass_Global_Channel_Set_FieldC8(IPXManagerClass *ipx);
+void __fastcall IPXManagerClass_Global_Channel_Clear_FieldC8(IPXManagerClass *ipx);
 
 // FUNCTION: GAMEMD 0x00646D50
 void Queue_Ipx_Set(void)
 {
 	if (Session.Type == GAME_INTERNET) {
-		FUN_00543090(&Ipx);
+		IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
 	}
 }
 
@@ -226,7 +226,7 @@ void Queue_Ipx_Set(void)
 void Queue_Ipx_Clear(void)
 {
 	if (Session.Type == GAME_INTERNET) {
-		FUN_00543080(&Ipx);
+		IPXManagerClass_Global_Channel_Clear_FieldC8(&Ipx);
 	}
 }
 
@@ -327,11 +327,11 @@ void __fastcall Clean_DoList(ConnManClass *net);
 
 void __fastcall Queue_Record(void);
 static void __fastcall Queue_AI_Multiplayer(void);
-void __fastcall FUN_0064DAB0(void);
+void __fastcall Compute_Game_CRC_Out_Of_Line(void);
 void __fastcall Print_CRCs(EventClass *ev);
 void __fastcall Write_Sync_File(int index, EventClass *ev);
-void __fastcall FUN_006BEC60(void);
-void __fastcall FUN_006BEC50(int code);
+void __fastcall Emergency_Exit(void);
+void __fastcall Exit_Process(int code);
 namespace Game { unsigned char EnableMPSyncDebug; }
 
 static void Queue_AI_Normal(void);
@@ -391,7 +391,6 @@ int __fastcall Send_Packets(ConnManClass *net, char *multi_packet_buf, int multi
 RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int resend_delta, int dialog_time, int timeout, char *multi_packet_buf, int my_sent, FrameSyncStruct *their);
 extern unsigned short SentCommandCount;
 int SentFrameSyncCount;
-void __fastcall Clean_DoList(ConnManClass *net);
 static inline void Stop_Game(bool is_cancelled);
 
 static void Generate_Real_Timing_Event(ConnManClass *net, int my_sent)
@@ -623,7 +622,7 @@ static void __fastcall Queue_AI_Multiplayer(void)
 		net = &NullModem;
 	}
 
-	FUN_0064DAB0();
+	Compute_Game_CRC_Out_Of_Line();
 	Queue_LatestFramesCRCWindow[Frame & 255] = Queue_GameCRCResult;
 
 	if (Frame == 0 || Session.LoadGame) {
@@ -1282,7 +1281,7 @@ void __fastcall Cast_Kick_Vote(int kicker, int kickee)
 		DebugString("Player %s votes to kick player %s from the game\n", kicker_name, Ipx.Connection_Name(kickee));
 		swprintf(buffer, StringTable::LoadString("TXT_RECONNECT_KICK_RECEIVED", NULL, "D:\\ra2mdpost\\Queue.CPP", 0xd9d), kicker_name, Ipx.Connection_Name(kickee));
 
-		HWND topwindow = FUN_00775B10();
+		HWND topwindow = WS_Top_Window();
 		HWND listbox = GetDlgItem(topwindow, 0x651);
 		_DrawMessage(-1, buffer, listbox);
 		ListBox_Trim(listbox);
@@ -1303,7 +1302,7 @@ void Reset_Ping_Counters(void)
 extern bool Queue_GameStatisticsPacketSent;
 extern bool ConnectionLost;
 void __fastcall Send_Statistics_Packet(bool arg);
-void __fastcall FUN_005DA750(int id, int error);
+void __fastcall Destroy_Connection(int id, int error);
 
 extern int g_PingsSent;
 extern int g_PingsReceived;
@@ -1497,7 +1496,7 @@ void __fastcall Kick_Player_Now(ConnManClass *net, int kickee, FrameSyncStruct *
 		memcpy(Session.KickVoteWho[i], Session.KickVoteWho[i+1], sizeof(Session.KickVoteWho[i]));
 	}
 
-	FUN_005DA750(id, error);
+	Destroy_Connection(id, error);
 }
 
 bool Reconnect_Modem(void);
@@ -1719,7 +1718,7 @@ int __fastcall Execute_DoList(int max_houses, HousesType base_house, ConnManClas
 								for (k = index; k < net->Num_Connections() - 1; k++) {
 									their[k] = their[k+1];
 								}
-								FUN_005DA750(house, 0);
+								Destroy_Connection(house, 0);
 							}
 						}
 						if (Session.Play && DoList[j].Type == EventClass::EXIT) {
@@ -2755,7 +2754,7 @@ static void Queue_Playback(void)
 	mx = Get_Mouse_X();
 	my = Get_Mouse_Y();
 
-	FUN_0064DAB0();
+	Compute_Game_CRC_Out_Of_Line();
 	Queue_LatestFramesCRCWindow[Frame & 0xff] = Queue_GameCRCResult;
 
 	if (Frame >= Session.TrapPrintCRC) {
@@ -2764,8 +2763,8 @@ static void Queue_Playback(void)
 		} else {
 			Print_CRCs(NULL);
 		}
-		FUN_006BEC60();
-		FUN_006BEC50(0);
+		Emergency_Exit();
+		Exit_Process(0);
 	}
 
 	if (Frame == 0 && Session.Type != GAME_NORMAL) {
@@ -2885,7 +2884,10 @@ struct SyncFrameLog {
 
 extern SyncFrameLog Queue_SyncFrameLogs[256];
 
+// The saved random value follows a byte-sized initialization guard.
+#pragma bss_seg(".bss$QueueSync")
 int Queue_SyncRandom;
+#pragma bss_seg()
 
 // FUNCTION: GAMEMD 0x00650A90
 void __fastcall Fill_Sync_State(int index)
@@ -3497,8 +3499,8 @@ void Send_Port_Unreachable(void)
 {
 	DebugString("Sending NET_PORT_UNREACHABLE packets\n");
 	if (Session.Type == GAME_INTERNET) {
-		FUN_00543080(&Ipx);
-		int pending = FUN_005422D0(&Ipx);
+		IPXManagerClass_Global_Channel_Clear_FieldC8(&Ipx);
+		int pending = IPXManagerClass_Global_Num_Send(&Ipx);
 		for (int i = 0; i < OwnerTalk.ConnectionList.Count(); i++) {
 			GlobalPacketType packet;
 			memset(&packet, 0, 0x2f);
@@ -3512,14 +3514,14 @@ void Send_Port_Unreachable(void)
 			}
 		}
 		CDTimerClass<SystemTimerClass> timer(300);
-		while (FUN_005422D0(&Ipx) > pending) {
+		while (IPXManagerClass_Global_Num_Send(&Ipx) > pending) {
 			if (!timer()) {
 				break;
 			}
 			Call_Back();
 		}
 		if (Session.Type == GAME_INTERNET) {
-			FUN_00543090(&Ipx);
+			IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
 		}
 	}
 }
@@ -3759,7 +3761,7 @@ int __fastcall Add_Compressed_Events(void * buf, int bufsize, int frame_delay, i
 					 prevevent.Data.MegaMission.Destination)) {
 					if (Debug_Print_Events) {
 						DebugString("      adding Whom:%x Mission:%s Target:%x Dest:%x\n",
-									OutList.First().Data.MegaMission.Whom.Encode(), FUN_005B3950(mission),
+									OutList.First().Data.MegaMission.Whom.Encode(), MissionClass_Mission_Name(mission),
 									OutList.First().Data.MegaMission.Target.Encode(),
 									OutList.First().Data.MegaMission.Destination.Encode());
 					}
@@ -4298,7 +4300,7 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 			retry_timer = resend_delta;
 			Send_FrameSync(net, my_sent);
 			if (Session.Type == GAME_INTERNET && Session.ViaPacketRouter) {
-				FUN_00543080(&Ipx);
+				IPXManagerClass_Global_Channel_Clear_FieldC8(&Ipx);
 				DebugString("Time to send IM_STILL_HERE packets\n");
 				StillHerePacketBuffer packet;
 				packet.StillHere.Command = NET_IM_STILL_HERE;
@@ -4324,7 +4326,7 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 				if (Session.Type == GAME_MODEM || Session.Type == GAME_NULL_MODEM || Session.ViaPacketRouter) {
 					DebugString("Resending progress message\n");
 					if (Session.Type == GAME_INTERNET) {
-						FUN_00543080(&Ipx);
+						IPXManagerClass_Global_Channel_Clear_FieldC8(&Ipx);
 					}
 					Session.Update_Progress(Scen->IsRandom ? 200 : 100);
 					progress_timer = 180;
@@ -4335,7 +4337,7 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 
 		if (dialog_timer.Value() == 0) {
 			if (Session.Type == GAME_INTERNET) {
-				FUN_00543080(&Ipx);
+				IPXManagerClass_Global_Channel_Clear_FieldC8(&Ipx);
 			}
 			int fresh = reconnect_dlg == 0;
 			int reconn = first_time == 0;
@@ -4350,7 +4352,7 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 					Close_Reconnect_Dialog();
 				}
 				if (Session.Type == GAME_INTERNET) {
-					FUN_00543090(&Ipx);
+					IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
 				}
 				if (!Queue_PingTimeoutLimitExceeded) {
 					Send_Port_Unreachable();
@@ -4369,7 +4371,7 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 				}
 				Send_Port_Unreachable();
 				if (Session.Type == GAME_INTERNET) {
-					FUN_00543090(&Ipx);
+					IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
 				}
 				return RC_NOT_RESPONDING;
 			}
@@ -4384,7 +4386,7 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 					Close_Reconnect_Dialog();
 				}
 				if (Session.Type == GAME_INTERNET) {
-					FUN_00543090(&Ipx);
+					IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
 				}
 				return RC_NOT_RESPONDING;
 			}
@@ -4418,7 +4420,7 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 							Close_Reconnect_Dialog();
 						}
 						if (Session.Type == GAME_INTERNET) {
-							FUN_00543090(&Ipx);
+							IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
 						}
 						Send_Port_Unreachable();
 						return RC_NOT_RESPONDING;
@@ -4435,7 +4437,7 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 					Close_Reconnect_Dialog();
 				}
 				if (Session.Type == GAME_INTERNET) {
-					FUN_00543090(&Ipx);
+					IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
 				}
 				return RC_SCENARIO_MISMATCH;
 			} else if (rc == RC_DOLIST_FULL) {
@@ -4443,7 +4445,7 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 					Close_Reconnect_Dialog();
 				}
 				if (Session.Type == GAME_INTERNET) {
-					FUN_00543090(&Ipx);
+					IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
 				}
 				Send_Port_Unreachable();
 				return RC_DOLIST_FULL;
@@ -4507,7 +4509,7 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 		surface->Fill_Rect(rect, 0);
 	}
 	if (Session.Type == GAME_INTERNET) {
-		FUN_00543090(&Ipx);
+		IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
 	}
 	return RC_NORMAL;
 }
@@ -4563,3 +4565,11 @@ void __fastcall Draw_Sync_Bars(HWND window)
 		AlternateSurface->Fill_Rect(AlternateSurface->Get_Rect(), inside, color);
 	}
 }
+
+extern const int Queue_LayerCount = LAYER_COUNT;
+
+int Queue_NetMonoMode = 1;
+int Queue_NewMonoMode = 1;
+unsigned Queue_LastEventLatencyMs = ~0u;
+
+char Queue_UnknownLabels[2][8] = { "Unknown", "Unknown" };

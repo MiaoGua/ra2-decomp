@@ -219,7 +219,7 @@ void AircraftTrackerClass::Add(TechnoClass * foot)
 }
 
 // FUNCTION: GAMEMD 0x00413590
-int FUN_00413590(void)
+int Aircraft_Tracker_Constant_750(void)
 {
 	return 0x2EE;
 }

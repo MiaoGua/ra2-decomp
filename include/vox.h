@@ -27,13 +27,13 @@ struct SoundLink
 	SoundLink * Prev;
 	SoundLink * Sentinel;
 
-	void FUN_004072C0(void);
-	void FUN_004072D0(void);
-	int FUN_004073B0(void);
-	SoundLink * FUN_004073C0(void);
-	SoundLink * FUN_004073E0(void);
-	void __fastcall FUN_00407420(SoundLink * node);
-	void FUN_00407450(void);
+	void ListInit(void);
+	void ListNodeInit(void);
+	int ListCountItems(void);
+	SoundLink * ListFirstItem(void);
+	SoundLink * ListNextItem(void);
+	void __fastcall ListNodeInsert(SoundLink * node);
+	void ListNodeRemove(void);
 };
 
 class VoxClass

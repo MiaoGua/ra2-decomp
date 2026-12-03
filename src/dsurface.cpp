@@ -28,7 +28,7 @@ extern LPDIRECT3D2 DSurf_Direct3D;
 extern LPDIRECT3DDEVICE2 Data_Direct3DDevice;
 extern LPDIRECT3DVIEWPORT2 DSurf_Direct3DViewport;
 extern const double DSurf_TextureFalloffScale;
-extern double __cdecl FUN_004CAC40(double);
+extern double __cdecl Fast_Math_Sqrt(double);
 
 #include "texture3d.h"
 
@@ -3033,7 +3033,7 @@ int InitDirect3DRendering(void)
 				y = j - 128;
 				for (i = 0; i < 256; i++) {
 					x = i - 128;
-					value = 400 - (int)(FUN_004CAC40((double)(x * x + y * y)) * DSurf_TextureFalloffScale);
+					value = 400 - (int)(Fast_Math_Sqrt((double)(x * x + y * y)) * DSurf_TextureFalloffScale);
 					if (value < 0) {
 						value = 0;
 					} else if (value > 255) {
@@ -3120,3 +3120,47 @@ void ShutdownDirect3DRendering(void)
 // TEMPLATE: GAMEMD 0x004C1B50
 // ?Length@?$TPoint2D@H@@QBEHXZ
 template class TPoint2D<int>;
+
+extern const int DSurface_GradientSteps = 256;
+extern const int DSurface_ColorFractionBits = 8;
+extern const int DSurface_LineAlphaShift = 7;
+extern const int DSurface_BrightnessShift = 7;
+extern const int DSurface_TrailBrightnessShift = 7;
+extern const int DSurface_DepthShadeShift = 7;
+
+bool HicolorFlag = true;
+
+int DSurface::PrimaryColorMode = -1;
+bool DSurface::AllowHWFill = true;
+bool DSurface::OverlappedVideoBlits = true;
+
+
+Surface * TileSurface;
+DSurface * SidebarSurface;
+Surface * Unk1Surface;
+Surface * VisibleSurface;
+Surface * HiddenSurface;
+Surface * AlternateSurface;
+Surface * LogicalSurface;
+Surface * Unk2Surface;
+Surface * CompositeSurface;
+Surface * PreviewSurface;
+DDPIXELFORMAT DSurface::PixelFormat;
+LPDIRECTDRAWCLIPPER DSurface::Clipper;
+int DSurface::RedRight;
+int DSurface::RedLeft;
+int DSurface::BlueRight;
+int DSurface::BlueLeft;
+int DSurface::GreenRight;
+int DSurface::GreenLeft;
+bool DSurface::AllowStretchBlits;
+namespace DirectDrawWrap { bool DoSmth; }
+namespace Game { bool bDirect3DIsUseable; }
+LPDIRECT3D2 DSurf_Direct3D;
+LPDIRECT3DDEVICE2 Data_Direct3DDevice;
+LPDIRECT3DVIEWPORT2 DSurf_Direct3DViewport;
+LPDIRECTDRAW2 DDraw_DirectDraw2;
+Texture3D * Data_DefaultRadialTexture;
+Texture3D * Data_Direct3DDepthBuffer;
+Texture3D * DSurf_OverrideTexture;
+Texture3DCache * DSurf_TriangleCache;
