@@ -38,6 +38,16 @@ class StringTable
 		static void Unload(void);
 };
 
+CSFString * StringTable::LastLoadedString;
+int StringTable::MaxLabelLen;
+int StringTable::LabelCount;
+int StringTable::ValueCount;
+int StringTable::IsLoaded;
+char * StringTable::FileName;
+CSFLabel * StringTable::Labels;
+wchar_t ** StringTable::Values;
+char ** StringTable::ExtraValues;
+
 char * __fastcall FUN_007350C0(wchar_t const * text);
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
 
@@ -166,10 +176,14 @@ int __fastcall StringTable::LoadFile(char const * filename)
 	return 1;
 }
 
-extern void * DAT_00B1CF8C;
+void * DAT_00B1CF8C;
 
-extern char DAT_00B1BF38[0x1000];
-extern wchar_t DAT_00B17F24[0x1000];
+char DAT_00B1BF38[0x1000];
+wchar_t DAT_00B17F24[8192];
+
+// The original text-file loader used these buffers for one entry and its label.
+char TextBuffer[0x1000];
+char LabelBuffer[0x1000];
 
 static void Decode_String(wchar_t *string)
 {
@@ -357,8 +371,8 @@ int Is_Language_English(void)
 	return stricmp(letter, "e") == 0;
 }
 
-extern int DAT_00B1CF84;
-extern int DAT_00B1CF60;
+int DAT_00B1CF84;
+int DAT_00B1CF60;
 
 // FUNCTION: GAMEMD 0x00734F50
 void __fastcall FUN_00734F50(int value)
@@ -432,10 +446,10 @@ void __fastcall WideToCharString(char * dest, wchar_t const * src, int max)
 	*dest = 0;
 }
 
-extern char DAT_00B0FE94[8][0x400];
-extern wchar_t DAT_00B13F24[8][0x400];
-extern int DAT_00B1CF90;
-extern int DAT_00B1CF94;
+char DAT_00B0FE94[8][0x400];
+wchar_t DAT_00B13F24[8][0x400];
+int DAT_00B1CF90;
+int DAT_00B1CF94;
 
 // FUNCTION: GAMEMD 0x007350C0
 char * __fastcall FUN_007350C0(wchar_t const * text)

@@ -129,7 +129,7 @@
 // SYNTHETIC: GAMEMD 0x00646C70 SYMBOL
 // _$E55
 
-extern unsigned int DAT_00B04474[256];
+unsigned int DAT_00B04474[256];
 void Add_CRC(unsigned int *crc, unsigned int val);
 HWND FUN_00775B10(void);
 extern int WestwoodOnline_Tournament;
@@ -137,12 +137,12 @@ int __fastcall FUN_005422D0(IPXManagerClass *ipx);
 int __fastcall Extract_Compressed_Events(void * buf, int bufsize);
 static int Extract_Uncompressed_Events(void * buf, int bufsize);
 char const * __fastcall FUN_005B3950(int mission);
-extern int DAT_00B04468;
-extern bool DAT_00B04470;
-extern bool DAT_00B04894;
-extern HWND DAT_00AC6658;
-extern int DAT_00B04898;
-extern long DAT_00AFA418;
+int DAT_00B04468;
+bool DAT_00B04470;
+bool DAT_00B04894;
+HWND DAT_00AC6658;
+int DAT_00B04898;
+long DAT_00AFA418;
 extern wchar_t const DAT_00887734[];
 extern wchar_t const DAT_0082083C[];
 extern RGBClass DAT_00A8EAE4;
@@ -320,8 +320,7 @@ bool Queue_Exit(void)
 	}
 }
 
-extern unsigned int DAT_00AC51FC;
-extern unsigned int DAT_00B04474[256];
+unsigned int DAT_00AC51FC;
 
 int __fastcall Execute_DoList(int max_houses, HousesType base_house, ConnManClass *net, CDTimerClass<FrameTimerClass> *skip_crc, FrameSyncStruct *their);
 void __fastcall Clean_DoList(ConnManClass *net);
@@ -333,7 +332,7 @@ void __fastcall Print_CRCs(EventClass *ev);
 void __fastcall Write_Sync_File(int index, EventClass *ev);
 void __fastcall FUN_006BEC60(void);
 void __fastcall FUN_006BEC50(int code);
-extern unsigned char DAT_00B04880;
+unsigned char DAT_00B04880; // Game::EnableMPSyncDebug, shared with init.cpp.
 
 static void Queue_AI_Normal(void);
 static void Queue_Playback(void);
@@ -378,20 +377,20 @@ void __fastcall Send_FrameSync(ConnManClass *net, int cmd_count);
 
 DebugPage * __fastcall FUN_005BC450(int index);
 void __cdecl FUN_005BD1F0(DebugPage * page, char const * format, ...);
-extern int DAT_00B04874;
+int DAT_00B04874;
 extern bool ConnectionLost;
 void __fastcall Send_Statistics_Packet(bool arg);
 void __fastcall Load_Interface_Art(void);
 void Mono_Window_Hide(void);
 void Mono_Window_Show(void);
-extern int DAT_00AFA338[8];
-extern int DAT_00AFA42C[8];
-extern int SavedUnitCounts[64];
+int DAT_00AFA338[8];
+int DAT_00AFA42C[8];
+int SavedUnitCounts[64];
 void Reset_Ping_Counters(void);
 int __fastcall Send_Packets(ConnManClass *net, char *multi_packet_buf, int multi_packet_max, int max_ahead, int my_sent);
 RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int resend_delta, int dialog_time, int timeout, char *multi_packet_buf, int my_sent, FrameSyncStruct *their);
 extern unsigned short SentCommandCount;
-extern int SentFrameSyncCount;
+int SentFrameSyncCount;
 void __fastcall Clean_DoList(ConnManClass *net);
 static inline void Stop_Game(bool is_cancelled);
 
@@ -805,12 +804,11 @@ void Check_Mirror(void)
 }
 
 unsigned short SentCommandCount;
-extern int SentFrameSyncCount;
 
 int __fastcall Send_Packets(ConnManClass *net, char *multi_packet_buf, int multi_packet_max, int max_ahead, int my_sent);
 int __fastcall Process_Receive_Packet(ConnManClass *net, char *multi_packet_buf, int id, int packetlen, FrameSyncStruct *their, BasicTimerClass<SystemTimerClass> *timer);
 static int Breakup_Receive_Packet(void * buf, int bufsize);
-extern unsigned long DAT_00AC5210[8];
+unsigned int DAT_00AC5210[8];
 RetcodeType __fastcall Process_Serial_Packet(char *multi_packet_buf, int first_time);
 
 // FUNCTION: GAMEMD 0x00648350
@@ -1194,11 +1192,11 @@ static int SyncBarControlIDs[MAX_PLAYERS] = {
 	0x648, 0x649, 0x64a, 0x64b, 0x64c, 0x64d, 0x64e, 0x64f
 };
 
-extern int DAT_00B04884;
-extern int DAT_00B04888;
-extern unsigned char DAT_00B0488C;
-extern unsigned char DAT_00B0488D;
-extern unsigned char DAT_00B04878;
+int DAT_00B04884;
+int DAT_00B04888;
+unsigned char DAT_00B0488C;
+unsigned char DAT_00B0488D;
+unsigned char DAT_00B04878;
 
 void __fastcall Draw_Sync_Bars(HWND window);
 
@@ -1308,7 +1306,7 @@ void __fastcall FUN_005DA750(int id, int error);
 
 extern int g_PingsSent;
 extern int g_PingsReceived;
-extern int DAT_00B04890;
+int DAT_00B04890;
 extern char g_GameServerHost[];
 
 // FUNCTION: GAMEMD 0x0064AE50
@@ -1533,9 +1531,7 @@ int __fastcall Handle_Timeout(ConnManClass *net, FrameSyncStruct *their)
 	return(1);
 }
 
-extern int DAT_00AFA338[8];
-extern int DAT_00AFA42C[8];
-extern xTargetClass DAT_00AC5230[8][128];
+xTargetClass DAT_00AC5230[8][128];
 
 // FUNCTION: GAMEMD 0x0064B4D0
 bool __fastcall Compress_Megamission_List(unsigned char * type, int * size, EventClass::EventData::MegaMissionData * mission, xTargetClass * targets, bool store)
@@ -1981,7 +1977,6 @@ void __fastcall Queue_Record(void)
 	}
 }
 
-extern unsigned int DAT_00AC51FC;
 void __fastcall Fill_Sync_State(int frame);
 
 // FUNCTION: GAMEMD 0x0064DAB0
@@ -2888,13 +2883,12 @@ struct SyncFrameLog {
 
 extern SyncFrameLog DAT_00AC6660[256];
 
-namespace Game { extern bool EnableMPSyncDebug; }
-extern int DAT_00AFA26C;
+int DAT_00AFA26C;
 
 // FUNCTION: GAMEMD 0x00650A90
 void __fastcall Fill_Sync_State(int index)
 {
-	if (!Game::EnableMPSyncDebug) {
+	if (!DAT_00B04880) {
 		DAT_00AFA26C = Scen->RandomNumber();
 		return;
 	}
@@ -3454,7 +3448,6 @@ bool __fastcall FUN_006521C0(EventClass event)
 	return true;
 }
 
-extern int DAT_00B04874;
 void __fastcall Load_Interface_Art(void);
 
 static inline void Stop_Game(bool is_cancelled)
@@ -3898,7 +3891,7 @@ int __fastcall Add_Compressed_Events(void * buf, int bufsize, int frame_delay, i
 	return size;
 }
 
-extern xTargetClass DAT_00AFA468[64][128];
+xTargetClass DAT_00AFA468[64][128];
 
 // FUNCTION: GAMEMD 0x0064BDD0
 int __fastcall Extract_Compressed_Events(void * buf, int bufsize)

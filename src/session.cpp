@@ -47,7 +47,7 @@ char * __fastcall FUN_007350C0(wchar_t const * text);
 void __cdecl FUN_004068E0(char const * format, ...);
 void __fastcall FUN_00684240(void);
 void __fastcall FUN_00407150(void * p, int value);
-extern int DAT_00B73E44[0x800];
+extern char DAT_00B73E44[64][128];
 extern int DAT_00B76338[0x40];
 extern void * AudioGroupAttribs1;
 extern int DAT_0083ED20;
@@ -58,7 +58,7 @@ void Audio_Stop_Events(void);
 void Sound_Clear_Static(void);
 void Speech_Reset(void);
 void FUN_00752CA0(void);
-extern int DAT_00B07784;
+int DAT_00B07784;
 namespace Unsorted { extern int CurrentFrame; }
 
 // SYNTHETIC: GAMEMD 0x00696D00 SYMBOL
@@ -1978,7 +1978,7 @@ template class VectorClass<HouseClass *>;
 
 #include "firewall.h"
 #include "_rand.h"
-extern bool DAT_00B07788;
+bool DAT_00B07788;
 namespace OwnerDraw {
 char * __fastcall WideToCharString(char * dest, wchar_t const * source, int count);
 }

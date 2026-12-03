@@ -3443,7 +3443,7 @@ void __fastcall FUN_005EAEE0(HWND dialog);
 void __fastcall FUN_005EADA0(HWND dialog);
 void __fastcall FUN_005EAE40(HWND dialog);
 extern char DAT_00AC0B6C[];
-extern char DAT_00AC0A9C[];
+char SlotStartsOld[36];
 extern char DAT_00AC0B48[];
 extern char DAT_00AC0278[];
 int __fastcall FUN_004E3320(int index);
@@ -3677,9 +3677,9 @@ void __fastcall FUN_005EA3E0(HWND dialog, bool full)
 	if (strcmp(DAT_00AC0AC8, DAT_00AC0AEC) != 0) {
 		FUN_005EAEE0(dialog);
 	}
-	strcpy(DAT_00AC0A9C, DAT_00AC0B6C);
+	strcpy(SlotStartsOld, DAT_00AC0B6C);
 	FUN_005EAC00(DAT_00AC0B6C);
-	if (strcmp(DAT_00AC0A9C, DAT_00AC0B6C) != 0) {
+	if (strcmp(SlotStartsOld, DAT_00AC0B6C) != 0) {
 		FUN_005EADA0(dialog);
 	}
 	strcpy(DAT_00AC0278, DAT_00AC0B48);

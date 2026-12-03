@@ -390,7 +390,10 @@ extern "C" void __cdecl set_control_word(void);
 extern TiberianSunClassFactory TibSunFactory;
 extern int DAT_00A8F784;
 namespace CopyProtection { bool IsLauncherRunning(void); bool NotifyLauncher(void); }
-namespace Game { extern bool bDirect3DIsUseable; extern bool bVideoBackBuffer; }
+namespace Game {
+	extern bool bDirect3DIsUseable;
+	bool bVideoBackBuffer = true;
+}
 int __fastcall Wide_Message_Box(HWND, wchar_t const *, wchar_t const *, UINT);
 void __cdecl Start_Mouse_Thread(void);
 void __fastcall Mono_Window_Init(HINSTANCE, HWND, bool);
@@ -2550,3 +2553,5 @@ template class TClassFactory<AlphaShapeClass>;
 // ??_G?$VectorClass@K@@UAEPAXI@Z
 // TEMPLATE: GAMEMD 0x006C64D0
 // ??_G?$DynamicVectorClass@K@@UAEPAXI@Z
+
+#include "gameguids.inc"

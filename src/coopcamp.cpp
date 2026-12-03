@@ -15,8 +15,8 @@
 #include <math.h>
 #include "geometry.h"
 
-extern char DAT_0089ED18[];
-extern char DAT_0089F118[];
+char EncodedBuffer[1024];
+char DecodedBuffer[1024];
 char * __fastcall FUN_007350C0(wchar_t const * text);
 void __cdecl FUN_004068E0(char const * format, ...);
 void __fastcall FUN_005E3720(char const * text);
@@ -104,22 +104,22 @@ char * __fastcall Quoted_Printable_Encode(char const * text)
 	int i = 0;
 	for (; *p && i < 0x3fd; i++, p++) {
 		if (!isalnum(*p)) {
-			DAT_0089ED18[i++] = '=';
+			EncodedBuffer[i++] = '=';
 			int hi = *p >> 4;
-			DAT_0089ED18[i++] = Hex_Digit(hi);
-			DAT_0089ED18[i] = Hex_Digit(*p & 0xf);
+			EncodedBuffer[i++] = Hex_Digit(hi);
+			EncodedBuffer[i] = Hex_Digit(*p & 0xf);
 		} else {
-			DAT_0089ED18[i] = *p;
+			EncodedBuffer[i] = *p;
 		}
 	}
-	DAT_0089ED18[i] = 0;
-	return DAT_0089ED18;
+	EncodedBuffer[i] = 0;
+	return EncodedBuffer;
 }
 
 // FUNCTION: GAMEMD 0x0049B540
 char * __fastcall FUN_0049B540(char const * text)
 {
-	char * out = DAT_0089F118;
+	char * out = DecodedBuffer;
 	for (; *text; text++, out++) {
 		if (*text == '=') {
 			if (!text[1]) {
@@ -138,7 +138,7 @@ char * __fastcall FUN_0049B540(char const * text)
 		}
 	}
 	*out = 0;
-	return DAT_0089F118;
+	return DecodedBuffer;
 }
 
 // FUNCTION: GAMEMD 0x0049B610
@@ -599,7 +599,7 @@ bool CoopCampaignClass::Set_Campaign_Info(int index, DynamicVectorClass<int> pic
 		CurrentMap = 0;
 		if (name) {
 			char const * text = name;
-			char * out = DAT_0089F118;
+			char * out = DecodedBuffer;
 			for (; *text; text++, out++) {
 				if (*text == '=') {
 					if (!text[1]) break;
@@ -614,12 +614,12 @@ bool CoopCampaignClass::Set_Campaign_Info(int index, DynamicVectorClass<int> pic
 				} else *out = *text;
 			}
 			*out = 0;
-			strcpy(Name, DAT_0089F118);
+			strcpy(Name, DecodedBuffer);
 		}
 		else Name[0] = 0;
 		if (map) {
 			char const * text = map;
-			char * out = DAT_0089F118;
+			char * out = DecodedBuffer;
 			for (; *text; text++, out++) {
 				if (*text == '=') {
 					if (!text[1]) break;
@@ -634,7 +634,7 @@ bool CoopCampaignClass::Set_Campaign_Info(int index, DynamicVectorClass<int> pic
 				} else *out = *text;
 			}
 			*out = 0;
-			strcpy(Map, DAT_0089F118);
+			strcpy(Map, DecodedBuffer);
 		}
 		else Map[0] = 0;
 		FUN_004068E0("@@@@ SetCampaignInfo saw campaign_type %d\n", CampaignType);

@@ -221,7 +221,7 @@ void __fastcall FUN_007510D0(INIClass & ini);
 void __fastcall FUN_00753000(INIClass & ini);
 void __fastcall Speech_Free_All(void);
 void Init_Game_Modes(void);
-extern int DAT_00840A70;
+int DAT_00840A70 = 1;
 extern RGBStruct DAT_00B2FB78[256];
 extern void * DAT_00A8F790;
 extern void * DAT_00A8F794;

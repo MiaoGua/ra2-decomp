@@ -33,31 +33,41 @@ struct StreamerThreadData {
 void __fastcall Audio_File_Close_Stream(void);
 void __fastcall StreamerThreadFlush(void);
 
-extern int DAT_00AA0374;
-extern CRITICAL_SECTION DAT_00AA0418;
-extern int DAT_00AA0444;
-extern int DAT_00AA0448;
-extern int * DAT_00AA044C;
-extern int DAT_00AA0450;
-extern STM_STREAM * DAT_00AA045C;
-extern STM_ACCESS * DAT_00AA0460;
-extern STM_ACCESS * DAT_00AA0464;
-extern FILE * DAT_00AA0468;
-extern int DAT_00AA046C;
-extern int DAT_00AA0470;
-extern int DAT_00AA0474;
-extern CRITICAL_SECTION DAT_00AA0400;
-extern int DAT_00AA0434;
-extern int DAT_00AA0438;
-extern short DAT_00AA0168[256];
+struct PlaybackRecordHeader {
+	int Frame;
+	unsigned int Counter;
+	int Type;
+};
+
+short DAT_00AA0168[256];
+PlaybackRecordHeader PlaybackHeader;
+int DAT_00AA0374;
+StreamerThreadData DAT_00AA0378;
+HANDLE DAT_00AA03F8;
+DWORD DAT_00AA03FC;
+CRITICAL_SECTION DAT_00AA0400;
+CRITICAL_SECTION DAT_00AA0418;
+int MessageLoopCount;
+int DAT_00AA0434;
+int DAT_00AA0438;
+int DAT_00AA043C;
+int DAT_00AA0440;
+int DAT_00AA0444;
+int DAT_00AA0448;
+int * DAT_00AA044C;
+int DAT_00AA0450;
+int DAT_00AA0454;
+int DAT_00AA0458;
+STM_STREAM * DAT_00AA045C;
+STM_ACCESS * DAT_00AA0460;
+STM_ACCESS * DAT_00AA0464;
+FILE * DAT_00AA0468;
+int DAT_00AA046C;
+int DAT_00AA0470;
+int DAT_00AA0474;
+int DAT_00AA0478;
+
 extern int IPXProtocol;
-extern int MessageLoopCount;
-extern int DAT_00AA043C;
-extern int DAT_00AA0440;
-extern int DAT_00AA0478;
-extern int DAT_00AA0368;
-extern unsigned int DAT_00AA036C;
-extern int DAT_00AA0370;
 namespace Unsorted { extern int CurrentFrame; }
 
 struct MouseRecord {
@@ -80,11 +90,6 @@ extern char const DAT_0081628C[];
 DWORD WINAPI Audio_File_Thread(StreamerThreadData * data);
 void __fastcall Audio_File_Shutdown(void);
 void __fastcall FUN_0053E3C0(HWND window);
-extern StreamerThreadData DAT_00AA0378;
-extern HANDLE DAT_00AA03F8;
-extern DWORD DAT_00AA03FC;
-extern int DAT_00AA0454;
-extern int DAT_00AA0458;
 
 // FUNCTION: GAMEMD 0x0053DE00
 int __fastcall Audio_File_Init(int count, int size)
@@ -402,12 +407,12 @@ top:
 					continue;
 				}
 				if (avail < 0xc) continue;
-				STM_AccessTransfer(DAT_00AA0464, &DAT_00AA0368, 0xc);
+				STM_AccessTransfer(DAT_00AA0464, &PlaybackHeader, sizeof(PlaybackHeader));
 				DAT_00AA0478 = 1;
 			}
-			if (DAT_00AA036C > (unsigned int)MessageLoopCount) return 0;
+			if (PlaybackHeader.Counter > (unsigned int)MessageLoopCount) return 0;
 			DAT_00AA0478 = 0;
-			if (DAT_00AA0370 == 1) {
+			if (PlaybackHeader.Type == 1) {
 				STM_AccessTransfer(DAT_00AA0464, &pt, 8);
 				EnterCriticalSection(&DAT_00AA0400);
 				DAT_00AA0434 = pt.x;

@@ -70,7 +70,7 @@ address,name,symbol,evidence
 0x00ABDFD8,RandomMapGen,,MapGeneratorClass instance (YRpp MapSeedClass::Instance); $E185 0x0058B740 constructs it with mov ecx,0xABDFD8
 0x00517590,HSVClass::operator!=,??9HSVClass@@QBE_NABV0@@Z,thiscall ret 4 in the hsv module; called by 0x006281F0 VectorClass<HSVClass>::operator==
 0x005175D0,operator==,??8@YI_NABVHSVClass@@0@Z,free HSVClass operator== (ECX/EDX); called by 0x00628410 VectorClass<HSVClass>::ID
-0x007E9AB0,CLSID_ShipLocomotion,,read by ShipLocomotionClass at 0x006A3E60 and its COM entry points
+0x007E9AB0,CLSID_ShipLocomotion,_CLSID_ShipLocomotion,The complete little-endian GUID matches reference/YRpp/ShipLocomotionClass.h.
 0x004F4CE0,HashString::operator==,??8HashString@@QAE_NABV0@@Z,non-const member; called by palette's HashObject compares (0x006288A0)
 0x004F4D80,operator==,??8@YI_NABVHashString@@0@Z,free fastcall HashString operator== (jmp to itself); called by 0x004F4D90
 0x004F4D90,operator!=,??9@YI_NABVHashString@@0@Z,free fastcall HashString operator!=; called by palette 0x006288A0
@@ -260,7 +260,7 @@ address,name,symbol,evidence
 0x007DCFC4,strupr,_strupr,Independent YRpp CRT.h declares CRT::strupr as cdecl(char*) and jumps to 0x007DCFC4; VC6 legacy C runtime spelling emits _strupr.
 0x00A8EA70,NullModem,?NullModem@@3VNullModemClass@@A,"Matched globals static initializer 0x004E8060 constructs NullModemClass(16,16,0xEC,0x1234) at 0x00A8EA70; matched destructor 0x004E8090 uses same object."
 0x007EAF7C,InfantryClass::MasterDoControls,,Existing matched Scatter 0x0051D0D0 and Ready_To_Next_Mission 0x00521B60 index Interrupt at stride 4; Do_Action 0x0051D6F0 indexes Interrupt at this base and Rate at base+3; first nine DoStruct entries equal the TibSun Infantry array
-0x007E9AC0,CLSID_JumpjetLocomotion,,Exact 16-byte CLSID from reference/tibsun/code/ilocos_i.c; independently named Jumpjet by YRpp LocomotionClass.h; matched JumpjetLocomotionClass::GetClassID 0x0054B710 copies its four words
+0x007E9AC0,CLSID_JumpjetLocomotion,_CLSID_JumpjetLocomotion,The complete little-endian GUID matches reference/tibsun/code/ilocos_i.c.
 0x004068E0,DebugString,,Archive release cdecl vararg no-op; existing matched Send_FrameSync 0064A000 and Dump_Packet_Too_Late_Stuff 00652070 call this same RET with original trace strings
 0x00A8E7A8,ScenarioCRC,,Archive Send_FrameSync stores ScenarioCRC into FrameInfo.CRC; matched YR Send_FrameSync 0064A000 reads this global at operand offset 0x72
 0x00A8ED74,Debug_Print_Events,,Existing matched Destroy_Connection at 0x005DA750 byte read at 0x005DA765 guards archive diagnostic with same house/name arguments
@@ -6260,3 +6260,431 @@ address,name,symbol,evidence
 0x00AC48E0,OwnerDraw::DefaultHandler::max_update_rect,src/ownrdraw.cpp::_?max_update_rect@?1??DefaultHandler@OwnerDraw@@YGJPAUHWND__@@IIJ@Z@4UtagPOINT@@A,meastes' twin Control_Proc defines static POINT max_update_rect at the aligned address; 10 references in 1 matched function agree
 0x00AC48DC,OwnerDraw::DefaultHandler::num_rect_updates,src/ownrdraw.cpp::_?num_rect_updates@?1??DefaultHandler@OwnerDraw@@YGJPAUHWND__@@IIJ@Z@4HA,meastes' twin Control_Proc defines static int num_rect_updates at the aligned address; 7 references in 1 matched function agree
 0x0082AF14,RMGCallback,?RMGCallback@@3P6I_NXZA,Initialized in the executable to MapGen_Call_Back (0x0048D1D0). Do_Random_Map_Dialog stores its callback argument here at 0x00595BF2 and restores MapGen_Call_Back at 0x00595C4D. The TibSun map generator declares the same callback with this initializer.
+0x007DF9C0,Draw_Voxel_Regular_Lighting_Normals_ASM,_Draw_Voxel_Regular_Lighting_Normals_ASM,Named PROC at +0x100 in the reconstructed 0x007DF8C0 winasm extent. VoxelDrawFunctions[4] refers to this routine.
+0x007DFAE0,Draw_Voxel_Reverse_Lighting_Normals_ASM,_Draw_Voxel_Reverse_Lighting_Normals_ASM,Named PROC at +0x220 in the reconstructed 0x007DF8C0 winasm extent. VoxelDrawFunctions[5] refers to this routine.
+0x007DFC00,Draw_Voxel_Regular_ASM,_Draw_Voxel_Regular_ASM,Named PROC at +0x340 in the reconstructed 0x007DF8C0 winasm extent. VoxelDrawFunctions[8] refers to this routine.
+0x007DFD00,Draw_Voxel_Reverse_ASM,_Draw_Voxel_Reverse_ASM,Named PROC at +0x440 in the reconstructed 0x007DF8C0 winasm extent. VoxelDrawFunctions[9] refers to this routine.
+0x00B11EA0,TextBuffer,?TextBuffer@@3PADA,RA2 Read_Text_Entry passes the buffer at 0x00AC3378 with a 4096 byte limit. The narrow conversion ring and CSF name and wide conversion ring all move by +0x4EB28 in YR. The buffer ends at the pinned RAD_60 in uicmnds2.obj.
+0x00B12EA8,LabelBuffer,?LabelBuffer@@3PADA,RA2 Read_Text_Entry passes the buffer at 0x00AC4380 with a 4096 byte limit. The narrow conversion ring and CSF name and wide conversion ring all move by +0x4EB28 in YR. The buffer ends at the pinned CELL_SLOPE_ANGLE in uicmnds2.obj.
+0x007E7968,BunkerExitTrack,?BunkerExitTrack@@3QBUTrackType@DriveLocomotionClass@@B,"BuildingClass::UnloadBunker and EmptyBunker select control 71, which selects raw track 15. Its pointer at 0x007E7B18 addresses 17 successive TrackType points for the bunker exit."
+0x007EB788,IID_IDocHostUIHandlerDispatch,_IID_IDocHostUIHandlerDispatch,VC6 ATLBASE.H defines this GUID. Its 16 bytes as compiled in wolpersonainformation2.obj match only this address in the retail image.
+0x007EB798,IID_IInternalConnection,_IID_IInternalConnection,VC6 ATLBASE.H defines this GUID. Its 16 bytes as compiled in wolpersonainformation2.obj match only this address in the retail image.
+0x007EB7A8,IID_IAxWinAmbientDispatch,_IID_IAxWinAmbientDispatch,VC6 ATLBASE.H defines this GUID. Its 16 bytes as compiled in wolpersonainformation2.obj match only this address in the retail image.
+0x007EB7B8,IID_IAxWinHostWindow,_IID_IAxWinHostWindow,VC6 ATLBASE.H defines this GUID. Its 16 bytes as compiled in wolpersonainformation2.obj match only this address in the retail image.
+0x007EB7C8,IID_IRegistrar,_IID_IRegistrar,VC6 ATLBASE.H defines this GUID. Its 16 bytes as compiled in wolpersonainformation2.obj match only this address in the retail image.
+0x007EB7D8,CLSID_Registrar,_CLSID_Registrar,VC6 ATLBASE.H defines this GUID. Its 16 bytes as compiled in wolpersonainformation2.obj match only this address in the retail image.
+0x007EB7E8,LIBID_ATLLib,_LIBID_ATLLib,VC6 ATLBASE.H defines this GUID. Its 16 bytes as compiled in wolpersonainformation2.obj match only this address in the retail image.
+0x007F7CF0,IID_IStream,_IID_IStream,"The complete little-endian GUID matches MinGW-w64 10.0.0 objidl.h (UUID.LIB: Guidlib.tmp_0\objidl_i_guid18.obj, IID_IStream)."
+0x007F7D00,IID_IPropertySetStorage,_IID_IPropertySetStorage,"The complete little-endian GUID matches MinGW-w64 10.0.0 propidl.h (UUID.LIB: Guidlib.tmp_0\objidl_i_guid43.obj, IID_IPropertySetStorage)."
+0x007F7D20,CLSID_DirectDraw,_CLSID_DirectDraw,"The complete little-endian GUID matches VC6 SDK DDRAW.H (DXGUID.LIB: guid0.obj, CLSID_DirectDraw)."
+0x007F7D30,CLSID_DirectDrawClipper,_CLSID_DirectDrawClipper,"The complete little-endian GUID matches VC6 SDK DDRAW.H (DXGUID.LIB: guid1.obj, CLSID_DirectDrawClipper)."
+0x007F7D40,IID_IDirectDraw,_IID_IDirectDraw,"The complete little-endian GUID matches VC6 SDK DDRAW.H (DXGUID.LIB: guid2.obj, IID_IDirectDraw)."
+0x007F7D50,IID_IDirectDraw2,_IID_IDirectDraw2,"The complete little-endian GUID matches VC6 SDK DDRAW.H (DXGUID.LIB: guid3.obj, IID_IDirectDraw2)."
+0x007F7D60,IID_IDirectDraw4,_IID_IDirectDraw4,"The complete little-endian GUID matches MinGW-w64 10.0.0 ddraw.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectDraw4)."
+0x007F7D70,IID_IDirectDrawSurface,_IID_IDirectDrawSurface,"The complete little-endian GUID matches VC6 SDK DDRAW.H (DXGUID.LIB: guid4.obj, IID_IDirectDrawSurface)."
+0x007F7D80,IID_IDirectDrawSurface2,_IID_IDirectDrawSurface2,"The complete little-endian GUID matches VC6 SDK DDRAW.H (DXGUID.LIB: guid5.obj, IID_IDirectDrawSurface2)."
+0x007F7D90,IID_IDirectDrawSurface3,_IID_IDirectDrawSurface3,"The complete little-endian GUID matches VC6 SDK DDRAW.H (DXGUID.LIB: guid6.obj, IID_IDirectDrawSurface3)."
+0x007F7DA0,IID_IDirectDrawSurface4,_IID_IDirectDrawSurface4,"The complete little-endian GUID matches MinGW-w64 10.0.0 ddraw.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectDrawSurface4)."
+0x007F7DB0,CLSID_DirectDrawFactory2,_CLSID_DirectDrawFactory2,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol CLSID_DirectDrawFactory2.
+0x007F7DC0,IID_IDirectDrawFactory2,_IID_IDirectDrawFactory2,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol IID_IDirectDrawFactory2.
+0x007F7DD0,GUID_DirectDrawSurfaceStream,_GUID_DirectDrawSurfaceStream,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol GUID_DirectDrawSurfaceStream.
+0x007F7DE0,GUID_DirectDrawPaletteStream,_GUID_DirectDrawPaletteStream,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol GUID_DirectDrawPaletteStream.
+0x007F7DF0,IID_IDirectDrawOptSurface,_IID_IDirectDrawOptSurface,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol IID_IDirectDrawOptSurface.
+0x007F7E00,IID_IDirectDrawPalette2,_IID_IDirectDrawPalette2,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol IID_IDirectDrawPalette2.
+0x007F7E10,IID_IDirectDrawPalette,_IID_IDirectDrawPalette,"The complete little-endian GUID matches VC6 SDK DDRAW.H (DXGUID.LIB: guid7.obj, IID_IDirectDrawPalette)."
+0x007F7E20,IID_IDirectDrawClipper,_IID_IDirectDrawClipper,"The complete little-endian GUID matches VC6 SDK DDRAW.H (DXGUID.LIB: guid8.obj, IID_IDirectDrawClipper)."
+0x007F7E30,IID_IDirectDrawColorControl,_IID_IDirectDrawColorControl,"The complete little-endian GUID matches VC6 SDK DDRAW.H (DXGUID.LIB: guid9.obj, IID_IDirectDrawColorControl)."
+0x007F7E40,IID_IDirectDrawGammaControl,_IID_IDirectDrawGammaControl,"The complete little-endian GUID matches MinGW-w64 10.0.0 ddraw.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectDrawGammaControl)."
+0x007F7E50,IID_IDDVideoPortContainer,_IID_IDDVideoPortContainer,"The complete little-endian GUID matches VC6 SDK DVP.H (DXGUID.LIB: guid10.obj, IID_IDDVideoPortContainer)."
+0x007F7E60,IID_IDirectDrawVideoPort,_IID_IDirectDrawVideoPort,"The complete little-endian GUID matches VC6 SDK DVP.H (DXGUID.LIB: guid11.obj, IID_IDirectDrawVideoPort)."
+0x007F7E70,DDVPTYPE_E_HREFH_VREFH,_DDVPTYPE_E_HREFH_VREFH,"The complete little-endian GUID matches VC6 SDK DVP.H (DXGUID.LIB: guid12.obj, DDVPTYPE_E_HREFH_VREFH)."
+0x007F7E80,DDVPTYPE_E_HREFH_VREFL,_DDVPTYPE_E_HREFH_VREFL,"The complete little-endian GUID matches VC6 SDK DVP.H (DXGUID.LIB: guid13.obj, DDVPTYPE_E_HREFH_VREFL)."
+0x007F7E90,DDVPTYPE_E_HREFL_VREFH,_DDVPTYPE_E_HREFL_VREFH,"The complete little-endian GUID matches VC6 SDK DVP.H (DXGUID.LIB: guid14.obj, DDVPTYPE_E_HREFL_VREFH)."
+0x007F7EA0,DDVPTYPE_E_HREFL_VREFL,_DDVPTYPE_E_HREFL_VREFL,"The complete little-endian GUID matches VC6 SDK DVP.H (DXGUID.LIB: guid15.obj, DDVPTYPE_E_HREFL_VREFL)."
+0x007F7EB0,DDVPTYPE_CCIR656,_DDVPTYPE_CCIR656,"The complete little-endian GUID matches VC6 SDK DVP.H (DXGUID.LIB: guid16.obj, DDVPTYPE_CCIR656)."
+0x007F7EC0,DDVPTYPE_BROOKTREE,_DDVPTYPE_BROOKTREE,"The complete little-endian GUID matches VC6 SDK DVP.H (DXGUID.LIB: guid17.obj, DDVPTYPE_BROOKTREE)."
+0x007F7ED0,DDVPTYPE_PHILIPS,_DDVPTYPE_PHILIPS,"The complete little-endian GUID matches VC6 SDK DVP.H (DXGUID.LIB: guid18.obj, DDVPTYPE_PHILIPS)."
+0x007F7EE0,IID_IDirectDrawKernel,_IID_IDirectDrawKernel,"The complete little-endian GUID matches VC6 SDK DDKERNEL.H (DXGUID.LIB: guid19.obj, IID_IDirectDrawKernel)."
+0x007F7EF0,IID_IDirectDrawSurfaceKernel,_IID_IDirectDrawSurfaceKernel,"The complete little-endian GUID matches VC6 SDK DDKERNEL.H (DXGUID.LIB: guid20.obj, IID_IDirectDrawSurfaceKernel)."
+0x007F7F20,GUID_MiscellaneousCallbacks,_GUID_MiscellaneousCallbacks,"The complete little-endian GUID matches MinGW-w64 10.0.0 ddrawi.h (DXGUID.LIB: guid21.obj, GUID_MiscellaneousCallbacks)."
+0x007F7F30,GUID_VideoPortCallbacks,_GUID_VideoPortCallbacks,The complete little-endian GUID matches VC6 SDK DXGUID.LIB member guid22.obj symbol GUID_VideoPortCallbacks.
+0x007F7F40,GUID_ColorControlCallbacks,_GUID_ColorControlCallbacks,The complete little-endian GUID matches VC6 SDK DXGUID.LIB member guid23.obj symbol GUID_ColorControlCallbacks.
+0x007F7F50,GUID_VideoPortCaps,_GUID_VideoPortCaps,The complete little-endian GUID matches VC6 SDK DXGUID.LIB member guid24.obj symbol GUID_VideoPortCaps.
+0x007F7F60,GUID_D3DCallbacks2,_GUID_D3DCallbacks2,"The complete little-endian GUID matches MinGW-w64 10.0.0 ddrawi.h (DXGUID.LIB: guid25.obj, GUID_D3DCallbacks2)."
+0x007F7F80,GUID_D3DCallbacks3,_GUID_D3DCallbacks3,"The complete little-endian GUID matches MinGW-w64 10.0.0 ddrawi.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_D3DCallbacks3)."
+0x007F7F90,GUID_NonLocalVidMemCaps,_GUID_NonLocalVidMemCaps,"The complete little-endian GUID matches MinGW-w64 10.0.0 ddrawi.h (DXGUID.LIB: guid26.obj, GUID_NonLocalVidMemCaps)."
+0x007F7FA0,GUID_KernelCallbacks,_GUID_KernelCallbacks,The complete little-endian GUID matches VC6 SDK DXGUID.LIB member guid27.obj symbol GUID_KernelCallbacks.
+0x007F7FB0,GUID_KernelCaps,_GUID_KernelCaps,The complete little-endian GUID matches VC6 SDK DXGUID.LIB member guid28.obj symbol GUID_KernelCaps.
+0x007F7FC0,GUID_D3DExtendedCaps,_GUID_D3DExtendedCaps,"The complete little-endian GUID matches MinGW-w64 10.0.0 ddrawi.h (DXGUID.LIB: guid29.obj, GUID_D3DExtendedCaps)."
+0x007F7FD0,GUID_ZPixelFormats,_GUID_ZPixelFormats,"The complete little-endian GUID matches MinGW-w64 10.0.0 ddrawi.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_ZPixelFormats)."
+0x007F7FE0,GUID_DDMoreSurfaceCaps,_GUID_DDMoreSurfaceCaps,"The complete little-endian GUID matches MinGW-w64 10.0.0 ddrawi.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DDMoreSurfaceCaps)."
+0x007F7FF0,GUID_OptSurfaceKmodeInfo,_GUID_OptSurfaceKmodeInfo,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol GUID_OptSurfaceKmodeInfo.
+0x007F8000,GUID_OptSurfaceUmodeInfo,_GUID_OptSurfaceUmodeInfo,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol GUID_OptSurfaceUmodeInfo.
+0x007F8010,GUID_UserModeDriverInfo,_GUID_UserModeDriverInfo,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol GUID_UserModeDriverInfo.
+0x007F8020,GUID_UserModeDriverPassword,_GUID_UserModeDriverPassword,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol GUID_UserModeDriverPassword.
+0x007F8030,GUID_D3DParseUnknownCommandCallback,_GUID_D3DParseUnknownCommandCallback,"The complete little-endian GUID matches MinGW-w64 10.0.0 ddrawi.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_D3DParseUnknownCommandCallback)."
+0x007F8040,GUID_NTCallbacks,_GUID_NTCallbacks,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol GUID_NTCallbacks.
+0x007F8050,GUID_MotionCompCallbacks,_GUID_MotionCompCallbacks,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol GUID_MotionCompCallbacks.
+0x007F8060,IID_IDirect3D,_IID_IDirect3D,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid30.obj, IID_IDirect3D)."
+0x007F8070,IID_IDirect3D2,_IID_IDirect3D2,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid31.obj, IID_IDirect3D2)."
+0x007F8080,IID_IDirect3D3,_IID_IDirect3D3,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3d.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3D3)."
+0x007F8090,IID_IDirect3DRampDevice,_IID_IDirect3DRampDevice,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid32.obj, IID_IDirect3DRampDevice)."
+0x007F80A0,IID_IDirect3DRGBDevice,_IID_IDirect3DRGBDevice,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid33.obj, IID_IDirect3DRGBDevice)."
+0x007F80B0,IID_IDirect3DHALDevice,_IID_IDirect3DHALDevice,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid34.obj, IID_IDirect3DHALDevice)."
+0x007F80C0,IID_IDirect3DMMXDevice,_IID_IDirect3DMMXDevice,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid35.obj, IID_IDirect3DMMXDevice)."
+0x007F80D0,IID_IDirect3DRefDevice,_IID_IDirect3DRefDevice,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3d.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRefDevice)."
+0x007F80E0,IID_IDirect3DNullDevice,_IID_IDirect3DNullDevice,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3d.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DNullDevice)."
+0x007F80F0,IID_IDirect3DDevice,_IID_IDirect3DDevice,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid36.obj, IID_IDirect3DDevice)."
+0x007F8100,IID_IDirect3DDevice2,_IID_IDirect3DDevice2,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid37.obj, IID_IDirect3DDevice2)."
+0x007F8110,IID_IDirect3DDevice3,_IID_IDirect3DDevice3,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3d.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DDevice3)."
+0x007F8120,IID_IDirect3DTexture,_IID_IDirect3DTexture,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid38.obj, IID_IDirect3DTexture)."
+0x007F8130,IID_IDirect3DTexture2,_IID_IDirect3DTexture2,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid39.obj, IID_IDirect3DTexture2)."
+0x007F8140,IID_IDirect3DLight,_IID_IDirect3DLight,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid40.obj, IID_IDirect3DLight)."
+0x007F8150,IID_IDirect3DMaterial,_IID_IDirect3DMaterial,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid41.obj, IID_IDirect3DMaterial)."
+0x007F8160,IID_IDirect3DMaterial2,_IID_IDirect3DMaterial2,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid42.obj, IID_IDirect3DMaterial2)."
+0x007F8170,IID_IDirect3DMaterial3,_IID_IDirect3DMaterial3,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3d.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DMaterial3)."
+0x007F8180,IID_IDirect3DExecuteBuffer,_IID_IDirect3DExecuteBuffer,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid43.obj, IID_IDirect3DExecuteBuffer)."
+0x007F8190,IID_IDirect3DViewport,_IID_IDirect3DViewport,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid44.obj, IID_IDirect3DViewport)."
+0x007F81A0,IID_IDirect3DViewport2,_IID_IDirect3DViewport2,"The complete little-endian GUID matches VC6 SDK D3D.H (DXGUID.LIB: guid45.obj, IID_IDirect3DViewport2)."
+0x007F81B0,IID_IDirect3DViewport3,_IID_IDirect3DViewport3,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3d.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DViewport3)."
+0x007F81C0,IID_IDirect3DVertexBuffer,_IID_IDirect3DVertexBuffer,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3d.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DVertexBuffer)."
+0x007F81D0,CLSID_CDirect3DRMDevice,_CLSID_CDirect3DRMDevice,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid46.obj, CLSID_CDirect3DRMDevice)."
+0x007F81E0,CLSID_CDirect3DRMViewport,_CLSID_CDirect3DRMViewport,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid47.obj, CLSID_CDirect3DRMViewport)."
+0x007F81F0,CLSID_CDirect3DRMFrame,_CLSID_CDirect3DRMFrame,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid48.obj, CLSID_CDirect3DRMFrame)."
+0x007F8200,CLSID_CDirect3DRMMesh,_CLSID_CDirect3DRMMesh,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid49.obj, CLSID_CDirect3DRMMesh)."
+0x007F8210,CLSID_CDirect3DRMMeshBuilder,_CLSID_CDirect3DRMMeshBuilder,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid50.obj, CLSID_CDirect3DRMMeshBuilder)."
+0x007F8220,CLSID_CDirect3DRMFace,_CLSID_CDirect3DRMFace,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid51.obj, CLSID_CDirect3DRMFace)."
+0x007F8230,CLSID_CDirect3DRMLight,_CLSID_CDirect3DRMLight,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid52.obj, CLSID_CDirect3DRMLight)."
+0x007F8240,CLSID_CDirect3DRMTexture,_CLSID_CDirect3DRMTexture,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid53.obj, CLSID_CDirect3DRMTexture)."
+0x007F8250,CLSID_CDirect3DRMWrap,_CLSID_CDirect3DRMWrap,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid54.obj, CLSID_CDirect3DRMWrap)."
+0x007F8260,CLSID_CDirect3DRMMaterial,_CLSID_CDirect3DRMMaterial,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid55.obj, CLSID_CDirect3DRMMaterial)."
+0x007F8270,CLSID_CDirect3DRMAnimation,_CLSID_CDirect3DRMAnimation,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid56.obj, CLSID_CDirect3DRMAnimation)."
+0x007F8280,CLSID_CDirect3DRMAnimationSet,_CLSID_CDirect3DRMAnimationSet,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid57.obj, CLSID_CDirect3DRMAnimationSet)."
+0x007F8290,CLSID_CDirect3DRMUserVisual,_CLSID_CDirect3DRMUserVisual,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid58.obj, CLSID_CDirect3DRMUserVisual)."
+0x007F82A0,CLSID_CDirect3DRMShadow,_CLSID_CDirect3DRMShadow,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid59.obj, CLSID_CDirect3DRMShadow)."
+0x007F82B0,CLSID_CDirect3DRMViewportInterpolator,_CLSID_CDirect3DRMViewportInterpolator,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid60.obj, CLSID_CDirect3DRMViewportInterpolator)."
+0x007F82C0,CLSID_CDirect3DRMFrameInterpolator,_CLSID_CDirect3DRMFrameInterpolator,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid61.obj, CLSID_CDirect3DRMFrameInterpolator)."
+0x007F82D0,CLSID_CDirect3DRMMeshInterpolator,_CLSID_CDirect3DRMMeshInterpolator,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid62.obj, CLSID_CDirect3DRMMeshInterpolator)."
+0x007F82E0,CLSID_CDirect3DRMLightInterpolator,_CLSID_CDirect3DRMLightInterpolator,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid63.obj, CLSID_CDirect3DRMLightInterpolator)."
+0x007F82F0,CLSID_CDirect3DRMMaterialInterpolator,_CLSID_CDirect3DRMMaterialInterpolator,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid64.obj, CLSID_CDirect3DRMMaterialInterpolator)."
+0x007F8300,CLSID_CDirect3DRMTextureInterpolator,_CLSID_CDirect3DRMTextureInterpolator,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid65.obj, CLSID_CDirect3DRMTextureInterpolator)."
+0x007F8310,CLSID_CDirect3DRMProgressiveMesh,_CLSID_CDirect3DRMProgressiveMesh,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid66.obj, CLSID_CDirect3DRMProgressiveMesh)."
+0x007F8320,CLSID_CDirect3DRMClippedVisual,_CLSID_CDirect3DRMClippedVisual,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_CDirect3DRMClippedVisual)."
+0x007F8330,IID_IDirect3DRMObject,_IID_IDirect3DRMObject,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid67.obj, IID_IDirect3DRMObject)."
+0x007F8340,IID_IDirect3DRMObject2,_IID_IDirect3DRMObject2,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRMObject2)."
+0x007F8350,IID_IDirect3DRMDevice,_IID_IDirect3DRMDevice,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid68.obj, IID_IDirect3DRMDevice)."
+0x007F8360,IID_IDirect3DRMDevice2,_IID_IDirect3DRMDevice2,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid69.obj, IID_IDirect3DRMDevice2)."
+0x007F8370,IID_IDirect3DRMDevice3,_IID_IDirect3DRMDevice3,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRMDevice3)."
+0x007F8380,IID_IDirect3DRMViewport,_IID_IDirect3DRMViewport,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid70.obj, IID_IDirect3DRMViewport)."
+0x007F8390,IID_IDirect3DRMViewport2,_IID_IDirect3DRMViewport2,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRMViewport2)."
+0x007F83A0,IID_IDirect3DRMFrame,_IID_IDirect3DRMFrame,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid71.obj, IID_IDirect3DRMFrame)."
+0x007F83B0,IID_IDirect3DRMFrame2,_IID_IDirect3DRMFrame2,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid72.obj, IID_IDirect3DRMFrame2)."
+0x007F83C0,IID_IDirect3DRMFrame3,_IID_IDirect3DRMFrame3,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRMFrame3)."
+0x007F83D0,IID_IDirect3DRMVisual,_IID_IDirect3DRMVisual,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid73.obj, IID_IDirect3DRMVisual)."
+0x007F83E0,IID_IDirect3DRMMesh,_IID_IDirect3DRMMesh,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid74.obj, IID_IDirect3DRMMesh)."
+0x007F83F0,IID_IDirect3DRMMeshBuilder,_IID_IDirect3DRMMeshBuilder,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid75.obj, IID_IDirect3DRMMeshBuilder)."
+0x007F8400,IID_IDirect3DRMMeshBuilder2,_IID_IDirect3DRMMeshBuilder2,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid76.obj, IID_IDirect3DRMMeshBuilder2)."
+0x007F8410,IID_IDirect3DRMMeshBuilder3,_IID_IDirect3DRMMeshBuilder3,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRMMeshBuilder3)."
+0x007F8420,IID_IDirect3DRMFace,_IID_IDirect3DRMFace,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid77.obj, IID_IDirect3DRMFace)."
+0x007F8430,IID_IDirect3DRMFace2,_IID_IDirect3DRMFace2,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRMFace2)."
+0x007F8440,IID_IDirect3DRMLight,_IID_IDirect3DRMLight,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid78.obj, IID_IDirect3DRMLight)."
+0x007F8450,IID_IDirect3DRMTexture,_IID_IDirect3DRMTexture,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid79.obj, IID_IDirect3DRMTexture)."
+0x007F8460,IID_IDirect3DRMTexture2,_IID_IDirect3DRMTexture2,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid80.obj, IID_IDirect3DRMTexture2)."
+0x007F8470,IID_IDirect3DRMTexture3,_IID_IDirect3DRMTexture3,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRMTexture3)."
+0x007F8480,IID_IDirect3DRMWrap,_IID_IDirect3DRMWrap,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid81.obj, IID_IDirect3DRMWrap)."
+0x007F8490,IID_IDirect3DRMMaterial,_IID_IDirect3DRMMaterial,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid82.obj, IID_IDirect3DRMMaterial)."
+0x007F84A0,IID_IDirect3DRMMaterial2,_IID_IDirect3DRMMaterial2,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRMMaterial2)."
+0x007F84B0,IID_IDirect3DRMAnimation,_IID_IDirect3DRMAnimation,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid83.obj, IID_IDirect3DRMAnimation)."
+0x007F84C0,IID_IDirect3DRMAnimation2,_IID_IDirect3DRMAnimation2,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRMAnimation2)."
+0x007F84D0,IID_IDirect3DRMAnimationSet,_IID_IDirect3DRMAnimationSet,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid84.obj, IID_IDirect3DRMAnimationSet)."
+0x007F84E0,IID_IDirect3DRMAnimationSet2,_IID_IDirect3DRMAnimationSet2,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRMAnimationSet2)."
+0x007F84F0,IID_IDirect3DRMObjectArray,_IID_IDirect3DRMObjectArray,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid85.obj, IID_IDirect3DRMObjectArray)."
+0x007F8500,IID_IDirect3DRMDeviceArray,_IID_IDirect3DRMDeviceArray,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid86.obj, IID_IDirect3DRMDeviceArray)."
+0x007F8510,IID_IDirect3DRMViewportArray,_IID_IDirect3DRMViewportArray,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid87.obj, IID_IDirect3DRMViewportArray)."
+0x007F8520,IID_IDirect3DRMFrameArray,_IID_IDirect3DRMFrameArray,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid88.obj, IID_IDirect3DRMFrameArray)."
+0x007F8530,IID_IDirect3DRMVisualArray,_IID_IDirect3DRMVisualArray,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid89.obj, IID_IDirect3DRMVisualArray)."
+0x007F8540,IID_IDirect3DRMLightArray,_IID_IDirect3DRMLightArray,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid90.obj, IID_IDirect3DRMLightArray)."
+0x007F8550,IID_IDirect3DRMPickedArray,_IID_IDirect3DRMPickedArray,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid91.obj, IID_IDirect3DRMPickedArray)."
+0x007F8560,IID_IDirect3DRMFaceArray,_IID_IDirect3DRMFaceArray,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid92.obj, IID_IDirect3DRMFaceArray)."
+0x007F8570,IID_IDirect3DRMAnimationArray,_IID_IDirect3DRMAnimationArray,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRMAnimationArray)."
+0x007F8580,IID_IDirect3DRMUserVisual,_IID_IDirect3DRMUserVisual,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid93.obj, IID_IDirect3DRMUserVisual)."
+0x007F8590,IID_IDirect3DRMShadow,_IID_IDirect3DRMShadow,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid94.obj, IID_IDirect3DRMShadow)."
+0x007F85A0,IID_IDirect3DRMShadow2,_IID_IDirect3DRMShadow2,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRMShadow2)."
+0x007F85B0,IID_IDirect3DRMInterpolator,_IID_IDirect3DRMInterpolator,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid95.obj, IID_IDirect3DRMInterpolator)."
+0x007F85C0,IID_IDirect3DRMProgressiveMesh,_IID_IDirect3DRMProgressiveMesh,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid96.obj, IID_IDirect3DRMProgressiveMesh)."
+0x007F85D0,IID_IDirect3DRMPicked2Array,_IID_IDirect3DRMPicked2Array,"The complete little-endian GUID matches VC6 SDK D3DRMOBJ.H (DXGUID.LIB: guid97.obj, IID_IDirect3DRMPicked2Array)."
+0x007F85E0,IID_IDirect3DRMClippedVisual,_IID_IDirect3DRMClippedVisual,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drmobj.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRMClippedVisual)."
+0x007F85F0,IID_IDirect3DRM,_IID_IDirect3DRM,"The complete little-endian GUID matches VC6 SDK D3DRM.H (DXGUID.LIB: guid98.obj, IID_IDirect3DRM)."
+0x007F8600,IID_IDirect3DRM2,_IID_IDirect3DRM2,"The complete little-endian GUID matches VC6 SDK D3DRM.H (DXGUID.LIB: guid99.obj, IID_IDirect3DRM2)."
+0x007F8610,IID_IDirect3DRM3,_IID_IDirect3DRM3,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drm.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirect3DRM3)."
+0x007F8620,CLSID_CDirect3DRM,_CLSID_CDirect3DRM,"The complete little-endian GUID matches MinGW-w64 10.0.0 d3drm.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_CDirect3DRM)."
+0x007F8630,IID_IDirect3DRMWinDevice,_IID_IDirect3DRMWinDevice,"The complete little-endian GUID matches VC6 SDK D3DRMWIN.H (DXGUID.LIB: guid100.obj, IID_IDirect3DRMWinDevice)."
+0x007F8640,TID_D3DRMInfo,_TID_D3DRMInfo,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMInfo.
+0x007F8650,TID_D3DRMMesh,_TID_D3DRMMesh,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMesh; the adjacent definitions distinguish the template and interface UUID groups.
+0x007F8660,TID_D3DRMVector,_TID_D3DRMVector,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMVector.
+0x007F8670,TID_D3DRMMeshFace,_TID_D3DRMMeshFace,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMeshFace.
+0x007F8680,TID_D3DRMMaterial,_TID_D3DRMMaterial,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMaterial.
+0x007F8690,TID_D3DRMMaterialArray,_TID_D3DRMMaterialArray,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMaterialArray.
+0x007F86A0,TID_D3DRMFrame,_TID_D3DRMFrame,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMFrame; the adjacent definitions distinguish the template and interface UUID groups.
+0x007F86B0,TID_D3DRMFrameTransformMatrix,_TID_D3DRMFrameTransformMatrix,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMFrameTransformMatrix.
+0x007F86C0,TID_D3DRMMeshMaterialList,_TID_D3DRMMeshMaterialList,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMeshMaterialList.
+0x007F86D0,TID_D3DRMMeshTextureCoords,_TID_D3DRMMeshTextureCoords,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMeshTextureCoords.
+0x007F86E0,TID_D3DRMMeshNormals,_TID_D3DRMMeshNormals,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMeshNormals.
+0x007F86F0,TID_D3DRMCoords2d,_TID_D3DRMCoords2d,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMCoords2d.
+0x007F8700,TID_D3DRMMatrix4x4,_TID_D3DRMMatrix4x4,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMatrix4x4.
+0x007F8710,TID_D3DRMAnimation,_TID_D3DRMAnimation,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMAnimation.
+0x007F8720,TID_D3DRMAnimationSet,_TID_D3DRMAnimationSet,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMAnimationSet.
+0x007F8730,TID_D3DRMAnimationKey,_TID_D3DRMAnimationKey,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMAnimationKey.
+0x007F8740,TID_D3DRMFloatKeys,_TID_D3DRMFloatKeys,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMFloatKeys.
+0x007F8750,TID_D3DRMMaterialAmbientColor,_TID_D3DRMMaterialAmbientColor,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMaterialAmbientColor.
+0x007F8760,TID_D3DRMMaterialDiffuseColor,_TID_D3DRMMaterialDiffuseColor,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMaterialDiffuseColor.
+0x007F8770,TID_D3DRMMaterialSpecularColor,_TID_D3DRMMaterialSpecularColor,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMaterialSpecularColor.
+0x007F8780,TID_D3DRMMaterialEmissiveColor,_TID_D3DRMMaterialEmissiveColor,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMaterialEmissiveColor.
+0x007F8790,TID_D3DRMMaterialPower,_TID_D3DRMMaterialPower,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMaterialPower.
+0x007F87A0,TID_D3DRMColorRGBA,_TID_D3DRMColorRGBA,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMColorRGBA.
+0x007F87B0,TID_D3DRMColorRGB,_TID_D3DRMColorRGB,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMColorRGB.
+0x007F87C0,TID_D3DRMGuid,_TID_D3DRMGuid,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMGuid.
+0x007F87D0,TID_D3DRMTextureFilename,_TID_D3DRMTextureFilename,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMTextureFilename.
+0x007F87E0,TID_D3DRMTextureReference,_TID_D3DRMTextureReference,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMTextureReference.
+0x007F87F0,TID_D3DRMIndexedColor,_TID_D3DRMIndexedColor,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMIndexedColor.
+0x007F8800,TID_D3DRMMeshVertexColors,_TID_D3DRMMeshVertexColors,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMeshVertexColors.
+0x007F8810,TID_D3DRMMaterialWrap,_TID_D3DRMMaterialWrap,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMaterialWrap.
+0x007F8820,TID_D3DRMBoolean,_TID_D3DRMBoolean,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMBoolean.
+0x007F8830,TID_D3DRMMeshFaceWraps,_TID_D3DRMMeshFaceWraps,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMMeshFaceWraps.
+0x007F8840,TID_D3DRMBoolean2d,_TID_D3DRMBoolean2d,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMBoolean2d.
+0x007F8850,TID_D3DRMTimedFloatKeys,_TID_D3DRMTimedFloatKeys,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMTimedFloatKeys.
+0x007F8860,TID_D3DRMAnimationOptions,_TID_D3DRMAnimationOptions,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMAnimationOptions.
+0x007F8870,TID_D3DRMFramePosition,_TID_D3DRMFramePosition,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMFramePosition.
+0x007F8880,TID_D3DRMFrameVelocity,_TID_D3DRMFrameVelocity,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMFrameVelocity.
+0x007F8890,TID_D3DRMFrameRotation,_TID_D3DRMFrameRotation,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMFrameRotation.
+0x007F88A0,TID_D3DRMLight,_TID_D3DRMLight,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMLight; the adjacent definitions distinguish the template and interface UUID groups.
+0x007F88B0,TID_D3DRMCamera,_TID_D3DRMCamera,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMCamera.
+0x007F88C0,TID_D3DRMAppData,_TID_D3DRMAppData,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMAppData.
+0x007F88D0,TID_D3DRMLightUmbra,_TID_D3DRMLightUmbra,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMLightUmbra.
+0x007F88E0,TID_D3DRMLightRange,_TID_D3DRMLightRange,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMLightRange.
+0x007F88F0,TID_D3DRMLightPenumbra,_TID_D3DRMLightPenumbra,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMLightPenumbra.
+0x007F8900,TID_D3DRMLightAttenuation,_TID_D3DRMLightAttenuation,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMLightAttenuation.
+0x007F8910,TID_D3DRMInlineData,_TID_D3DRMInlineData,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMInlineData.
+0x007F8920,TID_D3DRMUrl,_TID_D3DRMUrl,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMUrl.
+0x007F8930,TID_D3DRMProgressiveMesh,_TID_D3DRMProgressiveMesh,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMProgressiveMesh.
+0x007F8940,TID_D3DRMExternalVisual,_TID_D3DRMExternalVisual,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMExternalVisual.
+0x007F8950,TID_D3DRMStringProperty,_TID_D3DRMStringProperty,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMStringProperty.
+0x007F8960,TID_D3DRMPropertyBag,_TID_D3DRMPropertyBag,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMPropertyBag.
+0x007F8970,TID_D3DRMRightHanded,_TID_D3DRMRightHanded,The complete little-endian GUID matches MinGW-w64 10.0.0 libdxguid.a member lib32_libdxguid_a-dxguid.o symbol TID_D3DRMRightHanded.
+0x007F8980,CLSID_CDirectXFile,_CLSID_CDirectXFile,"The complete little-endian GUID matches MinGW-w64 10.0.0 dxfile.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_CDirectXFile)."
+0x007F8990,IID_IDirectXFile,_IID_IDirectXFile,"The complete little-endian GUID matches MinGW-w64 10.0.0 dxfile.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectXFile)."
+0x007F89A0,IID_IDirectXFileEnumObject,_IID_IDirectXFileEnumObject,"The complete little-endian GUID matches MinGW-w64 10.0.0 dxfile.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectXFileEnumObject)."
+0x007F89B0,IID_IDirectXFileSaveObject,_IID_IDirectXFileSaveObject,"The complete little-endian GUID matches MinGW-w64 10.0.0 dxfile.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectXFileSaveObject)."
+0x007F89C0,IID_IDirectXFileObject,_IID_IDirectXFileObject,"The complete little-endian GUID matches MinGW-w64 10.0.0 dxfile.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectXFileObject)."
+0x007F89D0,IID_IDirectXFileData,_IID_IDirectXFileData,"The complete little-endian GUID matches MinGW-w64 10.0.0 dxfile.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectXFileData); the adjacent definitions distinguish the template and interface UUID groups."
+0x007F89E0,IID_IDirectXFileDataReference,_IID_IDirectXFileDataReference,"The complete little-endian GUID matches MinGW-w64 10.0.0 dxfile.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectXFileDataReference)."
+0x007F89F0,IID_IDirectXFileBinary,_IID_IDirectXFileBinary,"The complete little-endian GUID matches MinGW-w64 10.0.0 dxfile.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectXFileBinary); the adjacent definitions distinguish the template and interface UUID groups."
+0x007F8A00,TID_DXFILEHeader,_TID_DXFILEHeader,"The complete little-endian GUID matches MinGW-w64 10.0.0 dxfile.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, TID_DXFILEHeader)."
+0x007F8A10,CLSID_DirectInput,_CLSID_DirectInput,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid111.obj, CLSID_DirectInput)."
+0x007F8A20,CLSID_DirectInputDevice,_CLSID_DirectInputDevice,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid112.obj, CLSID_DirectInputDevice)."
+0x007F8A30,IID_IDirectInputA,_IID_IDirectInputA,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid113.obj, IID_IDirectInputA)."
+0x007F8A40,IID_IDirectInputW,_IID_IDirectInputW,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid114.obj, IID_IDirectInputW)."
+0x007F8A50,IID_IDirectInput2A,_IID_IDirectInput2A,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid115.obj, IID_IDirectInput2A)."
+0x007F8A60,IID_IDirectInput2W,_IID_IDirectInput2W,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid116.obj, IID_IDirectInput2W)."
+0x007F8A70,IID_IDirectInputDeviceA,_IID_IDirectInputDeviceA,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid117.obj, IID_IDirectInputDeviceA)."
+0x007F8A80,IID_IDirectInputDeviceW,_IID_IDirectInputDeviceW,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid118.obj, IID_IDirectInputDeviceW)."
+0x007F8A90,IID_IDirectInputDevice2A,_IID_IDirectInputDevice2A,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid119.obj, IID_IDirectInputDevice2A)."
+0x007F8AA0,IID_IDirectInputDevice2W,_IID_IDirectInputDevice2W,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid120.obj, IID_IDirectInputDevice2W)."
+0x007F8AB0,IID_IDirectInputEffect,_IID_IDirectInputEffect,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid121.obj, IID_IDirectInputEffect)."
+0x007F8AC0,GUID_XAxis,_GUID_XAxis,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid122.obj, GUID_XAxis)."
+0x007F8AD0,GUID_YAxis,_GUID_YAxis,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid123.obj, GUID_YAxis)."
+0x007F8AE0,GUID_ZAxis,_GUID_ZAxis,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid124.obj, GUID_ZAxis)."
+0x007F8AF0,GUID_RxAxis,_GUID_RxAxis,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid125.obj, GUID_RxAxis)."
+0x007F8B00,GUID_RyAxis,_GUID_RyAxis,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid126.obj, GUID_RyAxis)."
+0x007F8B10,GUID_RzAxis,_GUID_RzAxis,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid127.obj, GUID_RzAxis)."
+0x007F8B20,GUID_Slider,_GUID_Slider,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid128.obj, GUID_Slider)."
+0x007F8B30,GUID_Button,_GUID_Button,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid129.obj, GUID_Button)."
+0x007F8B40,GUID_Key,_GUID_Key,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid130.obj, GUID_Key)."
+0x007F8B50,GUID_POV,_GUID_POV,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid131.obj, GUID_POV)."
+0x007F8B60,GUID_Unknown,_GUID_Unknown,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid132.obj, GUID_Unknown)."
+0x007F8B70,GUID_SysMouse,_GUID_SysMouse,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid133.obj, GUID_SysMouse)."
+0x007F8B80,GUID_SysKeyboard,_GUID_SysKeyboard,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid134.obj, GUID_SysKeyboard)."
+0x007F8B90,GUID_Joystick,_GUID_Joystick,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid135.obj, GUID_Joystick)."
+0x007F8BA0,GUID_ConstantForce,_GUID_ConstantForce,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid136.obj, GUID_ConstantForce)."
+0x007F8BB0,GUID_RampForce,_GUID_RampForce,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid137.obj, GUID_RampForce)."
+0x007F8BC0,GUID_Square,_GUID_Square,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid138.obj, GUID_Square)."
+0x007F8BD0,GUID_Sine,_GUID_Sine,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid139.obj, GUID_Sine)."
+0x007F8BE0,GUID_Triangle,_GUID_Triangle,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid140.obj, GUID_Triangle)."
+0x007F8BF0,GUID_SawtoothUp,_GUID_SawtoothUp,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid141.obj, GUID_SawtoothUp)."
+0x007F8C00,GUID_SawtoothDown,_GUID_SawtoothDown,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid142.obj, GUID_SawtoothDown)."
+0x007F8C10,GUID_Spring,_GUID_Spring,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid143.obj, GUID_Spring)."
+0x007F8C20,GUID_Damper,_GUID_Damper,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid144.obj, GUID_Damper)."
+0x007F8C30,GUID_Inertia,_GUID_Inertia,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid145.obj, GUID_Inertia)."
+0x007F8C40,GUID_Friction,_GUID_Friction,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid146.obj, GUID_Friction)."
+0x007F8C50,GUID_CustomForce,_GUID_CustomForce,"The complete little-endian GUID matches VC6 SDK DINPUT.H (DXGUID.LIB: guid147.obj, GUID_CustomForce)."
+0x007F8C60,IID_IDirectInputEffectDriver,_IID_IDirectInputEffectDriver,"The complete little-endian GUID matches MinGW-w64 10.0.0 dinputd.h (DXGUID.LIB: guid148.obj, IID_IDirectInputEffectDriver)."
+0x007F8C70,IID_IDirectInputJoyConfig,_IID_IDirectInputJoyConfig,"The complete little-endian GUID matches MinGW-w64 10.0.0 dinputd.h (DXGUID.LIB: guid149.obj, IID_IDirectInputJoyConfig)."
+0x007F8C90,GUID_KeyboardClass,_GUID_KeyboardClass,"The complete little-endian GUID matches MinGW-w64 10.0.0 dinputd.h (DXGUID.LIB: guid150.obj, GUID_KeyboardClass)."
+0x007F8CA0,GUID_MediaClass,_GUID_MediaClass,"The complete little-endian GUID matches MinGW-w64 10.0.0 dinputd.h (DXGUID.LIB: guid151.obj, GUID_MediaClass)."
+0x007F8CB0,GUID_MouseClass,_GUID_MouseClass,"The complete little-endian GUID matches MinGW-w64 10.0.0 dinputd.h (DXGUID.LIB: guid152.obj, GUID_MouseClass)."
+0x007F8CC0,GUID_HIDClass,_GUID_HIDClass,"The complete little-endian GUID matches MinGW-w64 10.0.0 dinputd.h (DXGUID.LIB: guid153.obj, GUID_HIDClass)."
+0x007F8CD0,IID_IDirectPlay2,_IID_IDirectPlay2,"The complete little-endian GUID matches VC6 SDK DPLAY.H (DXGUID.LIB: guid154.obj, IID_IDirectPlay2)."
+0x007F8CE0,IID_IDirectPlay2A,_IID_IDirectPlay2A,"The complete little-endian GUID matches VC6 SDK DPLAY.H (DXGUID.LIB: guid155.obj, IID_IDirectPlay2A)."
+0x007F8CF0,IID_IDirectPlay3,_IID_IDirectPlay3,"The complete little-endian GUID matches VC6 SDK DPLAY.H (DXGUID.LIB: guid156.obj, IID_IDirectPlay3)."
+0x007F8D00,IID_IDirectPlay3A,_IID_IDirectPlay3A,"The complete little-endian GUID matches VC6 SDK DPLAY.H (DXGUID.LIB: guid157.obj, IID_IDirectPlay3A)."
+0x007F8D10,IID_IDirectPlay4,_IID_IDirectPlay4,"The complete little-endian GUID matches MinGW-w64 10.0.0 dplay.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectPlay4)."
+0x007F8D20,IID_IDirectPlay4A,_IID_IDirectPlay4A,"The complete little-endian GUID matches MinGW-w64 10.0.0 dplay.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectPlay4A)."
+0x007F8D30,CLSID_DirectPlay,_CLSID_DirectPlay,"The complete little-endian GUID matches VC6 SDK DPLAY.H (DXGUID.LIB: guid158.obj, CLSID_DirectPlay)."
+0x007F8D40,DPSPGUID_IPX,_DPSPGUID_IPX,"The complete little-endian GUID matches VC6 SDK DPLAY.H (DXGUID.LIB: guid159.obj, DPSPGUID_IPX)."
+0x007F8D50,DPSPGUID_TCPIP,_DPSPGUID_TCPIP,"The complete little-endian GUID matches VC6 SDK DPLAY.H (DXGUID.LIB: guid160.obj, DPSPGUID_TCPIP)."
+0x007F8D60,DPSPGUID_SERIAL,_DPSPGUID_SERIAL,"The complete little-endian GUID matches VC6 SDK DPLAY.H (DXGUID.LIB: guid161.obj, DPSPGUID_SERIAL)."
+0x007F8D70,DPSPGUID_MODEM,_DPSPGUID_MODEM,"The complete little-endian GUID matches VC6 SDK DPLAY.H (DXGUID.LIB: guid162.obj, DPSPGUID_MODEM)."
+0x007F8D80,IID_IDirectPlay,_IID_IDirectPlay,"The complete little-endian GUID matches VC6 SDK DPLAY.H (DXGUID.LIB: guid163.obj, IID_IDirectPlay)."
+0x007F8D90,IID_IDirectPlayLobby,_IID_IDirectPlayLobby,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid164.obj, IID_IDirectPlayLobby)."
+0x007F8DA0,IID_IDirectPlayLobbyA,_IID_IDirectPlayLobbyA,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid165.obj, IID_IDirectPlayLobbyA)."
+0x007F8DB0,IID_IDirectPlayLobby2,_IID_IDirectPlayLobby2,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid166.obj, IID_IDirectPlayLobby2)."
+0x007F8DC0,IID_IDirectPlayLobby2A,_IID_IDirectPlayLobby2A,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid167.obj, IID_IDirectPlayLobby2A)."
+0x007F8DD0,IID_IDirectPlayLobby3,_IID_IDirectPlayLobby3,"The complete little-endian GUID matches MinGW-w64 10.0.0 dplobby.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectPlayLobby3)."
+0x007F8DE0,IID_IDirectPlayLobby3A,_IID_IDirectPlayLobby3A,"The complete little-endian GUID matches MinGW-w64 10.0.0 dplobby.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectPlayLobby3A)."
+0x007F8DF0,CLSID_DirectPlayLobby,_CLSID_DirectPlayLobby,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid168.obj, CLSID_DirectPlayLobby)."
+0x007F8E00,DPLPROPERTY_MessagesSupported,_DPLPROPERTY_MessagesSupported,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid169.obj, DPLPROPERTY_MessagesSupported)."
+0x007F8E10,DPLPROPERTY_LobbyGuid,_DPLPROPERTY_LobbyGuid,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid170.obj, DPLPROPERTY_LobbyGuid)."
+0x007F8E20,DPLPROPERTY_PlayerGuid,_DPLPROPERTY_PlayerGuid,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid171.obj, DPLPROPERTY_PlayerGuid)."
+0x007F8E30,DPLPROPERTY_PlayerScore,_DPLPROPERTY_PlayerScore,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid172.obj, DPLPROPERTY_PlayerScore)."
+0x007F8E40,DPAID_TotalSize,_DPAID_TotalSize,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid173.obj, DPAID_TotalSize)."
+0x007F8E50,DPAID_ServiceProvider,_DPAID_ServiceProvider,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid174.obj, DPAID_ServiceProvider)."
+0x007F8E60,DPAID_LobbyProvider,_DPAID_LobbyProvider,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid175.obj, DPAID_LobbyProvider)."
+0x007F8E70,DPAID_Phone,_DPAID_Phone,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid176.obj, DPAID_Phone)."
+0x007F8E80,DPAID_PhoneW,_DPAID_PhoneW,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid177.obj, DPAID_PhoneW)."
+0x007F8E90,DPAID_Modem,_DPAID_Modem,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid178.obj, DPAID_Modem)."
+0x007F8EA0,DPAID_ModemW,_DPAID_ModemW,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid179.obj, DPAID_ModemW)."
+0x007F8EB0,DPAID_INet,_DPAID_INet,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid180.obj, DPAID_INet)."
+0x007F8EC0,DPAID_INetW,_DPAID_INetW,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid181.obj, DPAID_INetW)."
+0x007F8ED0,DPAID_INetPort,_DPAID_INetPort,"The complete little-endian GUID matches MinGW-w64 10.0.0 dplobby.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, DPAID_INetPort)."
+0x007F8EE0,DPAID_ComPort,_DPAID_ComPort,"The complete little-endian GUID matches VC6 SDK DPLOBBY.H (DXGUID.LIB: guid182.obj, DPAID_ComPort)."
+0x007F8EF0,CLSID_DirectSound,_CLSID_DirectSound,"The complete little-endian GUID matches VC6 SDK DSOUND.H (DXGUID.LIB: guid101.obj, CLSID_DirectSound)."
+0x007F8F00,CLSID_DirectSoundCapture,_CLSID_DirectSoundCapture,"The complete little-endian GUID matches VC6 SDK DSOUND.H (DXGUID.LIB: guid102.obj, CLSID_DirectSoundCapture)."
+0x007F8F10,IID_IDirectSound,_IID_IDirectSound,"The complete little-endian GUID matches VC6 SDK DSOUND.H (DXGUID.LIB: guid103.obj, IID_IDirectSound)."
+0x007F8F20,IID_IDirectSoundBuffer,_IID_IDirectSoundBuffer,"The complete little-endian GUID matches VC6 SDK DSOUND.H (DXGUID.LIB: guid104.obj, IID_IDirectSoundBuffer)."
+0x007F8F30,IID_IDirectSound3DListener,_IID_IDirectSound3DListener,"The complete little-endian GUID matches VC6 SDK DSOUND.H (DXGUID.LIB: guid105.obj, IID_IDirectSound3DListener)."
+0x007F8F40,IID_IDirectSound3DBuffer,_IID_IDirectSound3DBuffer,"The complete little-endian GUID matches VC6 SDK DSOUND.H (DXGUID.LIB: guid106.obj, IID_IDirectSound3DBuffer)."
+0x007F8F50,IID_IDirectSoundCapture,_IID_IDirectSoundCapture,"The complete little-endian GUID matches VC6 SDK DSOUND.H (DXGUID.LIB: guid107.obj, IID_IDirectSoundCapture)."
+0x007F8F60,IID_IDirectSoundCaptureBuffer,_IID_IDirectSoundCaptureBuffer,"The complete little-endian GUID matches VC6 SDK DSOUND.H (DXGUID.LIB: guid108.obj, IID_IDirectSoundCaptureBuffer)."
+0x007F8F70,IID_IDirectSoundNotify,_IID_IDirectSoundNotify,"The complete little-endian GUID matches VC6 SDK DSOUND.H (DXGUID.LIB: guid109.obj, IID_IDirectSoundNotify)."
+0x007F8F80,IID_IKsPropertySet,_IID_IKsPropertySet,"The complete little-endian GUID matches VC6 SDK DSOUND.H (DXGUID.LIB: guid110.obj, IID_IKsPropertySet)."
+0x007F8F90,IID_IReferenceClock,_IID_IReferenceClock,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IReferenceClock)."
+0x007F8FA0,CLSID_DirectMusic,_CLSID_DirectMusic,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusic)."
+0x007F8FB0,CLSID_DirectMusicCollection,_CLSID_DirectMusicCollection,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicCollection)."
+0x007F8FC0,CLSID_DirectMusicSynth,_CLSID_DirectMusicSynth,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicSynth)."
+0x007F8FD0,IID_IDirectMusic,_IID_IDirectMusic,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusic)."
+0x007F8FE0,IID_IDirectMusicBuffer,_IID_IDirectMusicBuffer,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicBuffer)."
+0x007F8FF0,IID_IDirectMusicPort,_IID_IDirectMusicPort,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicPort)."
+0x007F9000,IID_IDirectMusicThru,_IID_IDirectMusicThru,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicThru)."
+0x007F9010,IID_IDirectMusicPortDownload,_IID_IDirectMusicPortDownload,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicPortDownload)."
+0x007F9020,IID_IDirectMusicDownload,_IID_IDirectMusicDownload,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicDownload)."
+0x007F9030,IID_IDirectMusicCollection,_IID_IDirectMusicCollection,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicCollection)."
+0x007F9040,IID_IDirectMusicInstrument,_IID_IDirectMusicInstrument,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicInstrument)."
+0x007F9050,IID_IDirectMusicDownloadedInstrument,_IID_IDirectMusicDownloadedInstrument,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicDownloadedInstrument)."
+0x007F9060,GUID_DMUS_PROP_GM_Hardware,_GUID_DMUS_PROP_GM_Hardware,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_GM_Hardware)."
+0x007F9070,GUID_DMUS_PROP_GS_Hardware,_GUID_DMUS_PROP_GS_Hardware,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_GS_Hardware)."
+0x007F9080,GUID_DMUS_PROP_XG_Hardware,_GUID_DMUS_PROP_XG_Hardware,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_XG_Hardware)."
+0x007F9090,GUID_DMUS_PROP_XG_Capable,_GUID_DMUS_PROP_XG_Capable,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_XG_Capable)."
+0x007F90A0,GUID_DMUS_PROP_GS_Capable,_GUID_DMUS_PROP_GS_Capable,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_GS_Capable)."
+0x007F90B0,GUID_DMUS_PROP_DLS1,_GUID_DMUS_PROP_DLS1,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_DLS1)."
+0x007F90C0,GUID_DMUS_PROP_SynthSink_DSOUND,_GUID_DMUS_PROP_SynthSink_DSOUND,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_SynthSink_DSOUND)."
+0x007F90D0,GUID_DMUS_PROP_SynthSink_WAVE,_GUID_DMUS_PROP_SynthSink_WAVE,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_SynthSink_WAVE)."
+0x007F90E0,GUID_DMUS_PROP_WriteLatency,_GUID_DMUS_PROP_WriteLatency,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_WriteLatency)."
+0x007F90F0,GUID_DMUS_PROP_WritePeriod,_GUID_DMUS_PROP_WritePeriod,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_WritePeriod)."
+0x007F9100,GUID_DMUS_PROP_MemorySize,_GUID_DMUS_PROP_MemorySize,The named GUID matches the complete DirectX 6.1 SDK DXGUID.LIB .rdata section at 0x007F7D20 plus its symbol offset 0x13E0.
+0x007F9110,GUID_DMUS_PROP_WavesReverb,_GUID_DMUS_PROP_WavesReverb,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_WavesReverb)."
+0x007F9120,GUID_DMUS_PROP_Effects,_GUID_DMUS_PROP_Effects,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_Effects)."
+0x007F9130,GUID_DMUS_PROP_LegacyCaps,_GUID_DMUS_PROP_LegacyCaps,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_LegacyCaps)."
+0x007F9140,GUID_DMUS_PROP_Volume,_GUID_DMUS_PROP_Volume,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusicc.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DMUS_PROP_Volume)."
+0x007F9150,CLSID_DirectMusicPerformance,_CLSID_DirectMusicPerformance,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicPerformance)."
+0x007F9160,CLSID_DirectMusicSegment,_CLSID_DirectMusicSegment,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicSegment)."
+0x007F9170,CLSID_DirectMusicSegmentState,_CLSID_DirectMusicSegmentState,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicSegmentState)."
+0x007F9180,CLSID_DirectMusicGraph,_CLSID_DirectMusicGraph,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicGraph)."
+0x007F9190,CLSID_DirectMusicTempoTrack,_CLSID_DirectMusicTempoTrack,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicTempoTrack)."
+0x007F91A0,CLSID_DirectMusicSeqTrack,_CLSID_DirectMusicSeqTrack,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicSeqTrack)."
+0x007F91B0,CLSID_DirectMusicSysExTrack,_CLSID_DirectMusicSysExTrack,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicSysExTrack)."
+0x007F91C0,CLSID_DirectMusicTimeSigTrack,_CLSID_DirectMusicTimeSigTrack,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicTimeSigTrack)."
+0x007F91D0,CLSID_DirectMusicStyle,_CLSID_DirectMusicStyle,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicStyle)."
+0x007F91E0,CLSID_DirectMusicChordTrack,_CLSID_DirectMusicChordTrack,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicChordTrack)."
+0x007F91F0,CLSID_DirectMusicCommandTrack,_CLSID_DirectMusicCommandTrack,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicCommandTrack)."
+0x007F9200,CLSID_DirectMusicStyleTrack,_CLSID_DirectMusicStyleTrack,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicStyleTrack)."
+0x007F9210,CLSID_DirectMusicMotifTrack,_CLSID_DirectMusicMotifTrack,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicMotifTrack)."
+0x007F9220,CLSID_DirectMusicChordMap,_CLSID_DirectMusicChordMap,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicChordMap)."
+0x007F9230,CLSID_DirectMusicComposer,_CLSID_DirectMusicComposer,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicComposer)."
+0x007F9240,CLSID_DirectMusicSignPostTrack,_CLSID_DirectMusicSignPostTrack,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicSignPostTrack)."
+0x007F9250,CLSID_DirectMusicLoader,_CLSID_DirectMusicLoader,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicLoader)."
+0x007F9260,CLSID_DirectMusicBandTrack,_CLSID_DirectMusicBandTrack,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicBandTrack)."
+0x007F9270,CLSID_DirectMusicBand,_CLSID_DirectMusicBand,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicBand)."
+0x007F9280,CLSID_DirectMusicChordMapTrack,_CLSID_DirectMusicChordMapTrack,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicChordMapTrack)."
+0x007F9290,CLSID_DirectMusicMuteTrack,_CLSID_DirectMusicMuteTrack,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, CLSID_DirectMusicMuteTrack)."
+0x007F92A0,GUID_DirectMusicAllTypes,_GUID_DirectMusicAllTypes,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DirectMusicAllTypes)."
+0x007F92B0,GUID_NOTIFICATION_SEGMENT,_GUID_NOTIFICATION_SEGMENT,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_NOTIFICATION_SEGMENT)."
+0x007F92C0,GUID_NOTIFICATION_PERFORMANCE,_GUID_NOTIFICATION_PERFORMANCE,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_NOTIFICATION_PERFORMANCE)."
+0x007F92D0,GUID_NOTIFICATION_MEASUREANDBEAT,_GUID_NOTIFICATION_MEASUREANDBEAT,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_NOTIFICATION_MEASUREANDBEAT)."
+0x007F92E0,GUID_NOTIFICATION_CHORD,_GUID_NOTIFICATION_CHORD,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_NOTIFICATION_CHORD)."
+0x007F92F0,GUID_NOTIFICATION_COMMAND,_GUID_NOTIFICATION_COMMAND,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_NOTIFICATION_COMMAND)."
+0x007F9300,GUID_CommandParam,_GUID_CommandParam,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_CommandParam)."
+0x007F9310,GUID_ChordParam,_GUID_ChordParam,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_ChordParam)."
+0x007F9320,GUID_RhythmParam,_GUID_RhythmParam,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_RhythmParam)."
+0x007F9330,GUID_IDirectMusicStyle,_GUID_IDirectMusicStyle,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_IDirectMusicStyle)."
+0x007F9340,GUID_TimeSignature,_GUID_TimeSignature,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_TimeSignature)."
+0x007F9350,GUID_TempoParam,_GUID_TempoParam,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_TempoParam)."
+0x007F9360,GUID_IDirectMusicBand,_GUID_IDirectMusicBand,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_IDirectMusicBand)."
+0x007F9370,GUID_IDirectMusicChordMap,_GUID_IDirectMusicChordMap,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_IDirectMusicChordMap)."
+0x007F9380,GUID_MuteParam,_GUID_MuteParam,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_MuteParam)."
+0x007F9390,GUID_Download,_GUID_Download,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_Download)."
+0x007F93A0,GUID_Unload,_GUID_Unload,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_Unload)."
+0x007F93B0,GUID_ConnectToDLSCollection,_GUID_ConnectToDLSCollection,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_ConnectToDLSCollection)."
+0x007F93C0,GUID_Enable_Auto_Download,_GUID_Enable_Auto_Download,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_Enable_Auto_Download)."
+0x007F93D0,GUID_Disable_Auto_Download,_GUID_Disable_Auto_Download,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_Disable_Auto_Download)."
+0x007F93E0,GUID_Clear_All_Bands,_GUID_Clear_All_Bands,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_Clear_All_Bands)."
+0x007F93F0,GUID_StandardMIDIFile,_GUID_StandardMIDIFile,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_StandardMIDIFile)."
+0x007F9400,GUID_DisableTimeSig,_GUID_DisableTimeSig,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DisableTimeSig)."
+0x007F9410,GUID_EnableTimeSig,_GUID_EnableTimeSig,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_EnableTimeSig)."
+0x007F9420,GUID_DisableTempo,_GUID_DisableTempo,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DisableTempo)."
+0x007F9430,GUID_EnableTempo,_GUID_EnableTempo,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_EnableTempo)."
+0x007F9440,GUID_PerfMasterTempo,_GUID_PerfMasterTempo,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_PerfMasterTempo)."
+0x007F9450,GUID_PerfMasterVolume,_GUID_PerfMasterVolume,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_PerfMasterVolume)."
+0x007F9460,GUID_PerfMasterGrooveLevel,_GUID_PerfMasterGrooveLevel,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_PerfMasterGrooveLevel)."
+0x007F9470,GUID_PerfAutoDownload,_GUID_PerfAutoDownload,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_PerfAutoDownload)."
+0x007F9480,GUID_DefaultGMCollection,_GUID_DefaultGMCollection,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, GUID_DefaultGMCollection)."
+0x007F9490,IID_IDirectMusicLoader,_IID_IDirectMusicLoader,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicLoader)."
+0x007F94A0,IID_IDirectMusicGetLoader,_IID_IDirectMusicGetLoader,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicGetLoader)."
+0x007F94B0,IID_IDirectMusicObject,_IID_IDirectMusicObject,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicObject)."
+0x007F94C0,IID_IDirectMusicSegment,_IID_IDirectMusicSegment,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicSegment)."
+0x007F94D0,IID_IDirectMusicSegmentState,_IID_IDirectMusicSegmentState,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicSegmentState)."
+0x007F94E0,IID_IDirectMusicTrack,_IID_IDirectMusicTrack,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicTrack)."
+0x007F94F0,IID_IDirectMusicPerformance,_IID_IDirectMusicPerformance,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicPerformance)."
+0x007F9500,IID_IDirectMusicTool,_IID_IDirectMusicTool,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmplugin.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicTool)."
+0x007F9510,IID_IDirectMusicGraph,_IID_IDirectMusicGraph,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicGraph)."
+0x007F9520,IID_IDirectMusicStyle,_IID_IDirectMusicStyle,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicStyle)."
+0x007F9530,IID_IDirectMusicChordMap,_IID_IDirectMusicChordMap,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicChordMap)."
+0x007F9540,IID_IDirectMusicComposer,_IID_IDirectMusicComposer,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicComposer)."
+0x007F9550,IID_IDirectMusicBand,_IID_IDirectMusicBand,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmusici.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IDirectMusicBand)."
+0x007F9560,IID_IKsControl,_IID_IKsControl,"The complete little-endian GUID matches MinGW-w64 10.0.0 devicetopology.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, IID_IKsControl)."
+0x007F9570,KSDATAFORMAT_SUBTYPE_MIDI,_KSDATAFORMAT_SUBTYPE_MIDI,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmksctrl.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, KSDATAFORMAT_SUBTYPE_MIDI)."
+0x007F9580,KSDATAFORMAT_SUBTYPE_DIRECTMUSIC,_KSDATAFORMAT_SUBTYPE_DIRECTMUSIC,"The complete little-endian GUID matches MinGW-w64 10.0.0 dmksctrl.h (libdxguid.a: lib32_libdxguid_a-dxguid.o, KSDATAFORMAT_SUBTYPE_DIRECTMUSIC)."
+0x007E94F0,LIBID_BlowfishLibrary,_LIBID_BlowfishLibrary,The complete little-endian GUID matches reference/tibsun/code/iblowfish_i.c.
+0x007E9500,CLSID_BlowfishObject,_CLSID_BlowfishObject,The complete little-endian GUID matches reference/tibsun/code/iblowfish_i.c.
+0x007E9510,LIBID_TiberianSun,_LIBID_TiberianSun,The complete little-endian GUID matches reference/tibsun/code/isun_i.c.
+0x007E9530,IID_ILinkStream,_IID_ILinkStream,The complete little-endian GUID matches reference/tibsun/code/isun_i.c.
+0x007E9550,IID_IPowerEvents,_IID_IPowerEvents,The complete little-endian GUID matches reference/tibsun/code/ipowerevents_i.c.
+0x007E9970,CLSID_AITriggerClass,_CLSID_AITriggerClass,The complete little-endian GUID matches reference/tibsun/code/isun_i.c.
+0x007E99C0,LIBID_AIHouseClass,_LIBID_AIHouseClass,The complete little-endian GUID matches reference/tibsun/code/isun_i.c.
+0x007E99D0,CLSID_AIHouse,_CLSID_AIHouse,The complete little-endian GUID matches reference/tibsun/code/isun_i.c.
+0x007E99E0,CLSID_AIMeade,_CLSID_AIMeade,The complete little-endian GUID matches reference/tibsun/code/isun_i.c.
+0x007E99F0,CLSID_AIJackson,_CLSID_AIJackson,The complete little-endian GUID matches reference/tibsun/code/isun_i.c.
+0x007E9A00,CLSID_AIGrant,_CLSID_AIGrant,The complete little-endian GUID matches reference/tibsun/code/isun_i.c.
+0x007E9A10,CLSID_AIHooker,_CLSID_AIHooker,The complete little-endian GUID matches reference/tibsun/code/isun_i.c.
+0x007E9A20,LIBID_LocomotionLibrary,_LIBID_LocomotionLibrary,The complete little-endian GUID matches reference/tibsun/code/ilocos_i.c.
+0x007E9AD0,LocomotionClass::CLSIDs::Rocket,?Rocket@CLSIDs@LocomotionClass@@2U_GUID@@B,"YRpp LocomotionClass.h supplies the address, RocketLocomotionClass.h supplies the UUID and startup.cpp registers this class ID."
+0x007E9AF0,IID_IAIHouse,_IID_IAIHouse,The complete little-endian GUID matches reference/tibsun/code/iaihouse_i.c.
+0x007E9B30,IID_IBlockCipher,_IID_IBlockCipher,The complete little-endian GUID matches reference/tibsun/code/iblockci_i.c.
+0x007F7C20,IID_IWOLBrowserEvent,_IID_IWOLBrowserEvent,Consecutive 16-byte GUIDs match the named initializers and order in Electronic Arts CnC_Renegade 3e00c3a1 Code/WOLBrowser/WOLBrowser_i.c.
+0x007F7C30,IID_IWOLBrowser,_IID_IWOLBrowser,Consecutive 16-byte GUIDs match the named initializers and order in Electronic Arts CnC_Renegade 3e00c3a1 Code/WOLBrowser/WOLBrowser_i.c.
+0x007F7C40,IID_IWOLBrowserScript,_IID_IWOLBrowserScript,Consecutive 16-byte GUIDs match the named initializers and order in Electronic Arts CnC_Renegade 3e00c3a1 Code/WOLBrowser/WOLBrowser_i.c.
+0x007F7C50,LIBID_WOLBrowserLib,_LIBID_WOLBrowserLib,Consecutive 16-byte GUIDs match the named initializers and order in Electronic Arts CnC_Renegade 3e00c3a1 Code/WOLBrowser/WOLBrowser_i.c.
+0x007F7C60,CLSID_WOLBrowser,_CLSID_WOLBrowser,Consecutive 16-byte GUIDs match the named initializers and order in Electronic Arts CnC_Renegade 3e00c3a1 Code/WOLBrowser/WOLBrowser_i.c.
+0x007F7F00,IID_IDDMotionCompContainer,_IID_IDDMotionCompContainer,"The 16-byte constant is the named external in Microsoft DirectX 6.1 SDK DXGUID.LIB (obj/i386/dxguid.obj, library SHA-256 92944ec5d1d68779f907d9c95557a2e70d01bb32220c79aefb8b780174ebd492)."
+0x007F7F10,IID_IDirectDrawMotionComp,_IID_IDirectDrawMotionComp,"The 16-byte constant is the named external in Microsoft DirectX 6.1 SDK DXGUID.LIB (obj/i386/dxguid.obj, library SHA-256 92944ec5d1d68779f907d9c95557a2e70d01bb32220c79aefb8b780174ebd492)."
+0x007F7F70,GUID_D3DCommandBufferCallbacks,_GUID_D3DCommandBufferCallbacks,"The 16-byte constant is the named external in Microsoft DirectX 6.1 SDK DXGUID.LIB (obj/i386/dxguid.obj, library SHA-256 92944ec5d1d68779f907d9c95557a2e70d01bb32220c79aefb8b780174ebd492)."
+0x007F8C80,GUID_GAMEENUM_BUS_ENUMERATOR,_GUID_GAMEENUM_BUS_ENUMERATOR,"The 16-byte constant is the named external in Microsoft DirectX 6.1 SDK DXGUID.LIB (obj/i386/dxguid.obj, library SHA-256 92944ec5d1d68779f907d9c95557a2e70d01bb32220c79aefb8b780174ebd492)."
