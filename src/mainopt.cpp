@@ -896,7 +896,8 @@ BOOL CALLBACK Confirm_Mode_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 }
 
 
-static __forceinline BOOL Display_Options_Dialog_Body(HWND window, UINT message, WPARAM wparam)
+// FUNCTION: GAMEMD 0x00561400
+BOOL CALLBACK Display_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
 	enum {
 		MIN_WIDTH = 640,
@@ -912,18 +913,20 @@ static __forceinline BOOL Display_Options_Dialog_Body(HWND window, UINT message,
 	static int _previous_mode = -1;
 	static bool _initialized = true;
 
+	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+	if (rc != 0) {
+		return(rc);
+	}
+
 	int * result = (int *)GetWindowLong(window, DWL_USER);
 	switch (message) {
 		case WM_COMMAND:
 			switch (LOWORD(wparam)) {
-				default:
-					return(0);
-
 				case 0x5D9: {
 					HWND list = GetDlgItem(window, 0x5D9);
 					_current_mode = ListBox_GetCurSel(list);
 				}
-				return(0);
+				break;
 
 				case 1:
 				case 0x6CB: {
@@ -941,6 +944,9 @@ static __forceinline BOOL Display_Options_Dialog_Body(HWND window, UINT message,
 					if (button) {
 						Options.StretchMovies = Button_GetCheck(button) == BST_CHECKED;
 					}
+					delete [] _modes;
+					_modes = NULL;
+					*result = 1;
 				}
 				break;
 
@@ -948,11 +954,8 @@ static __forceinline BOOL Display_Options_Dialog_Body(HWND window, UINT message,
 					delete [] _modes;
 					_modes = NULL;
 					*result = 2;
-					return(0);
+					break;
 			}
-			delete [] _modes;
-			_modes = NULL;
-			*result = 1;
 			break;
 
 		case 0x497: {
@@ -1001,14 +1004,4 @@ static __forceinline BOOL Display_Options_Dialog_Body(HWND window, UINT message,
 
 	}
 	return(0);
-}
-
-// FUNCTION: GAMEMD 0x00561400
-BOOL CALLBACK Display_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
-{
-	int rc = UI::StandardWndProc(window, message, wparam, lparam);
-	if (rc == 0) {
-		return Display_Options_Dialog_Body(window, message, wparam);
-	}
-	return rc;
 }

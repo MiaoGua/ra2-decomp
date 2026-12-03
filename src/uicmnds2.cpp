@@ -123,23 +123,6 @@ char const * __fastcall StringTable::GetLanguageName(CSFLanguages language)
 extern char UICmd_CsfFilename[];
 void __cdecl DebugString(char const * format, ...);
 
-static inline int _Read_Header(char const * name)
-{
-	CSFHeader header;
-	CCFileClass file(name);
-	int ok = 0;
-	if (!file.Is_Available(0) || !file.Open()) {
-		return 0;
-	}
-	if (file.Read(&header, sizeof(header)) == sizeof(CSFHeader) && header.Signature == CSF_SIGNATURE) {
-		StringTable::LabelCount = header.NumLabels;
-		StringTable::ValueCount = header.NumValues;
-		StringTable::Language = (CSFLanguages)((header.CSFVersion < 2) ? 0 : header.Language);
-		ok = 1;
-	}
-	return ok;
-}
-
 // FUNCTION: GAMEMD 0x007346A0
 int __fastcall StringTable::LoadFile(char const * filename)
 {
@@ -159,8 +142,23 @@ int __fastcall StringTable::LoadFile(char const * filename)
 	}
 	strcat(UICmd_CsfFilename, ".csf");
 
-	int ok = _Read_Header(UICmd_CsfFilename);
-	if (!ok || !ValueCount || !LabelCount) {
+	int header_valid;
+	{
+		CSFHeader header;
+		CCFileClass file(UICmd_CsfFilename);
+		header_valid = 0;
+		if (!file.Is_Available() || !file.Open()) {
+			goto check_header;
+		}
+		if (file.Read(&header, sizeof(header)) == sizeof(header) && header.Signature == CSF_SIGNATURE) {
+			LabelCount = header.NumLabels;
+			ValueCount = header.NumValues;
+			Language = header.CSFVersion < 2 ? CSF_US : header.Language;
+			header_valid = 1;
+		}
+	}
+check_header:
+	if (!header_valid || !ValueCount || !LabelCount) {
 		return 0;
 	}
 

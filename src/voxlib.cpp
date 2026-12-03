@@ -1803,22 +1803,12 @@ void Precalculate_Normal_Lookup(Vector3 const & light, int normal_type)
 	VoxelNormalTranslateTable[VOXEL_PALETTE_SIZE - 3] = VOXEL_PALETTE_LOOKUP_NEUTRAL;
 }
 
-inline Vector3 Halfway_Vector(Vector3 const & light, Vector3 const & viewer)
-{
-	Vector3 sum = viewer + light;
-	float len = (float)fastmath::sqrt(sum.X*sum.X + sum.Y*sum.Y + sum.Z*sum.Z);
-	if (len != 0.0) {
-		return(sum / len);
-	}
-	return(sum);
-}
-
 // FUNCTION: GAMEMD 0x007586F0
 void Precalculate_Normal_Lookup(Vector3 const & light, Vector3 const & viewer, float specular_strength, int normal_type)
 {
 	Vector3 const * normal_table = VoxelNormalTables[normal_type];
 
-	Vector3 halfway = Halfway_Vector(light, viewer);
+	Vector3 const & halfway = Normalize(viewer + light);
 
 	for (int i = 0; i < VoxelNormalTableEntryCount[normal_type]; i++) {
 		Vector3 const & normal = normal_table[i];

@@ -2327,16 +2327,16 @@ int CellClass::Tiberium_Adjust(bool pregame)
 	return(0);
 }
 
-static inline Coord Crate_Sound_Coord(CellClass const & cell)
-{
-	return(cell.Cell_Coord());
-}
-
 namespace Powerups {
 	extern int Weights[CRATE_COUNT];
 	extern AnimType Anims[CRATE_COUNT];
 	extern bool Naval[CRATE_COUNT];
 	extern double Arguments[CRATE_COUNT];
+}
+
+static inline bool Is_Water_Or_Beach(LandType land)
+{
+	return(land == LAND_WATER || land == LAND_BEACH);
 }
 
 // FUNCTION: GAMEMD 0x00481A00
@@ -2347,6 +2347,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 		int force_money = 0;
 		int damage;
 		Coord coord;
+		Cell const & cell = CellID;
 
 		if (Session.Type != GAME_NORMAL && object->House->Class->IsMultiplayPassive) {
 			return(true);
@@ -2354,7 +2355,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 
 		if (OverlayTypes[Overlay]->IsCrateTrigger) {
 			if (object->Tag != NULL) {
-				DebugString("Springing trigger on crate at %d,%d\n", CellID.X, CellID.Y);
+				DebugString("Springing trigger on crate at %d,%d\n", cell.X, cell.Y);
 				object->Tag->Spring(TEVENT_PICKUP_CRATE, object);
 				if (!object->IsActive) {
 					return(false);
@@ -2401,11 +2402,11 @@ bool CellClass::Goodie_Check(FootClass * object)
 			switch (powerup) {
 				case CRATE_UNIT:
 					if (object->House->CurUnits > 50) powerup = CRATE_MONEY;
-					if (Land == LAND_WATER || Land == LAND_BEACH) powerup = CRATE_MONEY;
+					if (Is_Water_Or_Beach(Land)) powerup = CRATE_MONEY;
 					break;
 				case CRATE_SQUAD:
 					if (object->House->CurInfantry > 100) powerup = CRATE_MONEY;
-					if (Land == LAND_WATER || Land == LAND_BEACH) powerup = CRATE_MONEY;
+					if (Is_Water_Or_Beach(Land)) powerup = CRATE_MONEY;
 					break;
 				case CRATE_ARMOR:
 					if (object->ArmorBias != 1) powerup = CRATE_MONEY;
@@ -2449,8 +2450,24 @@ bool CellClass::Goodie_Check(FootClass * object)
 		bool tospeak = false;
 		switch (powerup) {
 
+			case CRATE_MONEY:
+crate_money:
+				DebugString("Crate at %d,%d contains money\n", cell.X, cell.Y);
+				if (!force_money) {
+					force_money = Random_Pick((int)data, (int)data + 900);
+				}
+				if (!object->House->Is_Player_Control() || Session.Type != GAME_NORMAL) {
+					object->House->Refund_Money(force_money);
+				} else {
+					PlayerPtr->Refund_Money(force_money);
+				}
+				if (object->House->Is_Player_Control()) {
+					VocClass::PlayAt(Rule->CrateMoneySound, Cell_Coord());
+				}
+				break;
+
 			case CRATE_GAS: {
-				DebugString("Crate at %d,%d contains poison gas\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains poison gas\n", cell.X, cell.Y);
 				WarheadTypeClass * gas = WarheadTypeClass::From_Name("GAS");
 				damage = data;
 				Explosion_Damage(Center_Coord(), damage, NULL, gas, false);
@@ -2461,7 +2478,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 			}
 
 			case CRATE_TIBERIUM: {
-				DebugString("Crate at %d,%d contains tiberium\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains tiberium\n", cell.X, cell.Y);
 				TiberiumType tibtype = (TiberiumType)Random_Pick(0, Tiberiums.Count() - 1);
 				if (tibtype == TIBERIUM_CRUENTUS) {
 					tibtype = TIBERIUM_RIPARIUS;
@@ -2476,18 +2493,18 @@ bool CellClass::Goodie_Check(FootClass * object)
 			}
 
 			case CRATE_DARKNESS:
-				DebugString("Crate at %d,%d contains 'shroud'\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains 'shroud'\n", cell.X, cell.Y);
 				Map.Reshroud(object->House);
 				break;
 
 			case CRATE_REVEAL:
-				DebugString("Crate at %d,%d contains 'reveal'\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains 'reveal'\n", cell.X, cell.Y);
 				Map.Reveal(object->House);
-				VocClass::PlayAt(Rule->CrateRevealSound, Crate_Sound_Coord(*this));
+				VocClass::PlayAt(Rule->CrateRevealSound, Cell_Coord());
 				break;
 
 			case CRATE_UNIT: {
-				DebugString("Crate at %d,%d contains a unit\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains a unit\n", cell.X, cell.Y);
 				UnitTypeClass const * utp = NULL;
 
 				if (force_mcv) {
@@ -2544,24 +2561,8 @@ bool CellClass::Goodie_Check(FootClass * object)
 			case CRATE_SQUAD:
 				break;
 
-			case CRATE_MONEY:
-crate_money:
-				DebugString("Crate at %d,%d contains money\n", CellID.X, CellID.Y);
-				if (!force_money) {
-					force_money = Random_Pick((int)data, (int)data + 900);
-				}
-				if (!object->House->Is_Player_Control() || Session.Type != GAME_NORMAL) {
-					object->House->Refund_Money(force_money);
-				} else {
-					PlayerPtr->Refund_Money(force_money);
-				}
-				if (object->House->Is_Player_Control()) {
-					VocClass::PlayAt(Rule->CrateMoneySound, Crate_Sound_Coord(*this));
-				}
-				break;
-
 			case CRATE_EXPLOSION:
-				DebugString("Crate at %d,%d contains explosives\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains explosives\n", cell.X, cell.Y);
 				damage = data;
 				if (object != NULL) {
 					int d = damage;
@@ -2578,7 +2579,7 @@ crate_money:
 				break;
 
 			case CRATE_NAPALM:
-				DebugString("Crate at %d,%d contains napalm\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains napalm\n", cell.X, cell.Y);
 				coord = (object->Center_Coord() + Cell_Coord()) / 2;
 				new AnimClass(AnimTypes[0], coord);
 				damage = data;
@@ -2590,7 +2591,7 @@ crate_money:
 				break;
 
 			case CRATE_CLOAK: {
-				DebugString("Crate at %d,%d contains cloaking device\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains cloaking device\n", cell.X, cell.Y);
 				int i;
 				for (i = 0; i < DisplayClass::Layer[LAYER_GROUND].Count(); i++) {
 					ObjectClass * obj = DisplayClass::Layer[LAYER_GROUND][i];
@@ -2604,7 +2605,7 @@ crate_money:
 			}
 
 			case CRATE_VETERAN: {
-				DebugString("Crate at %d,%d contains veterancy(TM)\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains veterancy(TM)\n", cell.X, cell.Y);
 				int i;
 				for (i = 0; i < DisplayClass::Layer[LAYER_GROUND].Count(); i++) {
 					ObjectClass * obj = DisplayClass::Layer[LAYER_GROUND][i];
@@ -2627,7 +2628,7 @@ crate_money:
 			}
 
 			case CRATE_HEAL_BASE:
-				DebugString("Crate at %d,%d contains base healing\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains base healing\n", cell.X, cell.Y);
 				if (object->House->Is_Player_Control()) {
 					VocClass::PlayAt(Rule->HealCrateSound, Cell_Coord());
 				}
@@ -2642,7 +2643,7 @@ crate_money:
 				break;
 
 			case CRATE_ICBM: {
-				DebugString("Crate at %d,%d contains ICBM\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains ICBM\n", cell.X, cell.Y);
 				SuperWeaponTypeClass * super = SuperWeaponTypeClass::From_Action(ACTION_NUKE_BOMB);
 				int sindex = -1;
 				for (index = 0; index < object->House->SuperWeapon.Count(); index++) {
@@ -2659,7 +2660,7 @@ crate_money:
 			}
 
 			case CRATE_ARMOR:
-				DebugString("Crate at %d,%d contains armor\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains armor\n", cell.X, cell.Y);
 				for (index = 0; index < DisplayClass::Layer[LAYER_GROUND].Count(); index++) {
 					ObjectClass * obj = DisplayClass::Layer[LAYER_GROUND][index];
 
@@ -2678,7 +2679,7 @@ crate_money:
 				break;
 
 			case CRATE_SPEED:
-				DebugString("Crate at %d,%d contains speed\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains speed\n", cell.X, cell.Y);
 				for (index = 0; index < DisplayClass::Layer[LAYER_GROUND].Count(); index++) {
 					ObjectClass * obj = DisplayClass::Layer[LAYER_GROUND][index];
 
@@ -2698,7 +2699,7 @@ crate_money:
 				break;
 
 			case CRATE_FIREPOWER:
-				DebugString("Crate at %d,%d contains firepower\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains firepower\n", cell.X, cell.Y);
 				for (index = 0; index < DisplayClass::Layer[LAYER_GROUND].Count(); index++) {
 					ObjectClass * obj = DisplayClass::Layer[LAYER_GROUND][index];
 

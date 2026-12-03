@@ -4,6 +4,7 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#include "jumpjet.h"
 #include "droppod.h"
 #include "_map.h"
 #include "_rand.h"
@@ -24,8 +25,6 @@
 #include "layer.hh"
 #include <new.h>
 #include <math.h>
-
-#include "walk.h"
 
 // SYNTHETIC: GAMEMD 0x004B58A0 SYMBOL
 // _$E81

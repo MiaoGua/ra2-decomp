@@ -27,7 +27,7 @@ public:
 	const float operator [](int i) const { return((&X)[i]); }
 
 	void Normalize(void);
-	inline float Length(void) const;
+	inline float Length(void) const { return((float)fastmath::sqrt(X*X + Y*Y + Z*Z)); }
 	inline float Length2(void) const;
 
 	inline Vector3 operator-() const { return(Vector3(-X,-Y,-Z)); }
@@ -137,16 +137,14 @@ inline void Vector3::Normalize(void)
 
 inline Vector3 Normalize(const Vector3 & vec)
 {
+	Vector3 result;
 	float len = vec.Length();
 	if (len != 0.0) {
-		return(vec / len);
+		result = vec / len;
+	} else {
+		result = vec;
 	}
-	return(vec);
-}
-
-inline float Vector3::Length(void) const
-{
-	return((float)fastmath::sqrt(X*X + Y*Y + Z*Z));
+	return(result);
 }
 
 inline float Vector3::Length2(void) const

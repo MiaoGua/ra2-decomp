@@ -276,7 +276,7 @@ class ProgressTimerClass : protected CDTimerClass<T>
 
 		double Progress(void) const;
 		bool Has_Completed(void) const;
-		bool Has_Completed2(void) const;
+		bool In_Progress(void) const;
 
 		void Reverse(void) { DelayTime = Time_Spent(); }
 
@@ -320,7 +320,7 @@ inline bool ProgressTimerClass<T>::Has_Completed(void) const
 }
 
 template<class T>
-inline bool ProgressTimerClass<T>::Has_Completed2(void) const
+inline bool ProgressTimerClass<T>::In_Progress(void) const
 {
-	return(Progress() >= 1.0);
+	return(Progress() < 1.0);
 }

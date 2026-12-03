@@ -4,11 +4,10 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
-class OverlayTypeClass;
-#include <objbase.h>
 #include "always.h"
 #include "rect.h"
 #include "geometry.h"
+#include "swizzle.h"
 #include "overtype.h"
 #include "_convert.h"
 #include "_map.h"
@@ -32,7 +31,6 @@ class OverlayTypeClass;
 #include "scenario.h"
 #include "shapeset.h"
 #include "sun.h"
-#include "swizzle.h"
 #include "tracker.h"
 
 
