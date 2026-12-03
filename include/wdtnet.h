@@ -215,8 +215,8 @@ class WDTState : public ReferenceCounted {
 		bool IsPreviousCycle;
 };
 
-rc_ptr<WDTTerritory> FUN_0076AAB0(void);
-rc_ptr<WDTState> FUN_0076ABA0(void *data);
+rc_ptr<WDTTerritory> Create_WDT_Territory(void);
+rc_ptr<WDTState> Create_WDT_State(void *data);
 
 namespace WorldDominationTour
 {
@@ -243,8 +243,8 @@ namespace WorldDominationTour
 			unsigned char * Owners;
 	};
 
-	rc_ptr<State> __fastcall FUN_0076F470(rc_ptr<WDTState> const & state, unsigned int tick);
-	rc_ptr<State> __fastcall FUN_0076F500(void);
+	rc_ptr<State> __fastcall Create_State_For_Tick(rc_ptr<WDTState> const & state, unsigned int tick);
+	rc_ptr<State> __fastcall Create_Empty_State(void);
 
 	class History : public ReferenceCounted {
 		public:
@@ -318,8 +318,8 @@ namespace WorldDominationTour
 		public:
 			Territory(int id, INIClass const & ini, Wstring const & section, Wstring const & fileprefix, Wstring const & labelprefix);
 			virtual ~Territory(void);
-			void FUN_0076FB90(Selection * engine, ConvertClass * drawer, Point2D const & pos);
-			void FUN_0076FC50(Selection * engine, ConvertClass * drawer, Point2D const & pos);
+			void Create_Owner_Animation(Selection * engine, ConvertClass * drawer, Point2D const & pos);
+			void Create_Highlight_Animation(Selection * engine, ConvertClass * drawer, Point2D const & pos);
 			void Set_Highlight(bool active, Selection * engine);
 			MSShapeAnim * Remove_Target_Anim(void);
 			void Set_Target_Anim(MSShapeAnim * anim);
@@ -339,7 +339,7 @@ namespace WorldDominationTour
 	typedef DynamicVectorClass<rc_ptr<Territory> > TERR_LIST;
 	typedef VectorCursor<rc_ptr<Territory>, TERR_LIST> TERR_ITER;
 
-	rc_ptr<Territory> __fastcall FUN_0076F910(int id, INIClass const & ini, Wstring const & section, Wstring const & fileprefix, Wstring const & labelprefix);
+	rc_ptr<Territory> __fastcall Create_Territory(int id, INIClass const & ini, Wstring const & section, Wstring const & fileprefix, Wstring const & labelprefix);
 	rc_ptr<Territory> __fastcall Find_Territory_By_ID(TERR_LIST * list, int id);
 
 	class Map : public ReferenceCounted {
@@ -362,7 +362,7 @@ namespace WorldDominationTour
 			void Set_Back_Down(Selection * selection, bool hovered);
 			void Load(INIClass const & ini, Selection * selection, bool value);
 			void Start_Intro(Selection * selection, Voices * voices);
-			rc_ptr<Territory> FUN_0076F000(int id);
+			rc_ptr<Territory> Get_Territory_By_ID(int id);
 			ConvertClass * Get_Drawer(Wstring const & name);
 			MSShapeAnim * Load_Anim(INIClass const & ini, Wstring const & section, Wstring const & entry, ConvertClass * fallback);
 
@@ -632,7 +632,7 @@ namespace WorldDominationTour
 			YRVoiceStream * Stream;
 	};
 
-	rc_ptr<Map> __fastcall FUN_00767FB0(int map_id, int vq_anim, int faction);
+	rc_ptr<Map> __fastcall Create_Map(int map_id, int vq_anim, int faction);
 
 	class YRTextAnim : public MSAnim {
 		public:
@@ -722,8 +722,8 @@ namespace WorldDominationTour
 	void Write_Map_INI(char const * map_name, char const * pcx1_file_name, char const * pcx2_file_name);
 };
 
-rc_ptr<WorldDominationTour::History> __fastcall FUN_00767B00(rc_ptr<WDTState> const & state);
-rc_ptr<WorldDominationTour::Conflict> __fastcall FUN_00765F60(rc_ptr<WDTTerritory> const & territory);
+rc_ptr<WorldDominationTour::History> __fastcall Create_WDT_History(rc_ptr<WDTState> const & state);
+rc_ptr<WorldDominationTour::Conflict> __fastcall Create_WDT_Conflict(rc_ptr<WDTTerritory> const & territory);
 rc_ptr<WorldDominationTour::Campaign> __fastcall FUN_00764B30(Wstring const & name, rc_ptr<WorldDominationTour::CampaignProperties> const & props);
 void WDT_Review_Campaign(WorldDominationTour::Campaign * campaign);
 bool WDT_Select_Campaign(WorldDominationTour::Campaign * campaign, bool vq_anim);

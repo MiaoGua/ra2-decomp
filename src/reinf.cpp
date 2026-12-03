@@ -124,7 +124,7 @@ static TechnoClass * _Who_Can_Pop_Out_Of(Cell origin)
 			ptr = &ptr->Adjacent_Cell(FacingType(f));
 		}
 		BuildingClass * building = ptr->Cell_Building();
-		if (building && building->Strength > 0 && building->FUN_00459CA0()) {
+		if (building && building->Strength > 0 && building->Has_Clear_Exit_Cell()) {
 			candidate = building;
 		}
 	}
@@ -154,7 +154,7 @@ static bool _Create_Paradrop(TeamTypeClass const * teamtype, FootClass * object,
 		} else {
 			int source = object->House->Control.Edge;
 			if (source < 0 || source > 3) {
-				source = object->House->FUN_0050DA80();
+				source = object->House->Get_Edge();
 			}
 			dest = Map.Calculated_Cell((SourceType)source, CELL_NONE, CELL_NONE, SPEED_WINGED, true, MZONE_NORMAL);
 		}
@@ -491,7 +491,7 @@ int __fastcall Create_Paradrop_Planes(HouseClass * house, int air, int number, M
 		obj->IsALoaner = true;
 
 		int edge = house->Control.Edge;
-		if (edge < 0 || edge > 3) edge = house->FUN_0050DA80();
+		if (edge < 0 || edge > 3) edge = house->Get_Edge();
 		Cell newcell = Map.Calculated_Cell((SourceType)edge, CELL_NONE, CELL_NONE, SPEED_WINGED, true, MZONE_NORMAL);
 
 		obj->QueueMission(mission, false);
@@ -533,7 +533,7 @@ int __fastcall Create_Airstrike_Planes(HouseClass * house, int air, int number, 
 	TechnoTypeClass const * type = (TechnoTypeClass *)AircraftTypes[air];
 
 	int edge = house->Control.Edge;
-	if (edge < 0 || edge > 3) edge = house->FUN_0050DA80();
+	if (edge < 0 || edge > 3) edge = house->Get_Edge();
 	Cell edgecell = Map.Calculated_Cell((SourceType)edge, CELL_NONE, CELL_NONE, SPEED_WINGED, true, MZONE_NORMAL);
 
 	int sub;
@@ -601,7 +601,7 @@ int __fastcall Create_Spy_Planes(HouseClass * house, int air, int number, Missio
 		obj->IsALoaner = true;
 
 		int edge = house->Control.Edge;
-		if (edge < 0 || edge > 3) edge = house->FUN_0050DA80();
+		if (edge < 0 || edge > 3) edge = house->Get_Edge();
 		Cell newcell = Map.Calculated_Cell((SourceType)edge, CELL_NONE, CELL_NONE, SPEED_WINGED, true, MZONE_NORMAL);
 
 		obj->QueueMission(mission, false);

@@ -179,7 +179,7 @@
 // _$E327
 
 namespace DirectDrawWrap { extern bool DoSmth; void DisposeOfStuff(void); }
-void FUN_004C19B0(void);
+void ShutdownDirect3DRendering(void);
 extern int ReadyToQuit;
 extern SHPReference * DAT_00B0BCF0;
 extern bool DAT_00B0BCF4;
@@ -310,7 +310,7 @@ void DirectDrawWrap::DisposeOfStuff(void)
 	static bool surfaces_reset = false;
 
 	if (DirectDrawWrap::DoSmth) {
-		FUN_004C19B0();
+		ShutdownDirect3DRendering();
 	}
 
 	if (!surfaces_reset) {
@@ -368,7 +368,7 @@ void FUN_005F77F0(void);
 void FUN_0060D440(void);
 void Planning_Shutdown(void);
 void FUN_0072AC40(void);
-void FUN_00730970(void);
+void ClearTypeSelectList(void);
 void Audio_Shutdown(void);
 
 #include "_pk.h"
@@ -398,8 +398,8 @@ void __cdecl Start_Mouse_Thread(void);
 void __fastcall Mono_Window_Init(HINSTANCE, HWND, bool);
 void Planning_Reset(void);
 void FUN_0052CB80(void);
-int FUN_004C1600(void);
-int FUN_004C16A0(void);
+int InitDirect3DInterfaces(void);
+int InitDirect3DRendering(void);
 int __fastcall Audio_File_Init(int, int);
 int __fastcall Audio_File_Record(char const *);
 int __fastcall Audio_File_Open_Stream(char const *);
@@ -873,8 +873,8 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 		Planning_Reset();
 		FUN_0052CB80();
 		if (DirectDrawWrap::DoSmth) {
-			if ((result = FUN_004C1600()) != DD_OK) {
-				FUN_004C19B0();
+			if ((result = InitDirect3DInterfaces()) != DD_OK) {
+				ShutdownDirect3DRendering();
 				DirectDrawWrap::DoSmth = false;
 				Game::bDirect3DIsUseable = false;
 			}
@@ -885,8 +885,8 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 			Rect(0, 0, VisibleRect.Width - SidebarWidth, VisibleRect.Height),
 			Rect(0, 0, VisibleRect.Width - SidebarWidth, VisibleRect.Height),
 			Rect(0, 0, SidebarWidth, VisibleRect.Height), false);
-		if (DirectDrawWrap::DoSmth && (result = FUN_004C16A0()) != DD_OK) {
-			FUN_004C19B0();
+		if (DirectDrawWrap::DoSmth && (result = InitDirect3DRendering()) != DD_OK) {
+			ShutdownDirect3DRendering();
 			DirectDrawWrap::DoSmth = false;
 			Game::bDirect3DIsUseable = false;
 		}
@@ -941,7 +941,7 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 	FUN_0060D440();
 	Planning_Shutdown();
 	FUN_0072AC40();
-	FUN_00730970();
+	ClearTypeSelectList();
 	LoadProgressMgr::Destroy();
 	Free_Mouse_Shapes();
 	Net2Shutdown_Network();
@@ -1335,7 +1335,7 @@ void __cdecl Prog_End(void)
 	FUN_0060D440();
 	Planning_Shutdown();
 	FUN_0072AC40();
-	FUN_00730970();
+	ClearTypeSelectList();
 	FUN_00552AA0();
 	FUN_005BE940();
 	FUN_005DB6F0();

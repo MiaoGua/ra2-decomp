@@ -73,7 +73,7 @@ static inline int Nonnegative(int value)
 // FUNCTION: GAMEMD 0x00764B90
 // WorldDominationTour::Campaign::Campaign
 Campaign::Campaign(Wstring const &name, rc_ptr<CampaignProperties> const &properties)
-	: Properties(properties), CycleHistory(FUN_00767B00(properties->State)),
+	: Properties(properties), CycleHistory(Create_WDT_History(properties->State)),
 	  Conflicts(4), PlayerFaction(0), Name(name)
 {
 	memset(PreviousTicks, 0, sizeof(PreviousTicks));
@@ -86,7 +86,7 @@ Campaign::Campaign(Wstring const &name, rc_ptr<CampaignProperties> const &proper
 				rc_ptr<WDTTerritory> territory = index < (unsigned)territories.Count()
 					? territories[index] : rc_ptr<WDTTerritory>();
 				if (territory.Get() != 0) {
-					rc_ptr<Conflict> conflict = FUN_00765F60(territory);
+					rc_ptr<Conflict> conflict = Create_WDT_Conflict(territory);
 					Conflicts.Add(conflict);
 				}
 			}

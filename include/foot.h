@@ -167,7 +167,7 @@ class FootClass : public TechnoClass
 		virtual void AddPassenger(FootClass * passenger) override;
 		virtual bool Crash(ObjectClass * killer) override;
 		virtual Coord GetAttackCoordinates(void) const override;
-		virtual void vt_entry_47C(AbstractClass * target) override;
+		virtual void Assign_Follow_Target(AbstractClass * target) override;
 		virtual bool ForceCreate(Coord & coord, unsigned unk = 0) override;
 		virtual int RespondMegaEventMission(void * event) override;
 		virtual void ClearMegaMissionData(void) override;
@@ -212,7 +212,7 @@ class FootClass : public TechnoClass
 		virtual void Fixup_Path(PathStruct *) {};
 		virtual void Set_Speed(double speed);
 		virtual void Stop_Movement_Animation(void);
-		virtual void vt_entry_54C(void);
+		virtual void On_Movement_Stopped(void);
 		virtual bool Is_LZ_Clear(AbstractClass * target) const;
 
 
@@ -257,7 +257,7 @@ class FootClass : public TechnoClass
 		virtual int Get_Z_Adjust(void) const override;
 		virtual ZGradientType Get_Z_Gradient(void) const override;
 		virtual void Draw_Action_Line(bool force, int unknown) const override;
-		void FUN_004DC340(void);
+		void Draw_Psychic_Detection_Line(void);
 		void Draw_Voxel_Shadow(VoxelDataStruct const & voxeldata, int layer_index, int key, VoxelIndexClass * cache, Rect const & cliprect, Point2D const & point, Matrix3D const & matrix, bool force_cache, Surface * surface, int shadow_x, int shadow_y) const;
 
 		virtual ActionType What_Action(ObjectClass const *, bool disallow_force = false) const override;

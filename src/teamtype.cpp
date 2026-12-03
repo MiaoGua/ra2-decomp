@@ -143,8 +143,8 @@ TeamTypeClass::~TeamTypeClass(void)
 }
 
 void __cdecl FUN_004068E0(char const * format, ...);
-bool FUN_00510F60(int index);
-HouseClass * FUN_00510ED0(int index);
+bool Index_IsMP(int index);
+HouseClass * FindByPlayerAt(int index);
 int __fastcall Find_Compatible_Passability_Row(int zone, int other);
 
 // FUNCTION: GAMEMD 0x006F09C0
@@ -154,8 +154,8 @@ TeamClass * TeamTypeClass::Create_One_Of(HouseClass * house) const
 	if (house == NULL) {
 		house = House;
 		if (house == NULL) {
-			if (!FUN_00510F60(idxHouse)) return(NULL);
-			house = FUN_00510ED0(idxHouse);
+			if (!Index_IsMP(idxHouse)) return(NULL);
+			house = FindByPlayerAt(idxHouse);
 			if (house == NULL) return(NULL);
 		}
 	}
@@ -337,7 +337,7 @@ bool TeamTypeClass::Read_INI(CCINIClass & ini)
 			house = static_cast<HousesType>(House->Class->House);
 		}
 		house = ini.Get_HousesType(IniName, "House", house);
-		if (FUN_00510F60(house)) {
+		if (Index_IsMP(house)) {
 			idxHouse = house;
 			House = NULL;
 		} else if (house != HOUSE_NONE) {
@@ -407,7 +407,7 @@ bool TeamTypeClass::Write_INI(CCINIClass & ini) const
 		HousesType house = HOUSE_NONE;
 		if (House != NULL) {
 			house = static_cast<HousesType>(House->Class->House);
-		} else if (FUN_00510F60(idxHouse)) {
+		} else if (Index_IsMP(idxHouse)) {
 			house = (HousesType)idxHouse;
 		}
 
@@ -711,8 +711,8 @@ HouseClass * TeamTypeClass::Get_House(void) const
 	if (House != NULL) {
 		return(House);
 	}
-	if (FUN_00510F60(idxHouse)) {
-		return(FUN_00510ED0(idxHouse));
+	if (Index_IsMP(idxHouse)) {
+		return(FindByPlayerAt(idxHouse));
 	}
 	return(NULL);
 }

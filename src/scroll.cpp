@@ -45,7 +45,7 @@ extern BeaconManagerClass BeaconManager;
 extern bool __fastcall Planning_Left_Press(Point2D point);
 extern bool __stdcall Planning_Left_Up(Point2D point);
 extern void __stdcall Planning_Mouse_Down(int x, int y);
-extern void __stdcall FUN_0063AB00(int x, int y);
+extern void __stdcall Planning_Right_Button_Up(int x, int y);
 extern bool __stdcall Planning_Mouse_Move(int x, int y);
 
 #define SCROLL_DELAY 1
@@ -526,7 +526,7 @@ void ScrollClass::Message_Handler(HWND hwnd, UINT & message, UINT & wParam, LONG
 			pos.X = pts.x - TacticalRect.X;
 			pos.Y = pts.y - TacticalRect.Y;
 
-			FUN_0063AB00(pos.X, pos.Y);
+			Planning_Right_Button_Up(pos.X, pos.Y);
 			if (IsMouseDown) {
 				Map.Mouse_Right_Release(point);
 				BASECLASS::Abort_Drag_Select();

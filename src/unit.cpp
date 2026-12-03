@@ -332,12 +332,12 @@ void UnitClass::AI(void)
 	if (DrainTarget != NULL) {
 		if (Unsorted::CurrentFrame % 16 == 2) {
 			if (Get_Cell_Ptr()->Cell_Building() != DrainTarget) {
-				FUN_0070FE50();
+				Stop_Power_Drain();
 			}
 		}
 	}
 	if (DrainAnim != NULL && DrainTarget == NULL) {
-		FUN_0070FE50();
+		Stop_Power_Drain();
 	}
 
 	if (TemporalTargetingMe != NULL) {
@@ -496,7 +496,7 @@ void UnitClass::Rotation_AI(void)
 
 		if (Class->IsTurretEquipped) {
 			WeaponDataStruct const * weapon = GetTurretWeapon();
-			if (FUN_0070E240(weapon) && !weapon->Weapon->OmniFire) {
+			if (Has_Weapon_Data(weapon) && !weapon->Weapon->OmniFire) {
 				if (((YRWeaponDataStruct const *)weapon)->TurretLocked) {
 					SecondaryFacing.Set_Desired(PrimaryFacing.Current());
 				} else {
@@ -529,7 +529,7 @@ void UnitClass::Rotation_AI(void)
 				}
 				if (!(Class->IsSimpleDeployer && Deployed) && ready) {
 					WeaponDataStruct const * weapon = GetTurretWeapon();
-					bool locked = FUN_0070E240(weapon) && ((YRWeaponDataStruct const *)weapon)->TurretLocked;
+					bool locked = Has_Weapon_Data(weapon) && ((YRWeaponDataStruct const *)weapon)->TurretLocked;
 					if (NavCom != NULL && !locked) {
 						if (!IsAttackedByLocomotor) {
 							SecondaryFacing.Set_Desired(GetTargetDirection(NavCom));
@@ -675,7 +675,7 @@ void UnitClass::Firing_AI(void)
 		}
 
 		if (Techno_Type_Class()->IsGattling) {
-			if (FUN_0070DDF0() > 0) {
+			if (Get_Gattling_Value() > 0) {
 				TurretAnimFrame++;
 			}
 		} else if (ok == FIRE_OK || ok == FIRE_REARM) {
@@ -687,7 +687,7 @@ void UnitClass::Firing_AI(void)
 	if (Techno_Type_Class()->IsGattling) {
 		GattlingRateDown(1);
 	}
-	if (Techno_Type_Class()->IsGattling && FUN_0070DDF0() > 0) {
+	if (Techno_Type_Class()->IsGattling && Get_Gattling_Value() > 0) {
 		TurretAnimFrame++;
 	}
 }
@@ -1472,7 +1472,7 @@ bool UnitClass::Try_To_Deploy(void)
 							House->IsStarted = true;
 							House->IsAITriggersOn = true;
 							House->IsBaseBuilding = true;
-							House->FUN_0050C920();
+							House->Rally_Ground_Forces_At_Base();
 						}
 
 						building->Strength = HealthRatio * building->Class->MaxStrength;
@@ -1480,7 +1480,7 @@ bool UnitClass::Try_To_Deploy(void)
 						building->EstimatedHealth = building->Strength;
 
 						if (SlaveManager != NULL) {
-							SlaveManager->FUN_006B0D10();
+							SlaveManager->Start_Working();
 							SlaveManager->SetOwner(building);
 						}
 
@@ -1804,7 +1804,7 @@ void UnitClass::Per_Cell_Process(PCPType why)
 							if (Class->Harvester || Class->Weeder) {
 								QueueMission(MISSION_HARVEST, true);
 							} else if (SlaveManager != NULL) {
-								SlaveManager->FUN_006B0CC0();
+								SlaveManager->Start_Scanning();
 							} else if (!House->FUN_0050B730() && building != NULL && building->Class->IsWeaponsFactory) {
 								Cell where = House->Where_To_Go(this);
 								if (where != CELL_NONE) {
@@ -1852,7 +1852,7 @@ void UnitClass::Per_Cell_Process(PCPType why)
 			return;
 		}
 
-		vt_entry_48C(false, false, false, NULL);
+		RemoveSight(false, false, false, NULL);
 		UpdateSight(false, false, false, NULL, 0);
 		Map.RevealArea3(PositionCoord, 0, LastSightRange + 3, 0);
 
@@ -2068,7 +2068,7 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 		tkey |= (turretframe & 0xff) << 16;
 	}
 
-	if (!drawclass->IsTurretEquipped && (!Has_Turret_Weapons() || !FUN_0070DCE0())) {
+	if (!drawclass->IsTurretEquipped && (!Has_Turret_Weapons() || !Has_Current_Turret())) {
 		voxl = &drawclass->AuxVoxel2;
 		if (voxl->VoxLib != NULL && voxl->MotLib != NULL) {
 			main_matrix.Rotate_Y(-(BarrelPitch.Current().As_Radian32() - main_matrix.Get_Y_Rotation()));
@@ -2079,7 +2079,7 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 		int charger = 0;
 		bool has_barrel;
 		if (Has_Turret_Weapons() && !Class->IsGattling) {
-			charger = FUN_0070DCF0();
+			charger = Get_Current_Turret_Number();
 			tkey |= charger << 24;
 			has_barrel = drawclass->ChargerBarrels[charger].VoxLib != NULL && drawclass->ChargerBarrels[charger].MotLib != NULL;
 		} else {
@@ -2758,7 +2758,7 @@ int UnitClass::Do_MISSION_HARVEST(void)
 	int index;
 
 	if (Class->ResourceDestination && Class->ResourceGatherer && SlaveManager != NULL) {
-		SlaveManager->FUN_006B0DB0();
+		SlaveManager->Set_Miner_Travel_Destination();
 		int delay = Current_Mission_Control().Normal_Delay();
 		return(delay + Random_Pick(0, 2));
 	}
@@ -3071,7 +3071,7 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const *cellptr, FacingType dir, int
 			}
 			TechnoClass *contact = obj->Is_Techno() ? static_cast<TechnoClass *>(obj) : NULL;
 			if (ContainsLink(contact) && obj->RTTI == RTTI_BUILDING &&
-			    !static_cast<BuildingClass *>(obj)->FUN_00458A00(cellptr)) {
+			    !static_cast<BuildingClass *>(obj)->Is_Foundation_Cell_Impassable(cellptr)) {
 				obj = obj->Next;
 				continue;
 			}
@@ -3109,7 +3109,7 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const *cellptr, FacingType dir, int
 					continue;
 				}
 				if ((building->Class->IsCanUnitRepair || building->Class->Bunker) &&
-				    cellptr->Cell_Building() == building && !building->FUN_00458A00(cellptr)) {
+				    cellptr->Cell_Building() == building && !building->Is_Foundation_Cell_Impassable(cellptr)) {
 					obj = obj->Next;
 					continue;
 				}
@@ -3512,7 +3512,7 @@ ActionType UnitClass::What_Action(Cell const & cell, bool check_fog, bool disall
 int UnitClass::Do_MISSION_GUARD(void)
 {
 	if (SlaveManager != NULL && Rule->SlaveMinerKickFrameDelay + CurrentMissionStartTime < Frame && SlaveManager->ShouldWakeUpNow()) {
-		SlaveManager->FUN_006B0CC0();
+		SlaveManager->Start_Scanning();
 		return(Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 	}
 
@@ -4639,7 +4639,7 @@ bool UnitClass::Limbo(void)
 int UnitClass::Do_MISSION_GUARD_AREA(void)
 {
 	if (SlaveManager != NULL && Rule->SlaveMinerKickFrameDelay + CurrentMissionStartTime < Frame && SlaveManager->ShouldWakeUpNow()) {
-		SlaveManager->FUN_006B0CC0();
+		SlaveManager->Start_Scanning();
 		return(Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 	}
 	return(BASECLASS::Do_MISSION_GUARD_AREA());
@@ -5408,7 +5408,7 @@ wchar_t const * UnitClass::Full_Name(void) const
 		}
 	}
 
-	if (Has_Turret_Weapons() && FUN_0070DC50()) {
+	if (Has_Turret_Weapons() && Has_Turret_Tooltips()) {
 		wchar_t const * tip = NULL;
 		FootClass * passenger = Cargo.Attached_Object();
 		if (passenger != NULL && passenger->Fetch_RTTI() == RTTI_INFANTRY) {
@@ -5416,7 +5416,7 @@ wchar_t const * UnitClass::Full_Name(void) const
 			if (((InfantryClass *)passenger)->Class->UseOwnName) {
 				own_name = true;
 			}
-			int kind = FUN_0070DCF0();
+			int kind = Get_Current_Turret_Number();
 			if (kind == 0) {
 				tip = StringTable::LoadString("Tip:Rocket", NULL, "D:\\ra2mdpost\\Unit.CPP", 0x2c90);
 			} else if (kind == 1 && !own_name) {
@@ -5465,13 +5465,13 @@ int UnitClass::What_Weapon_Should_I_Use(AbstractClass * target) const
 }
 
 // FUNCTION: GAMEMD 0x00746D00
-bool UnitClass::FUN_00746D00(void) const
+bool UnitClass::Has_Deploy_Fire(void) const
 {
 	return(Class->DeployFire);
 }
 
 // FUNCTION: GAMEMD 0x00746D10
-bool UnitClass::FUN_00746D10(void) const
+bool UnitClass::Can_Simple_Deploy(void) const
 {
 	if (!Class->IsSimpleDeployer) {
 		return(false);
@@ -5486,11 +5486,11 @@ bool UnitClass::FUN_00746D10(void) const
 void UnitClass::Destroy(void)
 {
 	Explode();
-	FUN_00710460();
+	TechnoClass::Destroy();
 }
 
 // FUNCTION: GAMEMD 0x00746D80
-bool UnitClass::FUN_00746D80(void) const
+bool UnitClass::Is_Deployed(void) const
 {
 	return(Deployed);
 }
@@ -5502,7 +5502,7 @@ bool UnitClass::FUN_00746D90(void) const
 }
 
 // FUNCTION: GAMEMD 0x00746DB0
-bool UnitClass::FUN_00746DB0(void) const
+bool UnitClass::Is_Changing_Deployment(void) const
 {
 	return(Deploying || Undeploying);
 }

@@ -108,7 +108,7 @@ int AudioServiceBusy;
 TimeStamp AudioServiceLast;
 
 // FUNCTION: GAMEMD 0x00406B10
-int __fastcall FUN_00406B10(int enable)
+int __fastcall Audio_Init(int enable)
 {
 	InitAudioTimer();
 	AudioAttribsInit(&AudioMasterData);
@@ -357,7 +357,7 @@ void Audio_Level_Fade_To_Zero(AudioLevel * level)
 }
 
 // FUNCTION: GAMEMD 0x00407080
-void FUN_00407080(AudioLevel * level, int newLevel)
+void AudioLevelFadeTo(AudioLevel * level, int newLevel)
 {
 	AudioLevelAdjust(level, newLevel);
 }

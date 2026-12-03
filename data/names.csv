@@ -15,8 +15,8 @@ address,name,symbol,evidence
 0x007C8B3D,operator delete,??3@YAXPAX@Z,YRpp CRT.h _delete; the call target of operator delete in matched 0x0063EE30
 0x005F7090,ObjectTypeClass::ObjectTypeClass,??0ObjectTypeClass@@QAE@PBD@Z,YRpp ObjectTypeClass.h ObjectTypeClass(const char*); passes its argument to AbstractTypeClass(char const *) at matched 0x00410800
 0x005F7320,ObjectTypeClass::ObjectTypeClass,??0ObjectTypeClass@@QAE@ABVNoInitClass@@@Z,passes its argument to AbstractTypeClass(NoInitClass const &) at matched 0x00410960; the call target of new (this) VoxelAnimTypeClass(NoInitClass()) in matched 0x0074B810
-0x0060B000,FUN_0060B000,?FUN_0060B000@@YIXPAUHWND__@@ABVPoint2D@@@Z,Aligns a sidebar button with the button strip
-0x0060B1D0,FUN_0060B1D0,?FUN_0060B1D0@@YIXPAUHWND__@@ABVPoint2D@@@Z,Positions a sidebar control using its dialog margin
+0x0060B000,PositionSidebarRowButton,?PositionSidebarRowButton@@YIXPAUHWND__@@ABVPoint2D@@@Z,Aligns a sidebar button with the button strip
+0x0060B1D0,PositionSidebarRowControl,?PositionSidebarRowControl@@YIXPAUHWND__@@ABVPoint2D@@@Z,Positions a sidebar control using its dialog margin
 0x0050B730,HouseClass::Is_Human_Player,?Is_Human_Player@HouseClass@@QBE_NXZ,All 54 calls with this decorated symbol resolve to 0x0050B730. Its campaign path tests IsHuman or IsPlayerControl and its multiplayer path returns IsHuman. The TibSun HouseClass::Is_Human_Player definition emits the same 35 bytes in the YR House module.
 0x0050B6F0,HouseClass::Is_Player_Control,,byte-identical to TibSun's body; called by 0x007404B0 UnitClass::What_Action
 0x004ADFF0,DisplayClass::All_To_Look,?All_To_Look@DisplayClass@@QAEX_N0@Z,TibSun All_To_Look body; Encroach_Shadow at 0x004ACAC0+0xDC and Encroach_Fog at 0x004ACBC0+0x3E call the matched FUN_004ADFF0 implementation
@@ -34,7 +34,7 @@ address,name,symbol,evidence
 0x00B0CE28,TacticalDimensions,,every reference in src/tactical.cpp implies this base (refaudit)
 0x00A8B218,AircraftTypes,,YRpp AircraftTypeClass::Array
 0x00A83C68,BuildingTypes,,YRpp BuildingTypeClass::Array
-0x00510F60,HouseClass::Index_IsMP,,YRpp HouseClass.h binds Index_IsMP to this address; matched FUN_00510F60 recognizes exactly the Player @ A through H identifiers 0x117B through 0x1182
+0x00510F60,HouseClass::Index_IsMP,,YRpp HouseClass.h binds Index_IsMP to this address; matched Index_IsMP recognizes exactly the Player @ A through H identifiers 0x117B through 0x1182
 0x00A83C80,BulletTypes,,YRpp BulletTypeClass::Array
 0x00A83C98,HouseTypes,,YRpp HouseTypeClass::Array
 0x00A8E348,InfantryTypes,,YRpp InfantryTypeClass::Array
@@ -92,7 +92,7 @@ address,name,symbol,evidence
 0x0057A0C0,MapClass::Build_All_Shores,?Build_All_Shores@MapClass@@QAE_NH_N@Z,TibSun Build_All_Shores water-mask and two-pass shoreline generation; YR adds flat_height as a second argument (ret 8); Seed_Land at 0x0059A6C0 calls this target
 0x0057BCF0,MapClass::Damage_Low_Bridge_EW,?Damage_Low_Bridge_EW@MapClass@@AAE_NABVCell@@@Z,East-west damage branch of MapClass::Damage_Low_Bridge
 0x0057C2B0,MapClass::Damage_Low_Bridge_NS,?Damage_Low_Bridge_NS@MapClass@@AAE_NABVCell@@@Z,North-south damage branch of MapClass::Damage_Low_Bridge
-0x0057CF60,MapClass::FUN_0057CF60,?FUN_0057CF60@MapClass@@QAE_NABVCell@@@Z,East-west damage branch of the second low-bridge overlay family
+0x0057CF60,MapClass::Damage_Low_Bridge2_EW,?Damage_Low_Bridge2_EW@MapClass@@QAE_NABVCell@@@Z,East-west damage branch of the second low-bridge overlay family
 0x0054F530,WWKeyboardClass::FUN_0054F530,,keyboard thiscall (ret 4) that ScoreClass::Input_Name 0x0068FBB0 calls on the key from Get; distinct from To_ASCII 0x0054F450
 0x0069DCF0,ShapeButtonClass::ShapeButtonClass,??0ShapeButtonClass@@QAE@XZ,no-argument constructor (plain ret); YRpp ShapeButtonClass.h JMP_THIS(0x69DCF0)
 0x0069DD30,ShapeButtonClass::ShapeButtonClass,??0ShapeButtonClass@@QAE@IPBVShapeSet@@HHHH_N@Z,seven-argument constructor (ret 0x1C); called by DropListClass::DropListClass 0x004B4E10
@@ -161,7 +161,7 @@ address,name,symbol,evidence
 0x0071CB90,TerrainClass::Write_INI,,0x00687CE0 Write_Scenario_INI matched with TibSun source
 0x006B4DD0,SmudgeClass::Write_INI,,0x00687CE0 Write_Scenario_INI matched with TibSun source
 0x00728280,TubeClass::Write_INI,,0x00687CE0 Write_Scenario_INI matched with TibSun source
-0x00730AF0,FUN_00730AF0,?FUN_00730AF0@@YIXXZ,Deploy command called by the keyboard and tab dispatchers
+0x00730AF0,CommandDeploy,?CommandDeploy@@YIXXZ,Deploy command called by the keyboard and tab dispatchers
 0x004C9220,FacingClass::Set_Desired,,TS name (facing.h); compares the new direction with the desired one first as TS does; distinct from FacingClass::Set 0x004C9300, which walk Do_Turn calls
 0x0065D430,rc_ptr_base::rc_ptr_base,,stores vtable 0x007F094C whose RTTI (COL 0x008087C0) is .?AVrc_ptr_base@@; called by 0x007B0110 for rc_ptr<WDTState>
 0x0065D460,rc_ptr_base::~rc_ptr_base,,stores vtable 0x007F094C (RTTI rc_ptr_base) then releases Ptr; tail of 0x007B0130 for rc_ptr<WDTState>
@@ -991,7 +991,7 @@ address,name,symbol,evidence
 0x007493B0,VoxelAnimClass::VoxelAnimClass,??0VoxelAnimClass@@QAE@PBVVoxelAnimTypeClass@@ABVCoord@@PAVHouseClass@@@Z,"Four matched callers agree on the type-coordinate-house constructor: 0x00701900 +0xA98, 0x004690B0 +0xD26, 0x00749F30 +0x3CC and 0x006E2520 +0xC9"
 0x00AC1478,ObjectTypeClass::SelectShapes,?SelectShapes@ObjectTypeClass@@2PBXB,"TibSun objtype.h declares SelectShapes before PipShapes, Pip2Shapes and TalkBubbleShapes, which sit at the next three addresses; matched FUN_005F76B0 0x005F76B0 loads PIPBRD.SHP into it; YRpp FileSystem::PIPBRD_SHP agrees"
 0x00581F90,MapClass::Reset_Subzone,?Reset_Subzone@MapClass@@QAEXH@Z,Stock VC6 SP3 byte match; 1290 bytes; recovered from the archived subzone algorithm and native control flow.
-0x006AFD60,SlaveManagerClass::FUN_006AFD60,?FUN_006AFD60@SlaveManagerClass@@QAEXXZ,Stock VC6 SP3 byte match; 1268-byte owner-state update using the existing slave-manager APIs.
+0x006AFD60,SlaveManagerClass::Update_Slave_Miner,?Update_Slave_Miner@SlaveManagerClass@@QAEXXZ,Stock VC6 SP3 byte match; 1268-byte owner-state update using the existing slave-manager APIs.
 0x0076D180,WorldDominationTour::Selection::Handle_Click,?Handle_Click@Selection@WorldDominationTour@@QAEXABVPoint2D@@AA_N@Z,"TibSun Selection::Handle_Click(Point2D const &, bool &); native 0x0076D2DA stores the selection result through the second argument, with ConflictSelected and MouseCancel branches."
 0x0076DAD0,WorldDominationTour::Selection::Select_Territory,?Select_Territory@Selection@WorldDominationTour@@QAE_NABV?$rc_ptr@VTerritory@WorldDominationTour@@@@@Z,Matched Update_Hovered_Territory 0x0076D470+0x3F and On_Map_Leave 0x0076E090+0xD3 call this member; include/wdtnet.h declares the rc_ptr<Territory> const & parameter.
 0x00439B00,BounceClass::AI,?AI@BounceClass@@QAE?AW4BounceResultType@@XZ,Matched BounceClass::AI at this start; 1451 bytes.
@@ -999,13 +999,13 @@ address,name,symbol,evidence
 0x0043A100,Vector3::operator+=,??YVector3@@QAEAAV0@ABV0@@Z,Stock VC6 SP3 byte match; 33-byte vector add-assignment emitted by BounceClass::AI.
 0x0043A130,Vector3::Length,?Length@Vector3@@QBEMXZ,Stock VC6 SP3 byte match; 45-byte length function emitted by BounceClass::AI.
 0x00ABDE8C,LastAdjacentZone,?LastAdjacentZone@@3HA,"TibSun map.cpp defines LastAdjacentZone; native Zone_Span has four compare/store pairs at this address; Reset_Zones 0x0056C510 resets it at +0x132 and Reset_Subzone 0x00581F90 resets it at +0x1EA; initial four bytes are zero."
-0x00ABCF58,FUN_0055FDB0::_modes,_?_modes@?1??FUN_0055FDB0@@YGHPAUHWND__@@IIJ@Z@4PAHA,"Eight native code references all occur in 0x0055FDB0; assigned EnumDisplayModes results; indexed as width/height pairs; deleted and cleared on exit; native initial pointer is zero."
-0x00ABCF54,FUN_0055FDB0::_initialized,_?_initialized@?1??FUN_0055FDB0@@YGHPAUHWND__@@IIJ@Z@4_NA,"Five native code references all occur in 0x0055FDB0; three volume guards plus false/true control-initialization stores; native initial byte is zero."
-0x0082A27C,FUN_0055FDB0::_current_mode,_?_current_mode@?1??FUN_0055FDB0@@YGHPAUHWND__@@IIJ@Z@4HA,"Native selected-mode store in 0x0055FDB0; initial four bytes are FFFFFFFF matching -1."
+0x00ABCF58,Main_Options_Dialog_Proc::_modes,_?_modes@?1??Main_Options_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z@4PAHA,"Eight native code references all occur in 0x0055FDB0; assigned EnumDisplayModes results; indexed as width/height pairs; deleted and cleared on exit; native initial pointer is zero."
+0x00ABCF54,Main_Options_Dialog_Proc::_initialized,_?_initialized@?1??Main_Options_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z@4_NA,"Five native code references all occur in 0x0055FDB0; three volume guards plus false/true control-initialization stores; native initial byte is zero."
+0x0082A27C,Main_Options_Dialog_Proc::_current_mode,_?_current_mode@?1??Main_Options_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z@4HA,"Native selected-mode store in 0x0055FDB0; initial four bytes are FFFFFFFF matching -1."
 0x00ABCE70,TempOptions,?TempOptions@@3VGameOptionsClass@@A,"Matched initializer 0x0055F970 constructs this object through 0x005FA350; matched MainOptions driver 0x0055FC80 references the same object; target ScreenWidth/ScreenHeight accesses agree with offsets36/40."
-0x00732950,FUN_00732950,?FUN_00732950@@YIXXZ,Matched type-selection cycling and ownership filtering.
+0x00732950,SelectMatchingTypes,?SelectMatchingTypes@@YIXXZ,Matched type-selection cycling and ownership filtering.
 0x00449C30,BuildingClass::Do_MISSION_DECONSTRUCTION,?Do_MISSION_DECONSTRUCTION@BuildingClass@@UAEHXZ,Matched building deconstruction state updates and undeployment.
-0x006AF6C0,SlaveManagerClass::FUN_006AF6C0,?FUN_006AF6C0@SlaveManagerClass@@QAEXXZ,Matched per-slave state update; existing countdown APIs and native state transitions.
+0x006AF6C0,SlaveManagerClass::Update_Slaves,?Update_Slaves@SlaveManagerClass@@QAEXXZ,Matched per-slave state update; existing countdown APIs and native state transitions.
 0x005164D0,HoverLocomotionClass::Start_Of_Move,?Start_Of_Move@HoverLocomotionClass@@AAEXH@Z,Matched hover movement initiation using nested temporary-obstruction handling.
 0x00592AF0,MapRegionClass::Build_Corner_Ramp_SE,?Build_Corner_Ramp_SE@MapRegionClass@@QAE_NABVCell@@0H@Z,Matched southeast corner-ramp construction.
 0x0076D4D0,WorldDominationTour::Selection::Do_Target_Anim,?Do_Target_Anim@Selection@WorldDominationTour@@QAEXABV?$rc_ptr@VState@WorldDominationTour@@@@_N1@Z,Matched Selection::Do_Target_Selection (0x0076E2F0) and Present_Ticks (0x0076E4F0) call this existing declared member at native operand offsets +0x118 and +0x17C; both REL32 destinations are 0x0076D4D0. Name binding only; the body is not claimed matched.
@@ -6787,3 +6787,585 @@ address,name,symbol,evidence
 0x0081D27C,ConnectionClass::Commands,?Commands@ConnectionClass@@1PAPBDA,Command_Name indexes this packet name table. All three pointer targets match TibSun connect.cpp in packet enum order.
 0x008458B0,UnitClass::Visceroid_Fire_List,?Visceroid_Fire_List@UnitClass@@0PAHA,Firing_AI indexes this table by firing direction at 0x00736F3B. Eight retail animation stages match TibSun unit.cpp.
 0x008458D0,UnitClass::Harvester_Load_List,?Harvester_Load_List@UnitClass@@0PAHA,Desired_Load_Dir reads this array at 0x00740DB7. All eight direction values match TibSun unit.cpp.
+0x0046D360,Format_Campaign_Score_Time,?Format_Campaign_Score_Time@@YIXPAGH@Z,Formats elapsed seconds with TXT_TIME_FORMAT_HOURS.
+0x0046D400,Initialize_Campaign_Ready_Flags,?Initialize_Campaign_Ready_Flags@@YIXH@Z,Clears active player ready flags and sets unused slots ready.
+0x0046D430,Clear_Campaign_Player_Readiness,?Clear_Campaign_Player_Readiness@@YIXXZ,Clears the ready flag of each human session slot.
+0x0046D460,All_Campaign_Players_Ready,?All_Campaign_Players_Ready@@YI_NXZ,Tests all eight flags used by the campaign ready handshake.
+0x0046D4A0,Broadcast_Campaign_Score_Options,?Broadcast_Campaign_Score_Options@@YIXXZ,Logs Sending Campaign Options and transmits campaign options to guests.
+0x0046D650,Decode_Campaign_Options,?Decode_Campaign_Options@@YI_NXZ,Logs Decoding Campaign Options and applies packet fields.
+0x0046D810,Send_Campaign_Slot_Options,?Send_Campaign_Slot_Options@@YIXXZ,"Sends local start, country and color to the host slot."
+0x0046D8B0,Decode_Campaign_Slot_Options,?Decode_Campaign_Slot_Options@@YI_NXZ,Applies the sender's CampaignSlot packet fields and reports changes.
+0x0046DA20,Set_Campaign_Score_Number,?Set_Campaign_Score_Number@@YIXPAUHWND__@@HH@Z,Formats an integer and writes it to a campaign score dialog item.
+0x0046DC50,Sort_Campaign_Scores,?Sort_Campaign_Scores@@YIXXZ,Builds the score pointer list and sorts with Score_Compare.
+0x0046DCC0,Enable_Remote_Campaign_Player_Controls,?Enable_Remote_Campaign_Player_Controls@@YIXPAUHWND__@@_N@Z,Toggles setup controls for human players other than the local slot.
+0x0046DD70,Enable_Local_Campaign_Player_Controls,?Enable_Local_Campaign_Player_Controls@@YIXPAUHWND__@@_N@Z,Toggles local setup controls and the host's difficulty selector.
+0x0046DE20,Show_Campaign_Setup_Controls,?Show_Campaign_Setup_Controls@@YIXPAUHWND__@@H@Z,Switches visibility of the campaign setup and score dialog elements.
+0x0046DFD0,Campaign_Score_Dialog_Proc,?Campaign_Score_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z,"Handles score, ready and continue controls in the campaign score dialog."
+0x0046F5E0,Campaign_Player_Combo_ID,?Campaign_Player_Combo_ID@@YIHH@Z,Maps player slots zero and one to the corresponding name combo IDs.
+0x0046F600,Refresh_Campaign_Player_Names,?Refresh_Campaign_Player_Names@@YIXPAUHWND__@@@Z,Populates each player combo with the associated session slot.
+0x0046F6D0,Refresh_Campaign_Player_Countries,?Refresh_Campaign_Player_Countries@@YIXPAUHWND__@@@Z,Reconciles mode defaults and sets the country combos.
+0x0046F810,Campaign_Slot_Color,?Campaign_Slot_Color@@YIHH@Z,"Resolves the player or AI color, returning -2 for unused slots."
+0x0046F880,Campaign_Slot_Start,?Campaign_Slot_Start@@YIHH@Z,"Resolves the player or AI start, returning -2 for unused slots."
+0x0046F8F0,Refresh_Campaign_Player_Colors,?Refresh_Campaign_Player_Colors@@YIXPAUHWND__@@@Z,Updates color combos using Campaign_Slot_Color.
+0x0046FA20,Refresh_Campaign_Ready_Icons,?Refresh_Campaign_Ready_Icons@@YIXPAUHWND__@@@Z,Sets wolhost.pcx or wolacpt.pcx according to the per-slot ready flags.
+0x0046FAC0,Refresh_Campaign_Player_Starts,?Refresh_Campaign_Player_Starts@@YIXPAUHWND__@@@Z,Selects start combos using Campaign_Slot_Start.
+0x0046FB50,Update_Campaign_Ready_Button,?Update_Campaign_Ready_Button@@YIXPAUHWND__@@@Z,Enables the local ready button according to participant count and readiness.
+0x00470C40,Set_Campaign_End_Score_Number,?Set_Campaign_End_Score_Number@@YIXPAUHWND__@@HH@Z,Formats and writes an integer in the end-of-campaign score dialog.
+0x00470C90,Format_Campaign_End_Score_Time,?Format_Campaign_End_Score_Time@@YIXPAGH@Z,Formats elapsed seconds for the end-of-campaign score dialog.
+0x00470D30,Campaign_End_Score_Dialog_Proc,?Campaign_End_Score_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z,Passed to the end-of-campaign score dialog by CampaignEndScoreClass::Show.
+0x00471400,Sort_Campaign_End_Scores,?Sort_Campaign_End_Scores@@YIXXZ,Calls Score_Compare on the end-of-campaign score pointer array.
+0x0049B540,Quoted_Printable_Decode,?Quoted_Printable_Decode@@YIPADPBD@Z,"Decodes equal-prefixed hexadecimal bytes into DecodedBuffer, paired with Quoted_Printable_Encode."
+0x0049B610,CoopCampaignClass::Init_Campaign,?Init_Campaign@CoopCampaignClass@@QAEPAV1@XZ,"Initializes empty player strings, sentinel map and campaign indices, and score totals."
+0x0049B660,CoopCampaignClass::Init_Campaign_With_Players,?Init_Campaign_With_Players@CoopCampaignClass@@QAEPAV1@PBG0@Z,"Calls Set_Players before initializing campaign indices, map storage and totals."
+0x0049B720,CoopCampaignClass::Free_Map_List,?Free_Map_List@CoopCampaignClass@@QAEXXZ,Deletes each map allocation and its pointer array.
+0x0049B7E0,Collect_Coop_Player_Score,?Collect_Coop_Player_Score@@YIXPAUMPlayerScoreType@@_N@Z,"Aggregates the chosen human house's kills, losses, production and points into MPlayerScoreType."
+0x0049C0D0,CoopCampaignClass::Load_Saved_Campaign,?Load_Saved_Campaign@CoopCampaignClass@@QAE_NXZ,"Loads progress, scores and map entries from the players' coopsave.ini section."
+0x0049C5A0,CoopCampaignClass::Save_Campaign_Progress,?Save_Campaign_Progress@CoopCampaignClass@@QAE_NXZ,Writes progress and player totals to the players' coopsave.ini section.
+0x0049CAF0,CoopCampaignClass::Start_Campaign,?Start_Campaign@CoopCampaignClass@@QAE_NH@Z,"Selects a campaign, resets totals and chooses its map variants."
+0x0049D120,CoopCampaignClass::Has_Saved_Campaign,?Has_Saved_Campaign@CoopCampaignClass@@QAE_NXZ,Checks the coopsave.ini section formed from the two players' names.
+0x0049DB00,CoopCampSource_0049E4F0::Load_Campaigns,?Load_Campaigns@CoopCampSource_0049E4F0@@QAEXXZ,Loads the Campaigns section and map and house lists from CoopCampMD.ini.
+0x0049E3B0,CoopCampSource_0049E4F0::Get_Campaign_By_Index,?Get_Campaign_By_Index@CoopCampSource_0049E4F0@@QAE_NHPAPAUCoopCampEntry@@@Z,Validates the index and returns a pointer into Entries.
+0x0049E4F0,CoopCampSource_0049E4F0::Get_Campaign_Count,?Get_Campaign_Count@CoopCampSource_0049E4F0@@QAE_NPAH@Z,Loads the campaign file on demand and returns its entry count.
+0x0053FFA0,IPXGlobalConnClass::Peek_Packet,?Peek_Packet@IPXGlobalConnClass@@UAEHHHHHHH@Z,Copies an unread receive entry at the supplied index and returns its optional packet ID without marking it read.
+0x00540030,IPXGlobalConnClass::Mark_Packet_Read,?Mark_Packet_Read@IPXGlobalConnClass@@UAEXH@Z,Marks the indexed receive entry IsRead for Service_Receive_Queue.
+0x00540110,IPXGlobalConnClass::Discard_Old_Receive_Packets,?Discard_Old_Receive_Packets@IPXGlobalConnClass@@UAEXI@Z,Removes entries whose ReceiveTime + age has expired and clears their remembered packet IDs.
+0x00540340,IPXGlobalConnClass::Discard_Send_Packets_To,?Discard_Send_Packets_To@IPXGlobalConnClass@@UAEHPAVIPXAddressClass@@G@Z,"Unqueues pending, unacknowledged sends matching the peer node and port, and returns their count."
+0x0058B7D0,Get_Map_Start_Point_Count,?Get_Map_Start_Point_Count@@YIHXZ,Returns the waypoint count copied to Scen->NumberStartingPoints.
+0x0058B7E0,Get_Map_Preview_Left,?Get_Map_Preview_Left@@YIHXZ,Reads the minimum projected X copied to Scen->StartX.
+0x0058B7F0,Get_Map_Preview_Top,?Get_Map_Preview_Top@@YIHXZ,Reads the minimum projected Y copied to Scen->StartY.
+0x0058B800,Get_Map_Preview_Width,?Get_Map_Preview_Width@@YIHXZ,Reads the projected X extent copied to Scen->Width.
+0x0058B810,Get_Map_Preview_Height,?Get_Map_Preview_Height@@YIHXZ,Reads the projected Y extent copied to Scen->Height.
+0x0058B820,Calculate_Map_Preview_Positions,?Calculate_Map_Preview_Positions@@YIXXZ,Projects starting waypoints and map bounds and copies the resulting grid coordinates into the scenario.
+0x0058BB00,Get_Map_Start_Point,?Get_Map_Start_Point@@YI?AVPoint2D@@H@Z,Returns the indexed projected waypoint or the origin for an invalid index.
+0x0058BB30,Store_Scenario_Start_Points,?Store_Scenario_Start_Points@@YIXXZ,"Copies projected waypoints, house home cells and bounds to the scenario."
+0x0058BC20,Clear_Map_Start_Point_Count,?Clear_Map_Start_Point_Count@@YIXXZ,Resets the count consumed by Get_Map_Start_Point.
+0x0058BCD0,Map_Supports_Starting_Gems,?Map_Supports_Starting_Gems@@YI_NH@Z,Create_Tiberium uses this map predicate to select gems at player starting positions with extreme resources.
+0x0058BD20,Is_Inland_Or_Mountain_Map,?Is_Inland_Or_Mountain_Map@@YI_NH@Z,Compares the map type to the inland and mountainous indices from the map-type string table.
+0x0058BD60,Is_Inland_Or_Mountainous_Layout,?Is_Inland_Or_Mountainous_Layout@@YI_NH@Z,"Returns true for map type indices 3 and 4, the inland and mountainous entries in the type table."
+0x0058BD80,Use_Nearest_Resource_Cell,?Use_Nearest_Resource_Cell@@YI_NHH@Z,Create_Tiberium passes map type and resource level to choose whether to search nearest the region center.
+0x005C0E50,MultiplayerGameMode::CanSelectGameMode,?CanSelectGameMode@MultiplayerGameMode@@UAE_NPAVWideWstring@@@Z,Scenario_DlgProc tests this method when the selected mode changes and displays its error message on rejection.
+0x005C0E60,MultiplayerGameMode::OnGameModeActivated,?OnGameModeActivated@MultiplayerGameMode@@UAEXXZ,Called on the newly selected mode after the old mode deactivates. Co-op prepares its campaign and shows its controls.
+0x005C0E70,MultiplayerGameMode::OnLobbyOptionsChanged,?OnLobbyOptionsChanged@MultiplayerGameMode@@UAEXXZ,LAN and WOL call this on scenario and lobby option changes. Co-op marks its lobby controls for refresh.
+0x005C0E80,MultiplayerGameMode::RefreshPlayerOptionControls,?RefreshPlayerOptionControls@MultiplayerGameMode@@UAEXPAUHWND__@@@Z,Co-op refills each player's country selector and displays campaign options when the lobby requests a control refresh.
+0x005C0E90,MultiplayerGameMode::SetCampaignInfo,?SetCampaignInfo@MultiplayerGameMode@@UAE_NHV?$DynamicVectorClass@H@@PBD1@Z,"The C0 options decoder passes campaign type, map picks, map and name. Co-op calls CoopCampaignClass::Set_Campaign_Info."
+0x005C0ED0,MultiplayerGameMode::AddCampaignScore,?AddCampaignScore@MultiplayerGameMode@@UAE_NIII@Z,"After decoded campaign info, co-op passes the mission index, time and both players' stats to CoopCampaignClass::Add_Score."
+0x005C0EE0,MultiplayerGameMode::ConfigureAIPlayers,?ConfigureAIPlayers@MultiplayerGameMode@@UAE_NXZ,"The co-op override computes the number of AI start spots and fills each AI slot with its difficulty, country, color and starting position."
+0x005C0EF0,MultiplayerGameMode::ReceiveCampaignPlayerAssignments,?ReceiveCampaignPlayerAssignments@MultiplayerGameMode@@UAEXII@Z,The campaign options decoder passes C1 payloads. Co-op parses the country/color pairs into its per-player lists.
+0x005C0F00,MultiplayerGameMode::UpdateCampaignDifficultySlider,?UpdateCampaignDifficultySlider@MultiplayerGameMode@@UAEXPAUHWND__@@@Z,"Posts TBM_SETPOS with Options.CampDifficulty to trackbar 1842, defined in gamemd.rc."
+0x005C0F10,MultiplayerGameMode::OnLobbyPlayerLeft,?OnLobbyPlayerLeft@MultiplayerGameMode@@UAEXXZ,Player removal in the LAN and WOL handlers invokes it. Co-op removes the saved multiplayer campaign choice.
+0x005C0F20,MultiplayerGameMode::OnLobbyPlayerJoined,?OnLobbyPlayerJoined@MultiplayerGameMode@@UAEXXZ,"LAN and WOL join handling invokes Refresh_Selected_Mode, which dispatches here. Co-op checks for a campaign saved for the two players."
+0x005C0F30,MultiplayerGameMode::MaxHumanPlayers,?MaxHumanPlayers@MultiplayerGameMode@@UAEHXZ,The join handler and scenario selection limit the lobby size. Base returns -1 for no mode limit and co-op returns 2.
+0x005C0F40,MultiplayerGameMode::OnGameModeDeactivated,?OnGameModeDeactivated@MultiplayerGameMode@@UAEXXZ,Dispatched to the previous mode before the replacement mode activates. Co-op hides its controls and resets player teams.
+0x005C0F90,MultiplayerGameMode::RestoreRematchPlayers,?RestoreRematchPlayers@MultiplayerGameMode@@UAEXXZ,The co-op override rebuilds Session.Players from names saved for the rematch and resolves their current house indices.
+0x005C0FA0,MultiplayerGameMode::HasCurrentCampaign,?HasCurrentCampaign@MultiplayerGameMode@@UAE_NV?$DynamicVectorClass@H@@PAH@Z,Co-op returns whether its Current campaign exists and clears the integer result; base always returns false. No direct typed caller establishes the unused vector's intended role.
+0x005C0FD0,MultiplayerGameMode::AllowsObservers,?AllowsObservers@MultiplayerGameMode@@UAE_NXZ,The mode selector and host controls query this before admitting observers; co-op returns false.
+0x005C17B0,MPCooperative::IsCountryAllowed,?IsCountryAllowed@MPCooperative@@UAE_NI@Z,"WOL, LAN and co-op check current/requested country indices. The co-op override looks up allowed countries for the current mission."
+0x005C1980,Find_Selected_Coop_Campaign,?Find_Selected_Coop_Campaign@@YIHPAVMPCooperative@@@Z,Matches the selected scenario filename against the three first-map variants of each cooperative campaign.
+0x005C1A10,MPCooperative::OnGameModeActivated,?OnGameModeActivated@MPCooperative@@UAEXXZ,Called on the newly selected mode after the old mode deactivates. Co-op prepares its campaign and shows its controls.
+0x005C1CB0,MPCooperative::OnLobbyOptionsChanged,?OnLobbyOptionsChanged@MPCooperative@@UAEXXZ,LAN and WOL call this on scenario and lobby option changes. Co-op marks its lobby controls for refresh.
+0x005C2040,MPCooperative::SetCampaignInfo,?SetCampaignInfo@MPCooperative@@UAE_NHV?$DynamicVectorClass@H@@PBD1@Z,"The C0 options decoder passes campaign type, map picks, map and name. Co-op calls CoopCampaignClass::Set_Campaign_Info."
+0x005C2100,MPCooperative::AddCampaignScore,?AddCampaignScore@MPCooperative@@UAE_NIII@Z,"After decoded campaign info, co-op passes the mission index, time and both players' stats to CoopCampaignClass::Add_Score."
+0x005C21A0,MPCooperative::UpdateCampaignDifficultySlider,?UpdateCampaignDifficultySlider@MPCooperative@@UAEXPAUHWND__@@@Z,"Posts TBM_SETPOS with Options.CampDifficulty to trackbar 1842, defined in gamemd.rc."
+0x005C21D0,MPCooperative::Show_Campaign_Options,?Show_Campaign_Options@MPCooperative@@QAEXPAUHWND__@@_N@Z,Sets the description and difficulty and controls visibility of the campaign option widgets.
+0x005C23B0,MPCooperative::Populate_Country_List,?Populate_Country_List@MPCooperative@@QAEXPAUHWND__@@H@Z,Fills the dialog combo with countries allowed on the current campaign map.
+0x005C2500,MPCooperative::Update_Campaign_Player_Countries,?Update_Campaign_Player_Countries@MPCooperative@@QAEXPAUHWND__@@@Z,"Fills each slot's country list, assigns the sole country or random, and refreshes the campaign controls."
+0x005C2640,MPCooperative::RefreshPlayerOptionControls,?RefreshPlayerOptionControls@MPCooperative@@UAEXPAUHWND__@@@Z,Co-op refills each player's country selector and displays campaign options when the lobby requests a control refresh.
+0x005C2680,MPCooperative::SendCampaignOptions,?SendCampaignOptions@MPCooperative@@UAE_NXZ,"Co-op refreshes country controls if needed, then invokes CoopCampaignClass::Send_Campaign_Options."
+0x005C2710,MPCooperative::SendCampaignPlayerAssignments,?SendCampaignPlayerAssignments@MPCooperative@@UAE_NXZ,Builds and sends C1 with each player's country and color for each campaign map.
+0x005C2A60,MPCooperative::ReceiveCampaignPlayerAssignments,?ReceiveCampaignPlayerAssignments@MPCooperative@@UAEXII@Z,The campaign options decoder passes C1 payloads. Co-op parses the country/color pairs into its per-player lists.
+0x005C2D00,MPCooperative::Assign_Coop_Start_Index,?Assign_Coop_Start_Index@MPCooperative@@QAEHHPAV?$DynamicVectorClass@VCell@@@@PAE@Z,Selects an unused start spot from the human or AI range and records the owning house index.
+0x005C30C0,MPCooperative::ConfigureAIPlayers,?ConfigureAIPlayers@MPCooperative@@UAE_NXZ,"The co-op override computes the number of AI start spots and fills each AI slot with its difficulty, country, color and starting position."
+0x005C3700,MPCooperative::AllowsRandomMaps,?AllowsRandomMaps@MPCooperative@@UAE_NXZ,Every live caller tests random-map eligibility or enables the random-map generator button. Base uses the MPModesMD.ini flag; co-op and Siege return false.
+0x005C3B10,MPCooperative::PopulateScenarioList,?PopulateScenarioList@MPCooperative@@UAEXPAUHWND__@@PAV?$DynamicVectorClass@PBVMultiMission@@@@PBVMultiMission@@@Z,The base fills a list box with MultiMission objects and sets LB_SETITEMDATA for each map. Co-op populates campaigns and saved maps.
+0x005C3EC0,MPCooperative::Start_Default_Campaign,?Start_Default_Campaign@MPCooperative@@QAE_NXZ,"Recreates Current, starts campaign zero and sets both player names when available."
+0x005C3F30,MPCooperative::OnGameModeDeactivated,?OnGameModeDeactivated@MPCooperative@@UAEXXZ,Dispatched to the previous mode before the replacement mode activates. Co-op hides its controls and resets player teams.
+0x005C3F80,MPCooperative::OnLobbyPlayerLeft,?OnLobbyPlayerLeft@MPCooperative@@UAEXXZ,Player removal in the LAN and WOL handlers invokes it. Co-op removes the saved multiplayer campaign choice.
+0x005C4110,MPCooperative::OnLobbyPlayerJoined,?OnLobbyPlayerJoined@MPCooperative@@UAEXXZ,"LAN and WOL join handling invokes Refresh_Selected_Mode, which dispatches here. Co-op checks for a campaign saved for the two players."
+0x005C42C0,MPCooperative::MaxHumanPlayers,?MaxHumanPlayers@MPCooperative@@UAEHXZ,The join handler and scenario selection limit the lobby size. Base returns -1 for no mode limit and co-op returns 2.
+0x005C4CA0,MPCooperative::RestoreRematchPlayers,?RestoreRematchPlayers@MPCooperative@@UAEXXZ,The co-op override rebuilds Session.Players from names saved for the rematch and resolves their current house indices.
+0x005C4E90,MPCooperative::HasCurrentCampaign,?HasCurrentCampaign@MPCooperative@@UAE_NV?$DynamicVectorClass@H@@PAH@Z,Co-op returns whether its Current campaign exists and clears the integer result; base always returns false. No direct typed caller establishes the unused vector's intended role.
+0x005C4F00,MPCooperative::AllowsObservers,?AllowsObservers@MPCooperative@@UAE_NXZ,The mode selector and host controls query this before admitting observers; co-op returns false.
+0x005C9850,Set_Score_Control_Value,?Set_Score_Control_Value@@YIXPAUHWND__@@HH@Z,Formats the integer and sends the wide text to the score dialog control.
+0x005C9AA0,Sort_Multiplayer_Scores,?Sort_Multiplayer_Scores@@YIXXZ,Fills a pointer list from Session.Score and sorts it with Sort_Scores.
+0x005C9B10,Multiplayer_Score_Dialog_Proc,?Multiplayer_Score_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z,"Handles score-dialog initialization, score presentation, painting and messages."
+0x005CA110,Get_Score_Artwork,?Get_Score_Artwork@@YIPAVSurface@@H@Z,Gets the indexed side-specific surface used for the score headings and flags.
+0x005CA7E0,MultiplayerSiege::AllowsRandomMaps,?AllowsRandomMaps@MultiplayerSiege@@UAE_NXZ,Every live caller tests random-map eligibility or enables the random-map generator button. Base uses the MPModesMD.ini flag; co-op and Siege return false.
+0x005D5DD0,MultiplayerGameMode::DefaultAITeam,?DefaultAITeam@MultiplayerGameMode@@UAEHXZ,Written directly to Session.Options.AISlots.Allies when adding an AI slot; base selects team 3 when alliances are enabled.
+0x005D6320,MultiplayerGameMode::SendCampaignOptions,?SendCampaignOptions@MultiplayerGameMode@@UAE_NXZ,"Co-op refreshes country controls if needed, then invokes CoopCampaignClass::Send_Campaign_Options."
+0x005D6330,MultiplayerGameMode::SendCampaignPlayerAssignments,?SendCampaignPlayerAssignments@MultiplayerGameMode@@UAE_NXZ,Builds and sends C1 with each player's country and color for each campaign map.
+0x005D6350,MultiplayerGameMode::AllowsRandomMaps,?AllowsRandomMaps@MultiplayerGameMode@@UAE_NXZ,Every live caller tests random-map eligibility or enables the random-map generator button. Base uses the MPModesMD.ini flag; co-op and Siege return false.
+0x005D64C0,MultiplayerGameMode::PopulateScenarioList,?PopulateScenarioList@MultiplayerGameMode@@UAEXPAUHWND__@@PAV?$DynamicVectorClass@PBVMultiMission@@@@PBVMultiMission@@@Z,The base fills a list box with MultiMission objects and sets LB_SETITEMDATA for each map. Co-op populates campaigns and saved maps.
+0x005D6620,MultiplayerGameMode::FindMPTeam,?FindMPTeam@MultiplayerGameMode@@QAEPAVMultiplayerTeam@@H@Z,Builds the team list if needed and returns the team with the requested Index.
+0x005D6750,MultiplayerGameMode::ClearMPTeams,?ClearMPTeams@MultiplayerGameMode@@QAEXXZ,Deletes all teams and clears MPTeams.
+0x005D67A0,MultiplayerGameMode::IsCountryAllowed,?IsCountryAllowed@MultiplayerGameMode@@UAE_NI@Z,"WOL, LAN and co-op check current/requested country indices. The co-op override looks up allowed countries for the current mission."
+0x005DB650,Net2_Slots_Need_Confirm,?Net2_Slots_Need_Confirm@@YI_NH_N0@Z,Looks up the network dialog and calls Slots_Need_Confirm with the supplied slot criteria.
+0x005E2340,Net2_Show_Joiner_Status,?Net2_Show_Joiner_Status@@YIXXZ,Mirrors WOL Show_Joiner_Status on IDC_ACCEPT using GUI:HostGameStartJoiner.
+0x005E23A0,Net2_Clear_Joiner_Status,?Net2_Clear_Joiner_Status@@YIXXZ,Sends the matching reset message to the same IDC_ACCEPT control.
+0x005E2AC0,Append_Progress_Dot,?Append_Progress_Dot@@YIXXZ,"Appends a period to the topmost chat message, wrapping after 36 characters."
+0x005E2EF0,Display_Game_Mode_Name,?Display_Game_Mode_Name@@YIXPAUHWND__@@PAVMultiplayerGameMode@@@Z,Writes mode->UIName into the game options dialog.
+0x005E2F20,Display_Selected_Map,?Display_Selected_Map@@YIXPAUHWND__@@H@Z,Writes the selected MultiMission into the dialog's map control.
+0x005E35A0,Send_LAN_Start_Reminder,?Send_LAN_Start_Reminder@@YIXXZ,Sends packet 0x28 to every guest in the LAN branch of the start reminder dispatcher.
+0x005E3630,Send_Start_Reminder,?Send_Start_Reminder@@YIXXZ,Dispatches the reminder to LAN peers or Wol_Send_Start_Reminder.
+0x005E36E0,Handle_Set_Ready,?Handle_Set_Ready@@YIXXZ,Sets the ready-state flag and updates joiner status; paired with Handle_Reset_Ready.
+0x005E3AB0,Reset_Local_Game_Acceptance,?Reset_Local_Game_Acceptance@@YIXXZ,"Resets local acceptance, broadcasts A0 and updates the accept button."
+0x005E6470,Get_Lobby_Slot_Limit_With_Observer,?Get_Lobby_Slot_Limit_With_Observer@@YIHXZ,Allows one extra slot up to the Internet or LAN cap; used when showing the observer slot.
+0x005E7160,Apply_Selected_Lobby_Map,?Apply_Selected_Lobby_Map@@YI_NPAUHWND__@@@Z,"Validates the selected MultiMission, handles displaced players/AI and updates the lobby scenario."
+0x005E8740,Is_Lobby_Host_Player,?Is_Lobby_Host_Player@@YI_NH@Z,Compares the indexed player's name to the session host name.
+0x005E8A20,Clear_Lobby_Entries,?Clear_Lobby_Entries@@YIXXZ,Deletes special lobby entries and clears the session player vector.
+0x005E8BF0,Find_Lobby_Entry_By_Name,?Find_Lobby_Entry_By_Name@@YIPAUNodeNameType@@PBG@Z,Resolves special entries and human players by wide name.
+0x005E8D40,Find_Local_Lobby_Slot,?Find_Local_Lobby_Slot@@YIHXZ,"Finds the slot matching the first session player, also used as the local slot by the color controls."
+0x005E8D90,Set_Lobby_Slot,?Set_Lobby_Slot@@YIXHPAUNodeNameType@@@Z,Assigns the given node to Session.Slots.
+0x005E8DC0,Format_Lobby_Slot_Names,?Format_Lobby_Slot_Names@@YIXPAG@Z,Concatenates human names or special-slot tokens for all eight slots.
+0x005E93F0,Is_Human_Lobby_Entry,?Is_Human_Lobby_Entry@@YI_NPAUNodeNameType@@@Z,"Excludes null and every special slot sentinel, including all three AI entries."
+0x005E9470,Is_Occupied_Lobby_Entry,?Is_Occupied_Lobby_Entry@@YI_NPAUNodeNameType@@@Z,"Excludes null, open, closed, observer and waiting sentinels, accepting human and AI entries."
+0x005E96A0,Is_Slot_Color_Taken,?Is_Slot_Color_Taken@@YI_NH@Z,Checks both human and AI color assignments.
+0x005E97A0,Lobby_Entry_Kind,?Lobby_Entry_Kind@@YIHPAUNodeNameType@@@Z,Maps special slot pointers to numeric combo kinds.
+0x005E9800,Lobby_Entry_From_Kind,?Lobby_Entry_From_Kind@@YIPAUNodeNameType@@H@Z,Maps numeric combo kinds to special slot pointers.
+0x005E9850,Reset_Guest_Acceptance,?Reset_Guest_Acceptance@@YIXXZ,Clears the acceptance byte of non-host players and enables the lobby accept control.
+0x005E9C00,Apply_Slot_Color_Selection,?Apply_Slot_Color_Selection@@YIXPAUHWND__@@H@Z,Records a selected color for the local player or an AI slot.
+0x005E9DB0,Apply_Slot_Team_Selection,?Apply_Slot_Team_Selection@@YIXPAUHWND__@@H@Z,Records a selected team for the local player or an AI slot.
+0x005E9E00,Apply_All_Slot_Team_Selections,?Apply_All_Slot_Team_Selections@@YIXPAUHWND__@@@Z,Loops through all team selectors and records current values for the local player and AI.
+0x005E9E70,Enable_Lobby_Slot_Options,?Enable_Lobby_Slot_Options@@YIXPAUHWND__@@H_N@Z,"Toggles country, color, start and team controls for a single slot, handling observer rules."
+0x005EA0D0,Enable_Only_Selected_Slot_Options,?Enable_Only_Selected_Slot_Options@@YIXPAUHWND__@@H@Z,"Disables all slot options, then enables the selected slot's options."
+0x005EA2A0,Update_Lobby_Ready_Icons,?Update_Lobby_Ready_Icons@@YIXPAUHWND__@@@Z,Selects host and accepted-player surfaces for the per-slot indicators.
+0x005EA3E0,Refresh_Lobby_Slot_Controls,?Refresh_Lobby_Slot_Controls@@YIXPAUHWND__@@_N@Z,"Refreshes slot selectors, flags, readiness and pings, optionally comparing cached values."
+0x005EA8E0,Is_Lobby_Slot_Ready,?Is_Lobby_Slot_Ready@@YIHH@Z,Tests AI identity or the player acceptance byte.
+0x005EA920,Slot_Country,?Slot_Country@@YIHH@Z,"Returns AI or human country, game mode default, or the observer sentinel."
+0x005EAA10,Slot_Start,?Slot_Start@@YIHH@Z,Returns start selection for AI and human entries.
+0x005EAA70,Slot_Team,?Slot_Team@@YIHH@Z,Returns team selection for AI and human entries.
+0x005EAB30,Format_Slot_Colors,?Format_Slot_Colors@@YIXPAD@Z,Writes comma-separated values from Slot_Color for all slots.
+0x005EAC00,Format_Slot_Starts,?Format_Slot_Starts@@YIXPAD@Z,Writes comma-separated values from the slot start accessor.
+0x005EACD0,Format_Slot_Teams,?Format_Slot_Teams@@YIXPAD@Z,Writes comma-separated values from the slot team accessor.
+0x005EADA0,Update_Start_Combos,?Update_Start_Combos@@YIXPAUHWND__@@@Z,Updates each start-position combo from the stored slot start.
+0x005EAE40,Update_Team_Combos,?Update_Team_Combos@@YIXPAUHWND__@@@Z,Updates each team combo from the stored slot team.
+0x005EAEE0,Update_Color_Combos,?Update_Color_Combos@@YIXPAUHWND__@@@Z,Updates the local color combo followed by each remaining slot color.
+0x005EB7B0,Show_Lobby_Slot_Rows,?Show_Lobby_Slot_Rows@@YIXPAUHWND__@@HH@Z,"Shows the control rows for the bounded slot range, applying observer and game-mode visibility."
+0x005EBA00,Show_Lobby_Observer_Row,?Show_Lobby_Observer_Row@@YIXPAUHWND__@@@Z,Shows the controls for the reserved observer slot.
+0x005EBC00,Hide_Unused_Lobby_Slot_Rows,?Hide_Unused_Lobby_Slot_Rows@@YIXPAUHWND__@@H@Z,"Hides slots from the supplied index onward, excluding the observer slot."
+0x005EBDD0,Resize_Lobby_Slot_Display,?Resize_Lobby_Slot_Display@@YIXPAUHWND__@@HHPAVMultiplayerGameMode@@@Z,Shows or hides slot rows when the map or game-mode slot limit changes.
+0x005EBEC0,Expand_Lobby_Slots,?Expand_Lobby_Slots@@YIXPAUHWND__@@HH@Z,"Preserves selected nodes, opens or closes newly displayed slots, and publishes game options."
+0x005EC290,Shrink_Lobby_Slots,?Shrink_Lobby_Slots@@YIXPAUHWND__@@H@Z,"Resets and hides slots beyond the new limit, then publishes game options."
+0x005EC9F0,Change_Lobby_Slot_Entry,?Change_Lobby_Slot_Entry@@YIXPAUHWND__@@HPAUNodeNameType@@H@Z,"Applies a slot change and its AI, observer and player consequences."
+0x005ED270,Select_Lobby_Slot_Kind,?Select_Lobby_Slot_Kind@@YIXPAUHWND__@@HH@Z,Forwards the numeric kind to Select_Slot_Node.
+0x005ED5A0,Apply_Lobby_Session_Options,?Apply_Lobby_Session_Options@@YIXPAUHWND__@@PAUSessionOptionsClass@@@Z,"Applies the selected game mode and saves session settings including credits, crates and allies."
+0x005EDDE0,Enable_Local_Lobby_Options,?Enable_Local_Lobby_Options@@YIXPAUHWND__@@_N@Z,"Toggles local country, color, start and team selectors subject to observer and ally rules."
+0x005EDEF0,Lobby_Entry_Token,?Lobby_Entry_Token@@YI?AVWstring@@PAUNodeNameType@@@Z,Returns the wire token for each special lobby entry.
+0x005EDFC0,Lobby_Entry_From_Token,?Lobby_Entry_From_Token@@YIPAUNodeNameType@@PAVWideWstring@@@Z,Converts a wide slot token to its special lobby node.
+0x005EE100,Is_Lobby_Entry_Token,?Is_Lobby_Entry_Token@@YIHABVWstring@@@Z,Recognizes the seven special lobby wire tokens.
+0x005EE3A0,Apply_Allies_Allowed_To_Slots,?Apply_Allies_Allowed_To_Slots@@YIXXZ,Updates team selectors and assignments using mode->AlliesAllowed.
+0x005EE510,Apply_Default_Slot_Teams,?Apply_Default_Slot_Teams@@YIXH@Z,Applies the game mode's team defaults to one slot or all eight slots.
+0x005EE6A0,Apply_All_Slot_Start_Selections,?Apply_All_Slot_Start_Selections@@YIXPAUHWND__@@@Z,Reads each start-position selector and updates its session slot.
+0x005EE6F0,Choose_House_Start_Cell,?Choose_House_Start_Cell@@YIPAVCell@@PAV1@HPAV?$DynamicVectorClass@VCell@@@@PAE_N@Z,Selects an unused starting cell and records the house index.
+0x0069B540,GameOptionsType::Clear_AI_Players,?Clear_AI_Players@GameOptionsType@@QAEXXZ,Sets AIPlayers to zero and resets every AI country and color.
+0x0069B670,SessionClass::Random_Country,?Random_Country@SessionClass@@QAEHXZ,Supplies an AI country from the scenario RNG when no multiplayer mode is available.
+0x0069B700,SessionClass::Get_Selected_Country,?Get_Selected_Country@SessionClass@@QBEHXZ,Returns the configured country or the random sentinel for join packets.
+0x0069B720,SessionClass::Get_Selected_Color,?Get_Selected_Color@SessionClass@@QBEHXZ,Returns the preferred color or the random sentinel for join packets.
+0x0069B740,SessionClass::Get_Selected_Start,?Get_Selected_Start@SessionClass@@QBEHXZ,Returns the selected start or the random sentinel.
+0x0069B760,SessionClass::Set_Country,?Set_Country@SessionClass@@QAEXH_N@Z,"Applies the requested country and records whether it was selected randomly, mirroring Set_Color."
+0x0069B8C0,SessionClass::Process_Random_Assignments,?Process_Random_Assignments@SessionClass@@QAEXXZ,Logs Processing Random Assignments and resolves random human and AI countries and colors.
+0x0069BCC0,SessionClass::Find_Slot_By_Name,?Find_Slot_By_Name@SessionClass@@QAEHPBD@Z,Finds a matching slot by comparing names.
+0x0069BD00,SessionClass::Slot_To_Player,?Slot_To_Player@SessionClass@@QAEHH@Z,"Resolves a slot name to its index in the Players vector, complementary to Player_To_Slot."
+0x0069BD60,SessionClass::Assign_Player_Ports,?Assign_Player_Ports@SessionClass@@QAEXXZ,"Orders local players, assigns network ports and reopens the UDP listener."
+0x006ACD60,Update_Skirmish_Team_Controls,?Update_Skirmish_Team_Controls@@YIXPAUHWND__@@@Z,Enables team controls according to mode alliance support and slot occupancy.
+0x006ACE80,Reset_Skirmish_Team_Selections,?Reset_Skirmish_Team_Selections@@YIXPAUHWND__@@H@Z,Updates one or all AI team selections according to AlliesAllowed.
+0x006ADC20,Update_Skirmish_AI_Slot,?Update_Skirmish_AI_Slot@@YIXPAUHWND__@@H@Z,"Reads the AI selector and enables or resets the slot's color, country, start and team controls."
+0x006ADDF0,Adjust_Skirmish_Slots_For_Map,?Adjust_Skirmish_Slots_For_Map@@YIXPAUHWND__@@HH@Z,Uses the difference in waypoint counts to show or hide AI slots on map changes.
+0x006ADF00,Show_Skirmish_AI_Slots,?Show_Skirmish_AI_Slots@@YIXPAUHWND__@@HH@Z,Shows a range of slot controls and refreshes each selected slot.
+0x006AE080,Hide_Skirmish_AI_Slots,?Hide_Skirmish_AI_Slots@@YIXPAUHWND__@@H@Z,Clears and hides the slots starting at the supplied index.
+0x00765F60,Create_WDT_Conflict,?Create_WDT_Conflict@@YI?AV?$rc_ptr@VConflict@WorldDominationTour@@@@ABV?$rc_ptr@VWDTTerritory@@@@@Z,Constructs a reference-counted Conflict for the territory.
+0x00767460,Create_Flag_Game_Option,?Create_Flag_Game_Option@@YI?AV?$rc_ptr@VFlagGameOption@WorldDominationTour@@@@IVWstring@@H0H@Z,Wraps a new FlagGameOption built with the bit mask and both labels and values.
+0x007676F0,Create_Map_Size_Game_Option,?Create_Map_Size_Game_Option@@YI?AV?$rc_ptr@VMapSizeGameOption@WorldDominationTour@@@@I@Z,Wraps a new MapSizeGameOption constructed with the bit mask.
+0x00767B00,Create_WDT_History,?Create_WDT_History@@YI?AV?$rc_ptr@VHistory@WorldDominationTour@@@@ABV?$rc_ptr@VWDTState@@@@@Z,Constructs a reference-counted tour History from the state.
+0x00767FB0,WorldDominationTour::Create_Map,?Create_Map@WorldDominationTour@@YI?AV?$rc_ptr@VMap@WorldDominationTour@@@@HHH@Z,"Wraps a new WorldDominationTour Map constructed with map, animation and faction inputs."
+0x00769550,Write_WDT_Map_INI,?Write_WDT_Map_INI@@YIXABVWstring@@0@Z,"Computes territory extents and centroids from a PCX and writes WDTMapMD.ini, paralleling TibSun Write_Map_INI."
+0x0076AAB0,Create_WDT_Territory,?Create_WDT_Territory@@YI?AV?$rc_ptr@VWDTTerritory@@@@XZ,Wraps a new default WDTTerritory.
+0x0076ABA0,Create_WDT_State,?Create_WDT_State@@YI?AV?$rc_ptr@VWDTState@@@@PAX@Z,Wraps a new WDTState constructed from network data.
+0x0076F000,WorldDominationTour::Map::Get_Territory_By_ID,?Get_Territory_By_ID@Map@WorldDominationTour@@QAE?AV?$rc_ptr@VTerritory@WorldDominationTour@@@@H@Z,Uses Find_Territory_By_ID on the map's Territories vector.
+0x0076F470,WorldDominationTour::Create_State_For_Tick,?Create_State_For_Tick@WorldDominationTour@@YI?AV?$rc_ptr@VState@WorldDominationTour@@@@ABV?$rc_ptr@VWDTState@@@@I@Z,Wraps a new ownership snapshot for the supplied state and tick.
+0x0076F500,WorldDominationTour::Create_Empty_State,?Create_Empty_State@WorldDominationTour@@YI?AV?$rc_ptr@VState@WorldDominationTour@@@@XZ,Wraps a new default ownership snapshot.
+0x0076F910,WorldDominationTour::Create_Territory,?Create_Territory@WorldDominationTour@@YI?AV?$rc_ptr@VTerritory@WorldDominationTour@@@@HABVINIClass@@ABVWstring@@11@Z,"Constructs the tour territory from the INI section, label prefix and file prefix."
+0x0076FB90,WorldDominationTour::Territory::Create_Owner_Animation,?Create_Owner_Animation@Territory@WorldDominationTour@@QAEXPAVSelection@2@PAVConvertClass@@ABVPoint2D@@@Z,"Creates, disables and registers the owner overlay, also present in TibSun's Territory constructor."
+0x0076FC50,WorldDominationTour::Territory::Create_Highlight_Animation,?Create_Highlight_Animation@Territory@WorldDominationTour@@QAEXPAVSelection@2@PAVConvertClass@@ABVPoint2D@@@Z,"Creates, disables and registers the highlight overlay, also present in TibSun's Territory constructor."
+0x00771780,Voices_Noop1,?Voices_Noop1@@YIXXZ,"First of two empty voice routines between Discard and Cleanup, named Voices_Noop1 in TibSun wdtvoice.cpp."
+0x00771790,Voices_Noop2,?Voices_Noop2@@YIXXZ,"Second empty voice routine immediately preceding Cleanup, named Voices_Noop2 in TibSun wdtvoice.cpp."
+0x00778710,Load_Default_WOL_Profile,?Load_Default_WOL_Profile@@YI?AV?$rc_ptr@VPlayerProfile@@@@XZ,Builds the default PlayerProfile from the WOL persona INI.
+0x00778F30,Localize_Profile_Date,?Localize_Profile_Date@@YIXPAVWstring@@PAVWideWstring@@@Z,Replaces English month abbreviations with localized string-table entries.
+0x00779230,Encode_Profile_Date,?Encode_Profile_Date@@YIXPBVWideWstring@@PAVWstring@@@Z,Replaces localized months with their English abbreviations for storage.
+0x00779650,Set_Profile_Wide_String,?Set_Profile_Wide_String@@YIDPBVWstring@@PAVWideWstring@@@Z,Sets the wide destination using Narrow_To_Wide on the source.
+0x00779670,Set_Profile_Narrow_String,?Set_Profile_Narrow_String@@YIDPBVWideWstring@@PAVWstring@@@Z,Converts the wide source before setting the narrow destination.
+0x00779730,Get_Ask_Auto_Login,?Get_Ask_Auto_Login@@YI_NXZ,Reads Ask/AutoLogin from wolinfoMD.ini.
+0x00779830,Set_Ask_Auto_Login,?Set_Ask_Auto_Login@@YIX_N@Z,Writes Ask/AutoLogin to wolinfoMD.ini.
+0x00779940,Get_Ask_Add_Match_Buddies,?Get_Ask_Add_Match_Buddies@@YI_NXZ,Reads Ask/AddMatchBuddies from wolinfoMD.ini.
+0x00779A40,Set_Ask_Add_Match_Buddies,?Set_Ask_Add_Match_Buddies@@YIX_N@Z,Writes Ask/AddMatchBuddies to wolinfoMD.ini.
+0x00779B50,Get_Auto_Login_Persona,?Get_Auto_Login_Persona@@YI?AVWstring@@XZ,Reads DefaultPersona/AutoLogin.
+0x00779C90,Set_Auto_Login_Persona,?Set_Auto_Login_Persona@@YIXABVWstring@@@Z,Writes DefaultPersona/AutoLogin.
+0x00779DD0,Get_Last_Valid_Persona,?Get_Last_Valid_Persona@@YI?AVWstring@@XZ,Reads DefaultPersona/LastValid.
+0x00779F10,Set_Last_Valid_Persona,?Set_Last_Valid_Persona@@YIXABVWstring@@@Z,Writes DefaultPersona/LastValid.
+0x0077A8D0,Clear_Profile_Display,?Clear_Profile_Display@@YIXPAUHWND__@@_N@Z,Resets the badge and profile statistics to GUI:UnknownStats.
+0x0077B280,WOL_Login_Kind,?WOL_Login_Kind@@YIHXZ,Derives the required login kind from the welcome menu choice before Login_WOL.
+0x0077CF40,Is_WOL_Matchmaking_Session,?Is_WOL_Matchmaking_Session@@YI_NXZ,"Matches the Is_Internal_Session predicate for Quick Match, Quick Coop and WDT choices."
+0x0077CF60,Is_Quick_Coop_Selected,?Is_Quick_Coop_Selected@@YIHXZ,"Welcome choice 2 is set by the GUI:QuickCoop command, ID 1905."
+0x0077D350,Has_Buddy_Filter_Prefix,?Has_Buddy_Filter_Prefix@@YIHPBG@Z,Compares the start of the supplied string with TXT_BUDDY_FILTER.
+0x0077D3A0,Has_Clan_Filter_Prefix,?Has_Clan_Filter_Prefix@@YIHPBG@Z,Compares the start of the supplied string with TXT_CLAN_FILTER.
+0x0077D3F0,Is_WOL_Buddy,?Is_WOL_Buddy@@YI_NPAUUser@@@Z,Looks up the user name in g_BuddyList.
+0x0077D490,Users_Share_Clan,?Users_Share_Clan@@YI_NPAUUser@@0@Z,Compares the squadname of the two supplied WOL users.
+0x0077D4C0,Passes_Buddy_Clan_Filter,?Passes_Buddy_Clan_Filter@@YI_NPAUUser@@@Z,Applies the selected buddy and clan filters against the local user.
+0x0077D710,WOL_Dialog_Wait_Callback,?WOL_Dialog_Wait_Callback@@YI_NXZ,Forwards modal dialog pumping to WOL_Wait_Callback.
+0x0077D720,WOL_User_Address,?WOL_User_Address@@YI?AVIPXAddressClass@@PAUUser@@@Z,Converts a WOL user's IPv4 address into an IPXAddressClass.
+0x0077D820,Update_Find_Page_Background,?Update_Find_Page_Background@@YI_NXZ,DoFindPage uses this callback to service UI and invalidate the underlying window.
+0x0077D8C0,Open_Lobby_Battleclans_Page,?Open_Lobby_Battleclans_Page@@YIXXZ,The WOL lobby's clan command invokes the Battleclans URL lookup.
+0x0077D8D0,Open_Battleclans_Page,?Open_Battleclans_Page@@YIXXZ,Loads the Battleclans URL through the same helper as the lobby button.
+0x0077D8E0,Open_WOL_Ladder_Page,?Open_WOL_Ladder_Page@@YIXXZ,Invokes the URL helper with Ladder.
+0x0077D8F0,Open_WOL_News_Page,?Open_WOL_News_Page@@YIXXZ,Invokes the URL helper with News.
+0x0077D900,Open_WOL_Manage_Page,?Open_WOL_Manage_Page@@YIXXZ,Invokes the URL helper with Manage.
+0x0077D940,Is_Current_Channel_Tournament,?Is_Current_Channel_Tournament@@YI_NXZ,Checks the current channel with the same tournament predicate as Is_Channel_Tournament.
+0x0077F120,Wait_For_Channel_List,?Wait_For_Channel_List@@YI_NXZ,Waits for the channel list event with timeout and cancellation handling.
+0x0077F520,Request_Lobby_Channel_List,?Request_Lobby_Channel_List@@YI_N_N@Z,"Requests type 0, consumed through g_UserChannels by quick match and lobby callers."
+0x0077F710,Request_Game_Channel_List,?Request_Game_Channel_List@@YI_NE_N@Z,Requests game channel type 0x29 with optional latency and wait.
+0x00781130,Skip_Filtered_Game_Channel,?Skip_Filtered_Game_Channel@@YI_NPAUChannel@@HHH@Z,The game channel display skips the channel when its selected filter predicate returns true.
+0x00781380,Compare_Latency_Ascending,?Compare_Latency_Ascending@@YAHPBUSortEntry@@0@Z,Compares numeric channel latency with unknown latency (-1) last.
+0x007813B0,Compare_Latency_Descending,?Compare_Latency_Descending@@YAHPBUSortEntry@@0@Z,Compares numeric channel latency in descending order.
+0x007813E0,Sort_Channels_By_Latency,?Sort_Channels_By_Latency@@YIXPAUSortEntry@@_N@Z,Builds game-channel sort keys from chan.latency and sorts the array.
+0x00781480,Refresh_Game_Channel_List,?Refresh_Game_Channel_List@@YIXXZ,"Rebuilds WOL game channel rows, icons and ping labels while retaining selection and scroll."
+0x00781CC0,Compare_User_Name_Ascending,?Compare_User_Name_Ascending@@YAHPBUUserSort@@0@Z,Compares player names ascending with flagged users first.
+0x00781CF0,Compare_User_Name_Descending,?Compare_User_Name_Descending@@YAHPBUUserSort@@0@Z,Compares player names descending with flagged users first.
+0x00781D20,Sort_Users_By_Name,?Sort_Users_By_Name@@YIX_N@Z,Rebuilds g_UserList in case-insensitive name order.
+0x00781FB0,Insert_User_By_Name,?Insert_User_By_Name@@YIXPAUUser@@_N@Z,Inserts a user in name order while preserving the leading channel-owner group.
+0x00782320,Insert_User_By_Ladder_Rank,?Insert_User_By_Ladder_Rank@@YIXPAUUser@@_N@Z,Uses g_ActiveLadder and ladder.rung to choose the insertion position.
+0x00782BB0,Insert_User_By_Clan,?Insert_User_By_Clan@@YIXPAUUser@@_N@Z,Orders the new user by squadabbrev and nickname.
+0x00783070,Insert_User_In_Sort_Order,?Insert_User_In_Sort_Order@@YIXPAUUser@@@Z,"Dispatches to the name, rank or clan insertion path."
+0x007830C0,Compare_User_Rank_Ascending,?Compare_User_Rank_Ascending@@YAHPBUUserRank@@0@Z,Compares ladder ranks ascending and resolves ties by user name.
+0x007831A0,Compare_User_Rank_Descending,?Compare_User_Rank_Descending@@YAHPBUUserRank@@0@Z,Compares ladder ranks descending and resolves ties by user name.
+0x00783270,Sort_Users_By_Ladder_Rank,?Sort_Users_By_Ladder_Rank@@YIX_N@Z,Sorts a snapshot of g_UserList using ladder ranks.
+0x00783520,Compare_Clan_Tags_Ascending,?Compare_Clan_Tags_Ascending@@YAHPBD0@Z,Used by clan insertion to compare squadabbrev ascending with empty tags last.
+0x00783570,Compare_Clan_Tags_Descending,?Compare_Clan_Tags_Descending@@YAHPBD0@Z,Used by clan insertion to compare squadabbrev descending with empty tags last.
+0x007835C0,Compare_User_Clan_Ascending,?Compare_User_Clan_Ascending@@YAHPBUUserSort@@0@Z,"Orders by flagged status, clan key and name for the clan sort."
+0x007836E0,Compare_User_Clan_Descending,?Compare_User_Clan_Descending@@YAHPBUUserSort@@0@Z,"Orders by flagged status, reversed clan key and name for the clan sort."
+0x00783800,Sort_Users_By_Clan,?Sort_Users_By_Clan@@YIX_N@Z,Fills sort keys from squadabbrev and rebuilds g_UserList.
+0x00783A90,Rank_Digit_Surface,?Rank_Digit_Surface@@YIPAVSurface@@H@Z,Looks up number0.pcx through number9.pcx.
+0x00783B80,Rank_Insignia_Surface,?Rank_Insignia_Surface@@YIPAVSurface@@PAURankedUser@@@Z,Selects the military rank icon from the ranked user's points.
+0x00786EF0,Display_WOL_Connection_Error,?Display_WOL_Connection_Error@@YI_NXZ,Offers serial/account support URLs for specific WOL connection errors.
+0x00789960,Join_WOL_Game_Channel,?Join_WOL_Game_Channel@@YI_NPAUChannel@@_N@Z,"Validates channel admission, handles resolution and password, then requests to join."
+0x00789B60,Create_WOL_Game,?Create_WOL_Game@@YI_NXZ,Creates and configures a new WOL game channel through the new-game dialog.
+0x0078F6B0,Ping_Control_Slot,?Ping_Control_Slot@@YIHH@Z,Maps ping tooltip control IDs 0x754 through 0x75b to slots.
+0x0078F720,Apply_Tournament_Game_Restrictions,?Apply_Tournament_Game_Restrictions@@YIXPAUHWND__@@@Z,Disables mutable options and enforces bases and short game for tournament channels.
+0x00793280,WOL_Readiness_Dialog_Proc,?WOL_Readiness_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z,Passed to WS_Create_Dialog by Open_Readiness_Dialog.
+0x00793440,Close_Readiness_Dialog,?Close_Readiness_Dialog@@YIXXZ,Closes the dialog 0x130 opened by Open_Readiness_Dialog.
+0x00793460,Update_Player_Connection_Status,?Update_Player_Connection_Status@@YIXHH@Z,Updates g_ConnectionStatus for a valid player subject to its status rank.
+0x00793930,Register_Connection_State,?Register_Connection_State@@YIXPBD0H@Z,"Logs registering connection state, then updates the directed connection-pair result."
+0x00793A10,Record_Peer_Send_Port,?Record_Peer_Send_Port@@YIXPBDG@Z,Records the port a named peer says to send to.
+0x00793A70,Send_Peer_Port_Option,?Send_Peer_Port_Option@@YIXPBDG@Z,Sends a Z4 private game option containing the port number to a named user.
+0x00793B30,Broadcast_Connection_Option,?Broadcast_Connection_Option@@YIXHPBD@Z,Sends public Z1 connection options during peer connection setup.
+0x00793CD0,Add_Keep_Alive_Slot,?Add_Keep_Alive_Slot@@YIXH@Z,Appends the slot with a 1200-tick keepalive timer.
+0x00793D20,Start_Talking_To,?Start_Talking_To@@YIEHHH@Z,Two original diagnostic strings identify this function by name.
+0x007947B0,Connect_Player_Pairs,?Connect_Player_Pairs@@YI_NXZ,Negotiates each connection pair and verifies both directional results.
+0x00796DE0,Add_Ol_Cruddy_Test_Player,?Add_Ol_Cruddy_Test_Player@@YIXXZ,Creates a hardcoded test peer named Ol Cruddy with fixed address and ping.
+0x00796ED0,Add_Potato_Test_Player,?Add_Potato_Test_Player@@YIXXZ,Creates a hardcoded test peer named Potato with fixed address and ping.
+0x007970D0,Setup_WOL_Test_Game,?Setup_WOL_Test_Game@@YIXXZ,"Configures fixed test peers, computer names, ports, and timing."
+0x00798360,Open_WOL_Community_Page,?Open_WOL_Community_Page@@YIXXZ,Reads the Community URL in the game's registry key and launches ViewHTML.
+0x007983E0,WOL_Welcome_Dialog_Proc,?WOL_Welcome_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z,"Handles resource 284, the WOL welcome screen with mode buttons and icon legend."
+0x007988C0,WOL_Welcome_Profile_Dialog_Proc,?WOL_Welcome_Profile_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z,"Handles resource 270, the WOL welcome variant with profile/ladder statistics."
+0x00798DE0,Show_WOL_Welcome,?Show_WOL_Welcome@@YIHXZ,Runs one of the two WOL welcome dialogs and returns whether a mode was selected.
+0x00799080,WOL_Persona_Dialog_Proc,?WOL_Persona_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z,"Handles resource 276, the My Information dialog with persona and locale selectors."
+0x00799D30,Show_WOL_Persona_Dialog,?Show_WOL_Persona_Dialog@@YIHXZ,"Initializes WOL, retrieves server/ladder data, then opens the My Information dialog."
+0x0079BA60,Can_Join_Game_Channel,?Can_Join_Game_Channel@@YI_NPAUChannel@@_N1@Z,"Checks channel flags, clan requirements, game compatibility and capacity before joining."
+0x0079D4E0,Request_WOL_Buddy_List,?Request_WOL_Buddy_List@@YIXXZ,"Clears buddy data, requests the list, and refreshes ladder and status information."
+0x0079DB50,WOL_Buddy_Page_Dialog_Proc,?WOL_Buddy_Page_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z,Passed to WS_Create_Dialog by Open_Buddy_Page_Dialog for receiving/sending pages.
+0x0079F140,Run_Buddy_Game_Lobby,?Run_Buddy_Game_Lobby@@YIH_N@Z,"Runs the buddy list, hosting and joining games chosen through it."
+0x007A0690,Send_Matchmaking_Request,?Send_Matchmaking_Request@@YI_NXZ,Composes the Match/MatchWDT request and sends it privately to the matching host.
+0x007A0D10,Request_All_User_Pings,?Request_All_User_Pings@@YIXXZ,Issues one RequestPing per g_UserList entry before the game starts.
+0x007A0DD0,Clear_User_Ping_Display,?Clear_User_Ping_Display@@YIXPAUUser@@@Z,Locates the named user's slot and calls Set_Player_Ping with -1.
+0x007A2600,WOL_Match_Map_Progress_Dialog_Proc,?WOL_Match_Map_Progress_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z,Draws the generated map preview and progress; resource 287 is GUI:GenerateMap.
+0x007A27D0,Clear_Joiner_Status,?Clear_Joiner_Status@@YIXXZ,Reverses the accept-button state set by Show_Joiner_Status.
+0x007A2800,WOL_Slots_Need_Confirm,?WOL_Slots_Need_Confirm@@YIXH_N0@Z,Calls Slots_Need_Confirm on the WOL host dialog.
+0x005EDDE0,Enable_Local_Lobby_Options,?Enable_Local_Lobby_Options@@YIXPAUHWND__@@D@Z,Additional VC6 declaration in src/netdlg2.cpp. Its retail relocation operand at 0x005DBE43 resolves to 0x005EDDE0.
+0x005EE100,Is_Lobby_Entry_Token,?Is_Lobby_Entry_Token@@YI_NABVWstring@@@Z,Additional VC6 declaration in src/netdlg2.cpp. Its retail relocation operand at 0x005DF6B5 resolves to 0x005EE100.
+0x0069B540,Clear_AI_Players,?Clear_AI_Players@@YIXPAUGameOptionsType@@@Z,Additional VC6 declaration in src/netshare.cpp. Its retail relocation operand at 0x005E8BCB resolves to 0x0069B540.
+0x0069B670,Random_Country,?Random_Country@@YIHPAVSessionClass@@@Z,Additional VC6 declaration in src/multiplayer.cpp. Its retail relocation operand at 0x005D6436 resolves to 0x0069B670.
+0x0069B700,Get_Selected_Country,?Get_Selected_Country@@YIHPAVSessionClass@@@Z,Additional VC6 declaration in src/netdlg2.cpp. Its retail relocation operand at 0x005DF75F resolves to 0x0069B700.
+0x0069B720,Get_Selected_Color,?Get_Selected_Color@@YIHPAVSessionClass@@@Z,Additional VC6 declaration in src/netdlg2.cpp. Its retail relocation operand at 0x005DF76D resolves to 0x0069B720.
+0x0069BD60,Assign_Player_Ports,?Assign_Player_Ports@@YIXPAVSessionClass@@@Z,Additional VC6 declaration in src/wonline.cpp. Its retail relocation operand at 0x00794805 resolves to 0x0069BD60.
+0x0077D940,Is_Current_Channel_Tournament,?Is_Current_Channel_Tournament@@YA_NXZ,Additional VC6 declaration in src/multiplayer.cpp. Its retail relocation operand at 0x005D6214 resolves to 0x0077D940.
+0x007A2800,WOL_Slots_Need_Confirm,?WOL_Slots_Need_Confirm@@YI_NH_N0@Z,Additional VC6 declaration in src/netshare.cpp. Its retail relocation operand at 0x005E72BA resolves to 0x007A2800.
+0x005AE590,MSEngine::Do_Custom_Draw,?Do_Custom_Draw@MSEngine@@UAEXPAVSurface@@@Z,"MSEngine, WorldDominationTour::Selection and MapSelect RTTI vtables all point to 0x005AE590 at +4. The inline MSEngine member in wdtsel.obj and the matched MapSelect override in mapsel.obj emit identical RET 4 COMDATs with no relocations."
+0x0072ADE0,Create_Palette_Convert_From_File,?Create_Palette_Convert_From_File@@YIXPBDPAPAVPaletteClass@@PAPAVConvertClass@@@Z,"YRpp ConvertClass::CreateFromFile at 0x0072ADE0. Reads 256 PAL triples, shifts each component left two bits, and constructs a matching ConvertClass on AlternateSurface."
+0x0072AF10,Load_Popup_Dialog_Art,?Load_Popup_Dialog_Art@@YIXXZ,"Load_All_Art calls this wrapper for the PUDLGBG shapes, close button and their four palettes."
+0x0072AFD0,Free_Popup_Dialog_Art,?Free_Popup_Dialog_Art@@YIXXZ,Calls both cleanup routines paired with the PUDLGBG and close-button art loaders.
+0x0072AFE0,Get_Allied_Soviet_Dialog_Palette,?Get_Allied_Soviet_Dialog_Palette@@YIPAVPaletteClass@@XZ,Returns the PaletteClass loaded from DIALOG.PAL. ownrdraw.cpp uses the paired converter for PUDLGBGA.SHP and PUDLGBGS.SHP.
+0x0072B000,Get_Yuri_Dialog_Palette,?Get_Yuri_Dialog_Palette@@YIPAVPaletteClass@@XZ,Returns the palette associated with DIALOGY.PAL and the Yuri popup background.
+0x0072B020,Get_Neutral_Dialog_Palette,?Get_Neutral_Dialog_Palette@@YIPAVPaletteClass@@XZ,Returns the DIALOGN.PAL palette paired with the converter for PUDLGBGN.SHP.
+0x0072B040,Get_Close_Button_Palette,?Get_Close_Button_Palette@@YIPAVPaletteClass@@XZ,Returns the MAINBTTN.PAL palette paired with the YRpp-identified close button converter.
+0x0072B060,Load_Popup_Dialog_Shapes,?Load_Popup_Dialog_Shapes@@YIXXZ,Loads PUDLGBGN/A/S/Y.SHP and MNBTTN.SHP. The last SHP goes to OwnerDraw::CloseButtonShape.
+0x0072B0D0,Load_Popup_Dialog_Palettes,?Load_Popup_Dialog_Palettes@@YIXXZ,"Creates palette/converter pairs for DIALOG.PAL, DIALOGY.PAL, DIALOGN.PAL and MAINBTTN.PAL."
+0x0072B130,Free_Popup_Dialog_Shapes,?Free_Popup_Dialog_Shapes@@YIXXZ,Releases the four PUDLGBG shapes and OwnerDraw::CloseButtonShape according to their ownership flags.
+0x0072B230,Free_Popup_Dialog_Palettes,?Free_Popup_Dialog_Palettes@@YIXXZ,Deletes and clears the four palette/converter pairs initialized by the popup dialog palette loader.
+0x0072B330,Get_Loading_Title_Bar_Palette,?Get_Loading_Title_Bar_Palette@@YIPAVPaletteClass@@XZ,Returns the LDSCRN.PAL palette paired with titlebar_drawer in ldprgmgr.cpp.
+0x0072B350,Get_Campaign_Load_Background_Palette,?Get_Campaign_Load_Background_Palette@@YIPAVPaletteClass@@XZ,Returns the faction background palette initialized from LDSCRNA.PAL or LDSCRNS.PAL and overridable by Scen->LS800BkgdPal.
+0x0072B370,Get_Singleplayer_Load_Bar_Palette,?Get_Singleplayer_Load_Bar_Palette@@YIPAVPaletteClass@@XZ,Returns the SPLDBR.PAL palette paired with the converter for the single-player loading progress bar.
+0x0072B4F0,Get_Multiplayer_Load_Background_Palette,?Get_Multiplayer_Load_Background_Palette@@YIPAVPaletteClass@@XZ,Returns the MPLS-family or MPYLS.PAL background palette selected by country and observer mode.
+0x0072B510,Get_Coop_Load_Background_Palette,?Get_Coop_Load_Background_Palette@@YIPAVPaletteClass@@XZ,Returns the palette paired with the converter for the custom CoopCampEntry background in ldprgmgr.cpp.
+0x0072B9B0,Is_WOL_Sound_Options_Art_Loaded,?Is_WOL_Sound_Options_Art_Loaded@@YI_NXZ,Returns the flag set when the WOLSoundOptions art is initialized and cleared on release. IDC_SOUNDOPT (1594) in IDD_WOL_OPTIONS opens sound settings in wonline.cpp.
+0x0072B9C0,Get_WOL_Sound_Options_Palette,?Get_WOL_Sound_Options_Palette@@YIPAVPaletteClass@@XZ,Returns the PaletteClass allocated from WOLSoundOptions.PAL. IDC_SOUNDOPT (1594) in IDD_WOL_OPTIONS opens sound settings in wonline.cpp.
+0x0072B9E0,Load_WOL_Sound_Options_Shape,?Load_WOL_Sound_Options_Shape@@YIXXZ,Loads WOLSoundOptions.SHP at screen width 800 and records its ownership flag. IDC_SOUNDOPT (1594) in IDD_WOL_OPTIONS opens sound settings in wonline.cpp.
+0x0072BA30,Free_WOL_Sound_Options_Shape,?Free_WOL_Sound_Options_Shape@@YIXXZ,Tests ownership before deleting the WOLSoundOptions.SHP buffer and clears its pointer. IDC_SOUNDOPT (1594) in IDD_WOL_OPTIONS opens sound settings in wonline.cpp.
+0x0072BA80,Free_WOL_Sound_Options_Palette,?Free_WOL_Sound_Options_Palette@@YIXXZ,Deletes and clears the palette and converter created for WOLSoundOptions.PAL. IDC_SOUNDOPT (1594) in IDD_WOL_OPTIONS opens sound settings in wonline.cpp.
+0x0072BB90,Is_WOL_Options_Art_Loaded,?Is_WOL_Options_Art_Loaded@@YI_NXZ,"Returns the flag set when the WOLOptions art is initialized and cleared on release. wonline.cpp opens IDD_WOL_OPTIONS (700), which contains GUI:AllowPages / IDC_PAGEME."
+0x0072BBA0,Get_WOL_Options_Palette,?Get_WOL_Options_Palette@@YIPAVPaletteClass@@XZ,"Returns the PaletteClass allocated from WOLOptions.PAL. wonline.cpp opens IDD_WOL_OPTIONS (700), which contains GUI:AllowPages / IDC_PAGEME."
+0x0072BBC0,Load_WOL_Options_Shape,?Load_WOL_Options_Shape@@YIXXZ,"Loads WOLOptions.SHP at screen width 800 and records its ownership flag. wonline.cpp opens IDD_WOL_OPTIONS (700), which contains GUI:AllowPages / IDC_PAGEME."
+0x0072BBF0,Load_WOL_Options_Palette,?Load_WOL_Options_Palette@@YIXXZ,"Loads WOLOptions.PAL into the screen's palette and converter slots. wonline.cpp opens IDD_WOL_OPTIONS (700), which contains GUI:AllowPages / IDC_PAGEME."
+0x0072BC10,Free_WOL_Options_Shape,?Free_WOL_Options_Shape@@YIXXZ,"Tests ownership before deleting the WOLOptions.SHP buffer and clears its pointer. wonline.cpp opens IDD_WOL_OPTIONS (700), which contains GUI:AllowPages / IDC_PAGEME."
+0x0072BC60,Free_WOL_Options_Palette,?Free_WOL_Options_Palette@@YIXXZ,"Deletes and clears the palette and converter created for WOLOptions.PAL. wonline.cpp opens IDD_WOL_OPTIONS (700), which contains GUI:AllowPages / IDC_PAGEME."
+0x0072BD70,Is_WOL_Auto_Login_Query_Art_Loaded,?Is_WOL_Auto_Login_Query_Art_Loaded@@YI_NXZ,Returns the flag set when the AutoLoginQuery art is initialized and cleared on release. Dialog 274 contains GUI:AutoLoginQueryTitle (control 1684).
+0x0072BD80,Get_WOL_Auto_Login_Query_Palette,?Get_WOL_Auto_Login_Query_Palette@@YIPAVPaletteClass@@XZ,Returns the PaletteClass allocated from AutoLoginQuery.PAL. Dialog 274 contains GUI:AutoLoginQueryTitle (control 1684).
+0x0072BDA0,Load_WOL_Auto_Login_Query_Shape,?Load_WOL_Auto_Login_Query_Shape@@YIXXZ,Loads AutoLoginQuery.SHP at screen width 800 and records its ownership flag. Dialog 274 contains GUI:AutoLoginQueryTitle (control 1684).
+0x0072BDD0,Load_WOL_Auto_Login_Query_Palette,?Load_WOL_Auto_Login_Query_Palette@@YIXXZ,Loads AutoLoginQuery.PAL into the screen's palette and converter slots. Dialog 274 contains GUI:AutoLoginQueryTitle (control 1684).
+0x0072BDF0,Free_WOL_Auto_Login_Query_Shape,?Free_WOL_Auto_Login_Query_Shape@@YIXXZ,Tests ownership before deleting the AutoLoginQuery.SHP buffer and clears its pointer. Dialog 274 contains GUI:AutoLoginQueryTitle (control 1684).
+0x0072BE40,Free_WOL_Auto_Login_Query_Palette,?Free_WOL_Auto_Login_Query_Palette@@YIXXZ,Deletes and clears the palette and converter created for AutoLoginQuery.PAL. Dialog 274 contains GUI:AutoLoginQueryTitle (control 1684).
+0x0072BF50,Is_WOL_Quick_Match_Art_Loaded,?Is_WOL_Quick_Match_Art_Loaded@@YI_NXZ,Returns the flag set when the quickmatch art is initialized and cleared on release. Dialog 279 contains GUI:Matching (control 1684).
+0x0072BF60,Get_WOL_Quick_Match_Palette,?Get_WOL_Quick_Match_Palette@@YIPAVPaletteClass@@XZ,Returns the PaletteClass allocated from quickmatch.PAL. Dialog 279 contains GUI:Matching (control 1684).
+0x0072BF80,Load_WOL_Quick_Match_Shape,?Load_WOL_Quick_Match_Shape@@YIXXZ,Loads quickmatch.SHP at screen width 800 and records its ownership flag. Dialog 279 contains GUI:Matching (control 1684).
+0x0072BFB0,Load_WOL_Quick_Match_Palette,?Load_WOL_Quick_Match_Palette@@YIXXZ,Loads quickmatch.PAL into the screen's palette and converter slots. Dialog 279 contains GUI:Matching (control 1684).
+0x0072BFD0,Free_WOL_Quick_Match_Shape,?Free_WOL_Quick_Match_Shape@@YIXXZ,Tests ownership before deleting the quickmatch.SHP buffer and clears its pointer. Dialog 279 contains GUI:Matching (control 1684).
+0x0072C020,Free_WOL_Quick_Match_Palette,?Free_WOL_Quick_Match_Palette@@YIXXZ,Deletes and clears the palette and converter created for quickmatch.PAL. Dialog 279 contains GUI:Matching (control 1684).
+0x0072C130,Is_WOL_Buddy_List_Art_Loaded,?Is_WOL_Buddy_List_Art_Loaded@@YI_NXZ,"Returns the flag set when the BuddyList art is initialized and cleared on release. Buddy_Dialog_Proc handles dialog 278, which contains GUI:BuddyTitle (control 1684)."
+0x0072C140,Get_WOL_Buddy_List_Palette,?Get_WOL_Buddy_List_Palette@@YIPAVPaletteClass@@XZ,"Returns the PaletteClass allocated from BuddyList.PAL. Buddy_Dialog_Proc handles dialog 278, which contains GUI:BuddyTitle (control 1684)."
+0x0072C160,Load_WOL_Buddy_List_Shape,?Load_WOL_Buddy_List_Shape@@YIXXZ,"Loads BuddyList.SHP at screen width 800 and records its ownership flag. Buddy_Dialog_Proc handles dialog 278, which contains GUI:BuddyTitle (control 1684)."
+0x0072C190,Load_WOL_Buddy_List_Palette,?Load_WOL_Buddy_List_Palette@@YIXXZ,"Loads BuddyList.PAL into the screen's palette and converter slots. Buddy_Dialog_Proc handles dialog 278, which contains GUI:BuddyTitle (control 1684)."
+0x0072C1B0,Free_WOL_Buddy_List_Shape,?Free_WOL_Buddy_List_Shape@@YIXXZ,"Tests ownership before deleting the BuddyList.SHP buffer and clears its pointer. Buddy_Dialog_Proc handles dialog 278, which contains GUI:BuddyTitle (control 1684)."
+0x0072C200,Free_WOL_Buddy_List_Palette,?Free_WOL_Buddy_List_Palette@@YIXXZ,"Deletes and clears the palette and converter created for BuddyList.PAL. Buddy_Dialog_Proc handles dialog 278, which contains GUI:BuddyTitle (control 1684)."
+0x0072C310,Is_WOL_Begin_Nickname_Art_Loaded,?Is_WOL_Begin_Nickname_Art_Loaded@@YI_NXZ,"Returns the flag set when the NewNick2 art is initialized and cleared on release. WOL_Begin_Nick_Dialog_Proc handles IDD_WOL_BEGINNICK (231), including GUI:ViewPrivacy / IDC_PRIVACY."
+0x0072C320,Get_WOL_Begin_Nickname_Palette,?Get_WOL_Begin_Nickname_Palette@@YIPAVPaletteClass@@XZ,"Returns the PaletteClass allocated from NewNick2.PAL. WOL_Begin_Nick_Dialog_Proc handles IDD_WOL_BEGINNICK (231), including GUI:ViewPrivacy / IDC_PRIVACY."
+0x0072C340,Load_WOL_Begin_Nickname_Shape,?Load_WOL_Begin_Nickname_Shape@@YIXXZ,"Loads NewNick2.SHP at screen width 800 and records its ownership flag. WOL_Begin_Nick_Dialog_Proc handles IDD_WOL_BEGINNICK (231), including GUI:ViewPrivacy / IDC_PRIVACY."
+0x0072C370,Load_WOL_Begin_Nickname_Palette,?Load_WOL_Begin_Nickname_Palette@@YIXXZ,"Loads NewNick2.PAL into the screen's palette and converter slots. WOL_Begin_Nick_Dialog_Proc handles IDD_WOL_BEGINNICK (231), including GUI:ViewPrivacy / IDC_PRIVACY."
+0x0072C390,Free_WOL_Begin_Nickname_Shape,?Free_WOL_Begin_Nickname_Shape@@YIXXZ,"Tests ownership before deleting the NewNick2.SHP buffer and clears its pointer. WOL_Begin_Nick_Dialog_Proc handles IDD_WOL_BEGINNICK (231), including GUI:ViewPrivacy / IDC_PRIVACY."
+0x0072C3E0,Free_WOL_Begin_Nickname_Palette,?Free_WOL_Begin_Nickname_Palette@@YIXXZ,"Deletes and clears the palette and converter created for NewNick2.PAL. WOL_Begin_Nick_Dialog_Proc handles IDD_WOL_BEGINNICK (231), including GUI:ViewPrivacy / IDC_PRIVACY."
+0x0072C4F0,Is_WOL_Registration_Art_Loaded,?Is_WOL_Registration_Art_Loaded@@YI_NXZ,"Returns the flag set when the RegistrationScreen art is initialized and cleared on release. wonline.cpp uses this art for nickname registration and consent (dialogs 230, 243 and 244)."
+0x0072C500,Get_WOL_Registration_Palette,?Get_WOL_Registration_Palette@@YIPAVPaletteClass@@XZ,"Returns the PaletteClass allocated from RegistrationScreen.PAL. wonline.cpp uses this art for nickname registration and consent (dialogs 230, 243 and 244)."
+0x0072C520,Load_WOL_Registration_Shape,?Load_WOL_Registration_Shape@@YIXXZ,"Loads RegistrationScreen.SHP at screen width 800 and records its ownership flag. wonline.cpp uses this art for nickname registration and consent (dialogs 230, 243 and 244)."
+0x0072C550,Load_WOL_Registration_Palette,?Load_WOL_Registration_Palette@@YIXXZ,"Loads RegistrationScreen.PAL into the screen's palette and converter slots. wonline.cpp uses this art for nickname registration and consent (dialogs 230, 243 and 244)."
+0x0072C570,Free_WOL_Registration_Shape,?Free_WOL_Registration_Shape@@YIXXZ,"Tests ownership before deleting the RegistrationScreen.SHP buffer and clears its pointer. wonline.cpp uses this art for nickname registration and consent (dialogs 230, 243 and 244)."
+0x0072C5C0,Free_WOL_Registration_Palette,?Free_WOL_Registration_Palette@@YIXXZ,"Deletes and clears the palette and converter created for RegistrationScreen.PAL. wonline.cpp uses this art for nickname registration and consent (dialogs 230, 243 and 244)."
+0x0072C6D0,Is_WOL_Login_Art_Loaded,?Is_WOL_Login_Art_Loaded@@YI_NXZ,Returns the flag set when the LoginScreen art is initialized and cleared on release. Wonline_Account_Dialog_Proc serves the GUI:LoginScreen dialogs (271 and 285).
+0x0072C6E0,Get_WOL_Login_Palette,?Get_WOL_Login_Palette@@YIPAVPaletteClass@@XZ,Returns the PaletteClass allocated from LoginScreen.PAL. Wonline_Account_Dialog_Proc serves the GUI:LoginScreen dialogs (271 and 285).
+0x0072C700,Load_WOL_Login_Shape,?Load_WOL_Login_Shape@@YIXXZ,Loads LoginScreen.SHP at screen width 800 and records its ownership flag. Wonline_Account_Dialog_Proc serves the GUI:LoginScreen dialogs (271 and 285).
+0x0072C730,Load_WOL_Login_Palette,?Load_WOL_Login_Palette@@YIXXZ,Loads LoginScreen.PAL into the screen's palette and converter slots. Wonline_Account_Dialog_Proc serves the GUI:LoginScreen dialogs (271 and 285).
+0x0072C750,Free_WOL_Login_Shape,?Free_WOL_Login_Shape@@YIXXZ,Tests ownership before deleting the LoginScreen.SHP buffer and clears its pointer. Wonline_Account_Dialog_Proc serves the GUI:LoginScreen dialogs (271 and 285).
+0x0072C7A0,Free_WOL_Login_Palette,?Free_WOL_Login_Palette@@YIXXZ,Deletes and clears the palette and converter created for LoginScreen.PAL. Wonline_Account_Dialog_Proc serves the GUI:LoginScreen dialogs (271 and 285).
+0x0072C8B0,Is_WOL_Multiplayer_Selection_Art_Loaded,?Is_WOL_Multiplayer_Selection_Art_Loaded@@YI_NXZ,Returns the flag set when the MultiplaySelection art is initialized and cleared on release. Dialogs 270 and 284 offer GUI:QuickMatch (control 1760) on the WOL welcome screen.
+0x0072C8C0,Get_WOL_Multiplayer_Selection_Palette,?Get_WOL_Multiplayer_Selection_Palette@@YIPAVPaletteClass@@XZ,Returns the PaletteClass allocated from MultiplaySelection.PAL. Dialogs 270 and 284 offer GUI:QuickMatch (control 1760) on the WOL welcome screen.
+0x0072C8E0,Load_WOL_Multiplayer_Selection_Shape,?Load_WOL_Multiplayer_Selection_Shape@@YIXXZ,Loads MultiplaySelection.SHP at screen width 800 and records its ownership flag. Dialogs 270 and 284 offer GUI:QuickMatch (control 1760) on the WOL welcome screen.
+0x0072C910,Load_WOL_Multiplayer_Selection_Palette,?Load_WOL_Multiplayer_Selection_Palette@@YIXXZ,Loads MultiplaySelection.PAL into the screen's palette and converter slots. Dialogs 270 and 284 offer GUI:QuickMatch (control 1760) on the WOL welcome screen.
+0x0072C930,Free_WOL_Multiplayer_Selection_Shape,?Free_WOL_Multiplayer_Selection_Shape@@YIXXZ,Tests ownership before deleting the MultiplaySelection.SHP buffer and clears its pointer. Dialogs 270 and 284 offer GUI:QuickMatch (control 1760) on the WOL welcome screen.
+0x0072C980,Free_WOL_Multiplayer_Selection_Palette,?Free_WOL_Multiplayer_Selection_Palette@@YIXXZ,Deletes and clears the palette and converter created for MultiplaySelection.PAL. Dialogs 270 and 284 offer GUI:QuickMatch (control 1760) on the WOL welcome screen.
+0x0072CA90,Is_WOL_My_Information_Art_Loaded,?Is_WOL_My_Information_Art_Loaded@@YI_NXZ,Returns the flag set when the MnScrnLMyInformation art is initialized and cleared on release. Dialog 276 contains GUI:MyInformation (control 1684).
+0x0072CAA0,Get_WOL_My_Information_Palette,?Get_WOL_My_Information_Palette@@YIPAVPaletteClass@@XZ,Returns the PaletteClass allocated from MnScrnLMyInformation.PAL. Dialog 276 contains GUI:MyInformation (control 1684).
+0x0072CAC0,Load_WOL_My_Information_Shape,?Load_WOL_My_Information_Shape@@YIXXZ,Loads MnScrnLMyInformation.SHP at screen width 800 and records its ownership flag. Dialog 276 contains GUI:MyInformation (control 1684).
+0x0072CAF0,Load_WOL_My_Information_Palette,?Load_WOL_My_Information_Palette@@YIXXZ,Loads MnScrnLMyInformation.PAL into the screen's palette and converter slots. Dialog 276 contains GUI:MyInformation (control 1684).
+0x0072CB10,Free_WOL_My_Information_Shape,?Free_WOL_My_Information_Shape@@YIXXZ,Tests ownership before deleting the MnScrnLMyInformation.SHP buffer and clears its pointer. Dialog 276 contains GUI:MyInformation (control 1684).
+0x0072CB60,Free_WOL_My_Information_Palette,?Free_WOL_My_Information_Palette@@YIXXZ,Deletes and clears the palette and converter created for MnScrnLMyInformation.PAL. Dialog 276 contains GUI:MyInformation (control 1684).
+0x0072CBE0,Free_WOL_Waiting_Art,?Free_WOL_Waiting_Art@@YIXXZ,Releases the WAITCYLO shape and palette resources and clears their loaded flag. IDD_WOL_WAITING (196) displays GUI:WaitingResp in IDC_TEXT.
+0x0072CC60,Is_WOL_Waiting_Art_Loaded,?Is_WOL_Waiting_Art_Loaded@@YI_NXZ,Returns the flag set when the WAITCYLO art is initialized and cleared on release. IDD_WOL_WAITING (196) displays GUI:WaitingResp in IDC_TEXT.
+0x0072CC70,Get_WOL_Waiting_Palette,?Get_WOL_Waiting_Palette@@YIPAVPaletteClass@@XZ,Returns the PaletteClass allocated from WAITCYLO.PAL. IDD_WOL_WAITING (196) displays GUI:WaitingResp in IDC_TEXT.
+0x0072CC90,Load_WOL_Waiting_Shape,?Load_WOL_Waiting_Shape@@YIXXZ,Loads WAITCYLO.SHP and records its ownership flag. IDD_WOL_WAITING (196) displays GUI:WaitingResp in IDC_TEXT.
+0x0072CCB0,Load_WOL_Waiting_Palette,?Load_WOL_Waiting_Palette@@YIXXZ,Loads WAITCYLO.PAL into the screen's palette and converter slots. IDD_WOL_WAITING (196) displays GUI:WaitingResp in IDC_TEXT.
+0x0072CCD0,Free_WOL_Waiting_Shape,?Free_WOL_Waiting_Shape@@YIXXZ,Tests ownership before deleting the WAITCYLO.SHP buffer and clears its pointer. IDD_WOL_WAITING (196) displays GUI:WaitingResp in IDC_TEXT.
+0x0072CD20,Free_WOL_Waiting_Palette,?Free_WOL_Waiting_Palette@@YIXXZ,Deletes and clears the palette and converter created for WAITCYLO.PAL. IDD_WOL_WAITING (196) displays GUI:WaitingResp in IDC_TEXT.
+0x0072CE30,Is_WOL_Custom_Match_Lobby_Art_Loaded,?Is_WOL_Custom_Match_Lobby_Art_Loaded@@YI_NXZ,"Returns the flag set when the MnScrnLCustomMatchLobby art is initialized and cleared on release. WOL_Main_Dialog_Proc handles dialog 275, which offers GUI:CreateGame and GUI:JoinGame."
+0x0072CE40,Get_WOL_Custom_Match_Lobby_Palette,?Get_WOL_Custom_Match_Lobby_Palette@@YIPAVPaletteClass@@XZ,"Returns the PaletteClass allocated from MnScrnLCustomMatchLobby.PAL. WOL_Main_Dialog_Proc handles dialog 275, which offers GUI:CreateGame and GUI:JoinGame."
+0x0072CE60,Load_WOL_Custom_Match_Lobby_Shape,?Load_WOL_Custom_Match_Lobby_Shape@@YIXXZ,"Loads MnScrnLCustomMatchLobby.SHP at screen width 800 and records its ownership flag. WOL_Main_Dialog_Proc handles dialog 275, which offers GUI:CreateGame and GUI:JoinGame."
+0x0072CE90,Load_WOL_Custom_Match_Lobby_Palette,?Load_WOL_Custom_Match_Lobby_Palette@@YIXXZ,"Loads MnScrnLCustomMatchLobby.PAL into the screen's palette and converter slots. WOL_Main_Dialog_Proc handles dialog 275, which offers GUI:CreateGame and GUI:JoinGame."
+0x0072CEB0,Free_WOL_Custom_Match_Lobby_Shape,?Free_WOL_Custom_Match_Lobby_Shape@@YIXXZ,"Tests ownership before deleting the MnScrnLCustomMatchLobby.SHP buffer and clears its pointer. WOL_Main_Dialog_Proc handles dialog 275, which offers GUI:CreateGame and GUI:JoinGame."
+0x0072CF00,Free_WOL_Custom_Match_Lobby_Palette,?Free_WOL_Custom_Match_Lobby_Palette@@YIXXZ,"Deletes and clears the palette and converter created for MnScrnLCustomMatchLobby.PAL. WOL_Main_Dialog_Proc handles dialog 275, which offers GUI:CreateGame and GUI:JoinGame."
+0x0072D010,Is_Game_Setup_Art_Loaded,?Is_Game_Setup_Art_Loaded@@YI_NXZ,"Returns the flag set when the MnScrnLCoopGameSetup art is initialized and cleared on release. Shared by skirmish dialog 258, WOL game options dialog 194 and LAN game setup."
+0x0072D020,Get_Game_Setup_Palette,?Get_Game_Setup_Palette@@YIPAVPaletteClass@@XZ,"Returns the PaletteClass allocated from MnScrnLCoopGameSetup.PAL. Shared by skirmish dialog 258, WOL game options dialog 194 and LAN game setup."
+0x0072D040,Load_Game_Setup_Shape,?Load_Game_Setup_Shape@@YIXXZ,"Loads MnScrnLCoopGameSetup.SHP at screen width 800 and records its ownership flag. Shared by skirmish dialog 258, WOL game options dialog 194 and LAN game setup."
+0x0072D070,Load_Game_Setup_Palette,?Load_Game_Setup_Palette@@YIXXZ,"Loads MnScrnLCoopGameSetup.PAL into the screen's palette and converter slots. Shared by skirmish dialog 258, WOL game options dialog 194 and LAN game setup."
+0x0072D090,Free_Game_Setup_Shape,?Free_Game_Setup_Shape@@YIXXZ,"Tests ownership before deleting the MnScrnLCoopGameSetup.SHP buffer and clears its pointer. Shared by skirmish dialog 258, WOL game options dialog 194 and LAN game setup."
+0x0072D0E0,Free_Game_Setup_Palette,?Free_Game_Setup_Palette@@YIXXZ,"Deletes and clears the palette and converter created for MnScrnLCoopGameSetup.PAL. Shared by skirmish dialog 258, WOL game options dialog 194 and LAN game setup."
+0x0072D1F0,Is_Customize_Battle_Art_Loaded,?Is_Customize_Battle_Art_Loaded@@YI_NXZ,"Returns the flag set when the MnScrnLCustomizeBattle art is initialized and cleared on release. Scenario_Dialog uses IDD_MAPGEN_FS (107), whose map selection heading is GUI:ChooseMap (control 1684)."
+0x0072D200,Get_Customize_Battle_Palette,?Get_Customize_Battle_Palette@@YIPAVPaletteClass@@XZ,"Returns the PaletteClass allocated from MnScrnLCustomizeBattle.PAL. Scenario_Dialog uses IDD_MAPGEN_FS (107), whose map selection heading is GUI:ChooseMap (control 1684)."
+0x0072D220,Load_Customize_Battle_Shape,?Load_Customize_Battle_Shape@@YIXXZ,"Loads MnScrnLCustomizeBattle.SHP at screen width 800 and records its ownership flag. Scenario_Dialog uses IDD_MAPGEN_FS (107), whose map selection heading is GUI:ChooseMap (control 1684)."
+0x0072D250,Load_Customize_Battle_Palette,?Load_Customize_Battle_Palette@@YIXXZ,"Loads MnScrnLCustomizeBattle.PAL into the screen's palette and converter slots. Scenario_Dialog uses IDD_MAPGEN_FS (107), whose map selection heading is GUI:ChooseMap (control 1684)."
+0x0072D270,Free_Customize_Battle_Shape,?Free_Customize_Battle_Shape@@YIXXZ,"Tests ownership before deleting the MnScrnLCustomizeBattle.SHP buffer and clears its pointer. Scenario_Dialog uses IDD_MAPGEN_FS (107), whose map selection heading is GUI:ChooseMap (control 1684)."
+0x0072D2C0,Free_Customize_Battle_Palette,?Free_Customize_Battle_Palette@@YIXXZ,"Deletes and clears the palette and converter created for MnScrnLCustomizeBattle.PAL. Scenario_Dialog uses IDD_MAPGEN_FS (107), whose map selection heading is GUI:ChooseMap (control 1684)."
+0x0072D430,Is_Mission_Score_Art_Loaded,?Is_Mission_Score_Art_Loaded@@YI_NXZ,Returns the flag that the mission score loader sets on success of its initialization path and its cleanup clears.
+0x0072D440,Get_Mission_Score_Palette,?Get_Mission_Score_Palette@@YIPAVPaletteClass@@XZ,"Returns the B0FBA4 palette from ASCORE.PAL, SSCORE.PAL or YSCORE.PAL."
+0x0072D460,Load_Mission_Score_Shapes,?Load_Mission_Score_Shapes@@YIXH@Z,"Loads three faction-specific SHPs for background, transition and animation. At width 640 the Allied set is ASCRBKSM, ASCRTSM and ASCRASM."
+0x0072D610,Load_Mission_Score_Palette,?Load_Mission_Score_Palette@@YIXH@Z,"Selects ASCORE.PAL, SSCORE.PAL or YSCORE.PAL by side and writes both B0FBA4 and B0FBA8."
+0x0072D650,Free_Mission_Score_Shapes,?Free_Mission_Score_Shapes@@YIXXZ,"Tests the ownership flags for the mission score background, transition and animation, then clears each shape."
+0x0072D6F0,Free_Mission_Score_Palette,?Free_Mission_Score_Palette@@YIXXZ,Deletes and clears the B0FBA4/B0FBA8 palette and converter allocated for the mission score.
+0x0072D800,Is_Multiplayer_Score_Art_Loaded,?Is_Multiplayer_Score_Art_Loaded@@YI_NXZ,"Returns B0FBB8, the loaded flag written by the multiplayer score initializer and cleanup."
+0x0072D810,Get_Multiplayer_Score_Palette,?Get_Multiplayer_Score_Palette@@YIPAVPaletteClass@@XZ,"Returns the B0FBB0 palette selected from MPASCRN.PAL, MPSSCRN.PAL and MPYSCRN.PAL."
+0x0072D830,Load_Multiplayer_Score_Shape,?Load_Multiplayer_Score_Shape@@YIXH@Z,Selects the multiplayer results background by side and width. The Allied choice is MPASCRNS.SHP at width 640 and MPASCRNL.SHP otherwise.
+0x0072D8D0,Load_Multiplayer_Score_Palette,?Load_Multiplayer_Score_Palette@@YIXH@Z,"Loads MPASCRN.PAL, MPSSCRN.PAL or MPYSCRN.PAL by side into B0FBB0 and B0FBB4."
+0x0072D910,Free_Multiplayer_Score_Shape,?Free_Multiplayer_Score_Shape@@YIXXZ,Deletes the owned multiplayer score background B0FB1C and clears its pointer and ownership flag.
+0x0072D960,Free_Multiplayer_Score_Palette,?Free_Multiplayer_Score_Palette@@YIXXZ,Deletes the multiplayer score palette and converter and clears B0FBB0 and B0FBB4.
+0x0072DAB0,Get_Campaign_Choice_Palette,?Get_Campaign_Choice_Palette@@YIPAVPaletteClass@@XZ,"Returns B0FBBC, the shared FSSCRN.PAL palette loaded for campaign selection."
+0x0072DAF0,Get_Campaign_Choice_Convert,?Get_Campaign_Choice_Convert@@YIPAVConvertClass@@XZ,Returns B0FBC0 from the shared FSSCRN.PAL pair for campaign selection.
+0x0072DBC0,Load_Campaign_Choice_Palettes,?Load_Campaign_Choice_Palettes@@YIXXZ,"Loads FSSCRN.PAL, FSALG.PAL, FSSLG.PAL and FSBKGDLG.PAL into four palette/converter pairs."
+0x0072DC20,Free_Side_Animation_Shapes,?Free_Side_Animation_Shapes@@YIXXZ,Companion to Load_Side_Animation_Shapes. Checks four ownership flags and clears the campaign-selection shape pointers.
+0x0072DCF0,Free_Campaign_Choice_Palettes,?Free_Campaign_Choice_Palettes@@YIXXZ,Deletes and clears the eight palette and converter pointers previously obtained for the campaign-selection screen.
+0x0072E270,Get_Shell_Palette,?Get_Shell_Palette@@YIPAVPaletteClass@@XZ,"Returns B0FBC8, the SHELL.PAL palette allocated by Load_Interface_Palettes."
+0x0072E290,Get_Shell2_Palette,?Get_Shell2_Palette@@YIPAVPaletteClass@@XZ,"Returns B0FBD0, the SHELL2.PAL palette allocated by Load_Interface_Palettes."
+0x0072E2B0,Get_Small_Button_Animation_Palette,?Get_Small_Button_Animation_Palette@@YIPAVPaletteClass@@XZ,Returns the SDBTNANM.PAL palette paired with OwnerDraw::GetSmallButtonAnimConvert.
+0x0072E990,Draw_Mission_Score_Background,?Draw_Mission_Score_Background@@YIXPAVSurface@@PBV?$TRect@H@@@Z,Draws the side-specific ASCRBK/SSCRBK/SYCRBK background at B0FC1C with the mission score converter.
+0x0072EA70,Draw_Multiplayer_Score_Background,?Draw_Multiplayer_Score_Background@@YIXPAVSurface@@PBV?$TRect@H@@@Z,Draws the faction's multiplayer score SHP at B0FC1C with the MPASCRN/MPSSCRN/MPYSCRN converter.
+0x0072EF60,Free_Interface_Shapes,?Free_Interface_Shapes@@YIXXZ,"Releases the ten shapes acquired by Load_Interface_Shapes according to their ownership flags, including SDBTNANM.SHP, SDTP.SHP and the two LWSCRN variants."
+0x0072F140,Free_Interface_Palettes,?Free_Interface_Palettes@@YIXXZ,"Deletes the palette and converter allocated for each of SHELL.PAL, SHELL2.PAL and SDBTNANM.PAL in Load_Interface_Palettes."
+0x0072F270,Load_Sidebar_Art,?Load_Sidebar_Art@@YIXXZ,"Loads the sidebar shapes and palettes, lays them out using Options.ScreenWidth and Options.ScreenHeight and sets the loaded flag B0FC0C."
+0x0072F330,Free_Sidebar_Art,?Free_Sidebar_Art@@YIXXZ,"Releases the sidebar shapes, palettes and layout rectangles and clears the loaded flag B0FC0C."
+0x0072F4C0,Get_Yuri_Flag_Palette,?Get_Yuri_Flag_Palette@@YIPAVPaletteClass@@XZ,Returns B0FC04 from YRII.PAL. The paired converter draws the country 9 YRII.SHP flag in sidebar.cpp.
+0x0072F4F0,Get_Observer_Convert,?Get_Observer_Convert@@YIPAVConvertClass@@XZ,Returns the B0FC00 converter created with the OBSERVER.PAL palette during sidebar initialization.
+0x0072F500,Get_Radar_Animation_Palette,?Get_Radar_Animation_Palette@@YIPAVPaletteClass@@XZ,"Returns B0FBF4, loaded from RADARYURI.PAL for Yuri or SIDEBAR.PAL for the other sides, paired with the RadarAnimShape converter."
+0x0072F520,Get_Sidebar_Background_Palette,?Get_Sidebar_Background_Palette@@YIPAVPaletteClass@@XZ,"Returns B0FBEC from UIBKGD.PAL or UIBKGDY.PAL, the pair used for the BKGD sidebar backdrop."
+0x0072F530,Get_Sidebar_Background_Convert,?Get_Sidebar_Background_Convert@@YIPAVConvertClass@@XZ,Returns B0FBF0 from UIBKGD.PAL or UIBKGDY.PAL. The sidebar drawing routine uses it for its three backdrop sizes.
+0x0072FA10,Load_Sidebar_Shapes,?Load_Sidebar_Shapes@@YIXXZ,"Loads SIDEBTTN.SHP, TOP.SHP, the radar and toolbar shapes, selecting Yuri-specific background and radar files by PlayerSideIndex."
+0x0072FBC0,Load_Sidebar_Palettes,?Load_Sidebar_Palettes@@YIXXZ,"Creates five palette/converter pairs for buttons, background, radar, observer and Yuri flag art, selecting the radar and background files by PlayerSideIndex."
+0x00730100,Free_Sidebar_Shapes,?Free_Sidebar_Shapes@@YIXXZ,"Releases the sixteen sidebar SHP slots according to their ownership flags, including SideButtonShape, RadarFrameShape and RadarAnimShape."
+0x00730400,Free_Sidebar_Palettes,?Free_Sidebar_Palettes@@YIXXZ,"Deletes the five sidebar palette/converter pairs and uncaches YRII.PAL, OBSERVER.PAL and the other palette keys."
+0x00730660,Reload_Sidebar_Shapes,?Reload_Sidebar_Shapes@@YIXXZ,Releases sidebar SHP slots then calls the loader that selects the side-specific backgrounds and radar animation.
+0x00730670,Reload_Sidebar_Palettes,?Reload_Sidebar_Palettes@@YIXXZ,"Releases and then recreates the sidebar palette/converter pairs, including the side-specific background and radar pairs."
+0x00730740,Get_Configured_Screen_Width,?Get_Configured_Screen_Width@@YIHXZ,"Returns Options.ScreenWidth directly, the configured width used by Layout_Sidebar_Art."
+0x00730750,Get_Configured_Screen_Height,?Get_Configured_Screen_Height@@YIHXZ,"Returns Options.ScreenHeight directly, the configured height used by Layout_Sidebar_Art."
+0x00406B10,Audio_Init,?Audio_Init@@YIHH@Z,"Initializes timer, mix levels, main device, audio archive/index, speech and auxiliary stream. Pairs with Audio_Shutdown."
+0x00406B10,Audio_Init,?Audio_Init@@YIXH@Z,The existing void declaration in src/init.cpp and int provider in src/wpaudio/audio.cpp compile to distinct symbols. The matched call relocation at 0x0052BBC8 targets 0x00406B10.
+0x00407080,AudioLevelFadeTo,?AudioLevelFadeTo@@YIXPAUAudioLevel@@H@Z,"Passes the requested target level to AudioLevelAdjust, beside the full/zero target variants and AudioLevelIsFading."
+0x004C1440,CheckDirectDraw3DCaps,?CheckDirectDraw3DCaps@@YIHXZ,"Calls IDirectDraw2::GetCaps, requires 3D, 16-bit Z, device, texture and Z-buffer surfaces, and returns DD_OK only when supported."
+0x004C14D0,CheckDirect3DDeviceCaps,?CheckDirect3DDeviceCaps@@YIHXZ,"Checks hardware flags from IDirect3DDevice2::GetCaps, including RGB rendering, blending, 16-bit depths and 256-by-256 textures."
+0x004C1600,InitDirect3DInterfaces,?InitDirect3DInterfaces@@YIHXZ,"Queries the DirectDraw2 and Direct3D2 interfaces into globals, then checks the DirectDraw capabilities."
+0x004C16A0,InitDirect3DRendering,?InitDirect3DRendering@@YIHXZ,"Creates the HAL device against the composite surface, sets the viewport, uploads a radial texture and allocates the depth surface and triangle cache."
+0x004C19B0,ShutdownDirect3DRendering,?ShutdownDirect3DRendering@@YIXXZ,"Frees the triangle cache and textures and releases the viewport, device, Direct3D and DirectDraw interfaces."
+0x004E33F0,GetPlayerPingSurface,?GetPlayerPingSurface@@YIPAVSurface@@H@Z,Set_Player_Ping uses this three-way SurfaceCache lookup as the image for the ping control.
+0x004E3440,PlayerPingControlID,?PlayerPingControlID@@YIHH@Z,Set_Player_Ping passes this slot-to-ID lookup directly to GetDlgItem. The resource file gamemd.rc has static controls 1876 through 1883.
+0x004E5000,FindStartPositionForCombo,?FindStartPositionForCombo@@YIHH@Z,"Maps the start combo ID to a player slot, scans start-position owners and returns the matching position index or -1."
+0x004E5A10,GetTeamColorTooltip,?GetTeamColorTooltip@@YIPBGH@Z,"Team helper group immediately after team control-ID converters. Maps -2,0,1,2,3,4 to random, gold, red, blue, green, observer STT:PlayerColor text."
+0x004E5B40,IsTeamEntryOwned,?IsTeamEntryOwned@@YI_NH@Z,Tests the same five-entry team table's Owner field against -1. The team selector writes the inverse combo slot there.
+0x0052B9B0,InitMainMenuTitleControl,?InitMainMenuTitleControl@@YIXPAUHWND__@@@Z,Main_Menu invokes this after displaying the dialog. It positions control 1818 and selects its Ra2ts_s or Ra2ts_l title asset according to video width.
+0x0052CB50,PlayInstallIntroMovie,?PlayInstallIntroMovie@@YI_NXZ,"Init_Game calls this after the startup loading screen. It conditionally plays A00_F00E for IsFromInstall, then darkens the surface and pumps Game::CallBack. options.cpp identifies A00_F00E as Name:IntroMovie."
+0x0052D790,MoviesAndCreditsDialogProc,?MoviesAndCreditsDialogProc@@YGHPAUHWND__@@IIJ@Z,"Select_Game passes this callback to dialog 257. gamemd.rc gives that dialog the MoviesAndCredits caption and the SneakPeeks, PlayMovies, ViewCredits and MainMenu button IDs handled here."
+0x005312A0,DrawStartupLoadingScreen,?DrawStartupLoadingScreen@@YIXXZ,"Loads GLSMD.PAL and the resolution-specific GLS SHP, renders copyright, brand and GUI:LoadingEx to HiddenSurface, and presents that surface."
+0x00554100,OffsetRectForCenteredLoadScreen,?OffsetRectForCenteredLoadScreen@@YIXPAV?$TRect@H@@@Z,Adjusts the supplied rectangle origin by half the difference between the video mode and base load-screen dimensions when the mode is wide enough.
+0x00554150,GetLoadingLabelRect,?GetLoadingLabelRect@@YI?AV?$TRect@H@@XZ,"Builds the rectangle for either video width, offsets it, and returns it to the Draw branch that prints GUI:LoadingEx."
+0x005541C0,DrawLoadScreenTextBackground,?DrawLoadScreenTextBackground@@YIXPBGPAVSurface@@VPoint2D@@HE_N@Z,"Measures and aligns the text, enlarges the bounds, then draws a translucent black rectangle behind the load-screen text."
+0x00554280,DrawLoadScreenText,?DrawLoadScreenText@@YIXPBGPAVSurface@@PAV?$TRect@H@@GH@Z,Converts the color and rectangle for OwnerDraw::DrawWideText and submits the load-screen text with BitFont::Instance.
+0x00554350,LoadProgressMgr::BlitProgressSurface,?BlitProgressSurface@LoadProgressMgr@@QAEXPAVSurface@@@Z,Copies ProgressSurface to the supplied target with Blit_From. The notice handler supplies HiddenSurface.
+0x0055FDB0,Main_Options_Dialog_Proc,?Main_Options_Dialog_Proc@@YGHPAUHWND__@@IIJ@Z,Main_Options_Dialog passes the callback to BeginDialog for IDD_OPT_MAIN (213). TibSun mainopt.cpp uses this same callback name at the corresponding call.
+0x005BC440,GetCurrentDebugPage,?GetCurrentDebugPage@@YIPAUDebugPage@@XZ,Returns the same DAT_00ABF23C pointer that Debug_Window_Select_Page sets to the chosen MonoPages entry.
+0x005BC6E0,MonoWindowDialogProc,?MonoWindowDialogProc@@YGHPAUHWND__@@IIJ@Z,Mono_Window_Create passes it as the DLGPROC of resource 248. It dispatches paint and input messages for the mono debug window.
+0x00600CA0,GetStaticTextRevealDelay,?GetStaticTextRevealDelay@@YIHPAUHWND__@@0@Z,ResetControlDrawModeAndTimerProc assigns this dialog/control lookup to StaticTextRevealDelay.
+0x006015E0,GetStaticTextRevealStep,?GetStaticTextRevealStep@@YIHPAUHWND__@@0@Z,ResetControlDrawModeAndTimerProc assigns the result to StaticTextRevealStep.
+0x00601D20,GetStaticTextColorAdjust,?GetStaticTextColorAdjust@@YIHPAUHWND__@@0@Z,ResetControlDrawModeAndTimerProc assigns the returned per-control value to StaticColorAdjust.
+0x00602490,IsTypewriterTextControl,?IsTypewriterTextControl@@YI_NPAUHWND__@@0@Z,ResetControlDrawModeAndTimerProc selects StaticDrawMode 1 (YRpp WWUIStaticDrawMode::TypewriterText) and configures the reveal timer when this predicate succeeds.
+0x00603810,GetDefaultStaticControlImage,?GetDefaultStaticControlImage@@YIHPAUHWND__@@0@Z,ResetControlDrawModeAndTimerProc uses the return value to initialize a missing static control image. The implementation returns a null fallback for every ID.
+0x00603870,GetStaticControlShape,?GetStaticControlShape@@YIPAVSHPStruct@@PAUHWND__@@0AA_N@Z,Selected by dialog and child IDs in ResetControlDrawModeAndTimerProc to initialize StaticShape and StaticOwnsShape. It returns cached SHP or loads one through FileSystem.
+0x00603AA0,GetCompactControlAlpha,?GetCompactControlAlpha@@YIHPAUHWND__@@0@Z,"InitCompactDialogControlsProc assigns the result directly to alpha. It returns 0xC0 for editable controls on layout-band-2 dialogs, otherwise zero."
+0x00603DF0,GetCheckBoxArtVariant,?GetCheckBoxArtVariant@@YI_NPAUHWND__@@@Z,"Queries 0x4E7, WW_CHECKBOX_GETARTVARIANT, which returns the checkbox's stored variant."
+0x00603E10,QueryControlTooltipHit,?QueryControlTooltipHit@@YIJPAUHWND__@@HH@Z,Packs x/y into LPARAM and sends YRpp's WW_QUERYTOOLTIPHIT (0x4E8). The combo/drop handlers return the item under the point.
+0x00603EA0,GetDialogTooltipVariant,?GetDialogTooltipVariant@@YIHPAUHWND__@@@Z,Reads the dialog's TooltipVariant with a -1 fallback.
+0x00603F00,QueryItemTooltipText,?QueryItemTooltipText@@YI?AVWideWstring@@PAUHWND__@@0H@Z,Sends WW_GETTOOLTIPTEXT with the control and an explicit item index in TooltipRequest and returns its Text.
+0x00603FC0,QueryTooltipTextAtPoint,?QueryTooltipTextAtPoint@@YI?AVWideWstring@@PAUHWND__@@0GG@Z,"Hit-tests the control with WW_QUERYTOOLTIPHIT, then requests the tooltip for the resulting index."
+0x00606800,SetTransitionChildSkipDrawProc,?SetTransitionChildSkipDrawProc@@YGHPAUHWND__@@J@Z,EnumChildWindows callback filters the controls participating in a menu transition and sets skipDraw from lparam.
+0x006071C0,SuppressTransitionChildDrawing,?SuppressTransitionChildDrawing@@YIHPAUHWND__@@@Z,Enumerates the transition children with skipDraw set to true.
+0x006071D0,RestoreTransitionChildDrawing,?RestoreTransitionChildDrawing@@YIHPAUHWND__@@@Z,Enumerates the same transition children with skipDraw set to false.
+0x006084A0,DisableDialogSideButtonBackdrop,?DisableDialogSideButtonBackdrop@@YIXPAUHWND__@@@Z,"Clears byte 0xD4. Paint passes its inverse to 0x72E450, skipping the repeated SDBTNANM.SHP backdrop frames."
+0x00608500,TryGetControlLayoutRect,?TryGetControlLayoutRect@@YI_NPAUHWND__@@0PAV?$TRect@H@@@Z,"Looks up a rectangle by dialog and control IDs and render size, copies valid coordinates to the out parameter and reports success."
+0x00608CD0,IsSidebarRowControl,?IsSidebarRowControl@@YI_NPAUHWND__@@0@Z,UpdateControlPosition's callback uses this per-dialog ID table for right-hand sidebar row placement. DrawCampaignMenuTransition counts visible owner-drawn matches as regular button rows.
+0x006096A0,IsSidebarRowButton,?IsSidebarRowButton@@YI_NPAUHWND__@@0@Z,"Requires BS_OWNERDRAW, button ControlType zero and the sidebar-row control predicate. Matching windows use the row's button SHP dimensions."
+0x00609730,IsBottomSidebarControl,?IsBottomSidebarControl@@YI_NPAUHWND__@@0@Z,Maps the dialog ID to the control anchored above the bottom sidebar strip. For IDD_MAIN_MENU it selects IDC_EXIT_GAME.
+0x00609AA0,IsBottomSidebarButton,?IsBottomSidebarButton@@YI_NPAUHWND__@@0@Z,DrawCampaignMenuTransition uses this test to reserve the last button. It checks for an owner-drawn button matching the bottom sidebar control.
+0x00609B30,IsDialogTooltipLabel,?IsDialogTooltipLabel@@YI_NPAUHWND__@@0@Z,Matches child 0x695 in the supported dialogs. DefaultHandler writes hovered control tooltip text to that child.
+0x00609BC0,IsMenuLayoutBand1Button,?IsMenuLayoutBand1Button@@YI_NPAUHWND__@@0@Z,ClassifyLayoutBand chooses band 1 for matching sidebar buttons when SessionClass::CurrentlyInGame is false.
+0x00609CF0,IsInGameLayoutBand2Button,?IsInGameLayoutBand2Button@@YI_NPAUHWND__@@0@Z,ClassifyLayoutBand chooses band 2 for matching sidebar buttons when SessionClass::CurrentlyInGame is true.
+0x00609E20,IsLayoutBand3Control,?IsLayoutBand3Control@@YI_NPAUHWND__@@0@Z,ClassifyLayoutBand assigns band 3 when this per-dialog/control ID lookup succeeds.
+0x0060A100,IsMainMenuVersionLabel,?IsMainMenuVersionLabel@@YI_NPAUHWND__@@0@Z,Matches child 0x71D of IDD_MAIN_MENU (0xE2). Main_Menu_Dialog_Proc sets that child's text to GUI:Version plus VerNum.Version_Name().
+0x0060A180,CountVisibleSidebarRowButtonProc,?CountVisibleSidebarRowButtonProc@@YGHPAUHWND__@@J@Z,EnumChildWindows callback increments the row count only for visible owner-drawn button controls accepted by the sidebar-row predicate.
+0x0060A230,CountVisibleSidebarRowButtons,?CountVisibleSidebarRowButtons@@YIHPAUHWND__@@@Z,Clears and returns the enumeration count used by DrawCampaignMenuTransition for animated button rows.
+0x0060A250,CountVisibleBottomSidebarButtonProc,?CountVisibleBottomSidebarButtonProc@@YGHPAUHWND__@@J@Z,EnumChildWindows callback increments the count for visible owner-drawn buttons matching the bottom sidebar control ID.
+0x0060A300,HasVisibleBottomSidebarButton,?HasVisibleBottomSidebarButton@@YIHPAUHWND__@@@Z,Returns whether the bottom-button enumeration found a match. The transition reserves the last row for this button.
+0x0060A5A0,ClassifyDialogChildLayoutBands,?ClassifyDialogChildLayoutBands@@YIXPAUHWND__@@@Z,Enumerates the dialog's children with OwnerDraw::ClassifyLayoutBand.
+0x0060AA50,ResetDialogChildDrawModesAndTimers,?ResetDialogChildDrawModesAndTimers@@YIXPAUHWND__@@@Z,Enumerates all children using OwnerDraw::ResetControlDrawModeAndTimerProc.
+0x0060AF40,InitCompactDialogControls,?InitCompactDialogControls@@YIXPAUHWND__@@@Z,Enumerates all children with OwnerDraw::InitCompactDialogControlsProc.
+0x0060AF50,ApplyCenteredControlLayoutRect,?ApplyCenteredControlLayoutRect@@YIXPAUHWND__@@PAV?$TRect@H@@@Z,"Moves and invalidates the child using the supplied rectangle, adding half the parent's excess width and height outside the in-game layout."
+0x0060B420,PositionBottomSidebarControl,?PositionBottomSidebarControl@@YIXPAUHWND__@@@Z,Right-aligns the bottom sidebar control with Sidebar_Margin and places it immediately above the bottom strip using its own size.
+0x0060B550,PositionDialogTooltipLabel,?PositionDialogTooltipLabel@@YIXPAUHWND__@@@Z,Used exclusively for supported dialog tooltip label 0x695. It anchors this child at the lower left of the dialog layout.
+0x0060B610,PositionMainMenuVersionLabel,?PositionMainMenuVersionLabel@@YIXPAUHWND__@@@Z,Positions the IDD_MAIN_MENU child displaying GUI:Version against the lower edge of the sidebar strip.
+0x0060B740,ApplyParentRelativeControlBounds,?ApplyParentRelativeControlBounds@@YIXPAUHWND__@@@Z,"Subtracts the parent window origin from the child's current screen rectangle, then calls MoveWindow with unchanged width and height."
+0x0060B7A0,ApplyInGameControlCenteringOffset,?ApplyInGameControlCenteringOffset@@YIXPAUHWND__@@@Z,"When CurrentlyInGame, offsets the child by half the parent's width/height difference from the base size and clamps its coordinates before moving it."
+0x0060B880,UsesInGameControlCentering,?UsesInGameControlCentering@@YI_NPAUHWND__@@0@Z,The layout dispatch uses this dialog ID list to select the in-game centering helper. The child ID is read but does not affect the result.
+0x0060B950,ApplyDialogControlPixelAdjustments,?ApplyDialogControlPixelAdjustments@@YIXPAUHWND__@@@Z,Applies small pixel corrections to child coordinates and dimensions by dialog/control ID and calls MoveWindow only if a value changed.
+0x0060C0C0,UpdateDialogChildPositionProc,?UpdateDialogChildPositionProc@@YGHPAUHWND__@@J@Z,"EnumChildWindows callback passed by UpdateControlPosition. It dispatches to per-control placement helpers, then applies final pixel corrections."
+0x0060C4E0,GetDialogShapeDrawer,?GetDialogShapeDrawer@@YIPAVConvertClass@@PAUHWND__@@@Z,Returns WinData::StaticShapeDrawer. Paint passes it as the convert for the dialog's background shapes.
+0x0060C8D0,HasDialogButtonAnimation,?HasDialogButtonAnimation@@YIEPAUHWND__@@@Z,"Reads HasButtonAnimation, defaulting to false."
+0x0060C930,UpdateButtonAnimationFlag,?UpdateButtonAnimationFlag@@YI_NPAUHWND__@@@Z,The address matches reference/YRpp/OwnerDraw.h. The function recomputes HasButtonAnimation from DialogID.
+0x0060C9D0,EnableDialogButtonAnimation,?EnableDialogButtonAnimation@@YIXPAUHWND__@@@Z,Sets HasButtonAnimation to one.
+0x0060CA30,DisableDialogButtonAnimation,?DisableDialogButtonAnimation@@YIXPAUHWND__@@@Z,Clears HasButtonAnimation.
+0x0060CA90,HasDialogTopPanelAnimation,?HasDialogTopPanelAnimation@@YIEPAUHWND__@@@Z,"Reads HasTopPanelAnimation, defaulting to false."
+0x0060CAF0,UpdateTopPanelAnimationFlag,?UpdateTopPanelAnimationFlag@@YI_NPAUHWND__@@@Z,The address matches reference/YRpp/OwnerDraw.h. The function recomputes HasTopPanelAnimation from DialogID.
+0x0060CC60,HasDialogMainScreenAnimation,?HasDialogMainScreenAnimation@@YIEPAUHWND__@@@Z,Returns the dialog record's HasMainScreenAnimation flag.
+0x0060CCC0,UpdateMainScreenAnimationFlag,?UpdateMainScreenAnimationFlag@@YI_NPAUHWND__@@@Z,The address matches reference/YRpp/OwnerDraw.h. The function recomputes HasMainScreenAnimation from DialogID.
+0x0060CD50,GetDialogFlagD8,?GetDialogFlagD8@@YIEPAUHWND__@@@Z,"Returns the dialog's FlagD8 field, paired with YRpp's UpdateFlagD8FromDialogID at 0x60CDB0."
+0x0060CDB0,UpdateFlagD8FromDialogID,?UpdateFlagD8FromDialogID@@YI_NPAUHWND__@@@Z,The address matches reference/YRpp/OwnerDraw.h. The function sets FlagD8 for resource IDs 264 and 3014 (multiplayer and campaign score).
+0x0060CE40,GetDialogBackgroundShape,?GetDialogBackgroundShape@@YIPAVSHPStruct@@PAUHWND__@@@Z,Returns WinData::DialogBackground. Paint passes it to the background-shape renderer.
+0x0060CEA0,GetDialogBackgroundShapeEx,?GetDialogBackgroundShapeEx@@YIPAVSHPStruct@@PAUHWND__@@@Z,Returns WinData::DialogBackgroundEx. Paint passes it as the alternate background SHP to the renderer.
+0x0060CF00,LoadNotInGameResources,?LoadNotInGameResources@@YIXPAUHWND__@@@Z,The address matches reference/YRpp/OwnerDraw.h. The function configures the shape converter and both background fields based on DialogID.
+0x0060D2C0,SetDialogID,?SetDialogID@@YIXPAUHWND__@@H@Z,The address matches reference/YRpp/OwnerDraw.h. The function sets the stored WinData::DialogID.
+0x0060D520,NewEditDefaultHandler,?NewEditDefaultHandler@@YGJPAUHWND__@@IIJ@Z,"The address matches YRpp/OwnerDraw.h. The NewEdit class registration assigns this callback, which forwards to DefWindowProc."
+0x0060F320,ReplaceEditWithListboxProc,?ReplaceEditWithListboxProc@@YGHPAUHWND__@@J@Z,The address matches YRpp/OwnerDraw.h. The function replaces visible enabled Edit children with ListBox windows carrying the NewEdit tag and original ID.
+0x006149B0,ReadNormalizedWideEditText,?ReadNormalizedWideEditText@@YIHPAUHWND__@@PAGHPAH@Z,"Calls the original edit proc for WM_GETTEXT and optionally EM_GETSEL, converts to wide text, and normalizes line breaks before returning the length."
+0x00623DA0,OkCancelDialogProc,?OkCancelDialogProc@@YGHPAUHWND__@@IIJ@Z,Dialog proc for resource 269. Handles WM_COMMAND for its GUI:Cancel/GUI:Ok buttons and writes the selected control ID to the caller's result.
+0x006240A0,EnableDialogSideButtonBackdropProc,?EnableDialogSideButtonBackdropProc@@YGXPAUHWND__@@H@Z,The callback sets the same D4 flag as 0x00608440. Paint's inverted D4 argument enables the repeated SDBTNANM.SHP frame in txtlabel2.cpp.
+0x006242B0,IsEditableDialogControl,?IsEditableDialogControl@@YI_NPAUHWND__@@@Z,"Recognizes Edit and NewEdit, edit-backed ListBox (ControlType 1), and combo boxes other than CBS_DROPDOWNLIST."
+0x006A5090,SidebarClass::SetControlSpacing,?SetControlSpacing@SidebarClass@@QAEXXZ,"Sets side-dependent vertical origins for repair, tabs and cameos, along with horizontal pitches. YRpp SidebarClass.h maps B0B4FC to the cameo column pitch."
+0x006A5130,SidebarClass::UpdateSidebarLayout,?UpdateSidebarLayout@SidebarClass@@QAEX_N@Z,"Recalculates SidebarRect and control coordinates, visible strip height and cameo spacing for the current side and tactical viewport."
+0x006A5ED0,SidebarClass::FlagActiveStripForRedraw,?FlagActiveStripForRedraw@SidebarClass@@QAEXXZ,"Sets the sidebar and its active strip redraw flags, requests a map redraw and extends the cameo redraw interval."
+0x006A6290,SidebarClass::SetRepairButtonActive,?SetRepairButtonActive@SidebarClass@@QAE_NH@Z,"Toggles IsRepairActive and restores the default cursor on disable. TibSun SidebarClass::Activate_Repair matches, and the existing RA2 header already declares that spelling separately."
+0x006A67A0,SidebarClass::EnableTab,?EnableTab@SidebarClass@@QAEXH@Z,"Enables TabButtons[tab], starts the opening animation if no buildables are present, and updates scroll buttons for the active tab."
+0x006A6820,SidebarClass::DisableTabIfEmpty,?DisableTabIfEmpty@SidebarClass@@QAEXH@Z,"Disables the button only when the strip has no buildables, then selects the first nonempty tab or starts closing the strip."
+0x006A74A0,SidebarClass::ActivateTabButtons,?ActivateTabButtons@SidebarClass@@QAEXH@Z,"Sets ActiveTabIndex, turns on that tab, installs the current strip's visible cameo controls and refreshes the scroll buttons."
+0x006A8710,SidebarClass::StripClass::InsertBuildableInOrder,?InsertBuildableInOrder@StripClass@SidebarClass@@QAEXW4RTTIType@@H@Z,"Finds the ordered insertion point using SortsBefore, shifts existing Buildables and initializes the new cameo."
+0x006A94F0,SidebarClass::StripClass::GetCameoProgress,?GetCameoProgress@StripClass@SidebarClass@@QAEHH@Z,"Reads the selected cameo's factory completion and, when its stage leads production, averages both values for display."
+0x006ABD10,SidebarClass::FindFirstNonemptyTab,?FindFirstNonemptyTab@SidebarClass@@QAEHXZ,"Scans Column in index order, returning the first strip with buildables or -1 if all are empty."
+0x006AC740,SidebarClass::StripClass::FlashBuildable,?FlashBuildable@StripClass@SidebarClass@@QAEXHH@Z,Finds the buildable by ID and sets FlashEndFrame to the current frame plus the supplied duration.
+0x006D1130,Setup_Thumb_Buttons,?Setup_Thumb_Buttons@@YAXXZ,TabClass::Init_IO calls this after Setup_Command_Buttons. It initializes the two shape buttons used by Show_Buttons and Show_Thumb_Button for the open and closed thumb.
+0x00730970,ClearTypeSelectList,?ClearTypeSelectList@@YIXXZ,Deletes and nulls the cached TechnoList that Refresh_Type_Select_List subsequently repopulates.
+0x00730A10,CountGroupMembers,?CountGroupMembers@@YIHH@Z,"Counts active-in-world, player-owned technos whose group equals the requested one-based group minus one."
+0x00730D60,CommandGuardArea,?CommandGuardArea@@YIXXZ,"GuardCommandClass::Execute calls this helper. It checks planning mode, assigns MISSION_GUARD_AREA, and plays GuardSound on success."
+0x00730EA0,CommandStop,?CommandStop@@YIXXZ,"StopCommandClass::Execute calls this helper, which sends the stop event to selected units and plays StopSound."
+0x00730F30,CommandAllCheer,?CommandAllCheer@@YIXXZ,Queues an ALL_CHEER event for the player and enforces the MaximumCheerRate frame interval.
+0x00730FE0,CommandScatter,?CommandScatter@@YIXXZ,"ScatterCommandClass::Execute invokes this helper, which sends the scatter event to selected mobile objects and plays ScatterSound."
+0x00731130,SelectionMatchesGroup,?SelectionMatchesGroup@@YI_NH@Z,Checks that every eligible group member is selected and no eligible selected techno belongs to a different group.
+0x007311C0,SelectCommandGroup,?SelectCommandGroup@@YIXH@Z,SelectTeamCommandClass calls this helper to select the numbered group. A quick second activation delegates to Group_Reselect.
+0x007318F0,CommandAlliance,?CommandAlliance@@YIXXZ,AllianceCommandClass::Execute invokes this helper. It sends the selected object's human owner to the alliance-change event helper.
+0x00731A90,IsPlanningModeActive,?IsPlanningModeActive@@YI_NXZ,"Returns Planning_Active directly, beside the command entry points that switch planning mode on and off."
+0x00731AA0,CanSelectionAttackMove,?CanSelectionAttackMove@@YI_NXZ,"Forwards to All_Selected_Can_Attack_Move, which checks each selected techno's CanAttackOnTheMove result."
+0x00731AF0,BeginAttackMoveMode,?BeginAttackMoveMode@@YIXXZ,Sets the attack-move flag on button activation and emits MSG:NothingSelected or MSG:AttackMoveUnsupported when applicable.
+0x00731BE0,EndAttackMoveMode,?EndAttackMoveMode@@YIXXZ,Clears the exact flag set by the preceding attack-move enable procedure and read by the immediately following attack-move predicate.
+0x00731CB0,GetAttackMoveCursor,?GetAttackMoveCursor@@YIHXZ,DisplayClass uses the returned mouse type for both ACTION_ATTACK_MOVE_NAV and ACTION_ATTACK_MOVE_TAR.
+0x00731CC0,GetGuardAreaCursor,?GetGuardAreaCursor@@YIHXZ,DisplayClass selects the returned mouse type for ACTION_GUARD_AREA.
+0x00731CF0,ClearAttackMoveMode,?ClearAttackMoveMode@@YIXXZ,Clears the attack-move mode flag. DisplayClass calls it after map click and selection handling.
+0x00731D10,FormatSelectionScopeMessage,?FormatSelectionScopeMessage@@YIPAGPAG@Z,"Writes the localized nothing selected, selected across map or selected across screen message to the supplied buffer."
+0x00731D90,FormatSelectionValueMessage,?FormatSelectionValueMessage@@YIXPAGPBG@Z,"Formats MSG:NoUnitsSel, MSG:NavEmpty or MSG:UnitsWorth using selection count, category and total price."
+0x00732280,SelectCombatants,?SelectCombatants@@YIX_N@Z,CombatantSelectCommandClass invokes this helper to select eligible combatants on screen or across the map.
+0x00732D10,CollectSelectedTypeNames,?CollectSelectedTypeNames@@YIPAV?$DynamicVectorClass@PBD@@XZ,"Collects unique INI names from CurrentObject, including the deployed and undeployed variants of each selected type."
+0x00733380,CycleSelectionByHealth,?CycleSelectionByHealth@@YIX_N@Z,HealthNavCommandClass invokes this helper. It cycles GetHealthStatus categories and selects matching units.
+0x007335F0,IsOwnedActiveNonbuilding,?IsOwnedActiveNonbuilding@@YI_NPAVTechnoClass@@H@Z,"Predicate used by Refresh_Type_Select_List tests the techno pointer, IsActive, player ownership and RTTI other than building."
+0x00733640,GetHealthSelectionLabel,?GetHealthSelectionLabel@@YIPBGH@Z,"Returns the localized MSG:Critical, MSG:HeavilyDamaged or MSG:Healthy string according to the health status."
+0x007336A0,NextHealthSelectionStatus,?NextHealthSelectionStatus@@YIHH@Z,The health selection command uses this -1/0/1/2 cycling helper to choose the next GetHealthStatus category.
+0x007336C0,CycleSelectionByVeterancy,?CycleSelectionByVeterancy@@YIX_N@Z,VeterancyNavCommandClass invokes this helper. It selects units matching the next Veterancy.Remaining_Levels category.
+0x00733930,GetVeterancySelectionLabel,?GetVeterancySelectionLabel@@YIPBGH@Z,"Maps the level to MSG:Elite, MSG:Veteran or MSG:LittleExperience."
+0x00733990,NextVeterancySelectionLevel,?NextVeterancySelectionLevel@@YIHH@Z,The veterancy selection command uses this cycling helper to advance the selected experience category.
+0x007339B0,CycleSelectionByTypeCost,?CycleSelectionByTypeCost@@YIX_N@Z,"Calls Pick_Type_By_Cost with the last name and total price, selects that type and retains the resulting type and cost for the next activation."
+0x00733C60,IsSelectableTechnoOfType,?IsSelectableTechnoOfType@@YIHPAVTechnoClass@@PBD@Z,Compares the techno's IniName with the given name and requires CanBeSelectedNow.
+0x00734120,CenterOnRadarEvent,?CenterOnRadarEvent@@YIXXZ,CenterREventCommandClass calls this helper to center the tactical map on the current or previous radar event based on the repeat interval.
+0x00734250,SetSidebarTabBuilding,?SetSidebarTabBuilding@@YIXPAVBuildingClass@@@Z,"Caches a building in one of two slots, selecting the defense slot for BuildCat::Combat (5). The tab commands reuse it for manual placement."
+0x007342A0,GetStructureTabBuilding,?GetStructureTabBuilding@@YIPAVBuildingClass@@XZ,SetStructureTabCommandClass obtains this cached building for Manual_Place when selecting tab 0.
+0x007342B0,GetDefenseTabBuilding,?GetDefenseTabBuilding@@YIPAVBuildingClass@@XZ,SetDefenseTabCommandClass obtains this cached building for Manual_Place when selecting tab 1.
+0x00734F50,SetJabberMode,?SetJabberMode@@YIXH@Z,Parse_Command_Line passes 1 for -jabber. A change to the mode causes StringTable to unload and reload its file.
+0x00734F80,SetStrFileMode,?SetStrFileMode@@YIXH@Z,Parse_Command_Line passes 1 for -str and 0 for -nostr. The mode setter reloads StringTable when it changes.
+0x00734FB0,GetJabberMode,?GetJabberMode@@YIHXZ,Returns the global written by the setter used for the -jabber command-line switch.
+0x00734FC0,GetStrFileMode,?GetStrFileMode@@YIHXZ,Returns the global written by the setter used for the -str and -nostr command-line switches.
+0x007510D0,LoadVocDefinitions,?LoadVocDefinitions@@YIXAAVINIClass@@@Z,"Initializes static-sound storage and loads Defaults and SoundList, creating or updating VocClass entries via Read_INI. TibSun voc.cpp calls the analogous routine Init_Vocs."
+0x007515F0,VocHasEventType,?VocHasEventType@@YI_NPAVVocClass@@@Z,Tests whether the VocClass entry's underlying AudioEventClass pointer is non-null. The adjacent Name method uses the same validity test.
+0x00753000,LoadVoxDialogList,?LoadVoxDialogList@@YIXAAVINIClass@@@Z,"Iterates DialogList INI entries, finds or creates each VoxClass in VoxArray, then calls its LoadFromINI."
+0x007532D0,VoxClass_From_Name,?VoxClass_From_Name@@YIPAVVoxClass@@PBD@Z,Returns the matching VoxClass pointer from a case-insensitive VoxArray name search with <none> handling. It parallels VocClass_From_Name and YRpp VoxClass::Find.
+0x00753350,GetVoxIndex,?GetVoxIndex@@YIHPAVVoxClass@@@Z,"Returns VoxArray.ID(vox), the array index of the supplied VoxClass pointer."

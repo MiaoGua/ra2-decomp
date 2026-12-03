@@ -602,7 +602,7 @@ void EventClass::Execute(void)
 						techno->SetTargetForPassengers(target);
 					}
 					if (Data.MegaMission.Follow.Is_Valid()) {
-						techno->vt_entry_47C(Data.MegaMission.Follow.As_Abstract());
+						techno->Assign_Follow_Target(Data.MegaMission.Follow.As_Abstract());
 					}
 				}
 			}

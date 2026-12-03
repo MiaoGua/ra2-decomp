@@ -7,8 +7,8 @@
 #include "always.h"
 #include "geometry.h"
 #include <math.h>
-#include "disklaser.h"
 #include "crc.h"
+#include "disklaser.h"
 #include "face.h"
 #include "swizzle.h"
 #include "techno.h"

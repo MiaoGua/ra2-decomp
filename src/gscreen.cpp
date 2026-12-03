@@ -197,7 +197,7 @@ bool GScreenClass::Remove_A_Button(GadgetClass & gadget)
 }
 
 namespace Unsorted { extern bool ArmageddonMode; }
-extern bool FUN_0053BAE0(void);
+extern bool Chrono_Effect_Overrides_Display(void);
 extern void FUN_0055F1E0(bool);
 
 // FUNCTION: GAMEMD 0x004F4480
@@ -212,7 +212,7 @@ void GScreenClass::Render(void)
 	bool complete = DrawFlags == GS_REDRAW_ALL;
 	DrawFlags = GS_REDRAW_DIRTY;
 
-	if (!FUN_0053BAE0()) {
+	if (!Chrono_Effect_Overrides_Display()) {
 		TacticalMap->Render(CompositeSurface, redraw, DRAW_PASS_PAN);
 		TacticalMap->Render(CompositeSurface, redraw, DRAW_PASS_BACKGROUND);
 		Draw_It(complete);

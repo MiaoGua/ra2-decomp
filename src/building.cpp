@@ -206,8 +206,8 @@ AnimClass * HouseClass::PsiWarn(HouseClass * house, CellClass * target, BulletCl
 	AnimTypeClass * animtype = AnimTypes[type];
 	Coord coord = target->Center_Coord();
 	AnimClass * anim = new AnimClass(animtype, coord, 0, 1, (ShapeFlags_Type)0x600, 0, false);
-	anim->FUN_00424C90(bullet);
-	anim->FUN_00424CA0(house);
+	anim->Set_Attached_Bullet(bullet);
+	anim->Set_Owner_House(house);
 	anim->Invisible = true;
 	return anim;
 }
@@ -457,7 +457,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 			}
 			if (Class->Grinding) goto roger;
 			if (Class->Bunker) {
-				if (((TechnoClass *)from)->FUN_0070FB50()) {
+				if (((TechnoClass *)from)->Can_Enter_Tank_Bunker()) {
 					if (Transmit_Message(RADIO_ON_DEPOT, from) != RADIO_ROGER) {
 						return(RADIO_ROGER);
 					}
@@ -530,7 +530,7 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 			}
 
 			if (Class->Bunker && ContainsLink((TechnoClass *)from)) {
-				if (!((TechnoClass *)from)->FUN_0070FB50()) {
+				if (!((TechnoClass *)from)->Can_Enter_Tank_Bunker()) {
 					return(RADIO_NEGATIVE);
 				}
 			}
@@ -1469,7 +1469,7 @@ void BuildingClass::AI(void)
 				VocClass::PlayAt(Class->NotWorkingSound, Get_Coord(), &Audio8);
 			}
 		}
-		FUN_004549B0();
+		Update_Power_Effects();
 		WasOnline = powered;
 	} else if (Class->WorkingSound != -1 || Class->NotWorkingSound != -1) {
 		FUN_00750D40(Get_Coord(), &Audio8);
@@ -1524,7 +1524,7 @@ void BuildingClass::AI(void)
 
 		if (!IsActive) return;
 
-		if (Techno_Type_Class()->IsGattling && FUN_0070DDF0() > 0) {
+		if (Techno_Type_Class()->IsGattling && Get_Gattling_Value() > 0) {
 			TurretAnimFrame++;
 		}
 
@@ -1535,9 +1535,9 @@ void BuildingClass::AI(void)
 		if (Get_Mission() != MISSION_ATTACK) {
 			if (Techno_Type_Class()->IsGattling) {
 				if (Frame - LastFireBulletFrame > Rule->GuardAreaTargetingDelay + 5) {
-					FUN_0070DE40(Class->RateDown);
-					int stage = FUN_0070DDF0();
-					int current = FUN_0070DDC0();
+					Decrease_Gattling_Value(Class->RateDown);
+					int stage = Get_Gattling_Value();
+					int current = Get_Gattling_Stage();
 					if (current > 0) {
 						int threshold = Veterancy.Is_Elite() ? Class->EliteStage[current - 1] : Class->WeaponStage[current - 1];
 						if (stage < threshold) {
@@ -1546,7 +1546,7 @@ void BuildingClass::AI(void)
 					}
 				}
 			}
-			if (Techno_Type_Class()->IsGattling && FUN_0070DDF0() > 0) {
+			if (Techno_Type_Class()->IsGattling && Get_Gattling_Value() > 0) {
 				TurretAnimFrame++;
 			}
 		}
@@ -1594,7 +1594,7 @@ void BuildingClass::AI(void)
 		}
 
 		if (Class->CanBeOccupied) {
-			FUN_00458200();
+			Update_Garrison_Ownership();
 		}
 
 		Repair_AI();
@@ -1890,7 +1890,7 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 
 		IsLeader = false;
 		if (Class->ToBuild != RTTI_NONE) {
-			FUN_00448070(false);
+			Select_Primary_Factory(false);
 		}
 
 		if (Rule->BuildConst.Is_In_List(Class)) {
@@ -1964,7 +1964,7 @@ void BuildingClass::Do_Destruction(TechnoClass * last_contact, TechnoClass * sou
 	}
 
 	if (Class->RevealToAll && !House->Is_Player_Control()) {
-		vt_entry_48C(0, 0, 1, PlayerPtr);
+		RemoveSight(0, 0, 1, PlayerPtr);
 	}
 
 	if (Techno_Type_Class()->DieSound.Count() == 0) {
@@ -2165,7 +2165,7 @@ ResultType BuildingClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 					}
 					contacts.Delete_All();
 					if (Class->CanBeOccupied) {
-						FUN_00457DE0(false, false);
+						Eject_Occupants(false, false);
 					}
 					if (LightSource != NULL) {
 						LightSource->Disable(false);
@@ -2867,7 +2867,7 @@ int BuildingClass::Exit_Object(TechnoClass * base, Cell preferred)
 
 				if (node != NULL && node->CellID != Cell(0, 0)) {
 
-					if (buildingtype->PowersUpBuilding[0] != '\0' || House->FUN_0050B760(buildingtype, node->CellID)) {
+					if (buildingtype->PowersUpBuilding[0] != '\0' || House->Is_Within_Base_Spacing(buildingtype, node->CellID)) {
 						placementcoord = Coord(node->CellID);
 					} else {
 						placementcoord = Coord(House->Where_To_Place_Building(buildingtype, HouseClass::Base_Cell_Weight_By_Distance, -1));
@@ -3303,7 +3303,7 @@ void BuildingClass::Grand_Opening(bool captured)
 		}
 
 		if (Class->IsPowered) {
-			FUN_004547C0();
+			Disable_Powered_Animations();
 		}
 
 		if (Class->RevealToAll && !House->Is_Player_Control()) {
@@ -3772,7 +3772,7 @@ FireErrorType BuildingClass::Can_Fire(AbstractClass * target, int which, bool ch
 }
 
 // FUNCTION: GAMEMD 0x00448070
-bool BuildingClass::FUN_00448070(bool demote)
+bool BuildingClass::Select_Primary_Factory(bool demote)
 {
 	RTTIType type = Class->ToBuild;
 	if (type == RTTI_NONE) {
@@ -3798,7 +3798,7 @@ bool BuildingClass::FUN_00448070(bool demote)
 	IsLeader = true;
 done:
 	if (Class->ToBuild == RTTI_BUILDINGTYPE) {
-		House->FUN_0050DB00(this);
+		House->Update_Base_Edge(this);
 	}
 	return(IsLeader != was);
 }
@@ -3825,7 +3825,7 @@ bool BuildingClass::Toggle_Primary(void)
 			VoxClass::Play("EVA_PrimaryBuildingSelected", -1, -1);
 		}
 		if (Class->ToBuild == RTTI_BUILDINGTYPE) {
-			House->FUN_0050DB00(this);
+			House->Update_Base_Edge(this);
 		}
 	}
 	Mark(MARK_CHANGE);
@@ -3978,7 +3978,7 @@ bool BuildingClass::Captured(HouseClass * newowner, bool announce)
 		if (Class->GapGenerator) {
 			DestroyGap();
 		}
-		vt_entry_48C(false, false, false, NULL);
+		RemoveSight(false, false, false, NULL);
 		BASECLASS::Captured(newowner);
 		if (Class->IsCloakGenerator && IsPowerOnline()) {
 			Enable_Cloak_Generator();
@@ -3986,7 +3986,7 @@ bool BuildingClass::Captured(HouseClass * newowner, bool announce)
 		if (Class->GapGenerator && IsPowerOnline()) {
 			CreateGap();
 		}
-		FUN_00448070(false);
+		Select_Primary_Factory(false);
 		oldowner->ToCapture = this;
 		oldowner->Recalc_Center();
 		House->Recalc_Center();
@@ -4299,7 +4299,7 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 		}
 		if (SlaveManager != NULL && ArchiveTarget != Get_Cell_Ptr()
 			&& Is_Target_Cell(ArchiveTarget) && As_Cell(ArchiveTarget)->Land_Type() == LAND_TIBERIUM) {
-			SlaveManager->FUN_006B0DB0();
+			SlaveManager->Set_Miner_Travel_Destination();
 		}
 		if (BunkerLinkedItem != NULL) UnloadBunker();
 		if (UpgradeLevel) {
@@ -4365,7 +4365,7 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 					} while (passenger != NULL);
 				}
 				list = Occupy_List();
-				if (GetOccupantCount() > 0) FUN_00457DE0(false, true);
+				if (GetOccupantCount() > 0) Eject_Occupants(false, true);
 				while (count) {
 					InfantryTypeClass const * crew = Crew_Type();
 					while (crew->IsEngineer && engineer) crew = Crew_Type();
@@ -4591,7 +4591,7 @@ int BuildingClass::Do_MISSION_ATTACK(void)
 	if (TarCom == NULL) {
 		Assign_Target(NULL);
 		SupportingPrisms = 0;
-		if (IsNotWarpingIn()) FUN_00705D60();
+		if (IsNotWarpingIn()) Advance_Planning_Node();
 		if (Get_Mission() != MISSION_WAIT) {
 			QueueMission(MISSION_GUARD, false);
 			Commence();
@@ -4619,7 +4619,7 @@ int BuildingClass::Do_MISSION_ATTACK(void)
 		case FIRE_AMMO:
 			Assign_Target(NULL);
 			SupportingPrisms = 0;
-			if (IsNotWarpingIn()) FUN_00705D60();
+			if (IsNotWarpingIn()) Advance_Planning_Node();
 			if (Get_Mission() == MISSION_WAIT) return(1);
 			if (Class->IsGattling) {
 				GattlingRateDown(MissionAccumulateTime);
@@ -5117,7 +5117,7 @@ int BuildingClass::Do_MISSION_MISSILE(void)
 			if (bullet != NULL) {
 				bullet->Set_Weapon_Type((WeaponTypeClass *)weapon);
 				if (PsiWarnAnim != NULL) {
-					PsiWarnAnim->FUN_00424C90(bullet);
+					PsiWarnAnim->Set_Attached_Bullet(bullet);
 					PsiWarnAnim = NULL;
 				}
 				bullet->Limbo();
@@ -5302,7 +5302,7 @@ DirType BuildingClass::Fire_Direction(void) const
 int BuildingClass::Do_MISSION_UNLOAD(void)
 {
 	if (GetOccupantCount() > 0) {
-		FUN_00457DE0(false, false);
+		Eject_Occupants(false, false);
 	}
 
 	if ((Class->UnitAbsorb || Class->InfantryAbsorb) && Cargo.How_Many() > 0) {
@@ -6831,7 +6831,7 @@ void BuildingClass::EnableTemporal(void)
 }
 
 // FUNCTION: GAMEMD 0x00452250
-unsigned BuildingClass::vt_entry_504(void)
+unsigned BuildingClass::AlwaysZero(void)
 {
 	return(0);
 }
@@ -7700,7 +7700,7 @@ VisualType BuildingClass::Visual_Character(bool raw, HouseClass const * house) c
 }
 
 // FUNCTION: GAMEMD 0x004545D0
-void BuildingClass::FUN_004545D0(void)
+void BuildingClass::Enable_Powered_Animations(void)
 {
 	End_Anim(BANIM_SUPER_LOW_POWER);
 	for (int i = 0; i < BANIM_COUNT; i++) {
@@ -7724,7 +7724,7 @@ void BuildingClass::FUN_004545D0(void)
 }
 
 // FUNCTION: GAMEMD 0x00454730
-void BuildingClass::FUN_00454730(void)
+void BuildingClass::Enable_Powered_Special_Animations(void)
 {
 	End_Anim(BANIM_LOW_POWER);
 	for (int i = 0; i < BANIM_COUNT; i++) {
@@ -7735,7 +7735,7 @@ void BuildingClass::FUN_00454730(void)
 }
 
 // FUNCTION: GAMEMD 0x004547C0
-void BuildingClass::FUN_004547C0(void)
+void BuildingClass::Disable_Powered_Animations(void)
 {
 	for (int i = 0; i < BANIM_COUNT; i++) {
 		if (Class->AnimData[i].Powered) {
@@ -7764,7 +7764,7 @@ void BuildingClass::FUN_004547C0(void)
 }
 
 // FUNCTION: GAMEMD 0x00454930
-void BuildingClass::FUN_00454930(void)
+void BuildingClass::Disable_Powered_Special_Animations(void)
 {
 	Replay_Anim(this, BANIM_LOW_POWER, HealthRatio <= Rule->ConditionYellow);
 	for (int i = 0; i < BANIM_COUNT; i++) {
@@ -7775,12 +7775,12 @@ void BuildingClass::FUN_00454930(void)
 }
 
 // FUNCTION: GAMEMD 0x004549B0
-void BuildingClass::FUN_004549B0(void)
+void BuildingClass::Update_Power_Effects(void)
 {
 	if (IsPowerOnline()) {
 		if (Class->PowersUnit != NULL && !RegisteredAsPoweredUnitSource) {
 			RegisteredAsPoweredUnitSource = true;
-			House->FUN_0050E010(Class->PowersUnit);
+			House->Add_Powered_Unit_Center(Class->PowersUnit);
 		}
 
 		if (Class->IsCloakGenerator && CloakGeneratorState <= 0 && CurrentCloakRadius != Class->CloakRadiusInCells) {
@@ -7796,11 +7796,11 @@ void BuildingClass::FUN_004549B0(void)
 		}
 
 		if (Class->IsPowered && Class->Drain > 0) {
-			FUN_004545D0();
+			Enable_Powered_Animations();
 		}
 
 		if (Class->PoweredSpecial) {
-			FUN_00454730();
+			Enable_Powered_Special_Animations();
 		}
 	} else {
 		if (Class->PowersUnit != NULL && RegisteredAsPoweredUnitSource) {
@@ -7833,13 +7833,13 @@ void BuildingClass::FUN_004549B0(void)
 		}
 
 		if (Class->IsPowered && Class->Drain > 0) {
-			FUN_004547C0();
+			Disable_Powered_Animations();
 		}
 
 		if (Class->PoweredSpecial) {
 			HouseClass * house = House;
 			if ((int)house->PowerBlackoutTimer != 0 || house->IsBeingDrained) {
-				FUN_00454930();
+				Disable_Powered_Special_Animations();
 			}
 		}
 	}
@@ -8364,7 +8364,7 @@ int BuildingClass::GetRadialIndicatorRange(void) const
 		range = Class->CloakRadiusInCells;
 	} else {
 		WeaponDataStruct const * weapon = TechnoClass::GetTurretWeapon();
-		if (FUN_0070E240(weapon) && weapon->Weapon->Range > 0) {
+		if (Has_Weapon_Data(weapon) && weapon->Weapon->Range > 0) {
 			range = weapon->Weapon->Range / 256;
 		}
 	}
@@ -8809,7 +8809,7 @@ bool BuildingClass::CanBeOccupiedBy(InfantryClass * infantry) const
 }
 
 // FUNCTION: GAMEMD 0x00457DE0
-void BuildingClass::FUN_00457DE0(bool hunt, bool force)
+void BuildingClass::Eject_Occupants(bool hunt, bool force)
 {
 	FiringOccupantIndex = 0;
 	int occupied = GetOccupantCount();
@@ -8919,11 +8919,11 @@ int BuildingClass::GetOccupantCount(void) const
 }
 
 // FUNCTION: GAMEMD 0x00458200
-void BuildingClass::FUN_00458200(void)
+void BuildingClass::Update_Garrison_Ownership(void)
 {
 	if (Class->Level == -1) {
 		if (Is_Red_HP()) {
-			FUN_00457DE0(false, false);
+			Eject_Occupants(false, false);
 		}
 		HouseClass * civilian = NULL;
 		int count = Houses.Count();
@@ -8941,18 +8941,18 @@ void BuildingClass::FUN_00458200(void)
 					VoxClass::Play("EVA_StructureAbandoned", -1, -1);
 				}
 			}
-			FUN_00458330();
+			Restart_Idle_And_Active_Animations();
 			Captured(civilian, false);
 		}
 		if (GetOccupantCount() > 0 && House == civilian) {
-			FUN_00458330();
+			Restart_Idle_And_Active_Animations();
 			Captured(Occupants[0]->House, false);
 		}
 	}
 }
 
 // FUNCTION: GAMEMD 0x00458330
-void BuildingClass::FUN_00458330(void)
+void BuildingClass::Restart_Idle_And_Active_Animations(void)
 {
 	if (Anims[BANIM_IDLE] != NULL) {
 		Begin_Anim(BANIM_IDLE, HealthRatio <= Rule->ConditionYellow);
@@ -9011,7 +9011,7 @@ void BuildingClass::Produce_Cash(void)
 }
 
 // FUNCTION: GAMEMD 0x004587D0
-bool BuildingClass::FUN_004587D0(ObjectTypeClass const * type)
+bool BuildingClass::Create_And_Exit_Object(ObjectTypeClass const * type)
 {
 	TechnoClass * object = (TechnoClass *)type->Create_One_Of(House);
 	return(Exit_Object(object, DAT_0089C818) ? true : false);
@@ -9057,7 +9057,7 @@ int BuildingClass::Storage_Level(void) const
 }
 
 // FUNCTION: GAMEMD 0x00458A00
-bool BuildingClass::FUN_00458A00(CellClass const * cell)
+bool BuildingClass::Is_Foundation_Cell_Impassable(CellClass const * cell)
 {
 	if (cell->Cell_Building() != this) {
 		return(false);
@@ -9075,7 +9075,7 @@ bool BuildingClass::FUN_00458A00(CellClass const * cell)
 }
 
 // FUNCTION: GAMEMD 0x00458A80
-bool BuildingClass::FUN_00458A80(Coord const & coord, Dir256 dir)
+bool BuildingClass::ForceCreate(Coord & coord, unsigned dir)
 {
 	Cell const * offset = Occupy_List(false);
 	Cell origin = coord.As_Cell();
@@ -9108,7 +9108,7 @@ bool BuildingClass::FUN_00458A80(Coord const & coord, Dir256 dir)
 		}
 	}
 
-	if (!Unlimbo(coord, dir)) {
+	if (!Unlimbo(coord, (Dir256)dir)) {
 		Delete_Me();
 		for (b = displaced.Count() - 1; b >= 0; b--) {
 			TechnoClass * techno = displaced[b];
@@ -9355,7 +9355,7 @@ void BuildingClass::EmptyBunker(void)
 }
 
 // FUNCTION: GAMEMD 0x00459840
-TechnoTypeClass const * BuildingClass::FUN_00459840(void) const
+TechnoTypeClass const * BuildingClass::Get_Secret_Production(void) const
 {
 	if (Class->SecretInfantry != NULL) {
 		return(Class->SecretInfantry);
@@ -9394,7 +9394,7 @@ bool BuildingClass::IsAbsorbAllowed(void) const
 }
 
 // FUNCTION: GAMEMD 0x004598D0
-bool BuildingClass::FUN_004598D0(void) const
+bool BuildingClass::Reserves_Base_Area(void) const
 {
 	if (Class->UndeploysInto != NULL && Class->ResourceGatherer) {
 		return(false);
@@ -9469,7 +9469,7 @@ int BuildingClass::VoiceDeploy(void)
 #pragma warning(pop)
 
 // FUNCTION: GAMEMD 0x00459CA0
-bool BuildingClass::FUN_00459CA0(void) const
+bool BuildingClass::Has_Clear_Exit_Cell(void) const
 {
 	Cell const * list = Class->ExitList;
 	Cell origin = Get_Cell();
@@ -9598,11 +9598,7 @@ Coord BuildingClass::Render_Coord(void) const
 // ??_GBuildingClass@@UAEPAXI@Z
 
 // FUNCTION: GAMEMD 0x00459F40
-BuildingClass * __fastcall FUN_00459F40(AbstractClass * object)
-{
-	if (object == NULL) return(NULL);
-	return(object->Fetch_RTTI() == RTTI_BUILDING ? (BuildingClass *)object : NULL);
-}
+// ?As_Building@@YIPAVBuildingClass@@PAVAbstractClass@@@Z
 
 // TEMPLATE: GAMEMD 0x00459F60
 // ??8?$TPoint3D@H@@QBE_NABV0@@Z

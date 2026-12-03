@@ -167,6 +167,8 @@ class CellClass : public AbstractClass
 		int GapsCoveringThisCell;
 
 		bool VisibilityChanged;
+		unsigned char : 8;
+		unsigned short : 16;
 
 		unsigned unknown_13C;
 
@@ -239,8 +241,8 @@ class CellClass : public AbstractClass
 		int GetLevel(void) const;
 		BuildingClass * Cell_Building(void) const;
 		bool FUN_00484AE0(void) const;
-		bool FUN_00487DF0(void) const;
-		bool FUN_00487E00(void) const;
+		bool Is_Tiberium_Land(void) const;
+		bool Has_Hiding_Cover(void) const;
 		Cell Fetch_CellID(void) const {return(CellID);}
 		void Set_CellID(Cell const & cell);
 		Coord Cell_Coord(void) const;
@@ -304,7 +306,6 @@ class CellClass : public AbstractClass
 		void Trigger_Veins(void);
 
 		bool Is_Tile_Water(void) const;
-		bool Is_Tile_Not_Water(void) const;
 		bool Is_Tile_Clear(void) const;
 		bool Is_Tile_Ramp(void) const;
 		bool Is_Tile_Cliff(void) const;

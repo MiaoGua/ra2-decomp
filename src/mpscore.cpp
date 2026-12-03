@@ -60,7 +60,7 @@ void FUN_0072D780(void);
 void __fastcall FUN_0072EAD0(Surface * surface, Rect * rect);
 void __fastcall FUN_004F4780(bool flag, Surface * surface, bool other);
 int __fastcall FUN_0060D380(int resource, DLGPROC proc, bool focus);
-int CALLBACK FUN_005C9B10(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
 MPlayerScoreType * DAT_00ABF958[8];
 extern int DAT_00ABF9F4;
@@ -89,7 +89,7 @@ void MPScoreScreen::Present(void)
 	Rect rect(0, 0, VideoModeWidth, VideoModeHeight);
 	FUN_0072EAD0(HiddenSurface, &rect);
 	FUN_004F4780(true, HiddenSurface, false);
-	FUN_0060D380(0x108, FUN_005C9B10, false);
+	FUN_0060D380(0x108, Multiplayer_Score_Dialog_Proc, false);
 	FUN_0072EAD0(HiddenSurface, &rect);
 	FUN_004F4780(true, HiddenSurface, false);
 	FUN_0072D780();
@@ -111,7 +111,7 @@ void __fastcall Format_Time(wchar_t * buffer, int seconds)
 }
 
 // FUNCTION: GAMEMD 0x005C9850
-void __fastcall FUN_005C9850(HWND dialog, int id, int value)
+void __fastcall Set_Score_Control_Value(HWND dialog, int id, int value)
 {
 	wchar_t text[32];
 	swprintf(text, L"%d", value);
@@ -180,7 +180,7 @@ void MP_Tally_Scores(void)
 int __cdecl Sort_Scores(void const * a, void const * b);
 
 // FUNCTION: GAMEMD 0x005C9AA0
-void FUN_005C9AA0(void)
+void Sort_Multiplayer_Scores(void)
 {
 	int count = Session.NumScores;
 	for (int i = 0; i < count; i++) {
@@ -216,7 +216,7 @@ extern Surface * AlternateSurface;
 void __fastcall FUN_00603D30(HWND item, Surface * surface);
 void __fastcall FUN_0072AA10(Rect * rect, int dx, int dy);
 void __fastcall ODFillRectTrans(Rect * rect, Surface * surface, unsigned short color, int alpha);
-Surface * __fastcall FUN_005CA110(int index);
+Surface * __fastcall Get_Score_Artwork(int index);
 
 static const int DAT_0082FD5C[8][5] = {
 	{ 0x411, 0x419, 0x6a3, 0x6a5, 0x6a6 },
@@ -232,7 +232,7 @@ static const int DAT_0082FDFC[2] = { 0x790, 0x791 };
 static const int DAT_0082FE04[8] = { 0x78f, 0x792, 0x793, 0x794, 0x795, 0x796, 0x797, 0x798 };
 
 // FUNCTION: GAMEMD 0x005C9B10
-int CALLBACK FUN_005C9B10(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
 	wchar_t text[32];
 	RECT first;
@@ -277,7 +277,7 @@ int CALLBACK FUN_005C9B10(HWND window, UINT message, WPARAM wparam, LPARAM lpara
 			for (i = 0; i < 2; i++) {
 				int header = DAT_0082FDFC[i];
 				item = GetDlgItem(window, header);
-				Surface * surface = FUN_005CA110(i);
+				Surface * surface = Get_Score_Artwork(i);
 				if (item && surface) {
 					FUN_00603D30(item, surface);
 				}
@@ -288,7 +288,7 @@ int CALLBACK FUN_005C9B10(HWND window, UINT message, WPARAM wparam, LPARAM lpara
 				COLORREF color = RGB(rgb.Get_Red(), rgb.Get_Green(), rgb.Get_Blue());
 				int flag = DAT_0082FE04[i];
 				item = GetDlgItem(window, flag);
-				Surface * surface = FUN_005CA110(i + 2);
+				Surface * surface = Get_Score_Artwork(i + 2);
 				if (item && surface) {
 					FUN_00603D30(item, surface);
 				}
@@ -299,19 +299,19 @@ int CALLBACK FUN_005C9B10(HWND window, UINT message, WPARAM wparam, LPARAM lpara
 				item = GetDlgItem(window, id);
 				SendMessage(item, 0x498, 0, color);
 				id = DAT_0082FD5C[i][1];
-				FUN_005C9850(window, id, DAT_00ABF958[i]->Kills[0]);
+				Set_Score_Control_Value(window, id, DAT_00ABF958[i]->Kills[0]);
 				item = GetDlgItem(window, id);
 				SendMessage(item, 0x498, 0, color);
 				id = DAT_0082FD5C[i][2];
-				FUN_005C9850(window, id, DAT_00ABF958[i]->Lost[0]);
+				Set_Score_Control_Value(window, id, DAT_00ABF958[i]->Lost[0]);
 				item = GetDlgItem(window, id);
 				SendMessage(item, 0x498, 0, color);
 				id = DAT_0082FD5C[i][3];
-				FUN_005C9850(window, id, DAT_00ABF958[i]->Built[0]);
+				Set_Score_Control_Value(window, id, DAT_00ABF958[i]->Built[0]);
 				item = GetDlgItem(window, id);
 				SendMessage(item, 0x498, 0, color);
 				id = DAT_0082FD5C[i][4];
-				FUN_005C9850(window, id, DAT_00ABF958[i]->Score[0]);
+				Set_Score_Control_Value(window, id, DAT_00ABF958[i]->Score[0]);
 				item = GetDlgItem(window, id);
 				SendMessage(item, 0x498, 0, color);
 			}
@@ -370,7 +370,7 @@ extern char * DAT_00844B94;
 extern char * DAT_00844B98;
 
 // FUNCTION: GAMEMD 0x005CA110
-Surface * __fastcall FUN_005CA110(int index)
+Surface * __fastcall Get_Score_Artwork(int index)
 {
 	if (Scen->PlayerSideIndex == 0) {
 		if (index == 0) {

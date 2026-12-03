@@ -533,7 +533,7 @@ void Sound_Resume_All(void)
 }
 
 // FUNCTION: GAMEMD 0x007510D0
-void FUN_007510D0(INIClass & ini)
+void LoadVocDefinitions(INIClass & ini)
 {
 	char buffer[2048];
 	char name[32];
@@ -660,7 +660,7 @@ int __fastcall FUN_007515C0(VocClass * entry)
 }
 
 // FUNCTION: GAMEMD 0x007515F0
-bool __fastcall FUN_007515F0(VocClass * entry)
+bool __fastcall VocHasEventType(VocClass * entry)
 {
 	return entry->Voc != NULL;
 }

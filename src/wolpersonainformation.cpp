@@ -25,7 +25,7 @@ namespace fastmath { double __cdecl sqrt(double x); double __cdecl tan(double x)
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
 char * __fastcall FUN_007350C0(wchar_t const * text);
 extern "C" wchar_t * __cdecl wcsstr(wchar_t const *, wchar_t const *);
-void __fastcall FUN_00778F30(Wstring * from, WideWstring * to);
+void __fastcall Localize_Profile_Date(Wstring * from, WideWstring * to);
 
 // SYNTHETIC: GAMEMD 0x007784F0 SYMBOL
 // _$E7
@@ -61,19 +61,19 @@ void __fastcall FUN_00778F30(Wstring * from, WideWstring * to);
 Wstring DAT_00B73590("_Default_");
 
 // FUNCTION: GAMEMD 0x00779650
-char __fastcall FUN_00779650(Wstring const * from, WideWstring * to)
+char __fastcall Set_Profile_Wide_String(Wstring const * from, WideWstring * to)
 {
 	return to->set(Narrow_To_Wide(from->text()));
 }
 
 // FUNCTION: GAMEMD 0x00779670
-char __fastcall FUN_00779670(WideWstring const * from, Wstring * to)
+char __fastcall Set_Profile_Narrow_String(WideWstring const * from, Wstring * to)
 {
 	return to->set(FUN_007350C0(from->text()));
 }
 
 // FUNCTION: GAMEMD 0x00778710
-rc_ptr<PlayerProfile> __fastcall FUN_00778710(void)
+rc_ptr<PlayerProfile> __fastcall Load_Default_WOL_Profile(void)
 {
 	Wstring server;
 	int locale = 0;
@@ -98,10 +98,10 @@ rc_ptr<PlayerProfile> __fastcall FUN_00778710(void)
 			country = ini.Get_Int(DAT_00B73590, "Country", -2);
 			color = ini.Get_Int(DAT_00B73590, "Color", -2);
 			ini.Get_String(DAT_00B73590, "UpdateTime", text, text);
-			FUN_00778F30(&text, &timeText);
+			Localize_Profile_Date(&text, &timeText);
 			text.clear();
 			ini.Get_String(DAT_00B73590, "UpdateDate", text, text);
-			FUN_00779650(&text, &dateText);
+			Set_Profile_Wide_String(&text, &dateText);
 		}
 	}
 	PlayerProfile * profile = new PlayerProfile(server, locale, 0, 0, country, color, -1, -1, -1, -1, -1, 1, dateText, timeText);
@@ -118,7 +118,7 @@ rc_ptr<PlayerProfile> __fastcall FUN_00778A20(Wstring const & name)
 		file.Open("wolinfoMD.ini", 1);
 	}
 	if (!file.Is_Available()) {
-		return FUN_00778710();
+		return Load_Default_WOL_Profile();
 	}
 	INIClass ini;
 	ini.Load(file, false);
@@ -126,7 +126,7 @@ rc_ptr<PlayerProfile> __fastcall FUN_00778A20(Wstring const & name)
 	Wstring section(name);
 	section.toLower();
 	if (!ini.GetSection(section.text())) {
-		return FUN_00778710();
+		return Load_Default_WOL_Profile();
 	}
 	Wstring server;
 	ini.Get_String(section, "Server", server, server);
@@ -143,19 +143,19 @@ rc_ptr<PlayerProfile> __fastcall FUN_00778A20(Wstring const & name)
 	Wstring text;
 	WideWstring timeText;
 	ini.Get_String(section, "UpdateTime", text, text);
-	FUN_00778F30(&text, &timeText);
+	Localize_Profile_Date(&text, &timeText);
 	text.clear();
 	WideWstring dateText;
 	ini.Get_String(section, "UpdateDate", text, text);
-	FUN_00779650(&text, &dateText);
+	Set_Profile_Wide_String(&text, &dateText);
 	PlayerProfile * profile = new PlayerProfile(server, locale, localeVerified, localeVerified ? 1 : 3, country, color, rank, points, wins, losses, disconnects, matchByRes, dateText, timeText);
 	return rc_ptr<PlayerProfile>(profile);
 }
 
 // FUNCTION: GAMEMD 0x00778F30
-void __fastcall FUN_00778F30(Wstring * from, WideWstring * to)
+void __fastcall Localize_Profile_Date(Wstring * from, WideWstring * to)
 {
-	FUN_00779650(from, to);
+	Set_Profile_Wide_String(from, to);
 	if (wcsstr(to->get(), L"Jan")) {
 		to->replace(L"Jan", StringTable::LoadString("TXT_JANUARY", 0, "D:\\ra2mdpost\\WOLPersonaInformation.cpp", 127));
 		return;
@@ -207,7 +207,7 @@ void __fastcall FUN_00778F30(Wstring * from, WideWstring * to)
 }
 
 // FUNCTION: GAMEMD 0x00779230
-void __fastcall FUN_00779230(WideWstring const * from, Wstring * to)
+void __fastcall Encode_Profile_Date(WideWstring const * from, Wstring * to)
 {
 	WideWstring text;
 	text.set(from->text());
@@ -271,7 +271,7 @@ PlayerProfile::PlayerProfile(Wstring const & name, int a, bool b, int c, int d, 
 }
 
 // FUNCTION: GAMEMD 0x00779730
-bool FUN_00779730(void)
+bool Get_Ask_Auto_Login(void)
 {
 	CDFileClass file("wolinfoMD.ini");
 	if (!file.Is_Available()) {
@@ -284,7 +284,7 @@ bool FUN_00779730(void)
 }
 
 // FUNCTION: GAMEMD 0x00779830
-void __fastcall FUN_00779830(bool value)
+void __fastcall Set_Ask_Auto_Login(bool value)
 {
 	CDFileClass file("wolinfoMD.ini");
 	if (!file.Is_Available()) {
@@ -301,7 +301,7 @@ void __fastcall FUN_00779830(bool value)
 }
 
 // FUNCTION: GAMEMD 0x00779940
-bool FUN_00779940(void)
+bool Get_Ask_Add_Match_Buddies(void)
 {
 	CDFileClass file("wolinfoMD.ini");
 	if (!file.Is_Available()) {
@@ -314,7 +314,7 @@ bool FUN_00779940(void)
 }
 
 // FUNCTION: GAMEMD 0x00779A40
-void __fastcall FUN_00779A40(bool value)
+void __fastcall Set_Ask_Add_Match_Buddies(bool value)
 {
 	CDFileClass file("wolinfoMD.ini");
 	if (!file.Is_Available()) {
@@ -331,7 +331,7 @@ void __fastcall FUN_00779A40(bool value)
 }
 
 // FUNCTION: GAMEMD 0x00779B50
-Wstring __fastcall FUN_00779B50(void)
+Wstring __fastcall Get_Auto_Login_Persona(void)
 {
 	CDFileClass file("wolinfoMD.ini");
 	if (!file.Is_Available()) {
@@ -350,7 +350,7 @@ Wstring __fastcall FUN_00779B50(void)
 }
 
 // FUNCTION: GAMEMD 0x00779C90
-void __fastcall FUN_00779C90(Wstring const & value)
+void __fastcall Set_Auto_Login_Persona(Wstring const & value)
 {
 	CDFileClass file("wolinfoMD.ini");
 	if (!file.Is_Available()) {
@@ -371,7 +371,7 @@ void __fastcall FUN_00779C90(Wstring const & value)
 }
 
 // FUNCTION: GAMEMD 0x00779DD0
-Wstring __fastcall FUN_00779DD0(void)
+Wstring __fastcall Get_Last_Valid_Persona(void)
 {
 	CDFileClass file("wolinfoMD.ini");
 	if (!file.Is_Available()) {
@@ -390,7 +390,7 @@ Wstring __fastcall FUN_00779DD0(void)
 }
 
 // FUNCTION: GAMEMD 0x00779F10
-void __fastcall FUN_00779F10(Wstring const & value)
+void __fastcall Set_Last_Valid_Persona(Wstring const & value)
 {
 	CDFileClass file("wolinfoMD.ini");
 	if (!file.Is_Available()) {
@@ -456,7 +456,7 @@ void PlayerProfile::Save(Wstring const * name)
 			{ Wstring k("Disconnects"); ini.Put_Int(section, k, Disconnects, 0); }
 			{ Wstring k("MatchByRes"); ini.Put_Bool(section, k, MatchByRes); }
 			Wstring text;
-			FUN_00779230(&UpdateTime, &text);
+			Encode_Profile_Date(&UpdateTime, &text);
 			{ Wstring k("UpdateTime"); ini.Put_String(section, k, text); }
 			text.clear();
 			text.set(FUN_007350C0(UpdateDate.text()));
@@ -663,7 +663,7 @@ extern char DAT_00889F64[];
 extern wchar_t DAT_00887734[];
 
 // FUNCTION: GAMEMD 0x0077A8D0
-void __fastcall FUN_0077A8D0(HWND dialog, bool clearBadge)
+void __fastcall Clear_Profile_Display(HWND dialog, bool clearBadge)
 {
 	HWND item;
 	if (clearBadge) {

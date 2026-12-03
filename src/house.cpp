@@ -876,7 +876,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 			if (ABQuantity.Value(building) > 0) goto classify;
 		}
 		for (int lab = 0; lab < SecretLabs.Count(); lab++) {
-			if (SecretLabs[lab]->FUN_00459840() == ttype) goto classify;
+			if (SecretLabs[lab]->Get_Secret_Production() == ttype) goto classify;
 		}
 
 		if (ttype->Level == -1) return(0);
@@ -1886,7 +1886,7 @@ ProdFailType HouseClass::Begin_Production(RTTIType type, int id, bool naval, boo
 		}
 	}
 	unsigned char flag = Production_Flag(this, type, naval, buildcat);
-	FUN_00500660(type, naval, buildcat);
+	Clear_Production_Advance(type, naval, buildcat);
 
 	tech = Fetch_Techno_Type(type, id);
 
@@ -2126,7 +2126,7 @@ bool HouseClass::Place_Special_Blast(SuperWeaponType id, Cell const & cell)
 	for (int index = Houses.Count() - 1; index >= 0; index--) {
 		HouseClass * house = Houses[index];
 		if (house) {
-			house->FUN_004FAF00(super, &cell);
+			house->Select_Superweapon_Defense_Cell(super, &cell);
 		}
 	}
 
@@ -2134,7 +2134,7 @@ bool HouseClass::Place_Special_Blast(SuperWeaponType id, Cell const & cell)
 }
 
 // FUNCTION: GAMEMD 0x004FAF00
-void HouseClass::FUN_004FAF00(SuperClass * super, Cell const * cell)
+void HouseClass::Select_Superweapon_Defense_Cell(SuperClass * super, Cell const * cell)
 {
 	if (!Class->IsMultiplayPassive && !IsHuman && super != NULL && super->Class->AIDefendAgainst) {
 		CellClass * target = &Map[*cell];
@@ -2733,7 +2733,7 @@ void HouseClass::Blowup_All(void)
 		TechnoClass * techno = Technos[i];
 		HouseClass * owner = techno->GetOriginalOwner();
 
-		if (owner == techno->House || (owner == this && (techno->MindControlledBy == NULL || !techno->MindControlledBy->CaptureManager->FUN_00472330(techno)))) {
+		if (owner == techno->House || (owner == this && (techno->MindControlledBy == NULL || !techno->MindControlledBy->CaptureManager->Set_Civilian_Original_Owner(techno)))) {
 			if (owner == this && techno != last) {
 				int damage = techno->Strength;
 				if (techno->TemporalTargetingMe) techno->TemporalTargetingMe->JustLetGo();
@@ -3919,13 +3919,13 @@ FactoryClass * HouseClass::Fetch_Factory(RTTIType rtti, bool naval, int buildcat
 // FUNCTION: GAMEMD 0x005005B0
 void HouseClass::FUN_005005B0(RTTIType rtti, bool naval, int buildcat)
 {
-	FUN_005007A0(rtti, naval, buildcat, true);
+	Set_Production_Advance(rtti, naval, buildcat, true);
 }
 
 // FUNCTION: GAMEMD 0x00500660
-void HouseClass::FUN_00500660(RTTIType rtti, bool naval, int buildcat)
+void HouseClass::Clear_Production_Advance(RTTIType rtti, bool naval, int buildcat)
 {
-	FUN_005007A0(rtti, naval, buildcat, false);
+	Set_Production_Advance(rtti, naval, buildcat, false);
 }
 
 // FUNCTION: GAMEMD 0x00500700
@@ -3935,7 +3935,7 @@ unsigned char HouseClass::FUN_00500700(RTTIType rtti, bool naval, int buildcat) 
 }
 
 // FUNCTION: GAMEMD 0x005007A0
-void HouseClass::FUN_005007A0(RTTIType type, bool naval, int buildcat, bool flag)
+void HouseClass::Set_Production_Advance(RTTIType type, bool naval, int buildcat, bool flag)
 {
 	switch (type) {
 		case RTTI_INFANTRY:
@@ -3974,7 +3974,7 @@ void HouseClass::Set_Factory(FactoryClass * factory, RTTIType rtti, bool naval, 
 }
 
 // FUNCTION: GAMEMD 0x00500910
-int HouseClass::FUN_00500910(RTTIType rtti, bool naval) const
+int HouseClass::Factory_Count_By_Category(RTTIType rtti, bool naval) const
 {
 	int const * ptr;
 
@@ -4099,7 +4099,7 @@ void HouseClass::Read_INI(CCINIClass const & ini)
 	Control.Edge = ini.Get_SourceType(name, "Edge", SOURCE_NONE);
 	Scheme = ini.Get_Scheme_Index(name, "Color", Scheme);
 
-	FUN_0050B840();
+	Update_Remap_Color();
 	Update_Laser_Color();
 
 	AIGeneral = NULL;
@@ -4208,7 +4208,7 @@ HRESULT STDMETHODCALLTYPE HouseClass::All_To_Hunt(void)
 					techno->QueueMission(MISSION_HUNT, false);
 				} else if (techno->Fetch_RTTI() == RTTI_BUILDING) {
 					if (techno->GetOccupantCount() > 0) {
-						((BuildingClass *)techno)->FUN_00457DE0(true, false);
+						((BuildingClass *)techno)->Eject_Occupants(true, false);
 					}
 				}
 			}
@@ -5514,7 +5514,7 @@ void HouseClass::Mark_Scouted(HouseClass const * house)
 // Sites the naval yard node on reachable shore near the base and queues dummy nodes
 // along the path to it; the node is dropped when no site is found.
 // FUNCTION: GAMEMD 0x005048A0
-void HouseClass::FUN_005048A0(int index)
+void HouseClass::Plan_Naval_Yard_Node(int index)
 {
 	int i;
 
@@ -6023,7 +6023,7 @@ Cell HouseClass::Where_To_Place_Building(BuildingTypeClass *buildingtype, int (*
 
 					if (Map.Is_Area_Available(rect, HeapID)) {
 						if (buildingtype->Legal_Placement(pos, this)) {
-							if (abs(base_height - Map[pos].Height) < 3 && FUN_0050B760(buildingtype, pos)) {
+							if (abs(base_height - Map[pos].Height) < 3 && Is_Within_Base_Spacing(buildingtype, pos)) {
 								return(pos);
 							}
 						}
@@ -6958,7 +6958,7 @@ void HouseClass::AI_Super_Weapons(void)
 						break;
 
 					case SUPER_FORCE_SHIELD:
-						FUN_00509EC0(super);
+						Fire_Defensive_Superweapon(super);
 						break;
 
 					default:
@@ -7059,7 +7059,7 @@ void HouseClass::Fire_LightningStorm(SuperClass * super)
 }
 
 // FUNCTION: GAMEMD 0x00509EC0
-void HouseClass::FUN_00509EC0(SuperClass * super)
+void HouseClass::Fire_Defensive_Superweapon(SuperClass * super)
 {
 	Cell target = CELL_NONE;
 	if (PreferredDefensiveCell2 != CELL_NONE) {
@@ -7129,12 +7129,12 @@ void HouseClass::Fire_GenMutator(SuperClass * super)
 	}
 }
 
-bool FUN_0053B400(void);
+bool Is_Psychic_Dominator_Active(void);
 
 // FUNCTION: GAMEMD 0x0050A150
 void HouseClass::Fire_PsyDom(SuperClass * super)
 {
-	if (FUN_0053B400() || Enemy == HOUSE_NONE) {
+	if (Is_Psychic_Dominator_Active() || Enemy == HOUSE_NONE) {
 		return;
 	}
 	Cell target = CELL_NONE;
@@ -7644,7 +7644,7 @@ bool HouseClass::FUN_0050B730(void) const
 }
 
 // FUNCTION: GAMEMD 0x0050B760
-bool HouseClass::FUN_0050B760(BuildingTypeClass const * type, Cell const & cell)
+bool HouseClass::Is_Within_Base_Spacing(BuildingTypeClass const * type, Cell const & cell)
 {
 	if (Session.Type == GAME_NORMAL) {
 		return(true);
@@ -7666,7 +7666,7 @@ bool HouseClass::FUN_0050B760(BuildingTypeClass const * type, Cell const & cell)
 }
 
 // FUNCTION: GAMEMD 0x0050B840
-void HouseClass::FUN_0050B840(void)
+void HouseClass::Update_Remap_Color(void)
 {
 	if (Scheme < 0) {
 		Scheme = 5;
@@ -7724,7 +7724,7 @@ void HouseClass::Update_Laser_Color(void)
 		b = 0.0;
 	}
 	Normalize_Color(&r, &g, &b);
-	LaserColor.FUN_0050E430((unsigned char)r, (unsigned char)g, (unsigned char)b);
+	LaserColor.Set_RGB((unsigned char)r, (unsigned char)g, (unsigned char)b);
 }
 
 // FUNCTION: GAMEMD 0x0050BC90
@@ -7769,7 +7769,7 @@ double HouseClass::GetArmorMultiplier(TechnoTypeClass const * type) const
 }
 
 // FUNCTION: GAMEMD 0x0050BDF0
-float HouseClass::FUN_0050BDF0(TechnoTypeClass const * type) const
+float HouseClass::Type_Cost_Multiplier(TechnoTypeClass const * type) const
 {
 	switch (type->Fetch_RTTI()) {
 	case RTTI_INFANTRYTYPE:
@@ -7788,7 +7788,7 @@ float HouseClass::FUN_0050BDF0(TechnoTypeClass const * type) const
 }
 
 // FUNCTION: GAMEMD 0x0050BEB0
-float HouseClass::FUN_0050BEB0(TechnoTypeClass const * type) const
+float HouseClass::House_Cost_Multiplier(TechnoTypeClass const * type) const
 {
 	switch (type->Fetch_RTTI()) {
 	case RTTI_INFANTRYTYPE:
@@ -7838,7 +7838,7 @@ double HouseClass::Speed_Multiplier(TechnoTypeClass const * type) const
 }
 
 // FUNCTION: GAMEMD 0x0050C0A0
-double HouseClass::FUN_0050C0A0(TechnoTypeClass const * type) const
+double HouseClass::Type_Build_Time_Multiplier(TechnoTypeClass const * type) const
 {
 	switch (type->Fetch_RTTI()) {
 	case RTTI_INFANTRYTYPE:
@@ -7876,7 +7876,7 @@ int HouseClass::FindIndexByName(char const * name)
 }
 
 // FUNCTION: GAMEMD 0x0050C210
-void HouseClass::FUN_0050C210(void)
+void HouseClass::Begin_Base_At_Construction_Yard(void)
 {
 	for (int index = Buildings.Count() - 1; index >= 0; index--) {
 		BuildingClass * building = Buildings[index];
@@ -7964,7 +7964,7 @@ void HouseClass::Cheer(void)
 }
 
 // FUNCTION: GAMEMD 0x0050C920
-void HouseClass::FUN_0050C920(void)
+void HouseClass::Rally_Ground_Forces_At_Base(void)
 {
 	int count = Technos.Count();
 	Cell base = Get_Base_Center();
@@ -7995,7 +7995,7 @@ void HouseClass::FUN_0050C920(void)
 }
 
 // FUNCTION: GAMEMD 0x0050CAD0
-bool HouseClass::FUN_0050CAD0(BaseNodeClass * node)
+bool HouseClass::Can_Rebuild_Base_Node(BaseNodeClass * node)
 {
 	if (node->Type < 0) {
 		return true;
@@ -8165,7 +8165,7 @@ Cell HouseClass::PickTargetByType(QuarryType quarry)
 }
 
 // FUNCTION: GAMEMD 0x0050D250
-void HouseClass::FUN_0050D250(Cell offset)
+void HouseClass::Offset_Base_Nodes(Cell offset)
 {
 	for (int index = Base.Nodes.Count() - 1; index >= 0; index--) {
 		Base.Nodes[index].FUN_0042E6D0(offset);
@@ -8246,7 +8246,7 @@ void HouseClass::RespawnStartingForces(void)
 }
 
 // FUNCTION: GAMEMD 0x0050D560
-void HouseClass::FUN_0050D560(TechnoTypeClass const * type, Cell cell)
+void HouseClass::Add_Starting_Unit(TechnoTypeClass const * type, Cell cell)
 {
 	StartingTechnoStruct * entry = new StartingTechnoStruct;
 	entry->CellID = cell;
@@ -8255,7 +8255,7 @@ void HouseClass::FUN_0050D560(TechnoTypeClass const * type, Cell cell)
 }
 
 // FUNCTION: GAMEMD 0x0050D5D0
-void HouseClass::FUN_0050D5D0(void)
+void HouseClass::Clear_Starting_Units(void)
 {
 	for (int index = StartingUnits.Count() - 1; index >= 0; index--) {
 		delete StartingUnits[index];
@@ -8264,7 +8264,7 @@ void HouseClass::FUN_0050D5D0(void)
 }
 
 // FUNCTION: GAMEMD 0x0050D610
-void HouseClass::FUN_0050D610(void)
+void HouseClass::Record_Starting_Forces(void)
 {
 	for (int index = Technos.Count() - 1; index >= 0; index--) {
 		TechnoClass * techno = Technos[index];
@@ -8280,7 +8280,7 @@ void HouseClass::FUN_0050D610(void)
 }
 
 // FUNCTION: GAMEMD 0x0050D6D0
-void HouseClass::FUN_0050D6D0(Cell cell)
+void HouseClass::Chronoshift_Ground_Forces(Cell cell)
 {
 	if (cell == CELL_NONE) {
 		return;
@@ -8322,13 +8322,13 @@ void HouseClass::FUN_0050D6D0(Cell cell)
 }
 
 // FUNCTION: GAMEMD 0x0050D9C0
-bool HouseClass::FUN_0050D9C0(void) const
+bool HouseClass::DoInfantrySelfHeal(void) const
 {
 	return InfantrySelfHeal > 0;
 }
 
 // FUNCTION: GAMEMD 0x0050D9D0
-bool HouseClass::FUN_0050D9D0(void) const
+bool HouseClass::DoUnitsSelfHeal(void) const
 {
 	return UnitsSelfHeal > 0;
 }
@@ -8346,32 +8346,32 @@ int HouseClass::GetUnitSelfHealStep(void) const
 }
 
 // FUNCTION: GAMEMD 0x0050DA00
-void HouseClass::FUN_0050DA00(Cell cell)
+void HouseClass::Set_Preferred_Target_Cell(Cell cell)
 {
 	PreferredTargetCell = cell;
 }
 
 // FUNCTION: GAMEMD 0x0050DA10
-void HouseClass::FUN_0050DA10(void)
+void HouseClass::Clear_Preferred_Target_Cell(void)
 {
 	PreferredTargetCell = CELL_NONE;
 }
 
 // FUNCTION: GAMEMD 0x0050DA20
-void HouseClass::FUN_0050DA20(Cell cell)
+void HouseClass::Set_Preferred_Defensive_Cell(Cell cell)
 {
 	PreferredDefensiveCell = cell;
 	PreferredDefensiveCellStartTime = Unsorted::CurrentFrame;
 }
 
 // FUNCTION: GAMEMD 0x0050DA40
-void HouseClass::FUN_0050DA40(Cell cell)
+void HouseClass::Set_Priority_Defensive_Cell(Cell cell)
 {
 	PreferredDefensiveCell2 = cell;
 }
 
 // FUNCTION: GAMEMD 0x0050DA50
-void HouseClass::FUN_0050DA50(void)
+void HouseClass::Clear_Preferred_Defensive_Cells(void)
 {
 	PreferredDefensiveCell = CELL_NONE;
 	PreferredDefensiveCellStartTime = -100;
@@ -8379,7 +8379,7 @@ void HouseClass::FUN_0050DA50(void)
 }
 
 // FUNCTION: GAMEMD 0x0050DA80
-SourceType HouseClass::FUN_0050DA80(void) const
+SourceType HouseClass::Get_Edge(void) const
 {
 	if (Edge < SOURCE_NORTH || Edge > SOURCE_WEST) {
 		return(SOURCE_NORTH);
@@ -8388,7 +8388,7 @@ SourceType HouseClass::FUN_0050DA80(void) const
 }
 
 // FUNCTION: GAMEMD 0x0050DAA0
-SourceType HouseClass::FUN_0050DAA0(void) const
+SourceType HouseClass::Get_Control_Edge(void) const
 {
 	if (Control.Edge < SOURCE_NORTH || Control.Edge > SOURCE_WEST) {
 		return(SOURCE_NORTH);
@@ -8397,7 +8397,7 @@ SourceType HouseClass::FUN_0050DAA0(void) const
 }
 
 // FUNCTION: GAMEMD 0x0050DAC0
-SourceType HouseClass::FUN_0050DAC0(void) const
+SourceType HouseClass::Get_Opposite_Edge(void) const
 {
 	switch (Edge) {
 		case SOURCE_NORTH:
@@ -8416,7 +8416,7 @@ SourceType HouseClass::FUN_0050DAC0(void) const
 }
 
 // FUNCTION: GAMEMD 0x0050DB00
-SourceType HouseClass::FUN_0050DB00(BuildingClass * building)
+SourceType HouseClass::Update_Base_Edge(BuildingClass * building)
 {
 	Coord center = COORD_NONE;
 	Coord fallback = COORD_NONE;
@@ -8443,7 +8443,7 @@ SourceType HouseClass::FUN_0050DB00(BuildingClass * building)
 		center = fallback;
 	}
 	if (center == COORD_NONE) {
-		return(FUN_0050DA80());
+		return(Get_Edge());
 	}
 	{
 		CellClass & target = Map[center];
@@ -8466,7 +8466,7 @@ SourceType HouseClass::FUN_0050DB00(BuildingClass * building)
 			Edge = SOURCE_WEST;
 		}
 	}
-	return(FUN_0050DA80());
+	return(Get_Edge());
 }
 
 // FUNCTION: GAMEMD 0x0050DEF0
@@ -8490,13 +8490,13 @@ Coord HouseClass::FUN_0050DF30(void) const
 }
 
 // FUNCTION: GAMEMD 0x0050DFE0
-void HouseClass::FUN_0050DFE0(Cell cell)
+void HouseClass::Set_Base_Center(Cell cell)
 {
 	BaseCenter = cell;
 }
 
 // FUNCTION: GAMEMD 0x0050DFF0
-void HouseClass::FUN_0050DFF0(void)
+void HouseClass::Clear_Base_Center(void)
 {
 	BaseCenter = CELL_NONE;
 }
@@ -8508,7 +8508,7 @@ void HouseClass::Set_Base_Spawn_Cell(Cell cell)
 }
 
 // FUNCTION: GAMEMD 0x0050E010
-void HouseClass::FUN_0050E010(UnitTypeClass * type)
+void HouseClass::Add_Powered_Unit_Center(UnitTypeClass * type)
 {
 	PoweredUnitCenters++;
 	if (PoweredUnitCenters == 1 && type) {
@@ -8552,7 +8552,7 @@ bool HouseClass::GainedPoweredCenter(TechnoTypeClass const *)
 }
 
 // FUNCTION: GAMEMD 0x0050E1C0
-void HouseClass::FUN_0050E1C0(UnitTypeClass * type)
+void HouseClass::Deactivate_Powered_Units(UnitTypeClass * type)
 {
 	if (type) {
 		bool found = false;
@@ -8570,7 +8570,7 @@ void HouseClass::FUN_0050E1C0(UnitTypeClass * type)
 }
 
 // FUNCTION: GAMEMD 0x0050E280
-void HouseClass::FUN_0050E280(UnitTypeClass * type)
+void HouseClass::Reactivate_Powered_Units(UnitTypeClass * type)
 {
 	if (type) {
 		bool found = false;
@@ -8618,7 +8618,7 @@ int HouseClass::Fetch_Heap_ID(void) const
 // ?Move_Coord@@YI?AVCoord@@ABV1@ABVDirType@@H@Z
 
 // FUNCTION: GAMEMD 0x0050E430
-// RGBClass::FUN_0050E430
+// RGBClass::Set_RGB
 
 // FUNCTION: GAMEMD 0x0050E450
 // BaseNodeClass::BaseNodeClass

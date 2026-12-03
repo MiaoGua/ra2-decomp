@@ -763,13 +763,13 @@ void AnimClass::Attach_To(ObjectClass * owner)
 }
 
 // FUNCTION: GAMEMD 0x00424C90
-void AnimClass::FUN_00424C90(BulletClass * bullet)
+void AnimClass::Set_Attached_Bullet(BulletClass * bullet)
 {
 	AttachedBullet = bullet;
 }
 
 // FUNCTION: GAMEMD 0x00424CA0
-void AnimClass::FUN_00424CA0(HouseClass * house)
+void AnimClass::Set_Owner_House(HouseClass * house)
 {
 	Owner = house;
 }

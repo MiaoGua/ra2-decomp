@@ -164,7 +164,7 @@ void TemporalClass::AI(void)
 	}
 
 	if (Target == NULL) {
-		FUN_0071ADB0();
+		Handle_Target_Loss();
 	} else {
 		new AnimClass(Rule->WarpAway, Coord(Target->Position), 0, 1, ShapeFlags_Type(0x600), 0, false);
 	}
@@ -218,7 +218,7 @@ void TemporalClass::AI(void)
 		}
 	}
 
-	FUN_0071ADB0();
+	Handle_Target_Loss();
 }
 
 // FUNCTION: GAMEMD 0x0071AB10
@@ -241,7 +241,7 @@ int TemporalClass::GetWarpPerStep(int helpercount)
 #include "vox.h"
 
 // FUNCTION: GAMEMD 0x0071AB60
-void TemporalClass::FUN_0071AB60(AbstractClass * ptr)
+void TemporalClass::Invalidate_Pointer(AbstractClass * ptr)
 {
 	if (ptr == Owner) {
 		if (Target != NULL) {
@@ -249,7 +249,7 @@ void TemporalClass::FUN_0071AB60(AbstractClass * ptr)
 			Target = NULL;
 		}
 	} else if (ptr == Target) {
-		FUN_0071ADB0();
+		Handle_Target_Loss();
 	}
 }
 
@@ -284,7 +284,7 @@ void TemporalClass::LetGo(void)
 }
 
 // FUNCTION: GAMEMD 0x0071ACB0
-void TemporalClass::FUN_0071ACB0(void)
+void TemporalClass::Clear_Warp_Target(void)
 {
 	if (Target != NULL) {
 		Target->TemporalTargetingMe = NULL;
@@ -343,7 +343,7 @@ void TemporalClass::JustLetGo(void)
 }
 
 // FUNCTION: GAMEMD 0x0071ADB0
-void TemporalClass::FUN_0071ADB0(void)
+void TemporalClass::Handle_Target_Loss(void)
 {
 	Target = NULL;
 	PrevTemporal = NULL;

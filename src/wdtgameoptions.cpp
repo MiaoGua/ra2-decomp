@@ -102,7 +102,7 @@ int RangedGameOption::Get_Display_Priority(const rc_ptr<WDTTerritory> & territor
 }
 
 // FUNCTION: GAMEMD 0x00767460
-rc_ptr<FlagGameOption> __fastcall FUN_00767460(unsigned int bitmask, Wstring off_string, int off_value, Wstring on_string, int on_value)
+rc_ptr<FlagGameOption> __fastcall Create_Flag_Game_Option(unsigned int bitmask, Wstring off_string, int off_value, Wstring on_string, int on_value)
 {
 	return(rc_ptr<FlagGameOption>(new FlagGameOption(bitmask, off_string, off_value, on_string, on_value)));
 }
@@ -152,7 +152,7 @@ WideWstring NumberOfPlayersGameOption::Get_String(const rc_ptr<WDTTerritory> & t
 }
 
 // FUNCTION: GAMEMD 0x007676F0
-rc_ptr<MapSizeGameOption> __fastcall FUN_007676F0(unsigned int bitmask)
+rc_ptr<MapSizeGameOption> __fastcall Create_Map_Size_Game_Option(unsigned int bitmask)
 {
 	return(rc_ptr<MapSizeGameOption>(new MapSizeGameOption(bitmask)));
 }

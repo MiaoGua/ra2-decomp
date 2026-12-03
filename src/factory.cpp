@@ -5,9 +5,9 @@
 
 #define INCLUDE_COM
 #include "always.h"
+#include "_rules.h"
 #include "geometry.h"
 #include "factory.h"
-#include "_rules.h"
 #include "bound.h"
 #include "building.h"
 #include "crc.h"

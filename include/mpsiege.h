@@ -37,7 +37,7 @@ class MultiplayerSiege : public MultiplayerGameMode
 		virtual bool vt_entry_10(void) override;
 		virtual bool vt_entry_14(WideWstring * message) override;
 		virtual bool vt_entry_18(void) override;
-		virtual bool IsAIAllowed(void) override;
+		virtual bool AllowsRandomMaps(void) override;
 		virtual bool UnfixAlliances(void) override;
 		virtual bool StartingPositionsToHouseBaseCells2(bool arg) override;
 		virtual void CreateMPTeams(DynamicVectorClass<MultiplayerTeam *> * teams) override;

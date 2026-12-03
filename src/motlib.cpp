@@ -68,7 +68,7 @@ extern void __fastcall FUN_0053E420(HWND);
 extern void __fastcall FUN_0053E3C0(HWND);
 extern int DAT_00ABF128;
 extern int DAT_00ABF110;
-extern BOOL CALLBACK FUN_005BC6E0(HWND, UINT, WPARAM, LPARAM);
+extern BOOL CALLBACK MonoWindowDialogProc(HWND, UINT, WPARAM, LPARAM);
 
 // SYNTHETIC: GAMEMD 0x005BC140 SYMBOL
 // _$E35
@@ -160,7 +160,7 @@ int Debug_Window_Is_Shown(void)
 }
 
 // FUNCTION: GAMEMD 0x005BC440
-DebugPage * FUN_005BC440(void)
+DebugPage * GetCurrentDebugPage(void)
 {
 	return DAT_00ABF23C;
 }
@@ -191,7 +191,7 @@ void Debug_Window_Reset_Pages(void)
 // FUNCTION: GAMEMD 0x005BC530
 void Mono_Window_Create(void)
 {
-	DAT_00ABF240 = CreateDialogParamA(MonoInstance, MAKEINTRESOURCE(248), MonoParent, (DLGPROC)FUN_005BC6E0, 0);
+	DAT_00ABF240 = CreateDialogParamA(MonoInstance, MAKEINTRESOURCE(248), MonoParent, (DLGPROC)MonoWindowDialogProc, 0);
 	FUN_0053E3C0(DAT_00ABF240);
 	HDC dc = GetDC(DAT_00ABF240);
 
@@ -254,7 +254,7 @@ extern void Audio_Stop_All(void);
 AudioStreamer * DAT_00ABF114[5];
 
 // FUNCTION: GAMEMD 0x005BC6E0
-BOOL CALLBACK FUN_005BC6E0(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
 	if (msg == WM_PAINT) {
 		InvalidateRect(hwnd, NULL, TRUE);

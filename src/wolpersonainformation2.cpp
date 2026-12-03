@@ -51,7 +51,7 @@
 // _$E38
 
 // FUNCTION: GAMEMD 0x0077B280
-int __fastcall FUN_0077B280(void)
+int __fastcall WOL_Login_Kind(void)
 {
 	int state = Session.WOLWelcomeChoice;
 	if (state == 0 || state == 6) {
@@ -65,19 +65,19 @@ int __fastcall FUN_0077B280(void)
 #include "wstring.h"
 extern Wstring g_NickName;
 extern int DAT_00B73678;
-Wstring FUN_00779B50(void);
-Wstring FUN_00779DD0(void);
+Wstring Get_Auto_Login_Persona(void);
+Wstring Get_Last_Valid_Persona(void);
 void Clear_Channel_State(void);
 void Close_All_Dialogs(void);
-int FUN_00799D30(void);
+int Show_WOL_Persona_Dialog(void);
 void Read_WOL_Settings(void);
 void Apply_WOL_Settings(void);
 int Login_WOL(void);
 void Logout_WOnline(void);
 void Shutdown_Chat(void);
-int FUN_00798DE0(void);
+int Show_WOL_Welcome(void);
 int FUN_0079FC40(void);
-int FUN_0079F140(bool first_time);
+int Run_Buddy_Game_Lobby(bool first_time);
 int WDT_Setup_Game(bool first_time);
 void Open_Buddy_Dialog(void);
 int FUN_00787770(HWND window, bool first_time);
@@ -98,18 +98,18 @@ int __fastcall FUN_0077B2A0(bool first_time)
 	Theme.Set_Shuffle(true);
 	Apply_WOL_Settings();
 	if (g_NickName.length() == 0) {
-		g_NickName = FUN_00779B50();
+		g_NickName = Get_Auto_Login_Persona();
 		if (g_NickName.length() == 0) {
 			WOLOptionsClass options;
 			if (options.Is_Bit1_Clear()) {
-				g_NickName = FUN_00779DD0();
+				g_NickName = Get_Last_Valid_Persona();
 			}
 		}
 	}
 	int result = 0;
 	bool done = false;
 	for (;;) {
-		int kind = FUN_0077B280();
+		int kind = WOL_Login_Kind();
 		if (DAT_00B73678 == 0 && kind != 0) {
 			result = Login_WOL();
 			switch (result) {
@@ -141,7 +141,7 @@ int __fastcall FUN_0077B2A0(bool first_time)
 		switch (Session.WOLWelcomeChoice) {
 		case 0:
 			first_time = false;
-			result = FUN_00798DE0();
+			result = Show_WOL_Welcome();
 			done = result != 1;
 			break;
 		case 1:
@@ -196,7 +196,7 @@ int __fastcall FUN_0077B2A0(bool first_time)
 			}
 			break;
 		case 5:
-			result = FUN_0079F140(first_time);
+			result = Run_Buddy_Game_Lobby(first_time);
 			first_time = false;
 			if (result == 0) {
 				if (Session.WOLWelcomeChoice == 5) {
@@ -208,7 +208,7 @@ int __fastcall FUN_0077B2A0(bool first_time)
 			}
 			break;
 		case 6:
-			result = FUN_00799D30();
+			result = Show_WOL_Persona_Dialog();
 			first_time = false;
 			if (result == -2 || result == -1) {
 				Session.Type = GAME_NORMAL;
@@ -229,7 +229,7 @@ int __fastcall FUN_0077B2A0(bool first_time)
 			if (done) {
 				force = true;
 			}
-			int kind = FUN_0077B280();
+			int kind = WOL_Login_Kind();
 			if (DAT_00B73678 != kind || force) {
 				Logout_WOnline();
 				DAT_00B73678 = 0;

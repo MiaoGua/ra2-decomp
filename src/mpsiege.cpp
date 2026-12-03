@@ -123,7 +123,7 @@ bool MultiplayerSiege::vt_entry_18(void)
 }
 
 // FUNCTION: GAMEMD 0x005CA7E0
-bool MultiplayerSiege::IsAIAllowed(void)
+bool MultiplayerSiege::AllowsRandomMaps(void)
 {
 	return(false);
 }

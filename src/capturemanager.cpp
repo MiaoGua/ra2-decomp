@@ -230,7 +230,7 @@ bool CaptureManagerClass::CaptureUnit(AbstractClass * target)
 }
 
 // FUNCTION: GAMEMD 0x00471F90
-bool CaptureManagerClass::FUN_00471F90(AbstractClass * ptr)
+bool CaptureManagerClass::Remove_Unit_Control_Nodes(AbstractClass * ptr)
 {
 	for (int index = ControlNodes.Count() - 1; index >= 0; index--) {
 		ControlNode * node = ControlNodes[index];
@@ -329,7 +329,7 @@ int CaptureManagerClass::GetControlledCount(void) const
 }
 
 // FUNCTION: GAMEMD 0x004722E0
-bool CaptureManagerClass::FUN_004722E0(void) const
+bool CaptureManagerClass::Has_Single_Control_Node_Limit(void) const
 {
 	return MaxControlNodes == 1;
 }
@@ -348,7 +348,7 @@ HouseClass * CaptureManagerClass::GetOriginalOwner(TechnoClass * techno) const
 #include "houstype.h"
 
 // FUNCTION: GAMEMD 0x00472330
-bool CaptureManagerClass::FUN_00472330(TechnoClass * techno)
+bool CaptureManagerClass::Set_Civilian_Original_Owner(TechnoClass * techno)
 {
 	int count = Houses.Count();
 	SideType side = FUN_006A46D0("Civilian");

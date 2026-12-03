@@ -432,7 +432,7 @@ void JumpjetLocomotionClass::Process_Hover(void)
 					}
 					CurrentState = DESCENDING;
 				}
-				LinkedTo->FUN_00705D60();
+				LinkedTo->Advance_Planning_Node();
 			}
 		} else {
 			DirType dir;
@@ -494,7 +494,7 @@ void JumpjetLocomotionClass::Process_Cruise(void)
 				if (AircraftTracker.IsJumpjet(LinkedTo)) {
 					int face = Random_Pick(0, 7);
 					LinkedTo->Assign_Destination(&Map[cell].Adjacent_Cell((FacingType)face), true);
-					LinkedTo->FUN_00705D60();
+					LinkedTo->Advance_Planning_Node();
 				} else {
 					LinkedTo->Get_Cell_Ptr()->TryAssignJumpjet(LinkedTo);
 					FlightLevel = Height;
@@ -502,12 +502,12 @@ void JumpjetLocomotionClass::Process_Cruise(void)
 					LinkedTo->Mark(MARK_UP);
 					LinkedTo->IsDown = d;
 					CurrentState = HOVERING;
-					LinkedTo->FUN_00705D60();
+					LinkedTo->Advance_Planning_Node();
 				}
 			} else {
 				FlightLevel = 0;
 				CurrentState = DESCENDING;
-				LinkedTo->FUN_00705D60();
+				LinkedTo->Advance_Planning_Node();
 			}
 		} else {
 			if (AircraftTracker.IsJumpjet(LinkedTo)) {
@@ -641,7 +641,7 @@ void JumpjetLocomotionClass::Process_Descent(void)
 		LinkedTo->Assign_Destination(NULL, true);
 
 		if (LinkedTo->IsActive && !LinkedTo->IsInLimbo && !LinkedTo->IsFalling) {
-			LinkedTo->vt_entry_48C(false, false, false, NULL);
+			LinkedTo->RemoveSight(false, false, false, NULL);
 			if (LinkedTo->IsActive) {
 				LinkedTo->UpdateSight(false, false, false, NULL, 0);
 			}

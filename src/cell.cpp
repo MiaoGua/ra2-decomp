@@ -3975,7 +3975,7 @@ bool CellClass::Is_Tile_Clear_To_Green_LAT(void) const
 }
 
 // FUNCTION: GAMEMD 0x004867E0
-bool CellClass::Is_Tile_Not_Water(void) const
+bool CellClass::On_Ground(void) const
 {
 	if (ITType >= IsometricTileTypeClass::WaterSet && ITType < IsometricTileTypeClass::WaterSet + 14) {
 		return(false);
@@ -4518,7 +4518,7 @@ bool CellClass::TryAssignJumpjet(FootClass * foot)
 }
 
 // FUNCTION: GAMEMD 0x00487DF0
-bool CellClass::FUN_00487DF0(void) const
+bool CellClass::Is_Tiberium_Land(void) const
 {
 	if (Land == LAND_TIBERIUM) {
 		return(true);
@@ -4527,7 +4527,7 @@ bool CellClass::FUN_00487DF0(void) const
 }
 
 // FUNCTION: GAMEMD 0x00487E00
-bool CellClass::FUN_00487E00(void) const
+bool CellClass::Has_Hiding_Cover(void) const
 {
 	if (GameActive) {
 		ObjectClass * object = Cell_Occupier();

@@ -234,7 +234,7 @@ ConvertClass * FUN_0072B520(void);
 void __fastcall FUN_0072B820(char const * name);
 
 // FUNCTION: GAMEMD 0x00554100
-inline void __fastcall FUN_00554100(Rect * rect)
+inline void __fastcall OffsetRectForCenteredLoadScreen(Rect * rect)
 {
 	int width = VideoModeWidth;
 	int box_width = DAT_007F5BE4;
@@ -247,7 +247,7 @@ inline void __fastcall FUN_00554100(Rect * rect)
 }
 
 // FUNCTION: GAMEMD 0x00554150
-Rect __fastcall FUN_00554150(void)
+Rect __fastcall GetLoadingLabelRect(void)
 {
 	Rect rect;
 	if (VideoModeWidth == DAT_007F5BE0) {
@@ -255,12 +255,12 @@ Rect __fastcall FUN_00554150(void)
 	} else {
 		rect = Rect(0x14, 0x12c, 200, 20);
 	}
-	FUN_00554100(&rect);
+	OffsetRectForCenteredLoadScreen(&rect);
 	return rect;
 }
 
 // FUNCTION: GAMEMD 0x005541C0
-inline void __fastcall FUN_005541C0(wchar_t const * text, Surface * surface, Point2D point, int max_width, unsigned char align, bool fixed_width)
+inline void __fastcall DrawLoadScreenTextBackground(wchar_t const * text, Surface * surface, Point2D point, int max_width, unsigned char align, bool fixed_width)
 {
 	int width = 0;
 	int height = 0;
@@ -289,7 +289,7 @@ inline RGBClass Int_To_RGB(unsigned short color)
 }
 
 // FUNCTION: GAMEMD 0x00554280
-inline void __fastcall FUN_00554280(wchar_t const * text, Surface * surface, Rect * rect, unsigned short color, int a)
+inline void __fastcall DrawLoadScreenText(wchar_t const * text, Surface * surface, Rect * rect, unsigned short color, int a)
 {
 	BitFont * font = BitFont::Instance;
 	LTRBStruct bounds;
@@ -437,7 +437,7 @@ static Rect Brief_Rect(int high_res_y)
 		rect.Width = 0x18e;
 		rect.Height = 0x82;
 	}
-	FUN_00554100(&rect);
+	OffsetRectForCenteredLoadScreen(&rect);
 	return rect;
 }
 
@@ -517,8 +517,8 @@ void LoadProgressMgr::Draw(void)
 			BitFont::Instance->GetTextDimension(buffer, &width, &height, 400);
 			Rect text_rect;
 			text_rect = Rect(pt.X, pt.Y, width, height);
-			FUN_005541C0(buffer, ProgressSurface, pt, 400, 0, false);
-			FUN_00554280(buffer, ProgressSurface, &text_rect, text_color, 0);
+			DrawLoadScreenTextBackground(buffer, ProgressSurface, pt, 400, 0, false);
+			DrawLoadScreenText(buffer, ProgressSurface, &text_rect, text_color, 0);
 		}
 		return;
 	} else {
@@ -567,11 +567,11 @@ void LoadProgressMgr::Draw(void)
 		} else {
 			name_rect.Set(0x21c, 0x136, 200, 20);
 		}
-		FUN_00554100(&name_rect);
+		OffsetRectForCenteredLoadScreen(&name_rect);
 		Rect box(name_rect);
 		origin = FUN_0072A9C0(&box);
-		FUN_005541C0(country_name, ProgressSurface, origin, box.Width, 2, false);
-		FUN_00554280(country_name, ProgressSurface, &box, text_color, 2);
+		DrawLoadScreenTextBackground(country_name, ProgressSurface, origin, box.Width, 2, false);
+		DrawLoadScreenText(country_name, ProgressSurface, &box, text_color, 2);
 
 		if (!Is_Observer()) {
 			wchar_t unit_name[128];
@@ -587,10 +587,10 @@ void LoadProgressMgr::Draw(void)
 			} else {
 				unit_rect.Set(0x14, 0x5a, 200, 20);
 			}
-			FUN_00554100(&unit_rect);
+			OffsetRectForCenteredLoadScreen(&unit_rect);
 			box = unit_rect;
 			int black = DSurface::Build_Hicolor_Pixel(BlackColor);
-			FUN_00554280(unit_name, ProgressSurface, &box, black, 0);
+			DrawLoadScreenText(unit_name, ProgressSurface, &box, black, 0);
 
 			wchar_t const * brief = Country_Brief(country);
 			if (Session.MPGameMode != NULL && Session.MPGameMode->vt_entry_08()) {
@@ -599,21 +599,21 @@ void LoadProgressMgr::Draw(void)
 				box = Brief_Rect(0x9e);
 			}
 			origin = FUN_0072A9C0(&box);
-			FUN_005541C0(brief, ProgressSurface, origin, box.Width, 0, true);
-			FUN_00554280(brief, ProgressSurface, &box, text_color, 0);
+			DrawLoadScreenTextBackground(brief, ProgressSurface, origin, box.Width, 0, true);
+			DrawLoadScreenText(brief, ProgressSurface, &box, text_color, 0);
 		}
 
 		wchar_t const * loading = StringTable::LoadString("GUI:LoadingEx", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x365);
-		box = FUN_00554150();
+		box = GetLoadingLabelRect();
 		origin = FUN_0072A9C0(&box);
-		FUN_005541C0(loading, ProgressSurface, origin, box.Width, 0, false);
-		FUN_00554280(loading, ProgressSurface, &box, text_color, 0);
+		DrawLoadScreenTextBackground(loading, ProgressSurface, origin, box.Width, 0, false);
+		DrawLoadScreenText(loading, ProgressSurface, &box, text_color, 0);
 	}
 }
 
 
 // FUNCTION: GAMEMD 0x00554350
-void LoadProgressMgr::FUN_00554350(Surface * target)
+void LoadProgressMgr::BlitProgressSurface(Surface * target)
 {
 	if (ProgressSurface != NULL) {
 		target->Blit_From(*ProgressSurface, false, true);
@@ -655,7 +655,7 @@ void LoadProgressMgr::FUN_00554370(void)
 bool LoadProgressMgr::INoticeSink_Unknown(DWORD message, DWORD extra)
 {
 	if (message == 0x11ae) {
-		FUN_00554350(HiddenSurface);
+		BlitProgressSurface(HiddenSurface);
 		return true;
 	}
 	return false;

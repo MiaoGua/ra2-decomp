@@ -703,28 +703,28 @@ bool MultiplayerGameMode::vt_entry_08(void)
 }
 
 // FUNCTION: GAMEMD 0x005C0E50
-bool MultiplayerGameMode::vt_entry_0C(WideWstring * error)
+bool MultiplayerGameMode::CanSelectGameMode(WideWstring * error)
 {
 	return(true);
 }
 
 // FUNCTION: GAMEMD 0x005C0E60
-void MultiplayerGameMode::vt_entry_20(void)
+void MultiplayerGameMode::OnGameModeActivated(void)
 {
 }
 
 // FUNCTION: GAMEMD 0x005C0E70
-void MultiplayerGameMode::vt_entry_24(void)
+void MultiplayerGameMode::OnLobbyOptionsChanged(void)
 {
 }
 
 // FUNCTION: GAMEMD 0x005C0E80
-void MultiplayerGameMode::vt_entry_38(HWND dialog)
+void MultiplayerGameMode::RefreshPlayerOptionControls(HWND dialog)
 {
 }
 
 // FUNCTION: GAMEMD 0x005C0E90
-bool MultiplayerGameMode::vt_entry_58(int index, DynamicVectorClass<int> picks, char const * map, char const * name)
+bool MultiplayerGameMode::SetCampaignInfo(int index, DynamicVectorClass<int> picks, char const * map, char const * name)
 {
 	return(false);
 }
@@ -736,45 +736,45 @@ bool MultiplayerGameMode::vt_entry_54(int index, DynamicVectorClass<int> picks)
 }
 
 // FUNCTION: GAMEMD 0x005C0ED0
-bool MultiplayerGameMode::vt_entry_5C(unsigned a, unsigned b, unsigned c)
+bool MultiplayerGameMode::AddCampaignScore(unsigned a, unsigned b, unsigned c)
 {
 	return(true);
 }
 
 // FUNCTION: GAMEMD 0x005C0EE0
-bool MultiplayerGameMode::vt_entry_68(void)
+bool MultiplayerGameMode::ConfigureAIPlayers(void)
 {
 	return(true);
 }
 
 // FUNCTION: GAMEMD 0x005C0EF0
-void MultiplayerGameMode::vt_entry_74(unsigned a, unsigned b)
+void MultiplayerGameMode::ReceiveCampaignPlayerAssignments(unsigned a, unsigned b)
 {
 }
 
 // FUNCTION: GAMEMD 0x005C0F00
-void MultiplayerGameMode::vt_entry_78(HWND dialog)
+void MultiplayerGameMode::UpdateCampaignDifficultySlider(HWND dialog)
 {
 }
 
 // FUNCTION: GAMEMD 0x005C0F10
-void MultiplayerGameMode::vt_entry_90(void)
+void MultiplayerGameMode::OnLobbyPlayerLeft(void)
 {
 }
 
 // FUNCTION: GAMEMD 0x005C0F20
-void MultiplayerGameMode::vt_entry_94(void)
+void MultiplayerGameMode::OnLobbyPlayerJoined(void)
 {
 }
 
 // FUNCTION: GAMEMD 0x005C0F30
-int MultiplayerGameMode::vt_entry_98(void)
+int MultiplayerGameMode::MaxHumanPlayers(void)
 {
 	return(-1);
 }
 
 // FUNCTION: GAMEMD 0x005C0F40
-void MultiplayerGameMode::vt_entry_9C(void)
+void MultiplayerGameMode::OnGameModeDeactivated(void)
 {
 }
 
@@ -800,12 +800,12 @@ void MultiplayerGameMode::vt_entry_AC(void)
 }
 
 // FUNCTION: GAMEMD 0x005C0F90
-void MultiplayerGameMode::vt_entry_B0(void)
+void MultiplayerGameMode::RestoreRematchPlayers(void)
 {
 }
 
 // FUNCTION: GAMEMD 0x005C0FA0
-bool MultiplayerGameMode::vt_entry_B4(DynamicVectorClass<int> list, int * out)
+bool MultiplayerGameMode::HasCurrentCampaign(DynamicVectorClass<int> list, int * out)
 {
 	return(false);
 }
@@ -817,7 +817,7 @@ int MultiplayerGameMode::vt_entry_B8(void)
 }
 
 // FUNCTION: GAMEMD 0x005C0FD0
-bool MultiplayerGameMode::vt_entry_BC(void)
+bool MultiplayerGameMode::AllowsObservers(void)
 {
 	return(true);
 }

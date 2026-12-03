@@ -572,7 +572,7 @@ char SuperClass::CanFire(void) const
 
 namespace Unsorted { extern int MuteSWLaunches; }
 int __fastcall FUN_00753250(char const * name);
-void __fastcall FUN_0053AE50(HouseClass * owner, Cell cell);
+void __fastcall Start_Psychic_Dominator(HouseClass * owner, Cell cell);
 int __fastcall Create_Paradrop_Planes(HouseClass * house, int air, int number, MissionType mission, AbstractClass * tarcom, AbstractClass * navcom, int passenger, int passengers);
 int __fastcall Create_Spy_Planes(HouseClass * house, int air, int number, MissionType mission, AbstractClass * tarcom, AbstractClass * navcom);
 
@@ -713,7 +713,7 @@ void SuperClass::Launch(Cell const & cell, bool player)
 		case SUPER_PSYCHIC_DOMINATOR:
 			if (Is_Ready()) {
 				RadarEventClass::Create(RADAREVENT_SUPERWEAPON_ACTIVATED, cell);
-				FUN_0053AE50(House, cell);
+				Start_Psychic_Dominator(House, cell);
 				if (!Unsorted::MuteSWLaunches) {
 					VoxClass::Play("EVA_PsychicDominatorActivated");
 				}

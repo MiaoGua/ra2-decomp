@@ -216,7 +216,7 @@ int DAT_00B0B4FC;
 int DAT_00B0B500;
 
 // FUNCTION: GAMEMD 0x006A5090
-void SidebarClass::FUN_006A5090(void)
+void SidebarClass::SetControlSpacing(void)
 {
 	int side = Scen->PlayerSideIndex;
 
@@ -326,8 +326,8 @@ Ladder * __fastcall FUN_0077DA50(wchar_t const * name);
 void SidebarClass::Init_IO(void)
 {
 	BASECLASS::Init_IO();
-	FUN_006A5090();
-	FUN_006A5130(false);
+	SetControlSpacing();
+	UpdateSidebarLayout(false);
 
 	if (!Unsorted::ArmageddonMode) {
 		Repair.IsSticky = 1;
@@ -394,7 +394,7 @@ void SidebarClass::Init_IO(void)
 		}
 
 		Reposition_Sidebar();
-		FUN_006A5130(true);
+		UpdateSidebarLayout(true);
 
 		if (IsSidebarActive) {
 			Activate(false);
@@ -601,7 +601,7 @@ void SidebarClass::DisposeOfArt(void)
 }
 
 // FUNCTION: GAMEMD 0x006A5ED0
-void SidebarClass::FUN_006A5ED0(void)
+void SidebarClass::FlagActiveStripForRedraw(void)
 {
 	IsToRedraw = true;
 	Column[ActiveTabIndex].IsToRedraw = true;
@@ -621,11 +621,11 @@ void SidebarClass::OnTechnoDestroyed(TechnoClass * techno)
 			int tab = GetObjectTabIdx(rtti, techno->Fetch_Heap_ID(), false);
 			if (tab == ActiveTabIndex) {
 				if (PlayerPtr->FUN_0050B370(type)) {
-					FUN_006A5ED0();
+					FlagActiveStripForRedraw();
 				}
 			} else if (rtti == RTTI_BUILDING) {
 				if (((BuildingClass *)techno)->Class->IsHelipad && ActiveTabIndex == 3) {
-					FUN_006A5ED0();
+					FlagActiveStripForRedraw();
 				}
 			}
 		}
@@ -646,7 +646,7 @@ void SidebarClass::RepaintSidebar(int tab)
 void SidebarClass::FUN_006A60E0(int tab)
 {
 	if (tab == ActiveTabIndex) {
-		FUN_006A5ED0();
+		FlagActiveStripForRedraw();
 	}
 }
 
@@ -686,7 +686,7 @@ bool SidebarClass::FUN_006A6220(int control)
 }
 
 // FUNCTION: GAMEMD 0x006A6290
-bool SidebarClass::FUN_006A6290(int control)
+bool SidebarClass::SetRepairButtonActive(int control)
 {
 	bool old = IsRepairActive;
 	if (control == -1) {
@@ -716,14 +716,14 @@ bool SidebarClass::FUN_006A6290(int control)
 bool SidebarClass::Add(RTTIType type, int id)
 {
 	if (!Unsorted::ArmageddonMode) {
-		int previous = FUN_006ABD10();
+		int previous = FindFirstNonemptyTab();
 		int tab = GetObjectTabIdx(type, id, false);
 		if (Column[tab].Add(type, id)) {
-			FUN_006A67A0(tab);
+			EnableTab(tab);
 			Activate(true);
 
 			if (previous == -1) {
-				SetTab(FUN_006ABD10());
+				SetTab(FindFirstNonemptyTab());
 			}
 
 			IsToRedraw = true;
@@ -780,9 +780,9 @@ void SidebarClass::UpdateScrollButtons(void)
 }
 
 // FUNCTION: GAMEMD 0x006A67A0
-void SidebarClass::FUN_006A67A0(int tab)
+void SidebarClass::EnableTab(int tab)
 {
-	if (FUN_006ABD10() == -1 && DAT_00B0B478) {
+	if (FindFirstNonemptyTab() == -1 && DAT_00B0B478) {
 		unknown_5398 = 1;
 		unknown_5394 = 0;
 	}
@@ -795,7 +795,7 @@ void SidebarClass::FUN_006A67A0(int tab)
 }
 
 // FUNCTION: GAMEMD 0x006A6820
-void SidebarClass::FUN_006A6820(int tab)
+void SidebarClass::DisableTabIfEmpty(int tab)
 {
 	if (Column[tab].BuildableCount > 0) {
 		UpdateScrollButtons();
@@ -803,7 +803,7 @@ void SidebarClass::FUN_006A6820(int tab)
 	}
 	TabButtons[tab].Disable();
 
-	int first = FUN_006ABD10();
+	int first = FindFirstNonemptyTab();
 	if (first == -1) {
 		UpdateScrollButtons();
 		if (DAT_00B0B478) {
@@ -971,7 +971,7 @@ void SidebarClass::Blit_Sidebar(bool complete)
 }
 
 // FUNCTION: GAMEMD 0x006A74A0
-void SidebarClass::FUN_006A74A0(int tab)
+void SidebarClass::ActivateTabButtons(int tab)
 {
 	ActiveTabIndex = tab;
 	TabButtons[tab].Turn_On();
@@ -1040,7 +1040,7 @@ void SidebarClass::AI(KeyNumType & input, Point2D const & xy)
 				unknown_5394 = 0;
 			}
 		}
-		FUN_006A6290(PlayerPtr->CurBuildings > 0);
+		SetRepairButtonActive(PlayerPtr->CurBuildings > 0);
 		if (input == (102 | KN_BUTTON)) {
 			VocClass::PlayGlobal(Rule->GUIMainButtonSound, 1.0f, 0x2000, NULL);
 			Sell_Mode_Control(-1);
@@ -1422,7 +1422,7 @@ bool SidebarClass::StripClass::Add(RTTIType type, int id)
 		if (!ScenarioInit && type != RTTI_SPECIAL) {
 			VoxClass::Play("EVA_NewConstructionOptions");
 		}
-		FUN_006A8710(type, id);
+		InsertBuildableInOrder(type, id);
 		IsToRedraw = true;
 		Map.IsForceCompleteRedraw = true;
 		return true;
@@ -1479,7 +1479,7 @@ extern bool DAT_00884B8C;
 wchar_t DAT_00B07BC4[66];
 
 int DAT_00B0B514;
-void __fastcall FUN_00734250(BuildingClass * building);
+void __fastcall SetSidebarTabBuilding(BuildingClass * building);
 
 // FUNCTION: GAMEMD 0x006A8B30
 bool SidebarClass::StripClass::AI(KeyNumType & input, Point2D const & xy)
@@ -1591,7 +1591,7 @@ building:
 						switch (pending->Fetch_RTTI()) {
 						case RTTI_BUILDING: {
 							VoxClass::Play("EVA_ConstructionComplete");
-							FUN_00734250(As_Building(pending));
+							SetSidebarTabBuilding(As_Building(pending));
 							break;
 						}
 						case RTTI_UNIT:
@@ -1711,7 +1711,7 @@ void SidebarClass::StripClass::RemoveButtons(void)
 }
 
 // FUNCTION: GAMEMD 0x006A94F0
-int SidebarClass::StripClass::FUN_006A94F0(int index)
+int SidebarClass::StripClass::GetCameoProgress(int index)
 {
 	int progress = 0;
 	if (Buildables[index].Factory) {
@@ -1819,7 +1819,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 									} else {
 										redraw = true;
 									}
-									stage = FUN_006A94F0(index);
+									stage = GetCameoProgress(index);
 									darken = false;
 								} else {
 									darken = isbusy;
@@ -1828,7 +1828,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 										case 1:
 											redraw = true;
 											production = true;
-											stage = FUN_006A94F0(index);
+											stage = GetCameoProgress(index);
 											darken = false;
 											break;
 
@@ -1842,7 +1842,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 											production = true;
 											completed = false;
 											darken = true;
-											stage = FUN_006A94F0(index);
+											stage = GetCameoProgress(index);
 											break;
 
 										case 0:
@@ -2151,7 +2151,7 @@ bool SidebarClass::StripClass::Recalc(void)
 		}
 	}
 
-	Map.FUN_006A6820(ID);
+	Map.DisableTabIfEmpty(ID);
 
 	if (scroll) {
 		BuildType const * previous = unshifted;
@@ -2368,7 +2368,7 @@ int SidebarClass::StripClass::SelectClass::Action(
 						Strip->Buildables[index].BuildableID, naval));
 					Strip->Buildables[index].unknown_10 = 1;
 					Strip->Buildables[index].Progress.Set_Stage(
-						Strip->FUN_006A94F0(index));
+						Strip->GetCameoProgress(index));
 					int rate = factory->Build_Rate();
 					Strip->Buildables[index].Progress.Set_Rate(rate + 1);
 					Strip->Flag_To_Redraw();
@@ -2612,7 +2612,7 @@ int SidebarClass::GetObjectTabIdxByCat(RTTIType type, int buildCat, bool naval)
 }
 
 // FUNCTION: GAMEMD 0x006ABD10
-int SidebarClass::FUN_006ABD10(void)
+int SidebarClass::FindFirstNonemptyTab(void)
 {
 	for (int index = 0; index < STRIPS; index++) {
 		if (Column[index].BuildableCount > 0) {
@@ -2631,7 +2631,7 @@ int DAT_00B0B510;
 void SidebarClass::Reposition_Sidebar(void)
 {
 	BASECLASS::Reposition_Sidebar();
-	FUN_006A5130(false);
+	UpdateSidebarLayout(false);
 	if (!SidebarShape) {
 		SidebarShape = (ShapeSet const *)FileSystem::LoadFile("SIDEGDI1.SHP", false);
 		SidebarMiddleShape = (ShapeSet const *)FileSystem::LoadFile("SIDEGDI2.SHP", false);
@@ -2835,12 +2835,12 @@ found:
 	} else {
 		return;
 	}
-	Column[tab].FUN_006AC740(id, frames);
+	Column[tab].FlashBuildable(id, frames);
 	unknown_53A0 = Unsorted::CurrentFrame + frames + 1;
 }
 
 // FUNCTION: GAMEMD 0x006AC740
-void SidebarClass::StripClass::FUN_006AC740(int id, int frames)
+void SidebarClass::StripClass::FlashBuildable(int id, int frames)
 {
 	for (int index = 0; index < MAX_BUILDABLES; index++) {
 		if (Buildables[index].BuildableID == id) {
@@ -2928,7 +2928,7 @@ char const * SidebarClass::Help_Text(int id)
 }
 
 // FUNCTION: GAMEMD 0x006A8710
-void SidebarClass::StripClass::FUN_006A8710(RTTIType type, int id)
+void SidebarClass::StripClass::InsertBuildableInOrder(RTTIType type, int id)
 {
 	BuildableCount++;
 	for (int index = 0; index < BuildableCount; index++) {
@@ -2956,7 +2956,7 @@ extern int SidebarWidth;
 extern int DAT_007F5BFC;
 
 // FUNCTION: GAMEMD 0x006A5130
-void SidebarClass::FUN_006A5130(bool full)
+void SidebarClass::UpdateSidebarLayout(bool full)
 {
 	if (!full) {
 		if (Options.IsSidebarOnRight) {

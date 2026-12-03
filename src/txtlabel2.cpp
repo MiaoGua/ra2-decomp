@@ -130,19 +130,19 @@ namespace OwnerDraw { SHPStruct * CloseButtonShape; }
 
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & allocated);
 void * Load_Alloc_Data(FileClass & file);
-void __fastcall FUN_0072ADE0(char const * name, PaletteClass ** palette, ConvertClass ** convert);
+void __fastcall Create_Palette_Convert_From_File(char const * name, PaletteClass ** palette, ConvertClass ** convert);
 void FUN_00534E50(void);
 void FUN_00534DE0(void);
 void __fastcall Layout_Interface_Art(int width, int height);
-void FUN_0072EF60(void);
-void FUN_0072F140(void);
-void FUN_00730100(void);
-void FUN_00730400(void);
+void Free_Interface_Shapes(void);
+void Free_Interface_Palettes(void);
+void Free_Sidebar_Shapes(void);
+void Free_Sidebar_Palettes(void);
 void Free_Sidebar_Rects(void);
 void Load_Interface_Shapes(void);
 int DAT_00B0FA20;
-void FUN_0072B130(void);
-void FUN_0072B230(void);
+void Free_Popup_Dialog_Shapes(void);
+void Free_Popup_Dialog_Palettes(void);
 #include "goptions.h"
 extern GameOptionsClass Options;
 namespace Unsorted { extern bool ArmageddonMode; }
@@ -414,26 +414,26 @@ ConvertClass * DAT_00B0FB90;
 ConvertClass * DAT_00B0FB98;
 ConvertClass * DAT_00B0FBA0;
 
-void FUN_0072AF10(void);
+void Load_Popup_Dialog_Art(void);
 void Load_Interface_Art(void);
 
 // FUNCTION: GAMEMD 0x0072AA40
 void Load_All_Art(void)
 {
-	FUN_0072AF10();
+	Load_Popup_Dialog_Art();
 	Load_Interface_Art();
 }
 
-void FUN_0072AFD0(void);
+void Free_Popup_Dialog_Art(void);
 void Free_Interface_Art(void);
-void FUN_0072F330(void);
+void Free_Sidebar_Art(void);
 
 // FUNCTION: GAMEMD 0x0072AC40
 void FUN_0072AC40(void)
 {
-	FUN_0072AFD0();
+	Free_Popup_Dialog_Art();
 	Free_Interface_Art();
-	FUN_0072F330();
+	Free_Sidebar_Art();
 }
 
 // FUNCTION: GAMEMD 0x0072AD90
@@ -455,7 +455,7 @@ Rect __fastcall FUN_0072AD90(void)
 extern Surface * AlternateSurface;
 
 // FUNCTION: GAMEMD 0x0072ADE0
-void __fastcall FUN_0072ADE0(char const * name, PaletteClass ** palette, ConvertClass ** convert)
+void __fastcall Create_Palette_Convert_From_File(char const * name, PaletteClass ** palette, ConvertClass ** convert)
 {
 	CCFileClass file(name);
 	unsigned char const * data = (unsigned char const *)Load_Alloc_Data(file);
@@ -471,25 +471,25 @@ void __fastcall FUN_0072ADE0(char const * name, PaletteClass ** palette, Convert
 	}
 }
 
-void FUN_0072B060(void);
-void FUN_0072B0D0(void);
+void Load_Popup_Dialog_Shapes(void);
+void Load_Popup_Dialog_Palettes(void);
 
 // FUNCTION: GAMEMD 0x0072AF10
-void FUN_0072AF10(void)
+void Load_Popup_Dialog_Art(void)
 {
-	FUN_0072B060();
-	FUN_0072B0D0();
+	Load_Popup_Dialog_Shapes();
+	Load_Popup_Dialog_Palettes();
 }
 
 // FUNCTION: GAMEMD 0x0072AFD0
-void FUN_0072AFD0(void)
+void Free_Popup_Dialog_Art(void)
 {
-	FUN_0072B130();
-	FUN_0072B230();
+	Free_Popup_Dialog_Shapes();
+	Free_Popup_Dialog_Palettes();
 }
 
 // FUNCTION: GAMEMD 0x0072AFE0
-PaletteClass * FUN_0072AFE0(void)
+PaletteClass * Get_Allied_Soviet_Dialog_Palette(void)
 {
 	return DAT_00B0FB64;
 }
@@ -501,7 +501,7 @@ ConvertClass * FUN_0072AFF0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072B000
-PaletteClass * FUN_0072B000(void)
+PaletteClass * Get_Yuri_Dialog_Palette(void)
 {
 	return DAT_00B0FB6C;
 }
@@ -513,7 +513,7 @@ ConvertClass * FUN_0072B010(void)
 }
 
 // FUNCTION: GAMEMD 0x0072B020
-PaletteClass * FUN_0072B020(void)
+PaletteClass * Get_Neutral_Dialog_Palette(void)
 {
 	return DAT_00B0FB5C;
 }
@@ -525,7 +525,7 @@ ConvertClass * FUN_0072B030(void)
 }
 
 // FUNCTION: GAMEMD 0x0072B040
-PaletteClass * FUN_0072B040(void)
+PaletteClass * Get_Close_Button_Palette(void)
 {
 	return DAT_00B0FB74;
 }
@@ -537,7 +537,7 @@ ConvertClass * FUN_0072B050(void)
 }
 
 // FUNCTION: GAMEMD 0x0072B060
-void FUN_0072B060(void)
+void Load_Popup_Dialog_Shapes(void)
 {
 	DAT_00B0FC80 = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844C44, DAT_00B0FC90);
 	DAT_00B0FC84 = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844C48, DAT_00B0FC91);
@@ -547,16 +547,16 @@ void FUN_0072B060(void)
 }
 
 // FUNCTION: GAMEMD 0x0072B0D0
-void FUN_0072B0D0(void)
+void Load_Popup_Dialog_Palettes(void)
 {
-	FUN_0072ADE0(DAT_00844BA4, &DAT_00B0FB64, &DAT_00B0FB68);
-	FUN_0072ADE0(DAT_00844BA0, &DAT_00B0FB6C, &DAT_00B0FB70);
-	FUN_0072ADE0(DAT_00844B9C, &DAT_00B0FB5C, &DAT_00B0FB60);
-	FUN_0072ADE0(DAT_00844BA8, &DAT_00B0FB74, &DAT_00B0FB78);
+	Create_Palette_Convert_From_File(DAT_00844BA4, &DAT_00B0FB64, &DAT_00B0FB68);
+	Create_Palette_Convert_From_File(DAT_00844BA0, &DAT_00B0FB6C, &DAT_00B0FB70);
+	Create_Palette_Convert_From_File(DAT_00844B9C, &DAT_00B0FB5C, &DAT_00B0FB60);
+	Create_Palette_Convert_From_File(DAT_00844BA8, &DAT_00B0FB74, &DAT_00B0FB78);
 }
 
 // FUNCTION: GAMEMD 0x0072B130
-void FUN_0072B130(void)
+void Free_Popup_Dialog_Shapes(void)
 {
 	if (DAT_00B0FC90) {
 		if (DAT_00B0FC80) {
@@ -596,7 +596,7 @@ void FUN_0072B130(void)
 }
 
 // FUNCTION: GAMEMD 0x0072B230
-void FUN_0072B230(void)
+void Free_Popup_Dialog_Palettes(void)
 {
 	if (DAT_00B0FB6C) {
 		delete DAT_00B0FB6C;
@@ -653,7 +653,7 @@ char const * __fastcall FUN_0072B310(int width, int height, int side)
 }
 
 // FUNCTION: GAMEMD 0x0072B330
-PaletteClass * FUN_0072B330(void)
+PaletteClass * Get_Loading_Title_Bar_Palette(void)
 {
 	return DAT_00B0FB7C;
 }
@@ -665,7 +665,7 @@ ConvertClass * FUN_0072B340(void)
 }
 
 // FUNCTION: GAMEMD 0x0072B350
-PaletteClass * FUN_0072B350(void)
+PaletteClass * Get_Campaign_Load_Background_Palette(void)
 {
 	return DAT_00B0FB84;
 }
@@ -677,7 +677,7 @@ ConvertClass * FUN_0072B360(void)
 }
 
 // FUNCTION: GAMEMD 0x0072B370
-PaletteClass * FUN_0072B370(void)
+PaletteClass * Get_Singleplayer_Load_Bar_Palette(void)
 {
 	return DAT_00B0FB8C;
 }
@@ -699,26 +699,26 @@ void __fastcall FUN_0072B390(char const * name)
 		delete DAT_00B0FB84;
 		DAT_00B0FB84 = NULL;
 	}
-	FUN_0072ADE0(name, &DAT_00B0FB84, &DAT_00B0FB88);
+	Create_Palette_Convert_From_File(name, &DAT_00B0FB84, &DAT_00B0FB88);
 }
 
 // FUNCTION: GAMEMD 0x0072B3E0
 void __fastcall FUN_0072B3E0(int side)
 {
 	if (!DAT_00B0FB80) {
-		FUN_0072ADE0(DAT_00844BAC, &DAT_00B0FB7C, &DAT_00B0FB80);
+		Create_Palette_Convert_From_File(DAT_00844BAC, &DAT_00B0FB7C, &DAT_00B0FB80);
 	}
 	if (!DAT_00B0FB88) {
 		if (side == 0) {
-			FUN_0072ADE0(DAT_00844BB0, &DAT_00B0FB84, &DAT_00B0FB88);
+			Create_Palette_Convert_From_File(DAT_00844BB0, &DAT_00B0FB84, &DAT_00B0FB88);
 		} else if (side == 1) {
-			FUN_0072ADE0(DAT_00844BB4, &DAT_00B0FB84, &DAT_00B0FB88);
+			Create_Palette_Convert_From_File(DAT_00844BB4, &DAT_00B0FB84, &DAT_00B0FB88);
 		} else {
-			FUN_0072ADE0(DAT_00844BB8, &DAT_00B0FB84, &DAT_00B0FB88);
+			Create_Palette_Convert_From_File(DAT_00844BB8, &DAT_00B0FB84, &DAT_00B0FB88);
 		}
 	}
 	if (!DAT_00B0FB90) {
-		FUN_0072ADE0(DAT_00844BBC, &DAT_00B0FB8C, &DAT_00B0FB90);
+		Create_Palette_Convert_From_File(DAT_00844BBC, &DAT_00B0FB8C, &DAT_00B0FB90);
 	}
 }
 
@@ -752,7 +752,7 @@ void FUN_0072B460(void)
 }
 
 // FUNCTION: GAMEMD 0x0072B4F0
-PaletteClass * FUN_0072B4F0(void)
+PaletteClass * Get_Multiplayer_Load_Background_Palette(void)
 {
 	return DAT_00B0FB94;
 }
@@ -764,7 +764,7 @@ ConvertClass * FUN_0072B500(void)
 }
 
 // FUNCTION: GAMEMD 0x0072B510
-PaletteClass * FUN_0072B510(void)
+PaletteClass * Get_Coop_Load_Background_Palette(void)
 {
 	return DAT_00B0FB9C;
 }
@@ -797,29 +797,29 @@ zero:
 		return;
 	}
 	if (Game::ObserverMode) {
-		FUN_0072ADE0(DAT_00844BC4, &DAT_00B0FB94, &DAT_00B0FB98);
+		Create_Palette_Convert_From_File(DAT_00844BC4, &DAT_00B0FB94, &DAT_00B0FB98);
 		DAT_00B0FD68 = 2;
 	} else {
 		if (country == 0) {
-			FUN_0072ADE0(DAT_00844C0C, &DAT_00B0FB94, &DAT_00B0FB98);
+			Create_Palette_Convert_From_File(DAT_00844C0C, &DAT_00B0FB94, &DAT_00B0FB98);
 		} else if (country == 1) {
-			FUN_0072ADE0(DAT_00844C1C, &DAT_00B0FB94, &DAT_00B0FB98);
+			Create_Palette_Convert_From_File(DAT_00844C1C, &DAT_00B0FB94, &DAT_00B0FB98);
 		} else if (country == 2) {
-			FUN_0072ADE0(DAT_00844C10, &DAT_00B0FB94, &DAT_00B0FB98);
+			Create_Palette_Convert_From_File(DAT_00844C10, &DAT_00B0FB94, &DAT_00B0FB98);
 		} else if (country == 3) {
-			FUN_0072ADE0(DAT_00844C14, &DAT_00B0FB94, &DAT_00B0FB98);
+			Create_Palette_Convert_From_File(DAT_00844C14, &DAT_00B0FB94, &DAT_00B0FB98);
 		} else if (country == 4) {
-			FUN_0072ADE0(DAT_00844C28, &DAT_00B0FB94, &DAT_00B0FB98);
+			Create_Palette_Convert_From_File(DAT_00844C28, &DAT_00B0FB94, &DAT_00B0FB98);
 		} else if (country == 5) {
-			FUN_0072ADE0(DAT_00844C20, &DAT_00B0FB94, &DAT_00B0FB98);
+			Create_Palette_Convert_From_File(DAT_00844C20, &DAT_00B0FB94, &DAT_00B0FB98);
 		} else if (country == 6) {
-			FUN_0072ADE0(DAT_00844C18, &DAT_00B0FB94, &DAT_00B0FB98);
+			Create_Palette_Convert_From_File(DAT_00844C18, &DAT_00B0FB94, &DAT_00B0FB98);
 		} else if (country == 7) {
-			FUN_0072ADE0(DAT_00844C2C, &DAT_00B0FB94, &DAT_00B0FB98);
+			Create_Palette_Convert_From_File(DAT_00844C2C, &DAT_00B0FB94, &DAT_00B0FB98);
 		} else if (country == 8) {
-			FUN_0072ADE0(DAT_00844C24, &DAT_00B0FB94, &DAT_00B0FB98);
+			Create_Palette_Convert_From_File(DAT_00844C24, &DAT_00B0FB94, &DAT_00B0FB98);
 		} else if (country == 9) {
-			FUN_0072ADE0(DAT_00844C30, &DAT_00B0FB94, &DAT_00B0FB98);
+			Create_Palette_Convert_From_File(DAT_00844C30, &DAT_00B0FB94, &DAT_00B0FB98);
 		}
 		DAT_00B0FD68 = 1;
 	}
@@ -836,7 +836,7 @@ void __fastcall FUN_0072B820(char const * name)
 		delete DAT_00B0FB9C;
 		DAT_00B0FB9C = NULL;
 	}
-	FUN_0072ADE0(name, &DAT_00B0FB9C, &DAT_00B0FBA0);
+	Create_Palette_Convert_From_File(name, &DAT_00B0FB9C, &DAT_00B0FBA0);
 }
 
 // FUNCTION: GAMEMD 0x0072B870
@@ -866,40 +866,40 @@ SHPStruct * DAT_00B0FB54;
 PaletteClass * DAT_00B0FD60;
 ConvertClass * DAT_00B0FD64;
 
-void FUN_0072B9E0(void);
+void Load_WOL_Sound_Options_Shape(void);
 void Load_Side_Animation_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072B8E0
 void FUN_0072B8E0(void)
 {
 	if (!DAT_00B0FD5D) {
-		FUN_0072B9E0();
+		Load_WOL_Sound_Options_Shape();
 		Load_Side_Animation_Palette();
 		DAT_00B0FD5D = true;
 	}
 }
 
-void FUN_0072BA30(void);
-void FUN_0072BA80(void);
+void Free_WOL_Sound_Options_Shape(void);
+void Free_WOL_Sound_Options_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072B930
 void FUN_0072B930(void)
 {
 	if (DAT_00B0FD5D) {
-		FUN_0072BA30();
-		FUN_0072BA80();
+		Free_WOL_Sound_Options_Shape();
+		Free_WOL_Sound_Options_Palette();
 	}
 	DAT_00B0FD5D = false;
 }
 
 // FUNCTION: GAMEMD 0x0072B9B0
-bool FUN_0072B9B0(void)
+bool Is_WOL_Sound_Options_Art_Loaded(void)
 {
 	return DAT_00B0FD5D;
 }
 
 // FUNCTION: GAMEMD 0x0072B9C0
-PaletteClass * FUN_0072B9C0(void)
+PaletteClass * Get_WOL_Sound_Options_Palette(void)
 {
 	return DAT_00B0FD60;
 }
@@ -911,7 +911,7 @@ ConvertClass * FUN_0072B9D0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072B9E0
-void FUN_0072B9E0(void)
+void Load_WOL_Sound_Options_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
 		DAT_00B0FB54 = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844DC4, DAT_00B0FD5C);
@@ -921,11 +921,11 @@ void FUN_0072B9E0(void)
 // FUNCTION: GAMEMD 0x0072BA10
 void Load_Side_Animation_Palette(void)
 {
-	FUN_0072ADE0(DAT_00844DC8, &DAT_00B0FD60, &DAT_00B0FD64);
+	Create_Palette_Convert_From_File(DAT_00844DC8, &DAT_00B0FD60, &DAT_00B0FD64);
 }
 
 // FUNCTION: GAMEMD 0x0072BA30
-void FUN_0072BA30(void)
+void Free_WOL_Sound_Options_Shape(void)
 {
 	if (DAT_00B0FD5C) {
 		if (DAT_00B0FB54) {
@@ -937,7 +937,7 @@ void FUN_0072BA30(void)
 }
 
 // FUNCTION: GAMEMD 0x0072BA80
-void FUN_0072BA80(void)
+void Free_WOL_Sound_Options_Palette(void)
 {
 	if (DAT_00B0FD60) {
 		delete DAT_00B0FD60;
@@ -955,40 +955,40 @@ SHPStruct * DAT_00B0FB2C;
 PaletteClass * DAT_00B0FD54;
 ConvertClass * DAT_00B0FD58;
 
-void FUN_0072BBC0(void);
-void FUN_0072BBF0(void);
+void Load_WOL_Options_Shape(void);
+void Load_WOL_Options_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072BAC0
 void FUN_0072BAC0(void)
 {
 	if (!DAT_00B0FD51) {
-		FUN_0072BBC0();
-		FUN_0072BBF0();
+		Load_WOL_Options_Shape();
+		Load_WOL_Options_Palette();
 		DAT_00B0FD51 = true;
 	}
 }
 
-void FUN_0072BC10(void);
-void FUN_0072BC60(void);
+void Free_WOL_Options_Shape(void);
+void Free_WOL_Options_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072BB10
 void FUN_0072BB10(void)
 {
 	if (DAT_00B0FD51) {
-		FUN_0072BC10();
-		FUN_0072BC60();
+		Free_WOL_Options_Shape();
+		Free_WOL_Options_Palette();
 	}
 	DAT_00B0FD51 = false;
 }
 
 // FUNCTION: GAMEMD 0x0072BB90
-bool FUN_0072BB90(void)
+bool Is_WOL_Options_Art_Loaded(void)
 {
 	return DAT_00B0FD51;
 }
 
 // FUNCTION: GAMEMD 0x0072BBA0
-PaletteClass * FUN_0072BBA0(void)
+PaletteClass * Get_WOL_Options_Palette(void)
 {
 	return DAT_00B0FD54;
 }
@@ -1000,7 +1000,7 @@ ConvertClass * FUN_0072BBB0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072BBC0
-void FUN_0072BBC0(void)
+void Load_WOL_Options_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
 		DAT_00B0FB2C = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844DBC, DAT_00B0FD50);
@@ -1008,13 +1008,13 @@ void FUN_0072BBC0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072BBF0
-void FUN_0072BBF0(void)
+void Load_WOL_Options_Palette(void)
 {
-	FUN_0072ADE0(DAT_00844DC0, &DAT_00B0FD54, &DAT_00B0FD58);
+	Create_Palette_Convert_From_File(DAT_00844DC0, &DAT_00B0FD54, &DAT_00B0FD58);
 }
 
 // FUNCTION: GAMEMD 0x0072BC10
-void FUN_0072BC10(void)
+void Free_WOL_Options_Shape(void)
 {
 	if (DAT_00B0FD50) {
 		if (DAT_00B0FB2C) {
@@ -1026,7 +1026,7 @@ void FUN_0072BC10(void)
 }
 
 // FUNCTION: GAMEMD 0x0072BC60
-void FUN_0072BC60(void)
+void Free_WOL_Options_Palette(void)
 {
 	if (DAT_00B0FD54) {
 		delete DAT_00B0FD54;
@@ -1044,40 +1044,40 @@ SHPStruct * DAT_00B0FA98;
 PaletteClass * DAT_00B0FD48;
 ConvertClass * DAT_00B0FD4C;
 
-void FUN_0072BDA0(void);
-void FUN_0072BDD0(void);
+void Load_WOL_Auto_Login_Query_Shape(void);
+void Load_WOL_Auto_Login_Query_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072BCA0
 void FUN_0072BCA0(void)
 {
 	if (!DAT_00B0FD45) {
-		FUN_0072BDA0();
-		FUN_0072BDD0();
+		Load_WOL_Auto_Login_Query_Shape();
+		Load_WOL_Auto_Login_Query_Palette();
 		DAT_00B0FD45 = true;
 	}
 }
 
-void FUN_0072BDF0(void);
-void FUN_0072BE40(void);
+void Free_WOL_Auto_Login_Query_Shape(void);
+void Free_WOL_Auto_Login_Query_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072BCF0
 void FUN_0072BCF0(void)
 {
 	if (DAT_00B0FD45) {
-		FUN_0072BDF0();
-		FUN_0072BE40();
+		Free_WOL_Auto_Login_Query_Shape();
+		Free_WOL_Auto_Login_Query_Palette();
 	}
 	DAT_00B0FD45 = false;
 }
 
 // FUNCTION: GAMEMD 0x0072BD70
-bool FUN_0072BD70(void)
+bool Is_WOL_Auto_Login_Query_Art_Loaded(void)
 {
 	return DAT_00B0FD45;
 }
 
 // FUNCTION: GAMEMD 0x0072BD80
-PaletteClass * FUN_0072BD80(void)
+PaletteClass * Get_WOL_Auto_Login_Query_Palette(void)
 {
 	return DAT_00B0FD48;
 }
@@ -1089,7 +1089,7 @@ ConvertClass * FUN_0072BD90(void)
 }
 
 // FUNCTION: GAMEMD 0x0072BDA0
-void FUN_0072BDA0(void)
+void Load_WOL_Auto_Login_Query_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
 		DAT_00B0FA98 = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844DB4, DAT_00B0FD44);
@@ -1097,13 +1097,13 @@ void FUN_0072BDA0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072BDD0
-void FUN_0072BDD0(void)
+void Load_WOL_Auto_Login_Query_Palette(void)
 {
-	FUN_0072ADE0(DAT_00844DB8, &DAT_00B0FD48, &DAT_00B0FD4C);
+	Create_Palette_Convert_From_File(DAT_00844DB8, &DAT_00B0FD48, &DAT_00B0FD4C);
 }
 
 // FUNCTION: GAMEMD 0x0072BDF0
-void FUN_0072BDF0(void)
+void Free_WOL_Auto_Login_Query_Shape(void)
 {
 	if (DAT_00B0FD44) {
 		if (DAT_00B0FA98) {
@@ -1115,7 +1115,7 @@ void FUN_0072BDF0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072BE40
-void FUN_0072BE40(void)
+void Free_WOL_Auto_Login_Query_Palette(void)
 {
 	if (DAT_00B0FD48) {
 		delete DAT_00B0FD48;
@@ -1133,40 +1133,40 @@ SHPStruct * DAT_00B0FA9C;
 PaletteClass * DAT_00B0FD3C;
 ConvertClass * DAT_00B0FD40;
 
-void FUN_0072BF80(void);
-void FUN_0072BFB0(void);
+void Load_WOL_Quick_Match_Shape(void);
+void Load_WOL_Quick_Match_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072BE80
 void FUN_0072BE80(void)
 {
 	if (!DAT_00B0FD39) {
-		FUN_0072BF80();
-		FUN_0072BFB0();
+		Load_WOL_Quick_Match_Shape();
+		Load_WOL_Quick_Match_Palette();
 		DAT_00B0FD39 = true;
 	}
 }
 
-void FUN_0072BFD0(void);
-void FUN_0072C020(void);
+void Free_WOL_Quick_Match_Shape(void);
+void Free_WOL_Quick_Match_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072BED0
 void FUN_0072BED0(void)
 {
 	if (DAT_00B0FD39) {
-		FUN_0072BFD0();
-		FUN_0072C020();
+		Free_WOL_Quick_Match_Shape();
+		Free_WOL_Quick_Match_Palette();
 	}
 	DAT_00B0FD39 = false;
 }
 
 // FUNCTION: GAMEMD 0x0072BF50
-bool FUN_0072BF50(void)
+bool Is_WOL_Quick_Match_Art_Loaded(void)
 {
 	return DAT_00B0FD39;
 }
 
 // FUNCTION: GAMEMD 0x0072BF60
-PaletteClass * FUN_0072BF60(void)
+PaletteClass * Get_WOL_Quick_Match_Palette(void)
 {
 	return DAT_00B0FD3C;
 }
@@ -1178,7 +1178,7 @@ ConvertClass * FUN_0072BF70(void)
 }
 
 // FUNCTION: GAMEMD 0x0072BF80
-void FUN_0072BF80(void)
+void Load_WOL_Quick_Match_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
 		DAT_00B0FA9C = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844DAC, DAT_00B0FD38);
@@ -1186,13 +1186,13 @@ void FUN_0072BF80(void)
 }
 
 // FUNCTION: GAMEMD 0x0072BFB0
-void FUN_0072BFB0(void)
+void Load_WOL_Quick_Match_Palette(void)
 {
-	FUN_0072ADE0(DAT_00844DB0, &DAT_00B0FD3C, &DAT_00B0FD40);
+	Create_Palette_Convert_From_File(DAT_00844DB0, &DAT_00B0FD3C, &DAT_00B0FD40);
 }
 
 // FUNCTION: GAMEMD 0x0072BFD0
-void FUN_0072BFD0(void)
+void Free_WOL_Quick_Match_Shape(void)
 {
 	if (DAT_00B0FD38) {
 		if (DAT_00B0FA9C) {
@@ -1204,7 +1204,7 @@ void FUN_0072BFD0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C020
-void FUN_0072C020(void)
+void Free_WOL_Quick_Match_Palette(void)
 {
 	if (DAT_00B0FD3C) {
 		delete DAT_00B0FD3C;
@@ -1222,40 +1222,40 @@ SHPStruct * DAT_00B0FA4C;
 PaletteClass * DAT_00B0FD30;
 ConvertClass * DAT_00B0FD34;
 
-void FUN_0072C160(void);
-void FUN_0072C190(void);
+void Load_WOL_Buddy_List_Shape(void);
+void Load_WOL_Buddy_List_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072C060
 void FUN_0072C060(void)
 {
 	if (!DAT_00B0FD2D) {
-		FUN_0072C160();
-		FUN_0072C190();
+		Load_WOL_Buddy_List_Shape();
+		Load_WOL_Buddy_List_Palette();
 		DAT_00B0FD2D = true;
 	}
 }
 
-void FUN_0072C1B0(void);
-void FUN_0072C200(void);
+void Free_WOL_Buddy_List_Shape(void);
+void Free_WOL_Buddy_List_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072C0B0
 void FUN_0072C0B0(void)
 {
 	if (DAT_00B0FD2D) {
-		FUN_0072C1B0();
-		FUN_0072C200();
+		Free_WOL_Buddy_List_Shape();
+		Free_WOL_Buddy_List_Palette();
 	}
 	DAT_00B0FD2D = false;
 }
 
 // FUNCTION: GAMEMD 0x0072C130
-bool FUN_0072C130(void)
+bool Is_WOL_Buddy_List_Art_Loaded(void)
 {
 	return DAT_00B0FD2D;
 }
 
 // FUNCTION: GAMEMD 0x0072C140
-PaletteClass * FUN_0072C140(void)
+PaletteClass * Get_WOL_Buddy_List_Palette(void)
 {
 	return DAT_00B0FD30;
 }
@@ -1267,7 +1267,7 @@ ConvertClass * FUN_0072C150(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C160
-void FUN_0072C160(void)
+void Load_WOL_Buddy_List_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
 		DAT_00B0FA4C = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844DA4, DAT_00B0FD2C);
@@ -1275,13 +1275,13 @@ void FUN_0072C160(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C190
-void FUN_0072C190(void)
+void Load_WOL_Buddy_List_Palette(void)
 {
-	FUN_0072ADE0(DAT_00844DA8, &DAT_00B0FD30, &DAT_00B0FD34);
+	Create_Palette_Convert_From_File(DAT_00844DA8, &DAT_00B0FD30, &DAT_00B0FD34);
 }
 
 // FUNCTION: GAMEMD 0x0072C1B0
-void FUN_0072C1B0(void)
+void Free_WOL_Buddy_List_Shape(void)
 {
 	if (DAT_00B0FD2C) {
 		if (DAT_00B0FA4C) {
@@ -1293,7 +1293,7 @@ void FUN_0072C1B0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C200
-void FUN_0072C200(void)
+void Free_WOL_Buddy_List_Palette(void)
 {
 	if (DAT_00B0FD30) {
 		delete DAT_00B0FD30;
@@ -1311,40 +1311,40 @@ SHPStruct * DAT_00B0FA30;
 PaletteClass * DAT_00B0FD24;
 ConvertClass * DAT_00B0FD28;
 
-void FUN_0072C340(void);
-void FUN_0072C370(void);
+void Load_WOL_Begin_Nickname_Shape(void);
+void Load_WOL_Begin_Nickname_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072C240
 void FUN_0072C240(void)
 {
 	if (!DAT_00B0FD21) {
-		FUN_0072C340();
-		FUN_0072C370();
+		Load_WOL_Begin_Nickname_Shape();
+		Load_WOL_Begin_Nickname_Palette();
 		DAT_00B0FD21 = true;
 	}
 }
 
-void FUN_0072C390(void);
-void FUN_0072C3E0(void);
+void Free_WOL_Begin_Nickname_Shape(void);
+void Free_WOL_Begin_Nickname_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072C290
 void FUN_0072C290(void)
 {
 	if (DAT_00B0FD21) {
-		FUN_0072C390();
-		FUN_0072C3E0();
+		Free_WOL_Begin_Nickname_Shape();
+		Free_WOL_Begin_Nickname_Palette();
 	}
 	DAT_00B0FD21 = false;
 }
 
 // FUNCTION: GAMEMD 0x0072C310
-bool FUN_0072C310(void)
+bool Is_WOL_Begin_Nickname_Art_Loaded(void)
 {
 	return DAT_00B0FD21;
 }
 
 // FUNCTION: GAMEMD 0x0072C320
-PaletteClass * FUN_0072C320(void)
+PaletteClass * Get_WOL_Begin_Nickname_Palette(void)
 {
 	return DAT_00B0FD24;
 }
@@ -1356,7 +1356,7 @@ ConvertClass * FUN_0072C330(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C340
-void FUN_0072C340(void)
+void Load_WOL_Begin_Nickname_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
 		DAT_00B0FA30 = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844D9C, DAT_00B0FD20);
@@ -1364,13 +1364,13 @@ void FUN_0072C340(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C370
-void FUN_0072C370(void)
+void Load_WOL_Begin_Nickname_Palette(void)
 {
-	FUN_0072ADE0(DAT_00844DA0, &DAT_00B0FD24, &DAT_00B0FD28);
+	Create_Palette_Convert_From_File(DAT_00844DA0, &DAT_00B0FD24, &DAT_00B0FD28);
 }
 
 // FUNCTION: GAMEMD 0x0072C390
-void FUN_0072C390(void)
+void Free_WOL_Begin_Nickname_Shape(void)
 {
 	if (DAT_00B0FD20) {
 		if (DAT_00B0FA30) {
@@ -1382,7 +1382,7 @@ void FUN_0072C390(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C3E0
-void FUN_0072C3E0(void)
+void Free_WOL_Begin_Nickname_Palette(void)
 {
 	if (DAT_00B0FD24) {
 		delete DAT_00B0FD24;
@@ -1400,40 +1400,40 @@ SHPStruct * DAT_00B0FA64;
 PaletteClass * DAT_00B0FD18;
 ConvertClass * DAT_00B0FD1C;
 
-void FUN_0072C520(void);
-void FUN_0072C550(void);
+void Load_WOL_Registration_Shape(void);
+void Load_WOL_Registration_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072C420
 void FUN_0072C420(void)
 {
 	if (!DAT_00B0FD15) {
-		FUN_0072C520();
-		FUN_0072C550();
+		Load_WOL_Registration_Shape();
+		Load_WOL_Registration_Palette();
 		DAT_00B0FD15 = true;
 	}
 }
 
-void FUN_0072C570(void);
-void FUN_0072C5C0(void);
+void Free_WOL_Registration_Shape(void);
+void Free_WOL_Registration_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072C470
 void FUN_0072C470(void)
 {
 	if (DAT_00B0FD15) {
-		FUN_0072C570();
-		FUN_0072C5C0();
+		Free_WOL_Registration_Shape();
+		Free_WOL_Registration_Palette();
 	}
 	DAT_00B0FD15 = false;
 }
 
 // FUNCTION: GAMEMD 0x0072C4F0
-bool FUN_0072C4F0(void)
+bool Is_WOL_Registration_Art_Loaded(void)
 {
 	return DAT_00B0FD15;
 }
 
 // FUNCTION: GAMEMD 0x0072C500
-PaletteClass * FUN_0072C500(void)
+PaletteClass * Get_WOL_Registration_Palette(void)
 {
 	return DAT_00B0FD18;
 }
@@ -1445,7 +1445,7 @@ ConvertClass * FUN_0072C510(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C520
-void FUN_0072C520(void)
+void Load_WOL_Registration_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
 		DAT_00B0FA64 = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844D94, DAT_00B0FD14);
@@ -1453,13 +1453,13 @@ void FUN_0072C520(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C550
-void FUN_0072C550(void)
+void Load_WOL_Registration_Palette(void)
 {
-	FUN_0072ADE0(DAT_00844D98, &DAT_00B0FD18, &DAT_00B0FD1C);
+	Create_Palette_Convert_From_File(DAT_00844D98, &DAT_00B0FD18, &DAT_00B0FD1C);
 }
 
 // FUNCTION: GAMEMD 0x0072C570
-void FUN_0072C570(void)
+void Free_WOL_Registration_Shape(void)
 {
 	if (DAT_00B0FD14) {
 		if (DAT_00B0FA64) {
@@ -1471,7 +1471,7 @@ void FUN_0072C570(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C5C0
-void FUN_0072C5C0(void)
+void Free_WOL_Registration_Palette(void)
 {
 	if (DAT_00B0FD18) {
 		delete DAT_00B0FD18;
@@ -1489,40 +1489,40 @@ SHPStruct * DAT_00B0FB0C;
 PaletteClass * DAT_00B0FD0C;
 ConvertClass * DAT_00B0FD10;
 
-void FUN_0072C700(void);
-void FUN_0072C730(void);
+void Load_WOL_Login_Shape(void);
+void Load_WOL_Login_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072C600
 void FUN_0072C600(void)
 {
 	if (!DAT_00B0FD09) {
-		FUN_0072C700();
-		FUN_0072C730();
+		Load_WOL_Login_Shape();
+		Load_WOL_Login_Palette();
 		DAT_00B0FD09 = true;
 	}
 }
 
-void FUN_0072C750(void);
-void FUN_0072C7A0(void);
+void Free_WOL_Login_Shape(void);
+void Free_WOL_Login_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072C650
 void FUN_0072C650(void)
 {
 	if (DAT_00B0FD09) {
-		FUN_0072C750();
-		FUN_0072C7A0();
+		Free_WOL_Login_Shape();
+		Free_WOL_Login_Palette();
 	}
 	DAT_00B0FD09 = false;
 }
 
 // FUNCTION: GAMEMD 0x0072C6D0
-bool FUN_0072C6D0(void)
+bool Is_WOL_Login_Art_Loaded(void)
 {
 	return DAT_00B0FD09;
 }
 
 // FUNCTION: GAMEMD 0x0072C6E0
-PaletteClass * FUN_0072C6E0(void)
+PaletteClass * Get_WOL_Login_Palette(void)
 {
 	return DAT_00B0FD0C;
 }
@@ -1534,7 +1534,7 @@ ConvertClass * FUN_0072C6F0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C700
-void FUN_0072C700(void)
+void Load_WOL_Login_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
 		DAT_00B0FB0C = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844D8C, DAT_00B0FD08);
@@ -1542,13 +1542,13 @@ void FUN_0072C700(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C730
-void FUN_0072C730(void)
+void Load_WOL_Login_Palette(void)
 {
-	FUN_0072ADE0(DAT_00844D90, &DAT_00B0FD0C, &DAT_00B0FD10);
+	Create_Palette_Convert_From_File(DAT_00844D90, &DAT_00B0FD0C, &DAT_00B0FD10);
 }
 
 // FUNCTION: GAMEMD 0x0072C750
-void FUN_0072C750(void)
+void Free_WOL_Login_Shape(void)
 {
 	if (DAT_00B0FD08) {
 		if (DAT_00B0FB0C) {
@@ -1560,7 +1560,7 @@ void FUN_0072C750(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C7A0
-void FUN_0072C7A0(void)
+void Free_WOL_Login_Palette(void)
 {
 	if (DAT_00B0FD0C) {
 		delete DAT_00B0FD0C;
@@ -1578,40 +1578,40 @@ SHPStruct * DAT_00B0F9E8;
 PaletteClass * DAT_00B0FD00;
 ConvertClass * DAT_00B0FD04;
 
-void FUN_0072C8E0(void);
-void FUN_0072C910(void);
+void Load_WOL_Multiplayer_Selection_Shape(void);
+void Load_WOL_Multiplayer_Selection_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072C7E0
 void FUN_0072C7E0(void)
 {
 	if (!DAT_00B0FCFD) {
-		FUN_0072C8E0();
-		FUN_0072C910();
+		Load_WOL_Multiplayer_Selection_Shape();
+		Load_WOL_Multiplayer_Selection_Palette();
 		DAT_00B0FCFD = true;
 	}
 }
 
-void FUN_0072C930(void);
-void FUN_0072C980(void);
+void Free_WOL_Multiplayer_Selection_Shape(void);
+void Free_WOL_Multiplayer_Selection_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072C830
 void FUN_0072C830(void)
 {
 	if (DAT_00B0FCFD) {
-		FUN_0072C930();
-		FUN_0072C980();
+		Free_WOL_Multiplayer_Selection_Shape();
+		Free_WOL_Multiplayer_Selection_Palette();
 	}
 	DAT_00B0FCFD = false;
 }
 
 // FUNCTION: GAMEMD 0x0072C8B0
-bool FUN_0072C8B0(void)
+bool Is_WOL_Multiplayer_Selection_Art_Loaded(void)
 {
 	return DAT_00B0FCFD;
 }
 
 // FUNCTION: GAMEMD 0x0072C8C0
-PaletteClass * FUN_0072C8C0(void)
+PaletteClass * Get_WOL_Multiplayer_Selection_Palette(void)
 {
 	return DAT_00B0FD00;
 }
@@ -1623,7 +1623,7 @@ ConvertClass * FUN_0072C8D0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C8E0
-void FUN_0072C8E0(void)
+void Load_WOL_Multiplayer_Selection_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
 		DAT_00B0F9E8 = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844D84, DAT_00B0FCFC);
@@ -1631,13 +1631,13 @@ void FUN_0072C8E0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C910
-void FUN_0072C910(void)
+void Load_WOL_Multiplayer_Selection_Palette(void)
 {
-	FUN_0072ADE0(DAT_00844D88, &DAT_00B0FD00, &DAT_00B0FD04);
+	Create_Palette_Convert_From_File(DAT_00844D88, &DAT_00B0FD00, &DAT_00B0FD04);
 }
 
 // FUNCTION: GAMEMD 0x0072C930
-void FUN_0072C930(void)
+void Free_WOL_Multiplayer_Selection_Shape(void)
 {
 	if (DAT_00B0FCFC) {
 		if (DAT_00B0F9E8) {
@@ -1649,7 +1649,7 @@ void FUN_0072C930(void)
 }
 
 // FUNCTION: GAMEMD 0x0072C980
-void FUN_0072C980(void)
+void Free_WOL_Multiplayer_Selection_Palette(void)
 {
 	if (DAT_00B0FD00) {
 		delete DAT_00B0FD00;
@@ -1667,40 +1667,40 @@ SHPStruct * DAT_00B0FA60;
 PaletteClass * DAT_00B0FCF4;
 ConvertClass * DAT_00B0FCF8;
 
-void FUN_0072CAC0(void);
-void FUN_0072CAF0(void);
+void Load_WOL_My_Information_Shape(void);
+void Load_WOL_My_Information_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072C9C0
 void FUN_0072C9C0(void)
 {
 	if (!DAT_00B0FCF1) {
-		FUN_0072CAC0();
-		FUN_0072CAF0();
+		Load_WOL_My_Information_Shape();
+		Load_WOL_My_Information_Palette();
 		DAT_00B0FCF1 = true;
 	}
 }
 
-void FUN_0072CB10(void);
-void FUN_0072CB60(void);
+void Free_WOL_My_Information_Shape(void);
+void Free_WOL_My_Information_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072CA10
 void FUN_0072CA10(void)
 {
 	if (DAT_00B0FCF1) {
-		FUN_0072CB10();
-		FUN_0072CB60();
+		Free_WOL_My_Information_Shape();
+		Free_WOL_My_Information_Palette();
 	}
 	DAT_00B0FCF1 = false;
 }
 
 // FUNCTION: GAMEMD 0x0072CA90
-bool FUN_0072CA90(void)
+bool Is_WOL_My_Information_Art_Loaded(void)
 {
 	return DAT_00B0FCF1;
 }
 
 // FUNCTION: GAMEMD 0x0072CAA0
-PaletteClass * FUN_0072CAA0(void)
+PaletteClass * Get_WOL_My_Information_Palette(void)
 {
 	return DAT_00B0FCF4;
 }
@@ -1712,7 +1712,7 @@ ConvertClass * FUN_0072CAB0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072CAC0
-void FUN_0072CAC0(void)
+void Load_WOL_My_Information_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
 		DAT_00B0FA60 = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844D7C, DAT_00B0FCF0);
@@ -1720,13 +1720,13 @@ void FUN_0072CAC0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072CAF0
-void FUN_0072CAF0(void)
+void Load_WOL_My_Information_Palette(void)
 {
-	FUN_0072ADE0(DAT_00844D80, &DAT_00B0FCF4, &DAT_00B0FCF8);
+	Create_Palette_Convert_From_File(DAT_00844D80, &DAT_00B0FCF4, &DAT_00B0FCF8);
 }
 
 // FUNCTION: GAMEMD 0x0072CB10
-void FUN_0072CB10(void)
+void Free_WOL_My_Information_Shape(void)
 {
 	if (DAT_00B0FCF0) {
 		if (DAT_00B0FA60) {
@@ -1738,7 +1738,7 @@ void FUN_0072CB10(void)
 }
 
 // FUNCTION: GAMEMD 0x0072CB60
-void FUN_0072CB60(void)
+void Free_WOL_My_Information_Palette(void)
 {
 	if (DAT_00B0FCF4) {
 		delete DAT_00B0FCF4;
@@ -1755,40 +1755,40 @@ SHPStruct * DAT_00B0FAD0;
 PaletteClass * DAT_00B0FC74;
 ConvertClass * DAT_00B0FC78;
 
-void FUN_0072CC90(void);
-void FUN_0072CCB0(void);
+void Load_WOL_Waiting_Shape(void);
+void Load_WOL_Waiting_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072CBA0
 void FUN_0072CBA0(void)
 {
 	if (!DAT_00B0FC7C) {
-		FUN_0072CC90();
-		FUN_0072CCB0();
+		Load_WOL_Waiting_Shape();
+		Load_WOL_Waiting_Palette();
 		DAT_00B0FC7C = true;
 	}
 }
 
-void FUN_0072CCD0(void);
-void FUN_0072CD20(void);
+void Free_WOL_Waiting_Shape(void);
+void Free_WOL_Waiting_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072CBE0
-void FUN_0072CBE0(void)
+void Free_WOL_Waiting_Art(void)
 {
 	if (DAT_00B0FC7C) {
-		FUN_0072CCD0();
-		FUN_0072CD20();
+		Free_WOL_Waiting_Shape();
+		Free_WOL_Waiting_Palette();
 	}
 	DAT_00B0FC7C = false;
 }
 
 // FUNCTION: GAMEMD 0x0072CC60
-bool FUN_0072CC60(void)
+bool Is_WOL_Waiting_Art_Loaded(void)
 {
 	return DAT_00B0FC7C;
 }
 
 // FUNCTION: GAMEMD 0x0072CC70
-PaletteClass * FUN_0072CC70(void)
+PaletteClass * Get_WOL_Waiting_Palette(void)
 {
 	return DAT_00B0FC74;
 }
@@ -1800,19 +1800,19 @@ ConvertClass * FUN_0072CC80(void)
 }
 
 // FUNCTION: GAMEMD 0x0072CC90
-void FUN_0072CC90(void)
+void Load_WOL_Waiting_Shape(void)
 {
 	DAT_00B0FAD0 = (SHPStruct *)FileSystem_LoadWholeFileEx("WAITCYLO.SHP", DAT_00B0FC73);
 }
 
 // FUNCTION: GAMEMD 0x0072CCB0
-void FUN_0072CCB0(void)
+void Load_WOL_Waiting_Palette(void)
 {
-	FUN_0072ADE0("WAITCYLO.PAL", &DAT_00B0FC74, &DAT_00B0FC78);
+	Create_Palette_Convert_From_File("WAITCYLO.PAL", &DAT_00B0FC74, &DAT_00B0FC78);
 }
 
 // FUNCTION: GAMEMD 0x0072CCD0
-void FUN_0072CCD0(void)
+void Free_WOL_Waiting_Shape(void)
 {
 	if (DAT_00B0FC73) {
 		if (DAT_00B0FAD0) {
@@ -1824,7 +1824,7 @@ void FUN_0072CCD0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072CD20
-void FUN_0072CD20(void)
+void Free_WOL_Waiting_Palette(void)
 {
 	if (DAT_00B0FC74) {
 		delete DAT_00B0FC74;
@@ -1841,40 +1841,40 @@ SHPStruct * DAT_00B0FAAC;
 PaletteClass * DAT_00B0FCE8;
 ConvertClass * DAT_00B0FCEC;
 
-void FUN_0072CE60(void);
-void FUN_0072CE90(void);
+void Load_WOL_Custom_Match_Lobby_Shape(void);
+void Load_WOL_Custom_Match_Lobby_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072CD60
 void FUN_0072CD60(void)
 {
 	if (!DAT_00B0FCE5) {
-		FUN_0072CE60();
-		FUN_0072CE90();
+		Load_WOL_Custom_Match_Lobby_Shape();
+		Load_WOL_Custom_Match_Lobby_Palette();
 		DAT_00B0FCE5 = true;
 	}
 }
 
-void FUN_0072CEB0(void);
-void FUN_0072CF00(void);
+void Free_WOL_Custom_Match_Lobby_Shape(void);
+void Free_WOL_Custom_Match_Lobby_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072CDB0
 void FUN_0072CDB0(void)
 {
 	if (DAT_00B0FCE5) {
-		FUN_0072CEB0();
-		FUN_0072CF00();
+		Free_WOL_Custom_Match_Lobby_Shape();
+		Free_WOL_Custom_Match_Lobby_Palette();
 	}
 	DAT_00B0FCE5 = false;
 }
 
 // FUNCTION: GAMEMD 0x0072CE30
-bool FUN_0072CE30(void)
+bool Is_WOL_Custom_Match_Lobby_Art_Loaded(void)
 {
 	return DAT_00B0FCE5;
 }
 
 // FUNCTION: GAMEMD 0x0072CE40
-PaletteClass * FUN_0072CE40(void)
+PaletteClass * Get_WOL_Custom_Match_Lobby_Palette(void)
 {
 	return DAT_00B0FCE8;
 }
@@ -1886,7 +1886,7 @@ ConvertClass * FUN_0072CE50(void)
 }
 
 // FUNCTION: GAMEMD 0x0072CE60
-void FUN_0072CE60(void)
+void Load_WOL_Custom_Match_Lobby_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
 		DAT_00B0FAAC = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844D74, DAT_00B0FCE4);
@@ -1894,13 +1894,13 @@ void FUN_0072CE60(void)
 }
 
 // FUNCTION: GAMEMD 0x0072CE90
-void FUN_0072CE90(void)
+void Load_WOL_Custom_Match_Lobby_Palette(void)
 {
-	FUN_0072ADE0(DAT_00844D78, &DAT_00B0FCE8, &DAT_00B0FCEC);
+	Create_Palette_Convert_From_File(DAT_00844D78, &DAT_00B0FCE8, &DAT_00B0FCEC);
 }
 
 // FUNCTION: GAMEMD 0x0072CEB0
-void FUN_0072CEB0(void)
+void Free_WOL_Custom_Match_Lobby_Shape(void)
 {
 	if (DAT_00B0FCE4) {
 		if (DAT_00B0FAAC) {
@@ -1912,7 +1912,7 @@ void FUN_0072CEB0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072CF00
-void FUN_0072CF00(void)
+void Free_WOL_Custom_Match_Lobby_Palette(void)
 {
 	if (DAT_00B0FCE8) {
 		delete DAT_00B0FCE8;
@@ -1929,40 +1929,40 @@ SHPStruct * DAT_00B0FA18;
 PaletteClass * DAT_00B0FCDC;
 ConvertClass * DAT_00B0FCE0;
 
-void FUN_0072D040(void);
-void FUN_0072D070(void);
+void Load_Game_Setup_Shape(void);
+void Load_Game_Setup_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072CF40
 void FUN_0072CF40(void)
 {
 	if (!DAT_00B0FCD9) {
-		FUN_0072D040();
-		FUN_0072D070();
+		Load_Game_Setup_Shape();
+		Load_Game_Setup_Palette();
 		DAT_00B0FCD9 = true;
 	}
 }
 
-void FUN_0072D090(void);
-void FUN_0072D0E0(void);
+void Free_Game_Setup_Shape(void);
+void Free_Game_Setup_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072CF90
 void FUN_0072CF90(void)
 {
 	if (DAT_00B0FCD9) {
-		FUN_0072D090();
-		FUN_0072D0E0();
+		Free_Game_Setup_Shape();
+		Free_Game_Setup_Palette();
 	}
 	DAT_00B0FCD9 = false;
 }
 
 // FUNCTION: GAMEMD 0x0072D010
-bool FUN_0072D010(void)
+bool Is_Game_Setup_Art_Loaded(void)
 {
 	return DAT_00B0FCD9;
 }
 
 // FUNCTION: GAMEMD 0x0072D020
-PaletteClass * FUN_0072D020(void)
+PaletteClass * Get_Game_Setup_Palette(void)
 {
 	return DAT_00B0FCDC;
 }
@@ -1974,7 +1974,7 @@ ConvertClass * FUN_0072D030(void)
 }
 
 // FUNCTION: GAMEMD 0x0072D040
-void FUN_0072D040(void)
+void Load_Game_Setup_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
 		DAT_00B0FA18 = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844D6C, DAT_00B0FCD8);
@@ -1982,13 +1982,13 @@ void FUN_0072D040(void)
 }
 
 // FUNCTION: GAMEMD 0x0072D070
-void FUN_0072D070(void)
+void Load_Game_Setup_Palette(void)
 {
-	FUN_0072ADE0(DAT_00844D70, &DAT_00B0FCDC, &DAT_00B0FCE0);
+	Create_Palette_Convert_From_File(DAT_00844D70, &DAT_00B0FCDC, &DAT_00B0FCE0);
 }
 
 // FUNCTION: GAMEMD 0x0072D090
-void FUN_0072D090(void)
+void Free_Game_Setup_Shape(void)
 {
 	if (DAT_00B0FCD8) {
 		if (DAT_00B0FA18) {
@@ -2000,7 +2000,7 @@ void FUN_0072D090(void)
 }
 
 // FUNCTION: GAMEMD 0x0072D0E0
-void FUN_0072D0E0(void)
+void Free_Game_Setup_Palette(void)
 {
 	if (DAT_00B0FCDC) {
 		delete DAT_00B0FCDC;
@@ -2017,40 +2017,40 @@ SHPStruct * DAT_00B0FAB8;
 PaletteClass * DAT_00B0FCD0;
 ConvertClass * DAT_00B0FCD4;
 
-void FUN_0072D220(void);
-void FUN_0072D250(void);
+void Load_Customize_Battle_Shape(void);
+void Load_Customize_Battle_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072D120
 void FUN_0072D120(void)
 {
 	if (!DAT_00B0FCCE) {
-		FUN_0072D220();
-		FUN_0072D250();
+		Load_Customize_Battle_Shape();
+		Load_Customize_Battle_Palette();
 		DAT_00B0FCCE = true;
 	}
 }
 
-void FUN_0072D270(void);
-void FUN_0072D2C0(void);
+void Free_Customize_Battle_Shape(void);
+void Free_Customize_Battle_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072D170
 void FUN_0072D170(void)
 {
 	if (DAT_00B0FCCE) {
-		FUN_0072D270();
-		FUN_0072D2C0();
+		Free_Customize_Battle_Shape();
+		Free_Customize_Battle_Palette();
 	}
 	DAT_00B0FCCE = false;
 }
 
 // FUNCTION: GAMEMD 0x0072D1F0
-bool FUN_0072D1F0(void)
+bool Is_Customize_Battle_Art_Loaded(void)
 {
 	return DAT_00B0FCCE;
 }
 
 // FUNCTION: GAMEMD 0x0072D200
-PaletteClass * FUN_0072D200(void)
+PaletteClass * Get_Customize_Battle_Palette(void)
 {
 	return DAT_00B0FCD0;
 }
@@ -2062,7 +2062,7 @@ ConvertClass * FUN_0072D210(void)
 }
 
 // FUNCTION: GAMEMD 0x0072D220
-void FUN_0072D220(void)
+void Load_Customize_Battle_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
 		DAT_00B0FAB8 = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844D64, DAT_00B0FCCD);
@@ -2070,13 +2070,13 @@ void FUN_0072D220(void)
 }
 
 // FUNCTION: GAMEMD 0x0072D250
-void FUN_0072D250(void)
+void Load_Customize_Battle_Palette(void)
 {
-	FUN_0072ADE0(DAT_00844D68, &DAT_00B0FCD0, &DAT_00B0FCD4);
+	Create_Palette_Convert_From_File(DAT_00844D68, &DAT_00B0FCD0, &DAT_00B0FCD4);
 }
 
 // FUNCTION: GAMEMD 0x0072D270
-void FUN_0072D270(void)
+void Free_Customize_Battle_Shape(void)
 {
 	if (DAT_00B0FCCD) {
 		if (DAT_00B0FAB8) {
@@ -2088,7 +2088,7 @@ void FUN_0072D270(void)
 }
 
 // FUNCTION: GAMEMD 0x0072D2C0
-void FUN_0072D2C0(void)
+void Free_Customize_Battle_Palette(void)
 {
 	if (DAT_00B0FCD0) {
 		delete DAT_00B0FCD0;
@@ -2110,13 +2110,13 @@ SHPStruct * DAT_00B0FB30;
 PaletteClass * DAT_00B0FBA4;
 ConvertClass * DAT_00B0FBA8;
 
-void __fastcall FUN_0072D460(int index);
+void __fastcall Load_Mission_Score_Shapes(int index);
 
 // FUNCTION: GAMEMD 0x0072D300
 void __fastcall FUN_0072D300(int index)
 {
 	if (!DAT_00B0FBAC) {
-		FUN_0072D460(index);
+		Load_Mission_Score_Shapes(index);
 		char const * name;
 		if (index == 0) {
 			name = DAT_00844BC8;
@@ -2126,32 +2126,32 @@ void __fastcall FUN_0072D300(int index)
 				name = DAT_00844BD0;
 			}
 		}
-		FUN_0072ADE0(name, &DAT_00B0FBA4, &DAT_00B0FBA8);
+		Create_Palette_Convert_From_File(name, &DAT_00B0FBA4, &DAT_00B0FBA8);
 		DAT_00B0FBAC = true;
 	}
 }
 
-void FUN_0072D650(void);
-void FUN_0072D6F0(void);
+void Free_Mission_Score_Shapes(void);
+void Free_Mission_Score_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072D350
 void FUN_0072D350(void)
 {
 	if (DAT_00B0FBAC) {
 		DAT_00B0FBAC = false;
-		FUN_0072D650();
-		FUN_0072D6F0();
+		Free_Mission_Score_Shapes();
+		Free_Mission_Score_Palette();
 	}
 }
 
 // FUNCTION: GAMEMD 0x0072D430
-bool FUN_0072D430(void)
+bool Is_Mission_Score_Art_Loaded(void)
 {
 	return DAT_00B0FBAC;
 }
 
 // FUNCTION: GAMEMD 0x0072D440
-PaletteClass * FUN_0072D440(void)
+PaletteClass * Get_Mission_Score_Palette(void)
 {
 	return DAT_00B0FBA4;
 }
@@ -2163,7 +2163,7 @@ ConvertClass * FUN_0072D450(void)
 }
 
 // FUNCTION: GAMEMD 0x0072D460
-void __fastcall FUN_0072D460(int index)
+void __fastcall Load_Mission_Score_Shapes(int index)
 {
 	if (index == 0) {
 		if (VideoModeWidth == 0x280) {
@@ -2199,17 +2199,17 @@ void __fastcall FUN_0072D460(int index)
 }
 
 // FUNCTION: GAMEMD 0x0072D610
-void __fastcall FUN_0072D610(int index)
+void __fastcall Load_Mission_Score_Palette(int index)
 {
 	if (index == 0) {
-		FUN_0072ADE0(DAT_00844BC8, &DAT_00B0FBA4, &DAT_00B0FBA8);
+		Create_Palette_Convert_From_File(DAT_00844BC8, &DAT_00B0FBA4, &DAT_00B0FBA8);
 	} else {
-		FUN_0072ADE0((index == 1) ? DAT_00844BCC : DAT_00844BD0, &DAT_00B0FBA4, &DAT_00B0FBA8);
+		Create_Palette_Convert_From_File((index == 1) ? DAT_00844BCC : DAT_00844BD0, &DAT_00B0FBA4, &DAT_00B0FBA8);
 	}
 }
 
 // FUNCTION: GAMEMD 0x0072D650
-void FUN_0072D650(void)
+void Free_Mission_Score_Shapes(void)
 {
 	if (DAT_00B0FC70) {
 		if (DAT_00B0FB34) {
@@ -2235,7 +2235,7 @@ void FUN_0072D650(void)
 }
 
 // FUNCTION: GAMEMD 0x0072D6F0
-void FUN_0072D6F0(void)
+void Free_Mission_Score_Palette(void)
 {
 	if (DAT_00B0FBA4) {
 		delete DAT_00B0FBA4;
@@ -2253,14 +2253,14 @@ SHPStruct * DAT_00B0FB1C;
 PaletteClass * DAT_00B0FBB0;
 ConvertClass * DAT_00B0FBB4;
 
-void __fastcall FUN_0072D830(int index);
+void __fastcall Load_Multiplayer_Score_Shape(int index);
 
 // FUNCTION: GAMEMD 0x0072D730
 void __fastcall FUN_0072D730(int index)
 {
 	if (!DAT_00B0FBB8) {
-		FUN_0072D830(index);
-		FUN_0072ADE0(
+		Load_Multiplayer_Score_Shape(index);
+		Create_Palette_Convert_From_File(
 			index == 0 ? DAT_00844BD4
 					   : index == 1 ? DAT_00844BD8 : DAT_00844BDC,
 			&DAT_00B0FBB0,
@@ -2269,27 +2269,27 @@ void __fastcall FUN_0072D730(int index)
 	}
 }
 
-void FUN_0072D910(void);
-void FUN_0072D960(void);
+void Free_Multiplayer_Score_Shape(void);
+void Free_Multiplayer_Score_Palette(void);
 
 // FUNCTION: GAMEMD 0x0072D780
 void FUN_0072D780(void)
 {
 	if (DAT_00B0FBB8) {
 		DAT_00B0FBB8 = false;
-		FUN_0072D910();
-		FUN_0072D960();
+		Free_Multiplayer_Score_Shape();
+		Free_Multiplayer_Score_Palette();
 	}
 }
 
 // FUNCTION: GAMEMD 0x0072D800
-bool FUN_0072D800(void)
+bool Is_Multiplayer_Score_Art_Loaded(void)
 {
 	return DAT_00B0FBB8;
 }
 
 // FUNCTION: GAMEMD 0x0072D810
-PaletteClass * FUN_0072D810(void)
+PaletteClass * Get_Multiplayer_Score_Palette(void)
 {
 	return DAT_00B0FBB0;
 }
@@ -2301,7 +2301,7 @@ ConvertClass * FUN_0072D820(void)
 }
 
 // FUNCTION: GAMEMD 0x0072D830
-void __fastcall FUN_0072D830(int index)
+void __fastcall Load_Multiplayer_Score_Shape(int index)
 {
 	if (index == 0) {
 		if (VideoModeWidth == 0x280) {
@@ -2354,17 +2354,17 @@ PaletteClass * DAT_00B0FCC0;
 ConvertClass * DAT_00B0FCC4;
 
 // FUNCTION: GAMEMD 0x0072D8D0
-void __fastcall FUN_0072D8D0(int index)
+void __fastcall Load_Multiplayer_Score_Palette(int index)
 {
 	if (index == 0) {
-		FUN_0072ADE0(DAT_00844BD4, &DAT_00B0FBB0, &DAT_00B0FBB4);
+		Create_Palette_Convert_From_File(DAT_00844BD4, &DAT_00B0FBB0, &DAT_00B0FBB4);
 	} else {
-		FUN_0072ADE0((index == 1) ? DAT_00844BD8 : DAT_00844BDC, &DAT_00B0FBB0, &DAT_00B0FBB4);
+		Create_Palette_Convert_From_File((index == 1) ? DAT_00844BD8 : DAT_00844BDC, &DAT_00B0FBB0, &DAT_00B0FBB4);
 	}
 }
 
 // FUNCTION: GAMEMD 0x0072D910
-void FUN_0072D910(void)
+void Free_Multiplayer_Score_Shape(void)
 {
 	if (DAT_00B0FC7D) {
 		if (DAT_00B0FB1C) {
@@ -2376,7 +2376,7 @@ void FUN_0072D910(void)
 }
 
 // FUNCTION: GAMEMD 0x0072D960
-void FUN_0072D960(void)
+void Free_Multiplayer_Score_Palette(void)
 {
 	if (DAT_00B0FBB0) {
 		delete DAT_00B0FBB0;
@@ -2389,27 +2389,27 @@ void FUN_0072D960(void)
 }
 
 void Load_Side_Animation_Shapes(void);
-void FUN_0072DBC0(void);
+void Load_Campaign_Choice_Palettes(void);
 
 // FUNCTION: GAMEMD 0x0072D9A0
 void FUN_0072D9A0(void)
 {
 	Load_Side_Animation_Shapes();
-	FUN_0072DBC0();
+	Load_Campaign_Choice_Palettes();
 }
 
-void FUN_0072DC20(void);
-void FUN_0072DCF0(void);
+void Free_Side_Animation_Shapes(void);
+void Free_Campaign_Choice_Palettes(void);
 
 // FUNCTION: GAMEMD 0x0072DAA0
 void FUN_0072DAA0(void)
 {
-	FUN_0072DC20();
-	FUN_0072DCF0();
+	Free_Side_Animation_Shapes();
+	Free_Campaign_Choice_Palettes();
 }
 
 // FUNCTION: GAMEMD 0x0072DAB0
-PaletteClass * FUN_0072DAB0(void)
+PaletteClass * Get_Campaign_Choice_Palette(void)
 {
 	return DAT_00B0FBBC;
 }
@@ -2433,7 +2433,7 @@ ConvertClass * FUN_0072DAE0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072DAF0
-ConvertClass * FUN_0072DAF0(void)
+ConvertClass * Get_Campaign_Choice_Convert(void)
 {
 	return DAT_00B0FBC0;
 }
@@ -2455,16 +2455,16 @@ void Load_Side_Animation_Shapes(void)
 }
 
 // FUNCTION: GAMEMD 0x0072DBC0
-void FUN_0072DBC0(void)
+void Load_Campaign_Choice_Palettes(void)
 {
-	FUN_0072ADE0(DAT_00844BE0, &DAT_00B0FBBC, &DAT_00B0FBC0);
-	FUN_0072ADE0(DAT_00844D50, &DAT_00B0FCB0, &DAT_00B0FCB4);
-	FUN_0072ADE0(DAT_00844D58, &DAT_00B0FCB8, &DAT_00B0FCBC);
-	FUN_0072ADE0(DAT_00844D60, &DAT_00B0FCC0, &DAT_00B0FCC4);
+	Create_Palette_Convert_From_File(DAT_00844BE0, &DAT_00B0FBBC, &DAT_00B0FBC0);
+	Create_Palette_Convert_From_File(DAT_00844D50, &DAT_00B0FCB0, &DAT_00B0FCB4);
+	Create_Palette_Convert_From_File(DAT_00844D58, &DAT_00B0FCB8, &DAT_00B0FCBC);
+	Create_Palette_Convert_From_File(DAT_00844D60, &DAT_00B0FCC0, &DAT_00B0FCC4);
 }
 
 // FUNCTION: GAMEMD 0x0072DC20
-void FUN_0072DC20(void)
+void Free_Side_Animation_Shapes(void)
 {
 	if (DAT_00B0FCC8) {
 		if (DAT_00B0FB48) {
@@ -2497,7 +2497,7 @@ void FUN_0072DC20(void)
 }
 
 // FUNCTION: GAMEMD 0x0072DCF0
-void FUN_0072DCF0(void)
+void Free_Campaign_Choice_Palettes(void)
 {
 	if (DAT_00B0FCB0) {
 		delete DAT_00B0FCB0;
@@ -2554,8 +2554,8 @@ void Free_Interface_Art(void)
 {
 	if (DAT_00B0FBE0) {
 		DAT_00B0FBE0 = false;
-		FUN_0072EF60();
-		FUN_0072F140();
+		Free_Interface_Shapes();
+		Free_Interface_Palettes();
 		Free_Interface_Rects();
 		FUN_00534DE0();
 	}
@@ -2582,7 +2582,7 @@ bool FUN_0072E260(void)
 }
 
 // FUNCTION: GAMEMD 0x0072E270
-PaletteClass * FUN_0072E270(void)
+PaletteClass * Get_Shell_Palette(void)
 {
 	return DAT_00B0FBC8;
 }
@@ -2594,7 +2594,7 @@ ConvertClass * FUN_0072E280(void)
 }
 
 // FUNCTION: GAMEMD 0x0072E290
-PaletteClass * FUN_0072E290(void)
+PaletteClass * Get_Shell2_Palette(void)
 {
 	return DAT_00B0FBD0;
 }
@@ -2606,7 +2606,7 @@ ConvertClass * FUN_0072E2A0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072E2B0
-PaletteClass * FUN_0072E2B0(void)
+PaletteClass * Get_Small_Button_Animation_Palette(void)
 {
 	return DAT_00B0FBD8;
 }
@@ -2721,7 +2721,7 @@ void __fastcall FUN_0072E8C0(Surface * surface, Rect const * clip)
 }
 
 // FUNCTION: GAMEMD 0x0072E990
-void __fastcall FUN_0072E990(Surface * surface, Rect const * clip)
+void __fastcall Draw_Mission_Score_Background(Surface * surface, Rect const * clip)
 {
 	Point2D pt(0, 0);
 	pt.X = DAT_00B0FC1C->X;
@@ -2734,11 +2734,11 @@ void __fastcall FUN_0072E9F0(Surface * surface, Rect const * clip)
 {
 	Draw_Interface_Borders(surface, clip);
 	FUN_0072E450(surface, clip, false);
-	FUN_0072E990(surface, clip);
+	Draw_Mission_Score_Background(surface, clip);
 }
 
 // FUNCTION: GAMEMD 0x0072EA70
-void __fastcall FUN_0072EA70(Surface * surface, Rect const * clip)
+void __fastcall Draw_Multiplayer_Score_Background(Surface * surface, Rect const * clip)
 {
 	Point2D pt(0, 0);
 	pt.X = DAT_00B0FC1C->X;
@@ -2751,7 +2751,7 @@ void __fastcall FUN_0072EAD0(Surface * surface, Rect const * clip)
 {
 	Draw_Interface_Borders(surface, clip);
 	FUN_0072E450(surface, clip, false);
-	FUN_0072EA70(surface, clip);
+	Draw_Multiplayer_Score_Background(surface, clip);
 }
 
 // FUNCTION: GAMEMD 0x0072EB50
@@ -2772,9 +2772,9 @@ void Load_Interface_Shapes(void)
 // FUNCTION: GAMEMD 0x0072EC30
 void Load_Interface_Palettes(void)
 {
-	FUN_0072ADE0(DAT_00844BE4, &DAT_00B0FBC8, &DAT_00B0FBCC);
-	FUN_0072ADE0(DAT_00844BE8, &DAT_00B0FBD0, &DAT_00B0FBD4);
-	FUN_0072ADE0(DAT_00844BEC, &DAT_00B0FBD8, &DAT_00B0FBDC);
+	Create_Palette_Convert_From_File(DAT_00844BE4, &DAT_00B0FBC8, &DAT_00B0FBCC);
+	Create_Palette_Convert_From_File(DAT_00844BE8, &DAT_00B0FBD0, &DAT_00B0FBD4);
+	Create_Palette_Convert_From_File(DAT_00844BEC, &DAT_00B0FBD8, &DAT_00B0FBDC);
 }
 
 // FUNCTION: GAMEMD 0x0072EC70
@@ -2842,7 +2842,7 @@ void __fastcall Layout_Interface_Art(int width, int height)
 }
 
 // FUNCTION: GAMEMD 0x0072EF60
-void FUN_0072EF60(void)
+void Free_Interface_Shapes(void)
 {
 	if (DAT_00B0FC95) {
 		if (DAT_00B0FAC4) {
@@ -2917,7 +2917,7 @@ void FUN_0072EF60(void)
 }
 
 // FUNCTION: GAMEMD 0x0072F140
-void FUN_0072F140(void)
+void Free_Interface_Palettes(void)
 {
 	if (DAT_00B0FBC8) {
 		delete DAT_00B0FBC8;
@@ -2957,8 +2957,8 @@ ConvertClass * DAT_00B0FC00;
 PaletteClass * DAT_00B0FC04;
 ConvertClass * DAT_00B0FC08;
 void __fastcall Layout_Sidebar_Art(int width, int height);
-void FUN_0072FA10(void);
-void FUN_0072FBC0(void);
+void Load_Sidebar_Shapes(void);
+void Load_Sidebar_Palettes(void);
 
 // FUNCTION: GAMEMD 0x0072F1D0
 void Free_Interface_Rects(void)
@@ -2982,19 +2982,19 @@ void Free_Interface_Rects(void)
 }
 
 // FUNCTION: GAMEMD 0x0072F270
-void FUN_0072F270(void)
+void Load_Sidebar_Art(void)
 {
-	FUN_0072FA10();
-	FUN_0072FBC0();
+	Load_Sidebar_Shapes();
+	Load_Sidebar_Palettes();
 	Layout_Sidebar_Art(Options.ScreenWidth, Options.ScreenHeight);
 	DAT_00B0FC0C = true;
 }
 
 // FUNCTION: GAMEMD 0x0072F330
-void FUN_0072F330(void)
+void Free_Sidebar_Art(void)
 {
-	FUN_00730100();
-	FUN_00730400();
+	Free_Sidebar_Shapes();
+	Free_Sidebar_Palettes();
 	Free_Sidebar_Rects();
 	DAT_00B0FC0C = false;
 }
@@ -3002,8 +3002,8 @@ void FUN_0072F330(void)
 // FUNCTION: GAMEMD 0x0072F350
 void FUN_0072F350(void)
 {
-	FUN_0072F330();
-	FUN_0072F270();
+	Free_Sidebar_Art();
+	Load_Sidebar_Art();
 }
 
 // FUNCTION: GAMEMD 0x0072F430
@@ -3039,7 +3039,7 @@ ConvertClass * OwnerDraw::GetSideButtonConvert(void)
 }
 
 // FUNCTION: GAMEMD 0x0072F4C0
-PaletteClass * FUN_0072F4C0(void)
+PaletteClass * Get_Yuri_Flag_Palette(void)
 {
 	return DAT_00B0FC04;
 }
@@ -3057,13 +3057,13 @@ PaletteClass * FUN_0072F4E0(void)
 }
 
 // FUNCTION: GAMEMD 0x0072F4F0
-ConvertClass * FUN_0072F4F0(void)
+ConvertClass * Get_Observer_Convert(void)
 {
 	return DAT_00B0FC00;
 }
 
 // FUNCTION: GAMEMD 0x0072F500
-PaletteClass * FUN_0072F500(void)
+PaletteClass * Get_Radar_Animation_Palette(void)
 {
 	return DAT_00B0FBF4;
 }
@@ -3075,13 +3075,13 @@ ConvertClass * FUN_0072F510(void)
 }
 
 // FUNCTION: GAMEMD 0x0072F520
-PaletteClass * FUN_0072F520(void)
+PaletteClass * Get_Sidebar_Background_Palette(void)
 {
 	return DAT_00B0FBEC;
 }
 
 // FUNCTION: GAMEMD 0x0072F530
-ConvertClass * FUN_0072F530(void)
+ConvertClass * Get_Sidebar_Background_Convert(void)
 {
 	return DAT_00B0FBF0;
 }
@@ -3128,18 +3128,18 @@ int DAT_00B0F9E4;
 void __fastcall FUN_0072F540(Surface * surface, Rect const * area, bool flag)
 {
 	if (!DAT_00B0FC0C) {
-		FUN_0072F270();
+		Load_Sidebar_Art();
 	}
 	surface->Fill(0);
 	Point2D pt(0, 0);
 	pt.X = DAT_00B0FC30->X;
 	pt.Y = DAT_00B0FC30->Y;
 	if (VideoModeWidth == 0x280) {
-		Draw_Shape(*surface, *FUN_0072F530(), (ShapeSet const *)DAT_00B0FAD4, 0, pt, *area, SHAPE_WIN_REL);
+		Draw_Shape(*surface, *Get_Sidebar_Background_Convert(), (ShapeSet const *)DAT_00B0FAD4, 0, pt, *area, SHAPE_WIN_REL);
 	} else if (VideoModeWidth == 0x320) {
-		Draw_Shape(*surface, *FUN_0072F530(), (ShapeSet const *)DAT_00B0FAC8, 0, pt, *area, SHAPE_WIN_REL);
+		Draw_Shape(*surface, *Get_Sidebar_Background_Convert(), (ShapeSet const *)DAT_00B0FAC8, 0, pt, *area, SHAPE_WIN_REL);
 	} else {
-		Draw_Shape(*surface, *FUN_0072F530(), (ShapeSet const *)DAT_00B0FA50, 0, pt, *area, SHAPE_WIN_REL);
+		Draw_Shape(*surface, *Get_Sidebar_Background_Convert(), (ShapeSet const *)DAT_00B0FA50, 0, pt, *area, SHAPE_WIN_REL);
 	}
 	pt.X = DAT_00B0FC34->X;
 	pt.Y = DAT_00B0FC34->Y;
@@ -3192,7 +3192,7 @@ void __fastcall FUN_0072F540(Surface * surface, Rect const * area, bool flag)
 }
 
 // FUNCTION: GAMEMD 0x0072FA10
-void FUN_0072FA10(void)
+void Load_Sidebar_Shapes(void)
 {
 	if (Scen->PlayerSideIndex == 2) {
 		RadarAnimShape = (SHPStruct *)FileSystem_LoadWholeFileEx(DAT_00844D48, DAT_00B0FCA5);
@@ -3220,18 +3220,18 @@ void FUN_0072FA10(void)
 }
 
 // FUNCTION: GAMEMD 0x0072FBC0
-void FUN_0072FBC0(void)
+void Load_Sidebar_Palettes(void)
 {
 	if (Scen->PlayerSideIndex == 2) {
-		FUN_0072ADE0(DAT_00844BF8, &DAT_00B0FBEC, &DAT_00B0FBF0);
-		FUN_0072ADE0(DAT_00844BFC, &DAT_00B0FBF4, &DAT_00B0FBF8);
+		Create_Palette_Convert_From_File(DAT_00844BF8, &DAT_00B0FBEC, &DAT_00B0FBF0);
+		Create_Palette_Convert_From_File(DAT_00844BFC, &DAT_00B0FBF4, &DAT_00B0FBF8);
 	} else {
-		FUN_0072ADE0(DAT_00844C00, &DAT_00B0FBF4, &DAT_00B0FBF8);
-		FUN_0072ADE0(DAT_00844BF4, &DAT_00B0FBEC, &DAT_00B0FBF0);
+		Create_Palette_Convert_From_File(DAT_00844C00, &DAT_00B0FBF4, &DAT_00B0FBF8);
+		Create_Palette_Convert_From_File(DAT_00844BF4, &DAT_00B0FBEC, &DAT_00B0FBF0);
 	}
-	FUN_0072ADE0(DAT_00844BF0, &DAT_00B0FBE4, &DAT_00B0FBE8);
-	FUN_0072ADE0(DAT_00844C04, &DAT_00B0FBFC, &DAT_00B0FC00);
-	FUN_0072ADE0(DAT_00844C08, &DAT_00B0FC04, &DAT_00B0FC08);
+	Create_Palette_Convert_From_File(DAT_00844BF0, &DAT_00B0FBE4, &DAT_00B0FBE8);
+	Create_Palette_Convert_From_File(DAT_00844C04, &DAT_00B0FBFC, &DAT_00B0FC00);
+	Create_Palette_Convert_From_File(DAT_00844C08, &DAT_00B0FC04, &DAT_00B0FC08);
 }
 
 int DAT_00B0FAD8;
@@ -3318,7 +3318,7 @@ void __fastcall Layout_Sidebar_Art(int width, int height)
 }
 
 // FUNCTION: GAMEMD 0x00730100
-void FUN_00730100(void)
+void Free_Sidebar_Shapes(void)
 {
 	if (DAT_00B0FC9F) {
 		if (OwnerDraw::SideButtonShape) {
@@ -3435,7 +3435,7 @@ void FUN_00730100(void)
 }
 
 // FUNCTION: GAMEMD 0x00730400
-void FUN_00730400(void)
+void Free_Sidebar_Palettes(void)
 {
 	if (DAT_00B0FC04) {
 		delete DAT_00B0FC04;
@@ -3522,17 +3522,17 @@ void Free_Sidebar_Rects(void)
 }
 
 // FUNCTION: GAMEMD 0x00730660
-void FUN_00730660(void)
+void Reload_Sidebar_Shapes(void)
 {
-	FUN_00730100();
-	FUN_0072FA10();
+	Free_Sidebar_Shapes();
+	Load_Sidebar_Shapes();
 }
 
 // FUNCTION: GAMEMD 0x00730670
-void FUN_00730670(void)
+void Reload_Sidebar_Palettes(void)
 {
-	FUN_00730400();
-	FUN_0072FBC0();
+	Free_Sidebar_Palettes();
+	Load_Sidebar_Palettes();
 }
 
 // FUNCTION: GAMEMD 0x00730720
@@ -3543,13 +3543,13 @@ void __fastcall Relayout_Sidebar_Art(int width, int height)
 }
 
 // FUNCTION: GAMEMD 0x00730740
-int FUN_00730740(void)
+int Get_Configured_Screen_Width(void)
 {
 	return Options.ScreenWidth;
 }
 
 // FUNCTION: GAMEMD 0x00730750
-int FUN_00730750(void)
+int Get_Configured_Screen_Height(void)
 {
 	return Options.ScreenHeight;
 }

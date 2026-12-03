@@ -1193,7 +1193,7 @@ int FootClass::Do_MISSION_GUARD_AREA(void)
 			return(1 + Random_Pick(1, 10));
 		}
 		if (SlaveManager != NULL) {
-			SlaveManager->FUN_006B0CC0();
+			SlaveManager->Start_Scanning();
 		}
 
 		if (ArchiveTarget == NULL && MissionQueue == MISSION_NONE) {
@@ -1985,7 +1985,7 @@ int FootClass::Do_MISSION_ENTER(void)
 }
 
 // FUNCTION: GAMEMD 0x004D94A0
-void FootClass::vt_entry_47C(AbstractClass * target)
+void FootClass::Assign_Follow_Target(AbstractClass * target)
 {
 	unknown_5A0 = target;
 }
@@ -2452,11 +2452,11 @@ int FootClass::Do_MISSION_RETREAT(void)
 				Cell cell(0,0);
 
 				if (Team != NULL && Team->Class->Get_Origin() != CELL_NONE) {
-					cell = Map.Calculated_Cell(House->FUN_0050DAA0(), Team->Class->Get_Origin(), Center_Coord().As_Cell(), TClass->Speed);
+					cell = Map.Calculated_Cell(House->Get_Control_Edge(), Team->Class->Get_Origin(), Center_Coord().As_Cell(), TClass->Speed);
 				}
 
 				if (cell == CELL_NONE) {
-					cell = Map.Calculated_Cell(House->FUN_0050DAA0(), CELL_NONE, Center_Coord().As_Cell(), TClass->Speed);
+					cell = Map.Calculated_Cell(House->Get_Control_Edge(), CELL_NONE, Center_Coord().As_Cell(), TClass->Speed);
 				}
 
 				Assign_Destination(&Map[cell]);
@@ -2518,7 +2518,7 @@ void FootClass::AI(void)
 
 		if (Locomotion->Is_Moving_Now() && In_Air() && House->Is_Ally(PlayerPtr)) {
 			if (SightTimer == 0) {
-				vt_entry_48C(0, 0, 0, 0);
+				RemoveSight(0, 0, 0, 0);
 				UpdateSight(0, 0, 0, 0, 0);
 				if (LastSightHeight != Get_Height_AGL()) {
 					Map.RevealArea3(PositionCoord, 0, LastSightRange + 3, 0);
@@ -2541,7 +2541,7 @@ void FootClass::AI(void)
 				return;
 			}
 			UnitClass * unit = (this == NULL) ? NULL : (RTTI == RTTI_UNIT) ? (UnitClass *)this : NULL;
-			if ((Locomotion->Is_Moving_Now() && !IsWarpingIn()) || (TarCom != NULL && Techno_Type_Class()->HoverAttack && unit != NULL && !unit->FUN_00746D80())) {
+			if ((Locomotion->Is_Moving_Now() && !IsWarpingIn()) || (TarCom != NULL && Techno_Type_Class()->HoverAttack && unit != NULL && !unit->Is_Deployed())) {
 				if (Frame % Techno_Type_Class()->WalkRate == 0 && !IsBeingWarpedOut() && !IsWarpingIn() && !IsAttackedByLocomotor) {
 					TotalFramesWalked++;
 					goto walked;
@@ -2929,7 +2929,7 @@ void FootClass::Stop_Movement_Animation(void)
 }
 
 // FUNCTION: GAMEMD 0x004DBA40
-void FootClass::vt_entry_54C(void)
+void FootClass::On_Movement_Stopped(void)
 {
 }
 
@@ -3065,7 +3065,7 @@ void FootClass::Draw_Action_Line(bool force, int unknown) const
 			start_coord = Turret_Coord();
 			end_coord = Predict_Target_Coord();
 			RGBClass color = DSurface::Deconstruct_Hicolor_Pixel(NormalDrawer->Convert_Pixel(RED));
-			FUN_007049C0(start_coord, end_coord, color, 0, 0);
+			Draw_Action_Line_Segment(start_coord, end_coord, color, 0, 0);
 		} else {
 			start_coord = PositionCoord;
 			if (RouteQueue.Count() == 0) {
@@ -3077,7 +3077,7 @@ void FootClass::Draw_Action_Line(bool force, int unknown) const
 				end_coord.Z = BRIDGE_LEPTON_HEIGHT + Map.Get_Height_GL(end_coord);
 			}
 			RGBClass color = DSurface::Deconstruct_Hicolor_Pixel(NormalDrawer->Convert_Pixel(GREEN));
-			FUN_007049C0(start_coord, end_coord, color, unknown, 0);
+			Draw_Action_Line_Segment(start_coord, end_coord, color, unknown, 0);
 		}
 	}
 }
@@ -3085,7 +3085,7 @@ void FootClass::Draw_Action_Line(bool force, int unknown) const
 extern bool DAT_00822540[];
 
 // FUNCTION: GAMEMD 0x004DC340
-void FootClass::FUN_004DC340(void)
+void FootClass::Draw_Psychic_Detection_Line(void)
 {
 	RGBClass white(255, 255, 255);
 	RGBClass color;
@@ -4356,7 +4356,7 @@ bool FootClass::GarrisonStructure(void)
 // FUNCTION: GAMEMD 0x004DFF40
 bool FootClass::EnterTankBunker(void)
 {
-	if (!FUN_0070FB50()) {
+	if (!Can_Enter_Tank_Bunker()) {
 		return(false);
 	}
 	BuildingClass * best = NULL;

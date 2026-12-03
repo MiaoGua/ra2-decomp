@@ -62,7 +62,6 @@ class VeinholeMonsterClass : public ObjectClass
 		static void Remove_Dead(void);
 		static bool Load_All(IStream * stream);
 		static bool Save_All(IStream * stream);
-		static TerrainTypeClass const * __fastcall GetTerrainType(void);
 		void Reduce_Veins_At(CellClass * cellptr);
 
 		virtual RTTIType Fetch_RTTI(void) const override {return(RTTI_VEINHOLEMONSTER);}
@@ -90,6 +89,7 @@ class VeinholeMonsterClass : public ObjectClass
 		bool IsDead;
 
 		bool IsToPuffGas;
+		unsigned char : 8, : 8;
 
 		int VeinCount;
 

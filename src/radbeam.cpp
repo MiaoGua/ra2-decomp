@@ -118,25 +118,25 @@ void RadBeam::Set_Amplitude(double amplitude)
 }
 
 // FUNCTION: GAMEMD 0x00659510
-void RadBeam::FUN_00659510(double value)
+void RadBeam::Set_Swing_Extension_Scale(double value)
 {
 	unknown_48 = value;
 }
 
 // FUNCTION: GAMEMD 0x00659530
-void RadBeam::FUN_00659530(int value)
+void RadBeam::Set_Swing_Extension_Steps(int value)
 {
 	unknown_50 = value;
 }
 
 // FUNCTION: GAMEMD 0x00659540
-void RadBeam::FUN_00659540(int value)
+void RadBeam::Set_Frame_Step(int value)
 {
 	FrameStep = value;
 }
 
 // FUNCTION: GAMEMD 0x00659550
-void RadBeam::FUN_00659550(bool value)
+void RadBeam::Set_Tracking_Mode(bool value)
 {
 	unknown_58 = value;
 }
@@ -184,11 +184,11 @@ void RadBeam::Draw_Line(Coord const & from, Coord const & to, short color)
 }
 
 // FUNCTION: GAMEMD 0x00659650
-bool RadBeam::FUN_00659650(void)
+bool RadBeam::Draw_Wave(void)
 {
 	if (!IsInitialized) {
 		IsInitialized = 1;
-		FUN_006599C0();
+		Compute_Beam_Length();
 	}
 	if (unknown_58 && Owner != NULL) {
 		Coord target;
@@ -198,12 +198,12 @@ bool RadBeam::FUN_00659650(void)
 			target = ((ObjectClass *)Owner)->Target_Coord();
 		}
 		TargetLocation = target;
-		FUN_006599C0();
+		Compute_Beam_Length();
 	}
 	if (IsVisible) {
-		FUN_00659A30();
+		Setup_Wave_Segments();
 		for (Segment = 0; double(Segment) * SegmentLength < Length; Segment++) {
-			FUN_00659AC0();
+			Compute_Wave_Step();
 			unsigned short green = Tint.Get_Green();
 			short color = DSurface::Build_Hicolor_Pixel(Tint.Get_Red(), green, Tint.Get_Blue());
 			Draw_Line(PointA, PointB, color);
@@ -223,7 +223,7 @@ bool RadBeam::FUN_00659650(void)
 }
 
 // FUNCTION: GAMEMD 0x006599C0
-void RadBeam::FUN_006599C0(void)
+void RadBeam::Compute_Beam_Length(void)
 {
 	Delta = TargetLocation - SourceLocation;
 	int squared_length = Delta.X * Delta.X + Delta.Y * Delta.Y + Delta.Z * Delta.Z;
@@ -231,7 +231,7 @@ void RadBeam::FUN_006599C0(void)
 }
 
 // FUNCTION: GAMEMD 0x00659A30
-void RadBeam::FUN_00659A30(void)
+void RadBeam::Setup_Wave_Segments(void)
 {
 	SegmentCount = (int)(Length / SegmentLength);
 	Point3D step(Delta.X, Delta.Y, Delta.Z);
@@ -268,7 +268,7 @@ bool RadBeam::Draw_Swing(void)
 // FUNCTION: GAMEMD 0x00659E30
 void RadBeam::Setup_Swing(void)
 {
-	FUN_006599C0();
+	Compute_Beam_Length();
 	SegmentCount = (int)(Length / SegmentLength);
 	Point3D step(Delta.X, Delta.Y, Delta.Z);
 	if (SegmentCount) {
@@ -383,7 +383,7 @@ void RadBeam::Update_All(void)
 			else if (step > 100)
 				step = 100;
 			beam->Set_Segment_Length(step);
-			finished = beam->FUN_00659650();
+			finished = beam->Draw_Wave();
 		} else if (beam->Type == 2) {
 			if (beam->IsVisible) {
 				if (NonCriticalRandomNumber(0, 99) < int(drop * 100.0)) {
@@ -412,7 +412,7 @@ void RadBeam::Update_All(void)
 }
 
 // FUNCTION: GAMEMD 0x00659AC0
-void RadBeam::FUN_00659AC0(void)
+void RadBeam::Compute_Wave_Step(void)
 {
 	double span = (Length < 360.0 ? 360.0 : Length) * 2.0;
 	double i = Segment;

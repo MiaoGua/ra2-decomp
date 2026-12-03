@@ -87,7 +87,7 @@ Selection::Selection(rc_ptr<Campaign> const & campaign, int theater) :
 	LastPoint(-1, -1),
 	StartTick(campaign->Properties->Get_Current_Tick()),
 	LastHoverZone(-1),
-	WorldMap(FUN_00767FB0(campaign->Properties->Get_Map_ID(), theater, campaign->Get_Faction())),
+	WorldMap(Create_Map(campaign->Properties->Get_Map_ID(), theater, campaign->Get_Faction())),
 	HoveredTerritoryID(-1),
 	MousedTerritory(),
 	TargetDrawer(NULL),
@@ -97,7 +97,7 @@ Selection::Selection(rc_ptr<Campaign> const & campaign, int theater) :
 	TextAnim(NULL),
 	TooltipAnim(NULL),
 	Font(new MSFont(false)),
-	CurrentState(FUN_0076F500()),
+	CurrentState(Create_Empty_State()),
 	ThemeName((char const *)NULL)
 {
 	int pixel = DSurface::Build_Hicolor_Pixel(GetRValue(OwnerDraw::PrimaryTextColor), GetGValue(OwnerDraw::PrimaryTextColor), GetBValue(OwnerDraw::PrimaryTextColor));
@@ -304,7 +304,7 @@ void Selection::Handle_Click(Point2D const & point, bool & selected)
 bool Selection::Select_Territory_At(Point2D const & point)
 {
 	Update_Hovered_Territory(point);
-	rc_ptr<Territory> territory = HoveredTerritoryID >= 0 ? WorldMap->FUN_0076F000(HoveredTerritoryID) : rc_ptr<Territory>();
+	rc_ptr<Territory> territory = HoveredTerritoryID >= 0 ? WorldMap->Get_Territory_By_ID(HoveredTerritoryID) : rc_ptr<Territory>();
 	return(Select_Territory(territory));
 }
 
@@ -315,7 +315,7 @@ void Selection::Update_Hovered_Territory(Point2D const & point)
 	int id = WorldMap->Territory_At(point);
 	if (id != HoveredTerritoryID) {
 		HoveredTerritoryID = id;
-		Select_Territory(WorldMap->FUN_0076F000(id));
+		Select_Territory(WorldMap->Get_Territory_By_ID(id));
 	}
 }
 
@@ -859,8 +859,8 @@ void Selection::End(void)
 // ??_GSelection@WorldDominationTour@@UAEPAXI@Z
 
 // TEMPLATE: GAMEMD 0x0076F000
-// ?FUN_0076F000@Map@WorldDominationTour@@QAE?AV?$rc_ptr@VTerritory@WorldDominationTour@@@@H@Z
-rc_ptr<Territory> Map::FUN_0076F000(int id)
+// ?Get_Territory_By_ID@Map@WorldDominationTour@@QAE?AV?$rc_ptr@VTerritory@WorldDominationTour@@@@H@Z
+rc_ptr<Territory> Map::Get_Territory_By_ID(int id)
 {
 	return(Find_Territory_By_ID(&Territories, id));
 }

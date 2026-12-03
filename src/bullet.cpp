@@ -206,7 +206,7 @@ bool BulletClass::Mark(MarkType mark)
 #include "revent.h"
 #include "voxel.h"
 
-void FUN_0053AB70(void);
+void Fade_In_Nuke_Flash(void);
 
 static inline int Coord_Dist(Coord const & a, Coord const & b);
 
@@ -604,7 +604,7 @@ void BulletClass::AI(void)
 					if (HeightAGL < 0) {
 						HeightAGL = 0;
 					}
-					FUN_0053AB70();
+					Fade_In_Nuke_Flash();
 					RadarEventClass::Create(RADAREVENT_SUPERWEAPON_ACTIVATED, PositionCell);
 					AnimType anim = AnimTypeClass::From_Name("NUKEBALL");
 					if (anim != ANIM_NONE) {
@@ -995,7 +995,7 @@ void BulletClass::Detonate(Coord const & coord)
 		}
 	} else if (Warhead->Airstrike) {
 		if (Payback != NULL && TarCom != NULL && (TarCom->AbstractFlags & 1) && Payback->Airstrike != NULL) {
-			if (Payback->Airstrike->FUN_0041D7E0(As_Techno(TarCom))) {
+			if (Payback->Airstrike->Can_Start_Or_Retarget(As_Techno(TarCom))) {
 				Payback->Airstrike->StartMission(As_Techno(TarCom));
 			}
 		}
@@ -1008,7 +1008,7 @@ void BulletClass::Detonate(Coord const & coord)
 			TPoint3D<float> dir((float)(pcoord.X - tcoord.X), (float)(pcoord.Y - tcoord.Y), (float)(pcoord.Z - tcoord.Z));
 			dir = dir.Normalize() * 10.0f;
 			tcoord += Coord((int)dir.X, (int)dir.Y, (int)dir.Z);
-			techno->vt_entry_3D8(tcoord, (float)force, true);
+			techno->Rock_From_Impact(tcoord, (float)force, true);
 			techno->DirectRockerLinkedUnit = (FootClass *)Payback;
 			Payback->DirectRockerLinkedUnit = (FootClass *)techno;
 		}

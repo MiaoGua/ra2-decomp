@@ -95,7 +95,7 @@ int __fastcall Player_Flag_Slot(int id)
 }
 
 // FUNCTION: GAMEMD 0x004E33F0
-Surface * __fastcall FUN_004E33F0(int index)
+Surface * __fastcall GetPlayerPingSurface(int index)
 {
 	Surface * result = NULL;
 	if (index == 0) {
@@ -109,7 +109,7 @@ Surface * __fastcall FUN_004E33F0(int index)
 }
 
 // FUNCTION: GAMEMD 0x004E3440
-int __fastcall FUN_004E3440(int side)
+int __fastcall PlayerPingControlID(int side)
 {
 	if (side == 0) return 0x754;
 	if (side == 1) return 0x755;
@@ -125,8 +125,8 @@ int __fastcall FUN_004E3440(int side)
 // FUNCTION: GAMEMD 0x004E34A0
 void __fastcall Set_Player_Ping(HWND dialog, int side, int flag)
 {
-	HWND item = GetDlgItem(dialog, FUN_004E3440(side));
-	Surface * surface = FUN_004E33F0(flag);
+	HWND item = GetDlgItem(dialog, PlayerPingControlID(side));
+	Surface * surface = GetPlayerPingSurface(flag);
 	if (item != (HWND)-1) {
 		FUN_00603D30(item, surface);
 	}
@@ -616,7 +616,7 @@ void __fastcall FUN_004E4FC0(int count)
 }
 
 // FUNCTION: GAMEMD 0x004E5000
-int __fastcall FUN_004E5000(int id)
+int __fastcall FindStartPositionForCombo(int id)
 {
 	int slot = FUN_004E4EC0(id);
 	for (int i = 0; i < 9; i++) {
@@ -717,7 +717,7 @@ void __fastcall Select_Color_Combo(HWND dialog, int id, int wanted)
 {
 	HWND item = GetDlgItem(dialog, id);
 	bool was_hidden = !ShowWindow(item, SW_HIDE);
-	int owned = FUN_004E5000(id);
+	int owned = FindStartPositionForCombo(id);
 	if (owned != -1) {
 		DAT_008B3F30[owned].Owner = -1;
 	}
@@ -741,7 +741,7 @@ void __fastcall Select_Color_Combo(HWND dialog, int id, int wanted)
 // FUNCTION: GAMEMD 0x004E5700
 void __fastcall Color_Combo_Changed(HWND dialog, int id)
 {
-	int owned = FUN_004E5000(id);
+	int owned = FindStartPositionForCombo(id);
 	if (owned != -1) {
 		DAT_008B3F30[owned].Owner = -1;
 	}
@@ -792,7 +792,7 @@ int __fastcall FUN_004E59A0(int id)
 }
 
 // FUNCTION: GAMEMD 0x004E5A10
-wchar_t const * __fastcall FUN_004E5A10(int color)
+wchar_t const * __fastcall GetTeamColorTooltip(int color)
 {
 	if (color == -2) return StringTable::LoadString("STT:PlayerColorRandom", NULL, "D:\\ra2mdpost\\GDlgSupp.cpp", 0x422);
 	if (color == 0) return StringTable::LoadString("STT:PlayerColorGold", NULL, "D:\\ra2mdpost\\GDlgSupp.cpp", 0x424);
@@ -817,7 +817,7 @@ void FUN_004E5AC0(void)
 }
 
 // FUNCTION: GAMEMD 0x004E5B40
-bool __fastcall FUN_004E5B40(int slot)
+bool __fastcall IsTeamEntryOwned(int slot)
 {
 	return DAT_008B3FC0[slot].Owner != -1;
 }

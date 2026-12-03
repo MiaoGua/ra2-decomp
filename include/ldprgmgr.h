@@ -18,7 +18,7 @@ class LoadProgressMgr : public INoticeSink
 	public:
 		LoadProgressMgr(void);
 
-		void FUN_00554350(Surface * target);
+		void BlitProgressSurface(Surface * target);
 		void FUN_00554370(void);
 
 		virtual bool INoticeSink_Unknown(DWORD message, DWORD extra);

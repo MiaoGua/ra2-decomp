@@ -835,7 +835,7 @@ TechnoClass::~TechnoClass(void)
 int TechnoClass::Time_To_Build(void) const
 {
 	int val = Class_Of()->Time_To_Build();
-	val = val * House->FUN_0050C0A0(Techno_Type_Class());
+	val = val * House->Type_Build_Time_Multiplier(Techno_Type_Class());
 	val = val * Techno_Type_Class()->BuildTimeMultiplier;
 
 	float power = House->Power_Fraction();
@@ -858,7 +858,7 @@ int TechnoClass::Time_To_Build(void) const
 			naval = type->Naval;
 		}
 	}
-	int count = House->FUN_00500910(Fetch_RTTI(), naval);
+	int count = House->Factory_Count_By_Category(Fetch_RTTI(), naval);
 	float multiple = Rule->MultipleFactory;
 	if (multiple > 0.0f && count - 1 > 0) {
 		for (int i = count - 1; i > 0; i--) {
@@ -1380,9 +1380,9 @@ bool TechnoClass::Limbo(void)
 {
 	if (!IsInLimbo && TClass != NULL) {
 		if (TClass->RevealToAll) {
-			vt_entry_48C(0, 0, 1, PlayerPtr);
+			RemoveSight(0, 0, 1, PlayerPtr);
 		} else {
-			vt_entry_48C(0, 0, 0, 0);
+			RemoveSight(0, 0, 0, 0);
 		}
 		Map.RevealArea3(Coord(Position), LastSightRange - 3, LastSightRange + 3, false);
 		if (TClass->GapGenerator) {
@@ -2016,8 +2016,8 @@ void TechnoClass::AI(void)
 	if (Techno_Type_Class()->IsGattling) {
 		FUN_00750D40(PositionCoord, &GattlingSoundController);
 	}
-	FUN_0070E5A0();
-	FUN_0070E920();
+	Update_Iron_Curtain_Tint();
+	Update_Airstrike_Tint();
 	if (QueuedVoiceIndex != -1) {
 		if (!QueuedVoiceSoundController.GetEvent()) {
 			PlayingVoiceIndex = QueuedVoiceIndex;
@@ -2108,8 +2108,8 @@ void TechnoClass::AI(void)
 	Point2D point;
 	Cell cell = Center_Coord().As_Cell();
 	CellClass & cover = Map[cell];
-	if (Techno_Type_Class()->CanBeHidden && cover.FUN_00487E00() && !Is_Target_Aircraft(this)) {
-		FUN_0070F1D0(point, rect);
+	if (Techno_Type_Class()->CanBeHidden && cover.Has_Hiding_Cover() && !Is_Target_Aircraft(this)) {
+		Draw_Hidden_Object_Indicator(point, rect);
 	} else if (BehindAnim) {
 		if (RTTI != RTTI_BUILDING) {
 			// The type lookup also occurs on the cleanup path.
@@ -2177,7 +2177,7 @@ void TechnoClass::AI(void)
 		if (MegaMissionIsAttackMove()) {
 			UpdateAttackMove();
 		} else if (Is_Moving_Guarding_Or_Harvesting()) {
-			FUN_00709480();
+			Acquire_Opportunity_Target();
 		}
 	}
 	if (AttachedBomb && !IsInLimbo && AttachedBomb->Time_To_Explode()) {
@@ -2210,7 +2210,7 @@ void TechnoClass::AI(void)
 		skip_self_heal = true;
 	}
 	if (RTTI == RTTI_UNIT && !Techno_Type_Class()->Organic && !skip_self_heal) {
-		if (Frame % Rule->SelfHealUnitFrames == 0 && House->FUN_0050D9D0()) {
+		if (Frame % Rule->SelfHealUnitFrames == 0 && House->DoUnitsSelfHeal()) {
 			Strength += (House->GetUnitSelfHealStep() < Techno_Type_Class()->MaxStrength - Strength
 							 ? House->GetUnitSelfHealStep()
 							 : Techno_Type_Class()->MaxStrength - Strength);
@@ -2220,7 +2220,7 @@ void TechnoClass::AI(void)
 			}
 		}
 	} else if ((RTTI == RTTI_INFANTRY || (RTTI == RTTI_UNIT && Techno_Type_Class()->Organic)) && !skip_self_heal &&
-			   Frame % Rule->SelfHealInfantryFrames == 0 && House->FUN_0050D9C0()) {
+			   Frame % Rule->SelfHealInfantryFrames == 0 && House->DoInfantrySelfHeal()) {
 		Strength += (House->GetInfSelfHealStep() < Techno_Type_Class()->MaxStrength - Strength
 						 ? House->GetInfSelfHealStep()
 						 : Techno_Type_Class()->MaxStrength - Strength);
@@ -2595,7 +2595,7 @@ int TechnoClass::Get_Z_Adjust(void) const
 }
 
 // FUNCTION: GAMEMD 0x007049C0
-void TechnoClass::FUN_007049C0(Coord start, Coord end, RGBClass color, unsigned char a, unsigned char b) const
+void TechnoClass::Draw_Action_Line_Segment(Coord start, Coord end, RGBClass color, unsigned char a, unsigned char b) const
 {
 	Point2D start_point;
 	Point2D end_point;
@@ -2795,7 +2795,7 @@ bool TechnoClass::Is_Ready_To_Cloak(void) const
 }
 
 extern bool MoveFeedback;
-void FUN_00637840(TechnoClass * techno);
+void Planning_Select_Node_Members(TechnoClass * techno);
 
 // FUNCTION: GAMEMD 0x006FBFA0
 bool TechnoClass::Select(void)
@@ -2813,7 +2813,7 @@ bool TechnoClass::Select(void)
 				Response_Select();
 			}
 		}
-		FUN_00637840(this);
+		Planning_Select_Node_Members(this);
 		return(true);
 	}
 	return(false);
@@ -2840,7 +2840,7 @@ bool TechnoClass::CanBeSelectedNow(void) const
 }
 
 // FUNCTION: GAMEMD 0x006FC090
-FireErrorType TechnoClass::FUN_006FC090(AbstractClass * target, int which) const
+FireErrorType TechnoClass::GetFireErrorWithoutRange(AbstractClass * target, int which) const
 {
 	return(Can_Fire(target, which, false));
 }
@@ -2938,7 +2938,7 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int weaponIndex, boo
 		UnitClass const * unit;
 		if (Fetch_RTTI() == RTTI_UNIT) unit = (UnitClass const *)this;
 		else unit = NULL;
-		if (unit->FUN_00746DB0()) {
+		if (unit->Is_Changing_Deployment()) {
 			return FIRE_ILLEGAL;
 		}
 	}
@@ -2952,7 +2952,7 @@ FireErrorType TechnoClass::Can_Fire(AbstractClass * target, int weaponIndex, boo
 		UnitClass * unit;
 		if (target->Fetch_RTTI() == RTTI_UNIT) unit = (UnitClass *)target;
 		else unit = NULL;
-		if (unit->FUN_00746DB0()) {
+		if (unit->Is_Changing_Deployment()) {
 			return FIRE_ILLEGAL;
 		}
 	}
@@ -3418,8 +3418,8 @@ none:
 	beam->Set_Color(color);
 	beam->Set_Z_Adjust(zadjust);
 	if (type == 2) {
-		beam->FUN_00659540(1);
-		beam->FUN_00659550(true);
+		beam->Set_Frame_Step(1);
+		beam->Set_Tracking_Mode(true);
 		if (target != NULL && (target->AbstractFlags & 1)) {
 			beam->Owner = As_Techno(target);
 			As_Techno(target)->FiringRadBeam = beam;
@@ -3456,8 +3456,8 @@ void TechnoClass::CreateRadBeams(int spread)
 			beam->Set_Target(dest);
 			beam->Set_Period(period);
 			beam->Set_Amplitude(amplitude);
-			beam->FUN_00659510(0.0);
-			beam->FUN_00659530(end);
+			beam->Set_Swing_Extension_Scale(0.0);
+			beam->Set_Swing_Extension_Steps(end);
 			if (longest <= period) longest = period;
 		}
 	}
@@ -3571,7 +3571,7 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 		if (!((TechnoClass *)target)->Techno_Type_Class()->Drainable) {
 			return(NULL);
 		}
-		FUN_0070FD70((BuildingClass *)target);
+		Start_Power_Drain((BuildingClass *)target);
 		Assign_Target(NULL);
 		return(NULL);
 	}
@@ -4107,7 +4107,7 @@ bool TechnoClass::Can_Deploy_Now(void) const
 		case RTTI_UNIT: {
 			UnitClass const * unit = (UnitClass const *)this;
 			if (IsUnderEMP() || unit->CurrentTube >= TUBE_FIRST) return(false);
-			if (unit->Class->DeploysInto == NULL && unit->Class->Max_Passengers() == 0 && !unit->Class->IsSimpleDeployer && BunkerLinkedItem == NULL && !unit->FUN_00746D00()) return(false);
+			if (unit->Class->DeploysInto == NULL && unit->Class->Max_Passengers() == 0 && !unit->Class->IsSimpleDeployer && BunkerLinkedItem == NULL && !unit->Has_Deploy_Fire()) return(false);
 			if (unit->Class->DeploysInto != NULL && unit->ParasiteEatingMe != NULL) return(false);
 			if (unit->Class->DeploysInto != NULL && unit->Class->DeploysInto->IsConstructionYard && MindControlledBy != NULL) return(false);
 			if (unit->Class->Max_Passengers() > 0) {
@@ -4262,7 +4262,7 @@ void TechnoClass::Renovate(void)
 	}
 }
 
-extern bool __fastcall FUN_00746DB0(UnitClass * unit);
+extern bool __fastcall Is_Changing_Deployment(UnitClass * unit);
 extern void __fastcall Planning_Cancel_Token(TechnoClass * techno);
 
 // FUNCTION: GAMEMD 0x007014A0
@@ -4274,7 +4274,7 @@ bool TechnoClass::Captured(HouseClass * newowner, bool announce)
 		}
 		Assign_Target(NULL);
 		Assign_Destination(NULL, true);
-		if (!(this != NULL && Fetch_RTTI() == RTTI_UNIT && FUN_00746DB0(As_Unit(this)))) {
+		if (!(this != NULL && Fetch_RTTI() == RTTI_UNIT && Is_Changing_Deployment(As_Unit(this)))) {
 			ArchivedTarget = NULL;
 		}
 		if (CurrentMission != MISSION_DECONSTRUCTION) {
@@ -4328,7 +4328,7 @@ bool TechnoClass::Captured(HouseClass * newowner, bool announce)
 				cell->Adjust_Threat(Owner(), -ThreatPosed);
 				ThreatPosed = 0;
 			}
-			vt_entry_48C(0, 0, 0, 0);
+			RemoveSight(0, 0, 0, 0);
 		}
 		House = newowner;
 		IsOwnedByPlayer = (House == PlayerPtr && PlayerPtr != NULL);
@@ -5829,7 +5829,7 @@ void TechnoClass::Draw_Shaded_Line(Coord src, Coord dst, RGBClass color, unsigne
 }
 
 // FUNCTION: GAMEMD 0x00705860
-void TechnoClass::FUN_00705860(Coord start, Coord end)
+void TechnoClass::Draw_Airstrike_Targeting_Laser(Coord start, Coord end)
 {
 	Point2D start_point;
 	Point2D end_point;
@@ -5926,13 +5926,13 @@ void TechnoClass::FUN_00705860(Coord start, Coord end)
 }
 
 // FUNCTION: GAMEMD 0x00705D10
-void TechnoClass::FUN_00705D10(PlanningTokenClass * token)
+void TechnoClass::Set_Planning_Token(PlanningTokenClass * token)
 {
 	PlanningToken = token;
 }
 
 // FUNCTION: GAMEMD 0x00705D20
-PlanningTokenClass * TechnoClass::FUN_00705D20(void)
+PlanningTokenClass * TechnoClass::Get_Planning_Token(void)
 {
 	return(PlanningToken);
 }
@@ -5953,7 +5953,7 @@ bool TechnoClass::IsNotWarpingIn(void) const
 }
 
 // FUNCTION: GAMEMD 0x00705D60
-bool TechnoClass::FUN_00705D60(void)
+bool TechnoClass::Advance_Planning_Node(void)
 {
 	return(TryNextPlanningTokenNode());
 }
@@ -6556,7 +6556,7 @@ void TechnoClass::Detach(AbstractClass const * target, bool all)
 			ArchivedTarget = NULL;
 		}
 		if (CaptureManager != NULL) {
-			CaptureManager->FUN_00471F90((AbstractClass *)target);
+			CaptureManager->Remove_Unit_Control_Nodes((AbstractClass *)target);
 		}
 	}
 
@@ -6565,7 +6565,7 @@ void TechnoClass::Detach(AbstractClass const * target, bool all)
 	}
 
 	if (TemporalImUsing != NULL) {
-		TemporalImUsing->FUN_0071AB60((AbstractClass *)target);
+		TemporalImUsing->Invalidate_Pointer((AbstractClass *)target);
 	}
 
 	if (Airstrike != NULL && Airstrike->Owner == this) {
@@ -7284,7 +7284,7 @@ bool TechnoClass::CanOpportunityFire(void) const
 }
 
 // FUNCTION: GAMEMD 0x00709460
-int TechnoClass::FUN_00709460(FireErrorType error) const
+int TechnoClass::Can_Retain_Fire_Target(FireErrorType error) const
 {
 	if (error == FIRE_ILLEGAL || error == FIRE_CANT || error == FIRE_RANGE) {
 		return(false);
@@ -7293,7 +7293,7 @@ int TechnoClass::FUN_00709460(FireErrorType error) const
 }
 
 // FUNCTION: GAMEMD 0x00709480
-bool TechnoClass::FUN_00709480(void)
+bool TechnoClass::Acquire_Opportunity_Target(void)
 {
 	bool result = false;
 	if (CanOpportunityFire()) {
@@ -7387,7 +7387,7 @@ bool TechnoClass::Is_Ready_To_Random_Animate(void) const
 }
 
 // FUNCTION: GAMEMD 0x00709A20
-void TechnoClass::vt_entry_47C(AbstractClass *)
+void TechnoClass::Assign_Follow_Target(AbstractClass *)
 {
 }
 
@@ -7560,14 +7560,14 @@ void TechnoClass::Draw_Pips(Point2D const &point, Point2D const &center, Rect co
 	int healframe = 13;
 	Point2D heal_offset(0, 0);
 	if (Fetch_RTTI() == RTTI_INFANTRY || (Fetch_RTTI() == RTTI_UNIT && Techno_Type_Class()->Organic)) {
-		if (House->FUN_0050D9C0()) {
+		if (House->DoInfantrySelfHeal()) {
 			selfheal = true;
 			if (Frame % Rule->SelfHealInfantryFrames <= 5 && Strength < Techno_Type_Class()->MaxStrength) flash = true;
 			healframe = 13;
 		}
 	}
 	if (Fetch_RTTI() == RTTI_UNIT && !Techno_Type_Class()->Organic) {
-		if (House->FUN_0050D9D0()) {
+		if (House->DoUnitsSelfHeal()) {
 			selfheal = true;
 			if (Frame % Rule->SelfHealUnitFrames <= 5 && Strength < Techno_Type_Class()->MaxStrength) flash = true;
 			healframe = 20;
@@ -7734,7 +7734,7 @@ void TechnoClass::UpdateSight(bool incremental, bool flag, bool use_house, House
 }
 
 // FUNCTION: GAMEMD 0x0070B1D0
-void TechnoClass::vt_entry_48C(bool incremental, bool flag, bool use_house, HouseClass * house)
+void TechnoClass::RemoveSight(bool incremental, bool flag, bool use_house, HouseClass * house)
 {
 	if (IsInPlayfield && !House->Class->IsMultiplayPassive) {
 		if (unknown_bool_250) {
@@ -7756,7 +7756,7 @@ void TechnoClass::vt_entry_48C(bool incremental, bool flag, bool use_house, Hous
 }
 
 // FUNCTION: GAMEMD 0x0070B280
-void TechnoClass::vt_entry_3D8(Coord const & coord, float force, bool flag)
+void TechnoClass::Rock_From_Impact(Coord const & coord, float force, bool flag)
 {
 	if (Techno_Type_Class()->Voxel.VoxLib != NULL && !Techno_Type_Class()->Voxel.VoxLib->Load_Failed()) {
 		Coord pos = PositionCoord;
@@ -8614,7 +8614,7 @@ bool TechnoClass::Move_To_Object_Nearby(void)
 }
 
 // FUNCTION: GAMEMD 0x0070D980
-void TechnoClass::Scatter_Incoming_Infantry(void) const
+void TechnoClass::GotHijacked(void)
 {
 }
 
@@ -8675,7 +8675,7 @@ void TechnoClass::Update_Radar_Position(bool force_update)
 }
 
 // FUNCTION: GAMEMD 0x0070DC50
-bool TechnoClass::FUN_0070DC50(void) const
+bool TechnoClass::Has_Turret_Tooltips(void) const
 {
 	return(Techno_Type_Class()->HasTurretTooltips);
 }
@@ -8701,19 +8701,19 @@ void TechnoClass::Set_Current_Weapon(int which)
 }
 
 // FUNCTION: GAMEMD 0x0070DCE0
-bool TechnoClass::FUN_0070DCE0(void) const
+bool TechnoClass::Has_Current_Turret(void) const
 {
 	return(CurrentTurretNumber != -1);
 }
 
 // FUNCTION: GAMEMD 0x0070DCF0
-int TechnoClass::FUN_0070DCF0(void) const
+int TechnoClass::Get_Current_Turret_Number(void) const
 {
 	return(CurrentTurretNumber);
 }
 
 // FUNCTION: GAMEMD 0x0070DD00
-int TechnoClass::FUN_0070DD00(void)
+int TechnoClass::Check_Turret_Change(void)
 {
 	int changed = CurrentTurretNumber != unknown_int_128;
 	unknown_int_128 = CurrentTurretNumber;
@@ -8730,7 +8730,7 @@ int TechnoClass::Get_Current_Weapon_Number(void) const
 }
 
 // FUNCTION: GAMEMD 0x0070DD50
-bool TechnoClass::FUN_0070DD50(void) const
+bool TechnoClass::IsAreaFire(void) const
 {
 	WeaponDataStruct const * weapon = GetDeployWeapon();
 	if (weapon != NULL && weapon->Weapon != NULL) {
@@ -8740,25 +8740,25 @@ bool TechnoClass::FUN_0070DD50(void) const
 }
 
 // FUNCTION: GAMEMD 0x0070DD70
-int TechnoClass::FUN_0070DD70(void) const
+int TechnoClass::IsNotSprayAttack(void) const
 {
 	return(!Techno_Type_Class()->SprayAttack);
 }
 
 // FUNCTION: GAMEMD 0x0070DD90
-int TechnoClass::FUN_0070DD90(void) const
+int TechnoClass::GetSecondaryWeaponIndex(void) const
 {
 	return(1);
 }
 
 // FUNCTION: GAMEMD 0x0070DDA0
-int TechnoClass::FUN_0070DDA0(void) const
+int TechnoClass::IsNotSprayAttack2(void) const
 {
 	return(!Techno_Type_Class()->SprayAttack);
 }
 
 // FUNCTION: GAMEMD 0x0070DDC0
-int TechnoClass::FUN_0070DDC0(void) const
+int TechnoClass::Get_Gattling_Stage(void) const
 {
 	return(CurrentGattlingStage);
 }
@@ -8772,7 +8772,7 @@ void TechnoClass::SetCurrentWeaponStage(int stage)
 }
 
 // FUNCTION: GAMEMD 0x0070DDF0
-int TechnoClass::FUN_0070DDF0(void)
+int TechnoClass::Get_Gattling_Value(void)
 {
 	return(GattlingValue);
 }
@@ -8786,13 +8786,13 @@ void TechnoClass::sub_70DE00(int value)
 }
 
 // FUNCTION: GAMEMD 0x0070DE20
-void TechnoClass::FUN_0070DE20(int amount)
+void TechnoClass::Increase_Gattling_Value(int amount)
 {
 	GattlingValue += amount;
 }
 
 // FUNCTION: GAMEMD 0x0070DE40
-void TechnoClass::FUN_0070DE40(int amount)
+void TechnoClass::Decrease_Gattling_Value(int amount)
 {
 	GattlingValue -= amount;
 	if (GattlingValue < 0 || amount == 0) {
@@ -8811,11 +8811,11 @@ void TechnoClass::GattlingRateUp(int rate)
 	} else {
 		threshold = Techno_Type_Class()->WeaponStage[stages - 1];
 	}
-	int value = FUN_0070DDF0();
+	int value = Get_Gattling_Value();
 	if (value < threshold) {
-		FUN_0070DE20(Techno_Type_Class()->RateUp * rate);
+		Increase_Gattling_Value(Techno_Type_Class()->RateUp * rate);
 	}
-	int stage = FUN_0070DDC0();
+	int stage = Get_Gattling_Stage();
 	WeaponTypeClass * weapon = Get_Class_Weapon_Data(stage * 2)->Weapon;
 	UnusedGattlingSoundController.Stop();
 	IsUnusedGattlingSoundPlaying = false;
@@ -8847,7 +8847,7 @@ void TechnoClass::GattlingRateDown(int rate)
 {
 	GattlingSoundController.EndLooping();
 	IsGattlingSoundPlaying = false;
-	FUN_0070DE40(Techno_Type_Class()->RateDown * rate);
+	Decrease_Gattling_Value(Techno_Type_Class()->RateDown * rate);
 	int value = GattlingValue;
 	int stage = CurrentGattlingStage;
 	if (value == 0 && stage == 0) {
@@ -8915,13 +8915,13 @@ int TechnoClass::Is_Valid_Weapon_Index(int which) const
 }
 
 // FUNCTION: GAMEMD 0x0070E240
-bool TechnoClass::FUN_0070E240(WeaponDataStruct const * weapon) const
+bool TechnoClass::Has_Weapon_Data(WeaponDataStruct const * weapon) const
 {
 	return(weapon != NULL && weapon->Weapon != NULL);
 }
 
 // FUNCTION: GAMEMD 0x0070E260
-bool TechnoClass::FUN_0070E260(void) const
+bool TechnoClass::Has_Turret_Weapon(void) const
 {
 	WeaponDataStruct const * weapon = GetTurretWeapon();
 	return(weapon != NULL && weapon->Weapon != NULL);
@@ -9057,7 +9057,7 @@ int TechnoClass::GetAirstrikeTintIntensity(int brightness) const
 }
 
 // FUNCTION: GAMEMD 0x0070E5A0
-void TechnoClass::FUN_0070E5A0(void)
+void TechnoClass::Update_Iron_Curtain_Tint(void)
 {
 	if (IsIronCurtained()) {
 	switch (IronTintStage) {
@@ -9132,7 +9132,7 @@ void TechnoClass::FUN_0070E5A0(void)
 }
 
 // FUNCTION: GAMEMD 0x0070E920
-void TechnoClass::FUN_0070E920(void)
+void TechnoClass::Update_Airstrike_Tint(void)
 {
 	if (this != NULL && RTTI == RTTI_BUILDING && Airstrike != NULL && Airstrike->Target == ((RTTI == RTTI_BUILDING) ? this : NULL)) {
 	switch (AirstrikeTintStage) {
@@ -9444,7 +9444,7 @@ void TechnoClass::Set_Talker(TechnoClass * techno, TalkType bubble)
 }
 
 // FUNCTION: GAMEMD 0x0070F1D0
-void TechnoClass::FUN_0070F1D0(Point2D const &center, Rect const &rect)
+void TechnoClass::Draw_Hidden_Object_Indicator(Point2D const &center, Rect const &rect)
 {
 	if (Visual_Character(false, NULL) == VISUAL_NORMAL && !BehindAnim) {
 		if (Rule->Behind) {
@@ -9547,7 +9547,7 @@ HouseClass * TechnoClass::GetOriginalOwner(void) const
 }
 
 // FUNCTION: GAMEMD 0x0070F850
-void TechnoClass::FUN_0070F850(void)
+void TechnoClass::Guard(void)
 {
 	Assign_Destination(NULL, true);
 	Assign_Target(NULL);
@@ -9556,7 +9556,7 @@ void TechnoClass::FUN_0070F850(void)
 }
 
 // FUNCTION: GAMEMD 0x0070F890
-void TechnoClass::FUN_0070F890(int duration)
+void TechnoClass::Apply_Berzerk(int duration)
 {
 	BerzerkDurationLeft = duration;
 	if (!Berzerk) {
@@ -9570,7 +9570,7 @@ void TechnoClass::FUN_0070F890(int duration)
 }
 
 // FUNCTION: GAMEMD 0x0070F8F0
-Cell TechnoClass::FUN_0070F8F0(int rad, unsigned unused)
+Cell TechnoClass::ScanForTiberium(int rad, bool allow_weighted)
 {
 	Cell bestcell = CELL_NONE;
 
@@ -9583,7 +9583,7 @@ Cell TechnoClass::FUN_0070F8F0(int rad, unsigned unused)
 		for (int radius = 1; radius < rad; radius++) {
 			for (int x = -radius; x <= radius; x++) {
 				cell = center + Cell(x, -radius);
-				if (Map[cell].FUN_00487DF0()) {
+				if (Map[cell].Is_Tiberium_Land()) {
 					int value = Map[cell].Tiberium_Value();
 					if (value > bestvalue) {
 						bestvalue = value;
@@ -9592,7 +9592,7 @@ Cell TechnoClass::FUN_0070F8F0(int rad, unsigned unused)
 				}
 
 				cell = center + Cell(x, +radius);
-				if (Map[cell].FUN_00487DF0()) {
+				if (Map[cell].Is_Tiberium_Land()) {
 					int value = Map[cell].Tiberium_Value();
 					if (value > bestvalue) {
 						bestvalue = value;
@@ -9601,7 +9601,7 @@ Cell TechnoClass::FUN_0070F8F0(int rad, unsigned unused)
 				}
 
 				cell = center + Cell(-radius, x);
-				if (Map[cell].FUN_00487DF0()) {
+				if (Map[cell].Is_Tiberium_Land()) {
 					int value = Map[cell].Tiberium_Value();
 					if (value > bestvalue) {
 						bestvalue = value;
@@ -9610,7 +9610,7 @@ Cell TechnoClass::FUN_0070F8F0(int rad, unsigned unused)
 				}
 
 				cell = center + Cell(+radius, x);
-				if (Map[cell].FUN_00487DF0()) {
+				if (Map[cell].Is_Tiberium_Land()) {
 					int value = Map[cell].Tiberium_Value();
 					if (value > bestvalue) {
 						bestvalue = value;
@@ -9625,7 +9625,7 @@ Cell TechnoClass::FUN_0070F8F0(int rad, unsigned unused)
 }
 
 // FUNCTION: GAMEMD 0x0070FB50
-bool TechnoClass::FUN_0070FB50(void) const
+bool TechnoClass::Can_Enter_Tank_Bunker(void) const
 {
 	if (!TClass->Bunkerable) {
 		return(false);
@@ -9687,7 +9687,7 @@ void TechnoClass::Deactivate(void)
 }
 
 // FUNCTION: GAMEMD 0x0070FD70
-void TechnoClass::FUN_0070FD70(BuildingClass * building)
+void TechnoClass::Start_Power_Drain(BuildingClass * building)
 {
 	if (building != NULL && Get_Cell_Ptr()->Cell_Building() == building) {
 		building->DrainingMe = this;
@@ -9708,13 +9708,13 @@ void TechnoClass::FUN_0070FD70(BuildingClass * building)
 }
 
 // FUNCTION: GAMEMD 0x0070FE40
-void TechnoClass::FUN_0070FE40(TechnoClass * drainer)
+void TechnoClass::Set_Power_Drainer(TechnoClass * drainer)
 {
 	DrainingMe = drainer;
 }
 
 // FUNCTION: GAMEMD 0x0070FE50
-void TechnoClass::FUN_0070FE50(void)
+void TechnoClass::Stop_Power_Drain(void)
 {
 	Stop_Drain(this);
 }
@@ -9732,7 +9732,7 @@ bool BuildingClass::IsBeingDrained(void) const
 }
 
 // FUNCTION: GAMEMD 0x0070FED0
-bool TechnoClass::FUN_0070FED0(void) const
+bool TechnoClass::Is_Drainable(void) const
 {
 	return(Techno_Type_Class()->Drainable);
 }
@@ -9851,7 +9851,7 @@ void TechnoClass::AnimPointerExpired(AnimClass * anim)
 }
 
 // FUNCTION: GAMEMD 0x00710460
-void TechnoClass::FUN_00710460(void)
+void TechnoClass::Destroy(void)
 {
 	if (CaptureManager != NULL) {
 		CaptureManager->FreeAll();
@@ -9913,7 +9913,7 @@ void TechnoClass::SetTargetForPassengers(AbstractClass * target)
 }
 
 // FUNCTION: GAMEMD 0x00710590
-int TechnoClass::FUN_00710590(void)
+int TechnoClass::Minimum_Passenger_Weapon_Range(void)
 {
 	int result = 0x7FFFFFFF;
 	TechnoClass * passenger = Cargo.Attached_Object();
@@ -9936,7 +9936,7 @@ bool TechnoClass::IsMindControlled(void) const
 }
 
 // FUNCTION: GAMEMD 0x00710600
-int TechnoClass::FUN_00710600(void) const
+int TechnoClass::Is_Inorganic_Unit(void) const
 {
 	if (Fetch_RTTI() == RTTI_UNIT && !Techno_Type_Class()->Organic) {
 		return(1);
@@ -9945,7 +9945,7 @@ int TechnoClass::FUN_00710600(void) const
 }
 
 // FUNCTION: GAMEMD 0x00710630
-int TechnoClass::FUN_00710630(void) const
+int TechnoClass::Is_Infantry_Or_Organic_Unit(void) const
 {
 	if (Fetch_RTTI() == RTTI_INFANTRY || (Fetch_RTTI() == RTTI_UNIT && Techno_Type_Class()->Organic)) {
 		return(1);

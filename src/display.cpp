@@ -98,7 +98,7 @@ extern BeaconManagerClass BeaconManager;
 void __fastcall Bandbox_Selection_Callback(ObjectClass * object);
 bool __fastcall Is_Planning_Selection_Valid(void);
 bool __fastcall Planning_Can_Add(void);
-void __fastcall FUN_00731CF0(void);
+void __fastcall ClearAttackMoveMode(void);
 bool __fastcall IsTypeSelecting(void);
 void __fastcall FUN_00732600(char const * name);
 namespace Game { void __fastcall UICommands_TypeSelect_7327D0(char const * name); }
@@ -1253,8 +1253,8 @@ void DisplayClass::Mouse_Right_Release(Point2D const & point)
 }
 
 int __fastcall Attack_Move_Action(int action, Cell const & cell, ObjectClass * object);
-int FUN_00731CB0(void);
-int FUN_00731CC0(void);
+int GetAttackMoveCursor(void);
+int GetGuardAreaCursor(void);
 
 // FUNCTION: GAMEMD 0x004AAE90
 void DisplayClass::Mouse_Left_Up(Cell const & cell, bool shadow, ObjectClass * object, ActionType action, bool wsmall)
@@ -1371,7 +1371,7 @@ void DisplayClass::Mouse_Left_Up(Cell const & cell, bool shadow, ObjectClass * o
 			Set_Default_Mouse(MOUSE_NO_DEPLOY, wsmall);
 			break;
 		case ACTION_GUARD_AREA:
-			Set_Default_Mouse((MouseType)FUN_00731CC0(), wsmall);
+			Set_Default_Mouse((MouseType)GetGuardAreaCursor(), wsmall);
 			break;
 		case ACTION_NONE:
 			Set_Default_Mouse(MOUSE_NORMAL, wsmall);
@@ -1481,7 +1481,7 @@ void DisplayClass::Mouse_Left_Up(Cell const & cell, bool shadow, ObjectClass * o
 			break;
 		case ACTION_ATTACK_MOVE_NAV:
 		case ACTION_ATTACK_MOVE_TAR:
-			Set_Default_Mouse((MouseType)FUN_00731CB0(), wsmall);
+			Set_Default_Mouse((MouseType)GetAttackMoveCursor(), wsmall);
 			break;
 		}
 	} else {
@@ -1548,7 +1548,7 @@ void DisplayClass::Mouse_Left_Up(Cell const & cell, bool shadow, ObjectClass * o
 			Set_Default_Mouse(MOUSE_NO_REPAIR, wsmall);
 			break;
 		case ACTION_GUARD_AREA:
-			Set_Default_Mouse((MouseType)FUN_00731CC0(), wsmall);
+			Set_Default_Mouse((MouseType)GetGuardAreaCursor(), wsmall);
 			break;
 		case ACTION_ATTACK:
 			if (target != NULL && CurrentObject.Count() == 1 && CurrentObject[0]->Is_Techno() &&
@@ -1638,7 +1638,7 @@ void DisplayClass::Mouse_Left_Up(Cell const & cell, bool shadow, ObjectClass * o
 			break;
 		case ACTION_ATTACK_MOVE_NAV:
 		case ACTION_ATTACK_MOVE_TAR:
-			Set_Default_Mouse((MouseType)FUN_00731CB0(), wsmall);
+			Set_Default_Mouse((MouseType)GetAttackMoveCursor(), wsmall);
 			break;
 		case ACTION_DAMAGE:
 			break;
@@ -1697,7 +1697,7 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 		} else {
 			VoxClass::Play("EVA_CannotDeployHere", -1, -1);
 		}
-		FUN_00731CF0();
+		ClearAttackMoveMode();
 		return;
 	}
 
@@ -1718,7 +1718,7 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 		IsTentative = false;
 		drag_select_aborted = true;
 		if (!empty_band) {
-			FUN_00731CF0();
+			ClearAttackMoveMode();
 			return;
 		}
 	}
@@ -1824,7 +1824,7 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 	}
 done:
 	IsTentative = false;
-	FUN_00731CF0();
+	ClearAttackMoveMode();
 }
 
 // FUNCTION: GAMEMD 0x004AC2B0

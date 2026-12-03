@@ -89,8 +89,8 @@ class ScenarioClass {
 		void Clear_Waypoint(WAYPOINT waypoint);
 		void Clear_All_Waypoints(void);
 
-		int FUN_0068C030(int index) const;
-		void FUN_0068C050(void);
+		int Get_House_Index(int index) const;
+		void Assign_Secret_Lab_Production(void);
 
 	public:
 

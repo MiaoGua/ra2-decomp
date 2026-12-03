@@ -954,7 +954,7 @@ void Tactical::Render(Surface * surface, bool fullredraw, int drawpass)
 				}
 			} else {
 				if (Building_Player_Detector_Covers_Target(techno) && Is_Foot_Object(techno) && !techno->IsInLimbo) {
-					((FootClass *)techno)->FUN_004DC340();
+					((FootClass *)techno)->Draw_Psychic_Detection_Line();
 				}
 				if (planning) continue;
 			}
@@ -976,7 +976,7 @@ void Tactical::Render(Surface * surface, bool fullredraw, int drawpass)
 					end.Z += fastmath::sin(angle) * 15.0;
 					end.X += fastmath::cos(angle * 0.37) * 15.0;
 					Coord start = techno->Fire_Coord(0, Coord(0, 0, 0));
-					techno->FUN_00705860(start, end);
+					techno->Draw_Airstrike_Targeting_Laser(start, end);
 				}
 			}
 		}

@@ -389,9 +389,9 @@ ResultType InfantryClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 					case 8: {
 						AnimClass * anim = new AnimClass(Rule->InfantryVirus, PositionCoord);
 						if (source != NULL) {
-							anim->FUN_00424CA0(source->House);
+							anim->Set_Owner_House(source->House);
 						} else if (house != NULL) {
-							anim->FUN_00424CA0(house);
+							anim->Set_Owner_House(house);
 						}
 						delthis = true;
 						break;
@@ -413,10 +413,10 @@ ResultType InfantryClass::Take_Damage(int & damage, int distance, WarheadTypeCla
 						Set_Occupy_Bit(PositionCoord);
 						AnimClass * anim = new AnimClass(Rule->InfantryMutate, PositionCoord);
 						if (source != NULL) {
-							anim->FUN_00424CA0(source->House);
+							anim->Set_Owner_House(source->House);
 							anim->LightConvert = ColorSchemes[source->House->Scheme]->Converter;
 						} else if (house != NULL) {
-							anim->FUN_00424CA0(house);
+							anim->Set_Owner_House(house);
 							anim->LightConvert = ColorSchemes[house->Scheme]->Converter;
 						}
 						anim->Set_Occupy_Bit(anim->PositionCoord);
@@ -668,7 +668,7 @@ void InfantryClass::Per_Cell_Process(PCPType why)
 				if (building->Tag) {
 					building->Tag->Spring(TEVENT_PLAYER_ENTERED, this);
 				}
-				FUN_00522910(building);
+				Enter_Or_Assault_Garrison(building);
 				return;
 			}
 		}
@@ -984,7 +984,7 @@ void InfantryClass::Per_Cell_Process(PCPType why)
 		}
 		Commence();
 
-		vt_entry_48C(false, false, false, NULL);
+		RemoveSight(false, false, false, NULL);
 		UpdateSight(false, false, false, NULL, 0);
 		Map.RevealArea3(PositionCoord, 0, LastSightRange + 3, 0);
 
@@ -1403,7 +1403,7 @@ void InfantryClass::AI(void)
 			}
 
 			if (SlaveOwner != NULL && SlaveOwner->SlaveManager != NULL && (TechnoClass *)building == SlaveOwner) {
-				if (SlaveOwner->SlaveManager->FUN_006B0880(this, Get_Cell_Ptr())) {
+				if (SlaveOwner->SlaveManager->Is_Slave_Entrance(this, Get_Cell_Ptr())) {
 					goto no_scatter;
 				}
 			}
@@ -1554,7 +1554,7 @@ MoveType InfantryClass::Can_Enter_Cell(CellClass const * cellptr, FacingType dir
 				}
 			}
 
-			if (SlaveOwner != NULL && SlaveOwner->SlaveManager != NULL && obj == SlaveOwner && SlaveOwner->SlaveManager->FUN_006B0880((TechnoClass *)this, (CellClass *)cellptr)) {
+			if (SlaveOwner != NULL && SlaveOwner->SlaveManager != NULL && obj == SlaveOwner && SlaveOwner->SlaveManager->Is_Slave_Entrance((TechnoClass *)this, (CellClass *)cellptr)) {
 				vehicleflag = false;
 				obj = obj->Next;
 				continue;
@@ -2702,7 +2702,7 @@ undeploy:
 		} else {
 			Do_Action((DoType)0x1b, true, false);
 			WeaponDataStruct const * weapon = GetDeployWeapon();
-			if (FUN_0070E240(weapon) && weapon->Weapon->AreaFire) {
+			if (Has_Weapon_Data(weapon) && weapon->Weapon->AreaFire) {
 				if (Is_Type_Named("DESO")) {
 					delay = Class->DoControls->Sequences[0x1b].Count + 1;
 				} else {
@@ -3475,7 +3475,7 @@ void InfantryClass::Stop_Movement_Animation(void)
 }
 
 // FUNCTION: GAMEMD 0x00521B40
-void InfantryClass::vt_entry_54C(void)
+void InfantryClass::On_Movement_Stopped(void)
 {
 	if (ShouldDeploy) {
 		ShouldDeploy = false;
@@ -3710,7 +3710,7 @@ bool InfantryClass::Is_Deploying(void) const
 }
 
 // FUNCTION: GAMEMD 0x00522540
-bool InfantryClass::FUN_00522540(void) const
+bool InfantryClass::Has_Deploy_Fire(void) const
 {
 	return(Class->DeployFire);
 }
@@ -3838,7 +3838,7 @@ bool InfantryClass::IsDeployed(void) const
 }
 
 // FUNCTION: GAMEMD 0x00522910
-void InfantryClass::FUN_00522910(BuildingClass * building)
+void InfantryClass::Enter_Or_Assault_Garrison(BuildingClass * building)
 {
 	if (Class->Occupier) {
 		Limbo();
@@ -3934,7 +3934,7 @@ bool InfantryClass::Is_Dying(void)
 }
 
 // FUNCTION: GAMEMD 0x00522D00
-void InfantryClass::FUN_00522D00(void)
+void InfantryClass::Queue_Harvest_Mission(void)
 {
 	if (CurrentMission != MISSION_HARVEST) {
 		QueueMission(MISSION_HARVEST, false);
@@ -3942,13 +3942,13 @@ void InfantryClass::FUN_00522D00(void)
 }
 
 // FUNCTION: GAMEMD 0x00522D20
-void InfantryClass::FUN_00522D20(void)
+void InfantryClass::Queue_Guard_Mission(void)
 {
 	QueueMission(MISSION_GUARD, false);
 }
 
 // FUNCTION: GAMEMD 0x00522D30
-bool InfantryClass::FUN_00522D30(void)
+bool InfantryClass::Is_Tiberium_Storage_Full(void)
 {
 	if (Tiberium_Load() == 1.0) {
 		return(true);
@@ -3957,7 +3957,7 @@ bool InfantryClass::FUN_00522D30(void)
 }
 
 // FUNCTION: GAMEMD 0x00522D50
-void InfantryClass::FUN_00522D50(TechnoClass * building)
+void InfantryClass::Unload_Harvested_Tiberium(TechnoClass * building)
 {
 	bool unloaded = false;
 	int slot = Storage.First_Used_Slot();
@@ -4000,7 +4000,7 @@ int InfantryClass::Do_MISSION_HARVEST(void)
 		return(1);
 	}
 	CellClass * cell = Get_Cell_Ptr();
-	if (cell->FUN_00487DF0() && Tiberium_Load() != 1.0) {
+	if (cell->Is_Tiberium_Land() && Tiberium_Load() != 1.0) {
 		if (Doing != 0x26) {
 			Do_Action((DoType)0x26, false, false);
 		}
@@ -4017,7 +4017,7 @@ int InfantryClass::Do_MISSION_HARVEST(void)
 }
 
 // FUNCTION: GAMEMD 0x00522FC0
-bool InfantryClass::FUN_00522FC0(void)
+bool InfantryClass::Is_On_Harvest_Mission(void)
 {
 	return(Get_Mission() == MISSION_HARVEST);
 }

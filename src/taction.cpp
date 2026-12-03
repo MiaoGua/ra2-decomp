@@ -72,18 +72,18 @@ int __fastcall FUN_00753250(char const * name);
 void __fastcall FUN_0070F120(FootClass * unit, TalkType bubble);
 void __fastcall Hold_Scenario(int seconds);
 
-void __fastcall FUN_0053AD00(int, int, int, int);
-void __fastcall FUN_00588AC0(MapClass * map);
+void __fastcall RecalcLighting(int, int, int, int);
+void __fastcall Clear_Map_Smudges(MapClass * map);
 extern int DAT_00842AFC[];
 bool __fastcall FUN_0065D8E0(TeamTypeClass * team, int waypoint);
 bool __fastcall FUN_0065EC30(TeamTypeClass * team, int waypoint);
 BulletClass * __fastcall FUN_0046B050(BulletTypeClass const * type, AbstractClass * target, TechnoClass * owner, int damage, WarheadTypeClass const * warhead, int speed, bool bright);
 HouseClass * __fastcall FUN_00726910(TriggerClass * trig);
-bool __fastcall FUN_00510F60(int index);
-void __fastcall FUN_0053B460(int duration);
-HouseClass * __fastcall FUN_00510ED0(int index);
+bool __fastcall Index_IsMP(int index);
+void __fastcall Start_Chrono_Screen_Effect(int duration);
+HouseClass * __fastcall FindByPlayerAt(int index);
 HouseClass * __fastcall FUN_00502D30(int index);
-void __fastcall FUN_004549B0(BuildingClass * building);
+void __fastcall Update_Power_Effects(BuildingClass * building);
 
 
 DynamicVectorClass<TActionClass *> Actions;
@@ -93,7 +93,7 @@ void __fastcall Free_Interface_Art(void);
 void __fastcall FUN_006842F0(bool enable);
 void __fastcall FUN_005BF260(VQType movie, ThemeType theme, bool a, bool b, bool c);
 void __fastcall FUN_00752480(int index, int a, int b);
-void __fastcall FUN_00578100(MapClass * map);
+void __fastcall Apply_Pending_Shroud(MapClass * map);
 void __fastcall FUN_00750F40(Coord const * coord, int mask);
 void __fastcall FUN_005BF390(VQType movie, bool pause);
 
@@ -864,7 +864,7 @@ bool TActionClass::TAction_ALL_CHANGE_HOUSE(HouseClass * house, ObjectClass * , 
 			BuildingClass * building = (BuildingClass *)techno;
 			if (techno != NULL && techno->RTTI == RTTI_BUILDING && building->Class != NULL && (building->Class->IsPowered || building->Class->PoweredSpecial)) {
 				Technos[index2]->Captured(hptr, false);
-				FUN_004549B0(building);
+				Update_Power_Effects(building);
 				retval = true;
 			}
 		}
@@ -952,7 +952,7 @@ bool TActionClass::TAction_BASE_BUILDING(HouseClass * house, ObjectClass * , Tri
 			house->Base.PlacementCenter = base_cell;
 		}
 		if (house->Base.Nodes.Count() == 0) {
-			house->FUN_0050C210();
+			house->Begin_Base_At_Construction_Yard();
 		}
 	} else {
 		house->IsBaseBuilding = false;
@@ -1212,7 +1212,7 @@ bool TActionClass::TAction_STOP_SOUND_AT(HouseClass * , ObjectClass * , TriggerC
 bool TActionClass::TAction_TELEPORT_HOUSE(HouseClass * house, ObjectClass * , TriggerClass * , Cell const & )
 {
 	Cell cell = Scen->Get_Waypoint_Cell(EffectLocation);
-	house->FUN_0050D6D0(cell);
+	house->Chronoshift_Ground_Forces(cell);
 	return(true);
 }
 
@@ -1223,7 +1223,7 @@ bool TActionClass::TAction_REVEAL_AROUND_WAYPOINT(HouseClass * , ObjectClass * ,
 		Cell waypoint = Scen->Get_Waypoint_Cell(Data.Value);
 		int height = Map[waypoint].Height + ((Map[waypoint].IsUnderBridge || Map[waypoint].WasUnderBridge) ? BRIDGE_CELL_HEIGHT : 0);
 		Map.Shroud_Gap_Area(Coord(waypoint - Cell(height/2, height/2)) + Coord(0, 0, height * LEVEL_LEPTON_H), Rule->RevealTriggerRadius);
-		FUN_00578100(&Map);
+		Apply_Pending_Shroud(&Map);
 	}
 	return(true);
 }
@@ -1604,7 +1604,7 @@ bool TActionClass::TAction_ZOOM_OUT(HouseClass * , ObjectClass * , TriggerClass 
 // FUNCTION: GAMEMD 0x006E2950
 bool TActionClass::TAction_RESHROUD(HouseClass * house, ObjectClass * , TriggerClass * , Cell const & )
 {
-	Map.FUN_00577C90(house);
+	Map.Reshroud_Map(house);
 	return(true);
 }
 
@@ -1724,7 +1724,7 @@ bool TActionClass::TAction_CLEAR_LOCAL(HouseClass * , ObjectClass * , TriggerCla
 // FUNCTION: GAMEMD 0x006E2C20
 bool TActionClass::TAction_CLEAR_SMUDGES(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	FUN_00588AC0(&Map);
+	Clear_Map_Smudges(&Map);
 	Map.Flag_To_Redraw(GS_REDRAW_TACTICAL);
 	return(true);
 }
@@ -1771,7 +1771,7 @@ bool TActionClass::TAction_SET_AMBIENT_RATE(HouseClass * , ObjectClass * , Trigg
 // FUNCTION: GAMEMD 0x006E2E60
 bool TActionClass::TAction_SET_TINT_RED(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	FUN_0053AD00(Data.Value * 10, Scen->NormalLighting.GreenTint * 10, Scen->NormalLighting.BlueTint * 10, 0);
+	RecalcLighting(Data.Value * 10, Scen->NormalLighting.GreenTint * 10, Scen->NormalLighting.BlueTint * 10, 0);
 	Scen->NormalLighting.RedTint = Data.Value;
 	return(true);
 }
@@ -1779,7 +1779,7 @@ bool TActionClass::TAction_SET_TINT_RED(HouseClass * , ObjectClass * , TriggerCl
 // FUNCTION: GAMEMD 0x006E2EB0
 bool TActionClass::TAction_SET_TINT_GREEN(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	FUN_0053AD00(Scen->NormalLighting.RedTint * 10, Data.Value * 10, Scen->NormalLighting.BlueTint * 10, 0);
+	RecalcLighting(Scen->NormalLighting.RedTint * 10, Data.Value * 10, Scen->NormalLighting.BlueTint * 10, 0);
 	Scen->NormalLighting.GreenTint = Data.Value;
 	return(true);
 }
@@ -1787,7 +1787,7 @@ bool TActionClass::TAction_SET_TINT_GREEN(HouseClass * , ObjectClass * , Trigger
 // FUNCTION: GAMEMD 0x006E2F00
 bool TActionClass::TAction_SET_TINT_BLUE(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	FUN_0053AD00(Scen->NormalLighting.RedTint * 10, Scen->NormalLighting.GreenTint * 10, Data.Value * 10, 0);
+	RecalcLighting(Scen->NormalLighting.RedTint * 10, Scen->NormalLighting.GreenTint * 10, Data.Value * 10, 0);
 	Scen->NormalLighting.BlueTint = Data.Value;
 	return(true);
 }
@@ -1805,7 +1805,7 @@ bool TActionClass::TAction_SET_AMBIENT_LIGHT(HouseClass * , ObjectClass * , Trig
 // FUNCTION: GAMEMD 0x006E2F90
 bool TActionClass::TAction_SET_CHRONO_SCREEN_EFFECT(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	FUN_0053B460(Data.Value);
+	Start_Chrono_Screen_Effect(Data.Value);
 	return(true);
 }
 
@@ -2317,7 +2317,7 @@ bool TActionClass::TAction_EJECT_OCCUPANTS(HouseClass * , ObjectClass * , Trigge
 	for (int index = 0; index < Buildings.Count(); index++) {
 		BuildingClass * building = Buildings[index];
 		if (building->IsActive && building->IsDown && !building->IsInLimbo && building->Tag != NULL && building->Tag->Is_Trigger_Attached(trigger)) {
-			building->FUN_00457DE0(false, false);
+			building->Eject_Occupants(false, false);
 			result = true;
 			break;
 		}
@@ -2431,7 +2431,7 @@ bool TActionClass::TAction_SetPreferredTargetCell(HouseClass * house, ObjectClas
 	if (cell == CELL_NONE) {
 		return(false);
 	}
-	house->FUN_0050DA00(cell);
+	house->Set_Preferred_Target_Cell(cell);
 	return(true);
 }
 
@@ -2441,7 +2441,7 @@ bool TActionClass::TAction_ResetTargetCell(HouseClass * house, ObjectClass * , T
 	if (house == NULL) {
 		return(false);
 	}
-	house->FUN_0050DA10();
+	house->Clear_Preferred_Target_Cell();
 	return(true);
 }
 
@@ -2455,7 +2455,7 @@ bool TActionClass::TAction_SetDefenseCell(HouseClass * house, ObjectClass * , Tr
 	if (cell == CELL_NONE) {
 		return(false);
 	}
-	house->FUN_0050DA20(cell);
+	house->Set_Preferred_Defensive_Cell(cell);
 	return(true);
 }
 
@@ -2465,7 +2465,7 @@ bool TActionClass::TAction_ResetDefenseCell(HouseClass * house, ObjectClass * , 
 	if (house == NULL) {
 		return(false);
 	}
-	house->FUN_0050DA50();
+	house->Clear_Preferred_Defensive_Cells();
 	return(true);
 }
 
@@ -2479,7 +2479,7 @@ bool TActionClass::TAction_SetBaseCenter(HouseClass * house, ObjectClass * , Tri
 	if (cell == CELL_NONE) {
 		return(false);
 	}
-	house->FUN_0050DFE0(cell);
+	house->Set_Base_Center(cell);
 	return(true);
 }
 
@@ -2489,7 +2489,7 @@ bool TActionClass::TAction_ResetBaseCenter(HouseClass * house, ObjectClass * , T
 	if (house == NULL) {
 		return(false);
 	}
-	house->FUN_0050DFF0();
+	house->Clear_Base_Center();
 	return(true);
 }
 
@@ -2516,7 +2516,7 @@ HouseClass * TActionClass::FindHouseByIndex(TriggerClass * trig, int index) cons
 	if (trig == NULL) {
 		return(NULL);
 	}
-	return((index == 0x2325) ? FUN_00726910(trig) : ((index == -1) ? NULL : (FUN_00510F60(index) ? FUN_00510ED0(index) : FUN_00502D30(index))));
+	return((index == 0x2325) ? FUN_00726910(trig) : ((index == -1) ? NULL : (Index_IsMP(index) ? FindByPlayerAt(index) : FUN_00502D30(index))));
 }
 
 // FUNCTION: GAMEMD 0x006E4630

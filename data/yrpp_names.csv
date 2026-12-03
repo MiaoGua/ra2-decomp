@@ -348,6 +348,7 @@ address,name,source
 0x006163A0,OwnerDraw::CheckBoxButtonHandler,symbols.csv
 0x00616980,OwnerDraw::AutoRadioButtonHandler,symbols.csv
 0x00617250,OwnerDraw::ComboBoxHandler,symbols.csv
+0x00618D40,OwnerDraw::ListBoxHandler,symbols.csv
 0x0061C690,OwnerDraw::ScrollBarHandler,symbols.csv
 0x0061D6D0,OwnerDraw::ProgressHandler,symbols.csv
 0x0061D950,OwnerDraw::TrackBarHandler,symbols.csv
@@ -581,7 +582,6 @@ address,name,source
 0x0074AD80,VoxelAnimTypeClass::VoxelAnimTypeClass,symbols.csv
 0x0074C5B0,VeinholeMonsterClass::VeinholeMonsterClass,symbols.csv
 0x0074C9F0,VeinholeMonsterClass::~VeinholeMonsterClass,symbols.csv
-0x0074EF00,VeinholeMonsterClass::GetTerrainType,symbols.csv
 0x0074F730,VersionClass::VersionClass,symbols.csv
 0x00750920,VocClass::PlayGlobal,symbols.csv
 0x007509E0,VocClass::PlayAt,symbols.csv
@@ -615,7 +615,9 @@ address,name,source
 0x007C8B3D,operator delete,names.csv
 0x007C8E17,operator new,names.csv
 0x007CC2AC,mbstowcs,names.csv
+0x007E9AB0,CLSID_ShipLocomotion,names.csv
 0x00819088,_GUID_92fea800_a184_11d1_b70a_00a024ddafd1,names.csv
+0x0081DA8C,Powerups::Weights,names.csv
 0x0083ED14,PlayerColorToColorSchemeLUT,names.csv
 0x0087E294,AudioIDXData::Instance,names.csv
 0x0087F5D8,BombListInstance,names.csv
@@ -626,6 +628,8 @@ address,name,source
 0x00887888,AircraftTracker,names.csv
 0x00889FB8,Airstrikes,names.csv
 0x0089C3B0,BeaconManager,names.csv
+0x0089EC28,Powerups::Arguments,names.csv
+0x0089ECC0,Powerups::Naval,names.csv
 0x008A0208,DiskLasers,names.csv
 0x00A8ED9C,UserInputLocked,names.csv
 0x00ABC5F8,KamikazeInstance,names.csv

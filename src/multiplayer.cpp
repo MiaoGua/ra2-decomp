@@ -57,9 +57,9 @@
 static char const * DAT_007EED18 = "MultiplayerDialogSettings";
 extern char DAT_00889F64[];
 
-bool __cdecl FUN_0077D940(void);
+bool __cdecl Is_Current_Channel_Tournament(void);
 int __fastcall FUN_00623840(HWND hwnd);
-int __fastcall FUN_0069B670(SessionClass * session);
+int __fastcall Random_Country(SessionClass * session);
 MultiplayerTeam * __fastcall Create_Battle_Team(int index);
 extern bool DAT_00ABFDD4;
 extern bool DAT_00ABFDD5;
@@ -114,7 +114,7 @@ MultiplayerGameMode::MultiplayerGameMode(WideWstring const & title, WideWstring 
 // FUNCTION: GAMEMD 0x005D5D20
 MultiplayerGameMode::~MultiplayerGameMode(void)
 {
-	FUN_005D6750();
+	ClearMPTeams();
 	delete INI;
 }
 
@@ -131,7 +131,7 @@ int MultiplayerGameMode::vt_entry_2C(void)
 }
 
 // FUNCTION: GAMEMD 0x005D5DD0
-int MultiplayerGameMode::vt_entry_30(void)
+int MultiplayerGameMode::DefaultAITeam(void)
 {
 	return(AlliesAllowed ? 3 : -2);
 }
@@ -208,11 +208,11 @@ void __fastcall Fill_Game_Mode_List(HWND list, int id)
 	bool listed = Session.Type == 5;
 	for (int i = 0; i < Game_Mode_Count(); i++) {
 		MultiplayerGameMode *mode = Game_Modes()[i];
-		if (!mode->wolTourney && Session.Type == GAME_INTERNET && FUN_0077D940())
+		if (!mode->wolTourney && Session.Type == GAME_INTERNET && Is_Current_Channel_Tournament())
 			continue;
 		if (!mode->wolClanTourney && Session.Type == GAME_INTERNET && FUN_0077D970())
 			continue;
-		if (DAT_008316A4 == 0 && Session.Slots[0]->Slot.SpectatorFlag == -1 && !mode->vt_entry_BC())
+		if (DAT_008316A4 == 0 && Session.Slots[0]->Slot.SpectatorFlag == -1 && !mode->AllowsObservers())
 			continue;
 		if (!listed || mode->vt_entry_40()) {
 			int item = SendMessage(list, 0x4CD, 0, (LPARAM)Game_Mode_Name(*mode).text());
@@ -243,13 +243,13 @@ bool MultiplayerGameMode::vt_entry_14(WideWstring * message)
 }
 
 // FUNCTION: GAMEMD 0x005D6320
-bool MultiplayerGameMode::vt_entry_60(void)
+bool MultiplayerGameMode::SendCampaignOptions(void)
 {
 	return(true);
 }
 
 // FUNCTION: GAMEMD 0x005D6330
-bool MultiplayerGameMode::vt_entry_64(void)
+bool MultiplayerGameMode::SendCampaignPlayerAssignments(void)
 {
 	return(true);
 }
@@ -261,7 +261,7 @@ bool MultiplayerGameMode::vt_entry_18(void)
 }
 
 // FUNCTION: GAMEMD 0x005D6350
-bool MultiplayerGameMode::IsAIAllowed(void)
+bool MultiplayerGameMode::AllowsRandomMaps(void)
 {
 	return(AIAllowed);
 }
@@ -280,9 +280,9 @@ int MultiplayerGameMode::FirstValidMapIndex(void)
 		MultiMission * map = Session.Scenarios[i];
 		bool valid;
 		if (map->Is_Random_Map()) {
-			valid = IsAIAllowed();
+			valid = AllowsRandomMaps();
 		} else {
-			if (!map->Get_Official() && FUN_0077D940()) {
+			if (!map->Get_Official() && Is_Current_Channel_Tournament()) {
 				continue;
 			}
 			valid = map->Supports_Game_Mode(MapFilter);
@@ -298,9 +298,9 @@ int MultiplayerGameMode::FirstValidMapIndex(void)
 bool MultiplayerGameMode::IsMapAllowed(MultiMission const * map)
 {
 	if (map->Is_Random_Map()) {
-		return(IsAIAllowed());
+		return(AllowsRandomMaps());
 	}
-	if (!map->Get_Official() && FUN_0077D940()) {
+	if (!map->Get_Official() && Is_Current_Channel_Tournament()) {
 		return(false);
 	}
 	return(map->Supports_Game_Mode(MapFilter));
@@ -309,7 +309,7 @@ bool MultiplayerGameMode::IsMapAllowed(MultiMission const * map)
 // FUNCTION: GAMEMD 0x005D6430
 int MultiplayerGameMode::RandomHumanCountryIndex(void)
 {
-	return(FUN_0069B670(&Session));
+	return(Random_Country(&Session));
 }
 
 // FUNCTION: GAMEMD 0x005D6440
@@ -333,7 +333,7 @@ void MultiplayerGameMode::PopulateTeamDropdown(HWND hwnd, DynamicVectorClass<Mul
 }
 
 // FUNCTION: GAMEMD 0x005D64C0
-void MultiplayerGameMode::DrawTeamDropdown(HWND hwnd, DynamicVectorClass<MultiMission const *> * maps, MultiMission const * map)
+void MultiplayerGameMode::PopulateScenarioList(HWND hwnd, DynamicVectorClass<MultiMission const *> * maps, MultiMission const * map)
 {
 	SendMessage(hwnd, LB_RESETCONTENT, 0, 0);
 	for (int i = 0; i < maps->Count(); i++) {
@@ -350,7 +350,7 @@ void MultiplayerGameMode::DrawTeamDropdown(HWND hwnd, DynamicVectorClass<MultiMi
 void MultiplayerGameMode::PopulateTeamDropdownForPlayer(HWND hwnd, int index)
 {
 	FUN_00623840(hwnd);
-	FUN_005D6750();
+	ClearMPTeams();
 	CreateMPTeams(&MPTeams);
 	if (index >= 0 && index < Session.Players.Count()) {
 		int slot = Session.Players[index]->Slot.SpectatorFlag;
@@ -366,10 +366,10 @@ void MultiplayerGameMode::PopulateTeamDropdownForPlayer(HWND hwnd, int index)
 }
 
 // FUNCTION: GAMEMD 0x005D6620
-MultiplayerTeam * MultiplayerGameMode::FUN_005D6620(int index)
+MultiplayerTeam * MultiplayerGameMode::FindMPTeam(int index)
 {
 	if (MPTeams.Count() < 3) {
-		FUN_005D6750();
+		ClearMPTeams();
 		CreateMPTeams(&MPTeams);
 	}
 	for (int i = 0; i < MPTeams.Count(); i++) {
@@ -391,7 +391,7 @@ void MultiplayerGameMode::CreateMPTeams(DynamicVectorClass<MultiplayerTeam *> * 
 }
 
 // FUNCTION: GAMEMD 0x005D6750
-void MultiplayerGameMode::FUN_005D6750(void)
+void MultiplayerGameMode::ClearMPTeams(void)
 {
 	for (int i = 0; i < MPTeams.Count(); i++) {
 		delete MPTeams[i];
@@ -407,7 +407,7 @@ bool MultiplayerGameMode::UnfixAlliances(void)
 }
 
 // FUNCTION: GAMEMD 0x005D67A0
-bool MultiplayerGameMode::vt_entry_1C(unsigned a)
+bool MultiplayerGameMode::IsCountryAllowed(unsigned a)
 {
 	return(true);
 }

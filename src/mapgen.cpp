@@ -190,40 +190,40 @@ extern double const DAT_007ED730;
 // _$E198
 
 // FUNCTION: GAMEMD 0x0058B7D0
-int FUN_0058B7D0(void)
+int Get_Map_Start_Point_Count(void)
 {
 	return DAT_00ABED0C;
 }
 
 // FUNCTION: GAMEMD 0x0058B7E0
-int FUN_0058B7E0(void)
+int Get_Map_Preview_Left(void)
 {
 	return DAT_00ABDFD4;
 }
 
 // FUNCTION: GAMEMD 0x0058B7F0
-int FUN_0058B7F0(void)
+int Get_Map_Preview_Top(void)
 {
 	return DAT_00ABDFD0;
 }
 
 // FUNCTION: GAMEMD 0x0058B800
-int FUN_0058B800(void)
+int Get_Map_Preview_Width(void)
 {
 	return DAT_00ABEC90;
 }
 
 // FUNCTION: GAMEMD 0x0058B810
-int FUN_0058B810(void)
+int Get_Map_Preview_Height(void)
 {
 	return DAT_00ABECD0;
 }
 
-Point2D FUN_0058BB00(int index);
-void FUN_0058BB30(void);
+Point2D Get_Map_Start_Point(int index);
+void Store_Scenario_Start_Points(void);
 
 // FUNCTION: GAMEMD 0x0058B820
-void FUN_0058B820(void)
+void Calculate_Map_Preview_Positions(void)
 {
 	DAT_00ABED0C = 0;
 	if (Scen == NULL || TacticalMap == NULL) {
@@ -266,11 +266,11 @@ void FUN_0058B820(void)
 	DAT_00ABEC90 = maxx - minx;
 	DAT_00ABECD0 = maxy - miny;
 
-	FUN_0058BB30();
+	Store_Scenario_Start_Points();
 }
 
 // FUNCTION: GAMEMD 0x0058BB00
-Point2D FUN_0058BB00(int index)
+Point2D Get_Map_Start_Point(int index)
 {
 	if (index >= 0 && index < DAT_00ABED0C) {
 		return DAT_00ABE328[index];
@@ -279,12 +279,12 @@ Point2D FUN_0058BB00(int index)
 }
 
 // FUNCTION: GAMEMD 0x0058BB30
-void FUN_0058BB30(void)
+void Store_Scenario_Start_Points(void)
 {
 	if (Scen != NULL) {
 		Scen->NumberStartingPoints = DAT_00ABED0C;
 		for (int j = 0; j < Scen->NumberStartingPoints; j++) {
-			Scen->StartingPoints[j] = FUN_0058BB00(j);
+			Scen->StartingPoints[j] = Get_Map_Start_Point(j);
 			Scen->HouseHomeCells[j] = DAT_00ABE304[j];
 		}
 		Scen->StartX = DAT_00ABDFD4;
@@ -295,7 +295,7 @@ void FUN_0058BB30(void)
 }
 
 // FUNCTION: GAMEMD 0x0058BC20
-void FUN_0058BC20(void)
+void Clear_Map_Start_Point_Count(void)
 {
 	DAT_00ABED0C = 0;
 }
@@ -312,21 +312,21 @@ DynamicVectorClass<MapRegionClass *> MapRegionClass::MapRegions;
 // _$E201
 
 // FUNCTION: GAMEMD 0x0058BCD0
-bool FUN_0058BCD0(int value)
+bool Map_Supports_Starting_Gems(int value)
 {
 	return value == 1 || value == 3 || value == 4;
 }
 
-bool FUN_0058BD20(int value);
+bool Is_Inland_Or_Mountain_Map(int value);
 
 // FUNCTION: GAMEMD 0x0058BCF0
 bool Is_Not_Inland_Or_Mountain_Map(int value)
 {
-	return !FUN_0058BD20(value);
+	return !Is_Inland_Or_Mountain_Map(value);
 }
 
 // FUNCTION: GAMEMD 0x0058BD20
-bool FUN_0058BD20(int value)
+bool Is_Inland_Or_Mountain_Map(int value)
 {
 	return value == 3 || value == 4;
 }
@@ -338,13 +338,13 @@ bool Is_Mountain_Or_Inland_Map(int value)
 }
 
 // FUNCTION: GAMEMD 0x0058BD60
-bool FUN_0058BD60(int value)
+bool Is_Inland_Or_Mountainous_Layout(int value)
 {
 	return value == 3 || value == 4;
 }
 
 // FUNCTION: GAMEMD 0x0058BD80
-bool FUN_0058BD80(int a, int b)
+bool Use_Nearest_Resource_Cell(int a, int b)
 {
 	switch (a) {
 		case 0:
@@ -1091,7 +1091,7 @@ bool MapRegionClass::Split_Region(void)
 			}
 		}
 
-		if (FUN_0058BD20(RandomMapGen.SeedData.MapType)) {
+		if (Is_Inland_Or_Mountain_Map(RandomMapGen.SeedData.MapType)) {
 			for (j = heights.Count() - 1; j >= 0; j--) {
 				if (heights[j] == 0) {
 					heights.Delete_Index(j);
@@ -2394,7 +2394,7 @@ bool Generate_Starting_Points(void)
 			}
 		}
 	}
-	FUN_0058B820();
+	Calculate_Map_Preview_Positions();
 	return true;
 }
 
@@ -5630,7 +5630,7 @@ void MapGeneratorClass::Init_Regions(void)
 	for (i = 0; i < MapRegionClass::MapRegions.Count(); i++) {
 		MapRegionClass *ptr = MapRegionClass::MapRegions[i];
 		if (ptr->ContainsWater) {
-			ptr->Grow(4 + (ptr->CellCount > 8000) + !FUN_0058BD20(SeedData.MapType));
+			ptr->Grow(4 + (ptr->CellCount > 8000) + !Is_Inland_Or_Mountain_Map(SeedData.MapType));
 			ptr->Claim_Expandable_Cells();
 		}
 	}
@@ -5749,7 +5749,7 @@ bool MapGeneratorClass::Init_Start_Points(void)
 void MapGeneratorClass::Create_Tiberium(void)
 {
 	int waypoint_base = 0;
-	bool use_nearest = FUN_0058BD80(SeedData.MapType, SeedData.Resources);
+	bool use_nearest = Use_Nearest_Resource_Cell(SeedData.MapType, SeedData.Resources);
 
 	for (int r = 0; r < MapRegionClass::MapRegions.Count(); r++) {
 		MapRegionClass * region = MapRegionClass::MapRegions[r];
@@ -5821,7 +5821,7 @@ void MapGeneratorClass::Create_Tiberium(void)
 		}
 
 		static const double _distance_scale = 15.0;
-		bool flag = (SeedData.Resources == 3 && FUN_0058BCD0(SeedData.MapType));
+		bool flag = (SeedData.Resources == 3 && Map_Supports_Starting_Gems(SeedData.MapType));
 		for (int f = 0; f < region->Unknown20; f++) {
 			amount = (int)((mean_distances[f] - min_mean_distance) * _distance_scale);
 			Create_Tiberium_Patch(Scen->Get_Waypoint_Cell((WAYPOINT)(waypoint_base + f)), amount + 500, waypoint_base + f + 1, flag);

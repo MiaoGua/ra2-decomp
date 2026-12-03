@@ -2910,7 +2910,7 @@ bool DSurface::Draw_Masked_Line(Point2D const & startpoint, Point2D const & endp
 }
 
 // FUNCTION: GAMEMD 0x004C1440
-int FUN_004C1440(void)
+int CheckDirectDraw3DCaps(void)
 {
 	DDCAPS caps;
 	memset(&caps, 0, sizeof(caps));
@@ -2938,7 +2938,7 @@ static inline void Clear_Desc(DeviceDesc * desc)
 }
 
 // FUNCTION: GAMEMD 0x004C14D0
-int FUN_004C14D0(void)
+int CheckDirect3DDeviceCaps(void)
 {
 	DeviceDesc hardware;
 	DeviceDesc software;
@@ -2963,13 +2963,13 @@ int FUN_004C14D0(void)
 }
 
 // FUNCTION: GAMEMD 0x004C1600
-int FUN_004C1600(void)
+int InitDirect3DInterfaces(void)
 {
 	HRESULT result = DirectDrawWrap::lpDD->QueryInterface(IID_IDirectDraw2, (void **)&DAT_008A0E00);
 	if (result == DD_OK) {
 		result = DAT_008A0E00->QueryInterface(IID_IDirect3D2, (void **)&DAT_008A0DF4);
 		if (result == DD_OK) {
-			if (FUN_004C1440() != 0) return(-1);
+			if (CheckDirectDraw3DCaps() != 0) return(-1);
 			result = 0;
 		}
 	}
@@ -2981,7 +2981,7 @@ struct SurfaceDesc : DDSURFACEDESC {
 };
 
 // FUNCTION: GAMEMD 0x004C16A0
-int FUN_004C16A0(void)
+int InitDirect3DRendering(void)
 {
 	LPDIRECTDRAWSURFACE surface = DSurface::Composite->Get_DD_Surface();
 	HRESULT result;
@@ -2997,7 +2997,7 @@ int FUN_004C16A0(void)
 	result = DAT_008A0DF4->CreateDevice(IID_IDirect3DHALDevice, surface, &DAT_008A0DF8);
 	if (result != D3D_OK) goto done;
 
-	if (FUN_004C14D0() != 0) return(-1);
+	if (CheckDirect3DDeviceCaps() != 0) return(-1);
 
 	result = DAT_008A0DF4->CreateViewport(&DAT_008A0DFC, NULL);
 	if (result != D3D_OK) goto done;
@@ -3064,7 +3064,7 @@ done:
 }
 
 // FUNCTION: GAMEMD 0x004C19B0
-void FUN_004C19B0(void)
+void ShutdownDirect3DRendering(void)
 {
 	Texture3DCache * cache = DAT_008A0E10;
 	if (cache != NULL) {

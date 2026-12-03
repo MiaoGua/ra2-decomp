@@ -177,7 +177,7 @@ extern int VideoModeWidth;
 extern int VideoModeHeight;
 
 // FUNCTION: GAMEMD 0x0052B9B0
-void __fastcall FUN_0052B9B0(HWND dialog)
+void __fastcall InitMainMenuTitleControl(HWND dialog)
 {
 	HWND control = GetDlgItem(dialog, 0x71A);
 	if (control) {
@@ -208,7 +208,7 @@ namespace Game {
 	extern int ObserverMode;
 }
 
-bool FUN_0052CB50(void);
+bool PlayInstallIntroMovie(void);
 void Init_Random(void);
 
 #include "debugpage.h"
@@ -219,10 +219,10 @@ void Init_Random(void);
 DebugPage * __fastcall FUN_005BC450(int page);
 void __fastcall FUN_0060D430(void);
 void __fastcall Load_All_Art(void);
-void __fastcall FUN_00406B10(int value);
+void __fastcall Audio_Init(int value);
 void * __fastcall FileSystem_LoadWholeFileEx(char const * filename, bool & allocated);
-void __fastcall FUN_007510D0(INIClass & ini);
-void __fastcall FUN_00753000(INIClass & ini);
+void __fastcall LoadVocDefinitions(INIClass & ini);
+void __fastcall LoadVoxDialogList(INIClass & ini);
 void __fastcall Speech_Free_All(void);
 void Init_Game_Modes(void);
 int DAT_00840A70 = 1;
@@ -250,7 +250,7 @@ static bool Init_CDROM_Access(void);
 
 void __cdecl FUN_004A4AC0(const char * text);
 bool Init_Secondary_Mixfiles(void);
-void FUN_005312A0(void);
+void DrawStartupLoadingScreen(void);
 void Init_Campaigns(void);
 bool Init_Bulk_Data(void);
 bool Init_Rules(void);
@@ -291,7 +291,7 @@ int Init_Game(void)
 	}
 	FUN_004A4AC0(" ...OK\n");
 	Play_Movie("EA_WWLOGO", THEME_NONE, 1, 1, 1, 0);
-	FUN_005312A0();
+	DrawStartupLoadingScreen();
 	FUN_004068E0("Init Campaigns\n");
 	Init_Campaigns();
 	FUN_004068E0("Init Heaps\n");
@@ -324,7 +324,7 @@ int Init_Game(void)
 		return -1;
 	}
 	Free_Vocs();
-	FUN_007510D0(voc_ini);
+	LoadVocDefinitions(voc_ini);
 
 	FUN_004068E0("Reading EVAMD.INI\n");
 	CCFileClass eva_file("EVAMD.INI");
@@ -338,7 +338,7 @@ int Init_Game(void)
 		return -1;
 	}
 	Speech_Free_All();
-	FUN_00753000(eva_ini);
+	LoadVoxDialogList(eva_ini);
 
 	FUN_004068E0("Reading THEMEMD.INI\n");
 	CCFileClass theme_file("THEMEMD.INI");
@@ -376,7 +376,7 @@ int Init_Game(void)
 	}
 	while (AudioGetTime() < DAT_00A8F788) {
 	}
-	FUN_0052CB50();
+	PlayInstallIntroMovie();
 	Session.MaxPlayers = Rule->MaxPlayers;
 	GadgetClass::Set_Color_Scheme(DEFAULT_GADGET_SCHEME);
 	Session.GamesPlayed = 0;
@@ -403,7 +403,7 @@ int Init_Game(void)
 
 
 // FUNCTION: GAMEMD 0x0052CB50
-bool FUN_0052CB50(void)
+bool PlayInstallIntroMovie(void)
 {
 	if (Special.IsFromInstall) {
 		Play_Movie("A00_F00E", THEME_NONE, 1, 1, 1, 0);
@@ -722,7 +722,7 @@ BOOL CALLBACK Single_Player_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 }
 
 // FUNCTION: GAMEMD 0x0052D790
-BOOL CALLBACK FUN_0052D790(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+BOOL CALLBACK MoviesAndCreditsDialogProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
 	if (rc) {
@@ -1072,7 +1072,7 @@ restart:
 					break;
 
 				case 4:
-					selection = FUN_0060D380(0x101, FUN_0052D790, true);
+					selection = FUN_0060D380(0x101, MoviesAndCreditsDialogProc, true);
 					break;
 
 				case 5:
@@ -1788,8 +1788,8 @@ extern int DAT_00B77E18;
 extern unsigned char DAT_008175B0;
 extern unsigned char DAT_0089F978;
 extern unsigned char DAT_00A8ED64;
-void __fastcall FUN_00734F50(int value);
-void __fastcall FUN_00734F80(int value);
+void __fastcall SetJabberMode(int value);
+void __fastcall SetStrFileMode(int value);
 void __fastcall FUN_007B2720(int value);
 
 // FUNCTION: GAMEMD 0x0052F620
@@ -1802,15 +1802,15 @@ bool Parse_Command_Line(int argc, char * argv[])
 		char * string = strupr(argv[index]);
 
 		if (stricmp("-jabber", string) == 0) {
-			FUN_00734F50(1);
+			SetJabberMode(1);
 			continue;
 		}
 		if (stricmp("-str", string) == 0) {
-			FUN_00734F80(1);
+			SetStrFileMode(1);
 			continue;
 		}
 		if (stricmp("-nostr", string) == 0) {
-			FUN_00734F80(0);
+			SetStrFileMode(0);
 			continue;
 		}
 		if (stricmp("-noaudio", string) == 0) {
@@ -2381,7 +2381,7 @@ static bool Init_One_Time_Systems(void)
 #include "filesystem.h"
 
 // FUNCTION: GAMEMD 0x005312A0
-void FUN_005312A0(void)
+void DrawStartupLoadingScreen(void)
 {
 	CCFileClass file("GLSMD.PAL");
 	PaletteClass * pal = NULL;
@@ -2606,7 +2606,7 @@ void Version_Dialog(void)
 
 char DAT_00A8F7B8[32];
 void __fastcall FUN_004790B0(int disk);
-void __fastcall FUN_0052B9B0(HWND dialog);
+void __fastcall InitMainMenuTitleControl(HWND dialog);
 
 static bool Cheat_Key_Process(char chr)
 {
@@ -2654,7 +2654,7 @@ int Main_Menu(unsigned int timeout)
 		OwnerDraw::Display_Dialog(dialog);
 		SetFocus(MainWindow);
 
-		FUN_0052B9B0(dialog);
+		InitMainMenuTitleControl(dialog);
 
 		do {
 			if (UI::Updated()) {
@@ -2748,28 +2748,28 @@ char DAT_00A8F5B4[128];
 wchar_t DAT_00A8F654[128];
 unsigned char DAT_00A8F7D8 = 0;
 void __fastcall Group_Assign(int group);
-void __fastcall FUN_007311C0(int group);
+void __fastcall SelectCommandGroup(int group);
 void __fastcall Group_Reselect(int group);
 void __fastcall Group_Select_Members(int group);
-void FUN_00730AF0(void);
-void FUN_00730D60(void);
-void FUN_00730EA0(void);
-void FUN_00730F30(void);
-void FUN_00730FE0(void);
+void CommandDeploy(void);
+void CommandGuardArea(void);
+void CommandStop(void);
+void CommandAllCheer(void);
+void CommandScatter(void);
 void FUN_007315A0(void);
-void FUN_007318F0(void);
+void CommandAlliance(void);
 void Delete_Command(void);
 void Command_Beacon(void);
 void __fastcall Command_Planning_Mode_On(bool flag);
 void __fastcall Command_Planning_Mode_Off(bool flag);
-void __fastcall FUN_00732280(bool flag);
+void __fastcall SelectCombatants(bool flag);
 void Type_Select_Key_Down(void);
 void Type_Select_Key_Up(void);
-void __fastcall FUN_00733380(bool redraw);
-void __fastcall FUN_007336C0(bool redraw);
-void FUN_00734120(void);
-BuildingClass * FUN_007342A0(void);
-BuildingClass * FUN_007342B0(void);
+void __fastcall CycleSelectionByHealth(bool redraw);
+void __fastcall CycleSelectionByVeterancy(bool redraw);
+void CenterOnRadarEvent(void);
+BuildingClass * GetStructureTabBuilding(void);
+BuildingClass * GetDefenseTabBuilding(void);
 void __fastcall FUN_00752B70(unsigned char code);
 unsigned int __fastcall Compute_Name_CRC_W(wchar_t * name);
 int DAT_00825C88 = -1;
@@ -2832,7 +2832,7 @@ class SetStructureTabCommandClass : public CommandClass
 		{
 			if (Map.Column[0].FUN_006ABAC0()) {
 				Map.SetTab(0);
-				BuildingClass * building = FUN_007342A0();
+				BuildingClass * building = GetStructureTabBuilding();
 				if (building != NULL) {
 					PlayerPtr->Manual_Place(building->Who_Can_Build_Me(false, false), building);
 				}
@@ -2863,7 +2863,7 @@ class SetDefenseTabCommandClass : public CommandClass
 		{
 			if (Map.Column[1].FUN_006ABAC0()) {
 				Map.SetTab(1);
-				BuildingClass * building = FUN_007342B0();
+				BuildingClass * building = GetDefenseTabBuilding();
 				if (building != NULL) {
 					PlayerPtr->Manual_Place(building->Who_Can_Build_Me(false, false), building);
 				}
@@ -2951,7 +2951,7 @@ class SelectTeamCommandClass : public CommandClass
 		}
 		virtual void Execute(int key) const
 		{
-			FUN_007311C0(Team);
+			SelectCommandGroup(Team);
 		}
 
 	private:
@@ -3202,7 +3202,7 @@ class CombatantSelectCommandClass : public CommandClass
 		}
 		virtual void Execute(int key) const
 		{
-			FUN_00732280((key & WWKEY_SHIFT_BIT) == 0);
+			SelectCombatants((key & WWKEY_SHIFT_BIT) == 0);
 		}
 };
 
@@ -3272,7 +3272,7 @@ class HealthNavCommandClass : public CommandClass
 		}
 		virtual void Execute(int key) const
 		{
-			FUN_00733380((key & WWKEY_SHIFT_BIT) == 0);
+			CycleSelectionByHealth((key & WWKEY_SHIFT_BIT) == 0);
 		}
 };
 
@@ -3301,7 +3301,7 @@ class VeterancyNavCommandClass : public CommandClass
 		}
 		virtual void Execute(int key) const
 		{
-			FUN_007336C0((key & WWKEY_SHIFT_BIT) == 0);
+			CycleSelectionByVeterancy((key & WWKEY_SHIFT_BIT) == 0);
 		}
 };
 
@@ -3361,7 +3361,7 @@ class StopCommandClass : public CommandClass
 		}
 		virtual void Execute(int key) const
 		{
-			FUN_00730EA0();
+			CommandStop();
 		}
 };
 
@@ -3386,7 +3386,7 @@ class AllToCheerCommandClass : public CommandClass
 		}
 		virtual void Execute(int key) const
 		{
-			FUN_00730F30();
+			CommandAllCheer();
 		}
 };
 
@@ -3411,7 +3411,7 @@ class DeployCommandClass : public CommandClass
 		}
 		virtual void Execute(int key) const
 		{
-			FUN_00730AF0();
+			CommandDeploy();
 		}
 };
 
@@ -3436,7 +3436,7 @@ class GuardCommandClass : public CommandClass
 		}
 		virtual void Execute(int key) const
 		{
-			FUN_00730D60();
+			CommandGuardArea();
 		}
 };
 
@@ -3461,7 +3461,7 @@ class ScatterCommandClass : public CommandClass
 		}
 		virtual void Execute(int key) const
 		{
-			FUN_00730FE0();
+			CommandScatter();
 		}
 };
 
@@ -3539,7 +3539,7 @@ class AllianceCommandClass : public CommandClass
 		}
 		virtual void Execute(int key) const
 		{
-			FUN_007318F0();
+			CommandAlliance();
 		}
 };
 
@@ -3641,7 +3641,7 @@ class CenterREventCommandClass : public CommandClass
 		}
 		virtual void Execute(int key) const
 		{
-			FUN_00734120();
+			CenterOnRadarEvent();
 		}
 };
 
@@ -5842,7 +5842,7 @@ static bool Bootstrap(void)
 	BitText::Instance = new BitText;
 	FUN_0060D430();
 	Load_All_Art();
-	FUN_00406B10(DAT_00840A70);
+	Audio_Init(DAT_00840A70);
 	Keyboard->Clear();
 
 	memmove(&SchemePalette[0], FileSystem::LoadFile("UNITSNO.PAL", false), sizeof(SchemePalette));

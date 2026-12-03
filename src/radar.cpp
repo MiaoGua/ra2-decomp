@@ -233,7 +233,7 @@ extern int DAT_00B04A38;
 
 extern int DAT_00886FA8;
 extern int DAT_00B45B68;
-bool __fastcall FUN_0053BAE0(void);
+bool __fastcall Chrono_Effect_Overrides_Display(void);
 void __fastcall Remove_Speech_Hold(void);
 
 ConvertClass * __fastcall FUN_0072F510(void);
@@ -583,7 +583,7 @@ void RadarClass::AI(KeyNumType & input, Point2D const & xy)
 
 	if (RadarMode == 4) {
 		Update_Transmission();
-	} else if (!FUN_0053BAE0()) {
+	} else if (!Chrono_Effect_Overrides_Display()) {
 		Remove_Speech_Hold();
 	}
 }

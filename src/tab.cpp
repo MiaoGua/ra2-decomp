@@ -237,7 +237,7 @@ int DAT_00B0CD38;
 int DAT_00B0CB50;
 int DAT_00B0CD10;
 void __cdecl Load_Button_Shapes(void);
-void __cdecl FUN_006D1130(void);
+void __cdecl Setup_Thumb_Buttons(void);
 
 // FUNCTION: GAMEMD 0x006D02B0
 void TabClass::Init_For_House(void)
@@ -272,7 +272,7 @@ void TabClass::Init_IO(void)
 
 	if (!Unsorted::ArmageddonMode && FUN_0072F430()) {
 		Setup_Command_Buttons();
-		FUN_006D1130();
+		Setup_Thumb_Buttons();
 	}
 }
 
@@ -325,20 +325,20 @@ extern Rect * DAT_00B0FC58;
 extern int DAT_00886FA8;
 extern int DAT_007F5BFC;
 
-void FUN_00731AF0(void);
+void BeginAttackMoveMode(void);
 void Command_Beacon(void);
-void FUN_00730F30(void);
-void FUN_00730AF0(void);
-void FUN_00730D60(void);
+void CommandAllCheer(void);
+void CommandDeploy(void);
+void CommandGuardArea(void);
 void __fastcall Command_Planning_Mode_On(bool flag);
 void __fastcall Command_Planning_Mode_Off(bool flag);
-void FUN_00730EA0(void);
-int __fastcall FUN_00730A10(int group);
+void CommandStop(void);
+int __fastcall CountGroupMembers(int group);
 void __fastcall Group_Assign(int group);
 bool __fastcall Group_Is_All_Selected(int group);
 void __fastcall Group_Reselect(int group);
-void __fastcall FUN_007311C0(int group);
-void __fastcall FUN_00732950(void);
+void __fastcall SelectCommandGroup(int group);
+void __fastcall SelectMatchingTypes(void);
 void __fastcall Group_Clear(int group);
 
 // FUNCTION: GAMEMD 0x006D0680
@@ -358,15 +358,15 @@ void TabClass::AI(KeyNumType & input, Point2D const & xy)
 	if (key >= 0x80D6 && key < 0x80EF) {
 		int command = (key & ~0x8000) - 0xD6;
 		if (command == DAT_00B0CD24) {
-			FUN_00731AF0();
+			BeginAttackMoveMode();
 		} else if (command == DAT_00B0CB3C) {
 			Command_Beacon();
 		} else if (command == DAT_00B0C1B8) {
-			FUN_00730F30();
+			CommandAllCheer();
 		} else if (command == DAT_00B0CB20) {
-			FUN_00730AF0();
+			CommandDeploy();
 		} else if (command == DAT_00B0CB68) {
-			FUN_00730D60();
+			CommandGuardArea();
 		} else if (command == DAT_00B0CC1C) {
 			if (Get_Button(DAT_00B0CC1C)->IsOn) {
 				Command_Planning_Mode_On(true);
@@ -374,18 +374,18 @@ void TabClass::AI(KeyNumType & input, Point2D const & xy)
 				Command_Planning_Mode_Off(true);
 			}
 		} else if (command == DAT_00B0CB6C) {
-			FUN_00730EA0();
+			CommandStop();
 		} else if (Is_Team_Command(command)) {
 			int group = Team_Number(command);
-			if (FUN_00730A10(group) == 0) {
+			if (CountGroupMembers(group) == 0) {
 				Group_Assign(group);
 			} else if (Group_Is_All_Selected(group)) {
 				Group_Reselect(group);
 			} else {
-				FUN_007311C0(group);
+				SelectCommandGroup(group);
 			}
 		} else if (command == DAT_00B0CB38) {
-			FUN_00732950();
+			SelectMatchingTypes();
 		}
 	} else if (key == 0x80F0) {
 		VocClass::PlayGlobal(Rule->GUICloseSound, 1.0f, 0x2000);
@@ -624,7 +624,7 @@ void TabClass::Setup_Command_Buttons(void)
 }
 
 // FUNCTION: GAMEMD 0x006D1130
-void __cdecl FUN_006D1130(void)
+void __cdecl Setup_Thumb_Buttons(void)
 {
 	ShapeSet const * shape = DAT_00B0FA90;
 

@@ -373,7 +373,7 @@ void ParasiteClass::AI(void)
 		int side = Scen->RandomNumber(0, 1) ? -2 : 2;
 		double rad = dir.As_Radian();
 		Coord pushed((int)(fastmath::cos(rad) * side + coord.X), (int)(coord.Y - fastmath::sin(rad) * side), coord.Z);
-		Victim->vt_entry_3D8(pushed, 1.5f, false);
+		Victim->Rock_From_Impact(pushed, 1.5f, false);
 		damage = weapon->Attack;
 		Victim->Take_Damage(damage, 0, warhead, Owner, false, true, NULL);
 	}
@@ -397,7 +397,7 @@ void ParasiteClass::Detach(AbstractClass const * target, bool all)
 			Owner->Delete_Me();
 			return;
 		}
-		Coord coord = FUN_0062AC30();
+		Coord coord = Find_Exit_Coord();
 		ScenarioInit++;
 		if (coord != COORD_NONE && Owner->Unlimbo(coord, Victim->PrimaryFacing.Current().As_Dir256())) {
 			ScenarioInit--;
@@ -542,7 +542,7 @@ bool ParasiteClass::CanExistOnVictimCell(void) const
 }
 
 // FUNCTION: GAMEMD 0x0062AC30
-Coord ParasiteClass::FUN_0062AC30(void)
+Coord ParasiteClass::Find_Exit_Coord(void)
 {
 	if (Victim == NULL) {
 		return COORD_NONE;
@@ -674,7 +674,7 @@ void ParasiteClass::TryInfect(FootClass * target)
 			Owner->Delete_Me();
 			return;
 		}
-		Owner->vt_entry_48C(false, false, false, NULL);
+		Owner->RemoveSight(false, false, false, NULL);
 		Map.RevealArea3(Coord(Owner->Position), Owner->LastSightRange - 3, Owner->LastSightRange + 2, 0);
 		if (!Owner->HaveMegaMission()) {
 			Owner->Assign_Target(NULL);

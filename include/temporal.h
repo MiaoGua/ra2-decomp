@@ -48,11 +48,11 @@ class TemporalClass : public AbstractClass
 		void Detach(void);
 		void LetGo(void);
 		void JustLetGo(void);
-		void FUN_0071AB60(AbstractClass * ptr);
-		void FUN_0071ACB0(void);
+		void Invalidate_Pointer(AbstractClass * ptr);
+		void Clear_Warp_Target(void);
 		void Restore_Target(void);
 		void FUN_0071AD30(void);
-		void FUN_0071ADB0(void);
+		void Handle_Target_Loss(void);
 		bool CanWarpTarget(TechnoClass * target);
 		void Fire(TechnoClass * target);
 };

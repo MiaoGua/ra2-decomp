@@ -133,7 +133,7 @@ void STDMETHODCALLTYPE WalkLocomotionClass::Move_To(CoordStruct to)
 				bool was_moving = IsMoving;
 				IsMoving = false;
 				if (was_moving) {
-					LinkedTo->vt_entry_54C();
+					LinkedTo->On_Movement_Stopped();
 				}
 			}
 		}
@@ -147,7 +147,7 @@ void STDMETHODCALLTYPE WalkLocomotionClass::Stop_Moving(void)
 	if (HeadToCoord == COORD_NONE) {
 		IsMoving = false;
 		IsReallyMoving = false;
-		LinkedTo->vt_entry_54C();
+		LinkedTo->On_Movement_Stopped();
 	}
 }
 
@@ -166,7 +166,7 @@ void STDMETHODCALLTYPE WalkLocomotionClass::Force_Immediate_Destination(CoordStr
 	if (HeadToCoord == COORD_NONE && DestinationCoord == COORD_NONE) {
 		IsMoving = false;
 		if (was_moving) {
-			LinkedTo->vt_entry_54C();
+			LinkedTo->On_Movement_Stopped();
 		}
 	}
 }
@@ -527,7 +527,7 @@ bool WalkLocomotionClass::Mark_Head_To(Coord const & coord)
 		if (LinkedTo->SlaveOwner != NULL && LinkedTo->SlaveOwner->SlaveManager != NULL) {
 			if (Map[coord].Cell_Techno() == LinkedTo->SlaveOwner) {
 				InfantryClass * infantry = As_Infantry(LinkedTo);
-				if (LinkedTo->SlaveOwner->SlaveManager->FUN_006B0880(infantry, &Map[coord])) {
+				if (LinkedTo->SlaveOwner->SlaveManager->Is_Slave_Entrance(infantry, &Map[coord])) {
 					any_spot = true;
 				}
 			}

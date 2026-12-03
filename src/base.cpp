@@ -228,7 +228,7 @@ int BaseClass::Next_Buildable_Index(StructType type)
 				if (Session.Type == GAME_NORMAL || !Nodes[i].Placed) {
 					return(i);
 				}
-				if (House->FUN_0050CAD0(&Nodes[i])) {
+				if (House->Can_Rebuild_Base_Node(&Nodes[i])) {
 					Nodes[i].CellID = CELL_NONE;
 					return(i);
 				}

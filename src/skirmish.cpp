@@ -62,8 +62,8 @@ void __fastcall FUN_004E3F70(HWND dialog, int id, int value);
 void __fastcall FUN_004E49A0(HWND dialog, int id, int value);
 void __fastcall Select_Color_Combo(HWND dialog, int id, int value);
 void __fastcall FUN_004E5ED0(HWND dialog, int id, int value);
-void __fastcall FUN_006ADF00(HWND dialog, int first, int count);
-void __fastcall FUN_006AE080(HWND dialog, int first);
+void __fastcall Show_Skirmish_AI_Slots(HWND dialog, int first, int count);
+void __fastcall Hide_Skirmish_AI_Slots(HWND dialog, int first);
 
 // SYNTHETIC: GAMEMD 0x006ACB40 SYMBOL
 // _$E106
@@ -124,7 +124,7 @@ bool __fastcall Skirmish_Has_Computer_After(int first)
 }
 
 // FUNCTION: GAMEMD 0x006ACD60
-void __fastcall FUN_006ACD60(HWND dialog)
+void __fastcall Update_Skirmish_Team_Controls(HWND dialog)
 {
 	if (dialog == NULL) {
 		dialog = WS_Find_Dialog(0x102);
@@ -162,7 +162,7 @@ void __fastcall FUN_006ACD60(HWND dialog)
 }
 
 // FUNCTION: GAMEMD 0x006ACE80
-void __fastcall FUN_006ACE80(HWND dialog, int first)
+void __fastcall Reset_Skirmish_Team_Selections(HWND dialog, int first)
 {
 	if (dialog != NULL && Session.MPGameMode != NULL) {
 		int begin = 1;
@@ -193,8 +193,8 @@ namespace OwnerDraw {
 }
 
 MultiplayerGameMode * First_Game_Mode(void);
-void __fastcall FUN_006ADC20(HWND dialog, int id);
-void __fastcall FUN_006ADDF0(HWND dialog, int from, int to);
+void __fastcall Update_Skirmish_AI_Slot(HWND dialog, int id);
+void __fastcall Adjust_Skirmish_Slots_For_Map(HWND dialog, int from, int to);
 int __fastcall FUN_004E3830(int id);
 void __fastcall FUN_004E3690(HWND dialog, int side);
 void __fastcall FUN_004E4C20(HWND dialog, int id);
@@ -206,7 +206,7 @@ int __fastcall FUN_004E6030(HWND dialog, int id, int index);
 void __fastcall FUN_004E4FC0(int count);
 void __fastcall FUN_004E5310(HWND dialog);
 void __fastcall FUN_004E5D60(HWND dialog);
-void __fastcall FUN_005E2EF0(HWND dialog, MultiplayerGameMode * mode);
+void __fastcall Display_Game_Mode_Name(HWND dialog, MultiplayerGameMode * mode);
 void __fastcall Set_Skirmish_Dialog_Text(HWND dialog);
 void __fastcall FUN_005E74E0(HWND dialog);
 bool FUN_00608070(HWND dialog);
@@ -230,8 +230,8 @@ void __fastcall Skirmish_On_WM_COMMAND(HWND window, int id, LPARAM lparam, int c
 
 	switch (id) {
 		case 0x50b: case 0x50e: case 0x516: case 0x51a: case 0x51b: case 0x51c: case 0x51d:
-			FUN_006ADC20(window, id);
-			FUN_006ACD60(NULL);
+			Update_Skirmish_AI_Slot(window, id);
+			Update_Skirmish_Team_Controls(NULL);
 			break;
 
 		case 0x617:
@@ -308,7 +308,7 @@ allied:
 			SendMessage(handle, 0x4b3, 20, (LPARAM)name);
 			OwnerDraw::WideToCharString(Session.Handle, name, -1);
 			int side = FUN_004E4170(window, 0x6a1, -1);
-			Session.FUN_0069B760(side, true);
+			Session.Set_Country(side, true);
 
 			for (i = 0; i < 7; i++) {
 				int slot = i + 1;
@@ -371,7 +371,7 @@ allied:
 				who->Slot.Time = -1;
 				Session.Players.Add(who);
 			}
-			Session.FUN_0069B8C0();
+			Session.Process_Random_Assignments();
 
 			handle = GetDlgItem(window, 0x529);
 			if (handle) {
@@ -443,12 +443,12 @@ allied:
 				FUN_004E4FC0(Skirmish_Spot_Limit(RandomMapWaypointCount(Session.Options.ScenarioIndex)));
 				FUN_004E5310(window);
 				FUN_004E5D60(window);
-				FUN_006ADDF0(window, old_scen, Session.Options.ScenarioIndex);
+				Adjust_Skirmish_Slots_For_Map(window, old_scen, Session.Options.ScenarioIndex);
 				ShowWindow(window, SW_SHOW);
 				if (Set_Scenario_Info_From_Index(Session.Options.ScenarioIndex)) {
-					FUN_005E2EF0(window, MultiplayerGameMode::Get(Session.Options.MPModeIndex));
+					Display_Game_Mode_Name(window, MultiplayerGameMode::Get(Session.Options.MPModeIndex));
 					Set_Skirmish_Dialog_Text(window);
-					FUN_006ACD60(NULL);
+					Update_Skirmish_Team_Controls(NULL);
 					if (Session.Scenarios[Session.Options.ScenarioIndex]->Is_Random_Map()) {
 						if (MultiplayerMapPreview != NULL) {
 							delete MultiplayerMapPreview;
@@ -493,7 +493,7 @@ allied:
 }
 
 // FUNCTION: GAMEMD 0x006ADC20
-void __fastcall FUN_006ADC20(HWND dialog, int id)
+void __fastcall Update_Skirmish_AI_Slot(HWND dialog, int id)
 {
 	int slot = AI_Combo_Index(id) + 1;
 	int color = FUN_004E41D0(slot);
@@ -501,7 +501,7 @@ void __fastcall FUN_006ADC20(HWND dialog, int id)
 	int start = FUN_004E4E60(slot);
 	int team = FUN_004E5940(slot);
 
-	FUN_006ACE80(dialog, slot);
+	Reset_Skirmish_Team_Selections(dialog, slot);
 
 	int sel = SendDlgItemMessage(dialog, id, CB_GETCURSEL, 0, 0);
 	int data = SendDlgItemMessage(dialog, id, CB_GETITEMDATA, sel, 0);
@@ -523,7 +523,7 @@ void __fastcall FUN_006ADC20(HWND dialog, int id)
 }
 
 // FUNCTION: GAMEMD 0x006ADDF0
-void __fastcall FUN_006ADDF0(HWND dialog, int from, int to)
+void __fastcall Adjust_Skirmish_Slots_For_Map(HWND dialog, int from, int to)
 {
 	int fromCount;
 	if (from == -1) {
@@ -538,22 +538,22 @@ void __fastcall FUN_006ADDF0(HWND dialog, int from, int to)
 		bool fromRandom = Session.Scenarios[from]->Is_Random_Map();
 		bool toRandom = Session.Scenarios[to]->Is_Random_Map();
 		if (fromRandom && toRandom) {
-			FUN_006AE080(dialog, 1);
-			FUN_006ADF00(dialog, 1, toCount - 1);
+			Hide_Skirmish_AI_Slots(dialog, 1);
+			Show_Skirmish_AI_Slots(dialog, 1, toCount - 1);
 		}
 	}
 
 	if (delta > 0) {
-		FUN_006ADF00(dialog, fromCount, delta);
+		Show_Skirmish_AI_Slots(dialog, fromCount, delta);
 	} else if (delta < 0) {
-		FUN_006AE080(dialog, toCount);
+		Hide_Skirmish_AI_Slots(dialog, toCount);
 	}
 
-	FUN_006ACE80(dialog, 0);
+	Reset_Skirmish_Team_Selections(dialog, 0);
 }
 
 // FUNCTION: GAMEMD 0x006ADF00
-void __fastcall FUN_006ADF00(HWND dialog, int first, int count)
+void __fastcall Show_Skirmish_AI_Slots(HWND dialog, int first, int count)
 {
 	int end = first + count;
 	for (int i = first; i < end; i++) {
@@ -575,12 +575,12 @@ void __fastcall FUN_006ADF00(HWND dialog, int first, int count)
 		ShowWindow(hStart, SW_SHOW);
 		ShowWindow(hTeam, SW_SHOW);
 		ShowWindow(hFlag, SW_SHOW);
-		FUN_006ADC20(dialog, id);
+		Update_Skirmish_AI_Slot(dialog, id);
 	}
 }
 
 // FUNCTION: GAMEMD 0x006AE080
-void __fastcall FUN_006AE080(HWND dialog, int first)
+void __fastcall Hide_Skirmish_AI_Slots(HWND dialog, int first)
 {
 	int i;
 	for (i = first; i < 8; i++) {
@@ -592,7 +592,7 @@ void __fastcall FUN_006AE080(HWND dialog, int first)
 				break;
 			}
 		}
-		FUN_006ADC20(dialog, id);
+		Update_Skirmish_AI_Slot(dialog, id);
 	}
 	for (i = first; i < 8; i++) {
 		int id = AI_Combo_ID(i - 1);
@@ -777,15 +777,15 @@ void __fastcall Select_Player_Color(HWND dialog, int side);
 void __fastcall FUN_004E53D0(HWND dialog, int slot);
 void __fastcall FUN_004E5E20(HWND dialog, int slot);
 void __fastcall FUN_004E4FC0(int count);
-void __fastcall FUN_005E2EF0(HWND dialog, MultiplayerGameMode * mode);
+void __fastcall Display_Game_Mode_Name(HWND dialog, MultiplayerGameMode * mode);
 void __fastcall Set_Skirmish_Dialog_Text(HWND dialog);
 void __fastcall FUN_005E74E0(HWND dialog);
-void FUN_0058BB30(void);
+void Store_Scenario_Start_Points(void);
 
 // FUNCTION: GAMEMD 0x006AE6E0
 int __fastcall Skirmish_On_WM_INITDIALOG(HWND window, WPARAM wparam, LPARAM lparam)
 {
-	Session.Options.FUN_0069B540();
+	Session.Options.Clear_AI_Players();
 
 	HWND handle = GetDlgItem(window, 0x6a0);
 	if (handle) {
@@ -902,13 +902,13 @@ int __fastcall Skirmish_On_WM_INITDIALOG(HWND window, WPARAM wparam, LPARAM lpar
 	FUN_004E4FC0(Skirmish_Spot_Limit(RandomMapWaypointCount(Session.Options.ScenarioIndex)));
 	FUN_004E5310(window);
 	FUN_004E5D60(window);
-	FUN_006ACE80(window, 0);
-	FUN_006ADDF0(window, -1, Session.Options.ScenarioIndex);
+	Reset_Skirmish_Team_Selections(window, 0);
+	Adjust_Skirmish_Slots_For_Map(window, -1, Session.Options.ScenarioIndex);
 
 	Session.MPGameMode = mode;
-	mode->vt_entry_20();
-	FUN_006ACD60(window);
-	FUN_005E2EF0(window, mode);
+	mode->OnGameModeActivated();
+	Update_Skirmish_Team_Controls(window);
+	Display_Game_Mode_Name(window, mode);
 	Set_Skirmish_Dialog_Text(window);
 	Clear_Vector(&Session.Players);
 
@@ -958,7 +958,7 @@ int __fastcall Skirmish_On_WM_INITDIALOG(HWND window, WPARAM wparam, LPARAM lpar
 	if (handle) SendMessage(handle, BM_SETCHECK, Session.Options.Goodies ? BST_CHECKED : BST_UNCHECKED, 0);
 
 	if (map->Is_Random_Map()) {
-		FUN_0058BB30();
+		Store_Scenario_Start_Points();
 		delete MultiplayerMapPreview;
 		MultiplayerMapPreview = new MapPreviewClass;
 		MultiplayerMapPreview->Read_PCX_Preview("RandMap.img");

@@ -388,7 +388,7 @@ int DAT_00B1CF84;
 int DAT_00B1CF60;
 
 // FUNCTION: GAMEMD 0x00734F50
-void __fastcall FUN_00734F50(int value)
+void __fastcall SetJabberMode(int value)
 {
 	if (DAT_00B1CF84 != value) {
 		StringTable::Unload();
@@ -398,7 +398,7 @@ void __fastcall FUN_00734F50(int value)
 }
 
 // FUNCTION: GAMEMD 0x00734F80
-void __fastcall FUN_00734F80(int value)
+void __fastcall SetStrFileMode(int value)
 {
 	if (DAT_00B1CF60 != value) {
 		StringTable::Unload();
@@ -408,13 +408,13 @@ void __fastcall FUN_00734F80(int value)
 }
 
 // FUNCTION: GAMEMD 0x00734FB0
-int FUN_00734FB0(void)
+int GetJabberMode(void)
 {
 	return DAT_00B1CF84;
 }
 
 // FUNCTION: GAMEMD 0x00734FC0
-int FUN_00734FC0(void)
+int GetStrFileMode(void)
 {
 	return DAT_00B1CF60;
 }

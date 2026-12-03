@@ -194,7 +194,7 @@ void Apply_Game_Settings(HWND window)
 	}
 }
 
-BOOL CALLBACK FUN_0055FDB0(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+BOOL CALLBACK Main_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 BOOL CALLBACK IPX_Options_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
 // FUNCTION: GAMEMD 0x0055FC80
@@ -211,7 +211,7 @@ void Main_Options_Dialog(void)
 		do {
 			TempOptions = Options;
 			rc = -1;
-			handle = UI::BeginDialog(0xD5, (DLGPROC)FUN_0055FDB0, 0);
+			handle = UI::BeginDialog(0xD5, (DLGPROC)Main_Options_Dialog_Proc, 0);
 		} while (handle == NULL);
 		SetWindowLong(handle, DWL_USER, (LONG)&rc);
 		OwnerDraw::Display_Dialog(handle);
@@ -286,7 +286,7 @@ char const * DAT_0082A260[7] = {
 extern int FUN_00407000(void);
 
 // FUNCTION: GAMEMD 0x0055FDB0
-BOOL CALLBACK FUN_0055FDB0(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+BOOL CALLBACK Main_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
 	static int * _modes = NULL;
 	static int _current_mode = -1;

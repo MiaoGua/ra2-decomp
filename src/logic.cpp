@@ -112,10 +112,10 @@ unsigned Detail::GetMinFrameRate(void)
 #include "kamikaze.h"
 #include "radsite.h"
 
-bool FUN_0053A110(void);
-bool FUN_0053A120(void);
-bool FUN_0053BAD0(void);
-bool FUN_0053B400(void);
+bool Is_Nuke_Flash_Fading_In(void);
+bool Is_Nuke_Flash_Fading_Out(void);
+bool Is_Chrono_Screen_Effect_Active(void);
+bool Is_Psychic_Dominator_Active(void);
 
 // FUNCTION: GAMEMD 0x0055AFB0
 void LogicClass::AI(void)
@@ -167,7 +167,7 @@ void LogicClass::AI(void)
 	}
 
 	if (Frame % 120 == 0) {
-		Map.FUN_00578100();
+		Map.Apply_Pending_Shroud();
 	}
 
 	if (Scen->Special.IsFogOfWar && Rule->FogRate != 0 && Scen->FogTimer == 0) {
@@ -176,9 +176,9 @@ void LogicClass::AI(void)
 	}
 
 	if (Scen->DesiredAmbientLight != Scen->CurrentAmbientLight && Rule->AmbientLightChangeRate != 0 && Scen->AmbientChangeTimer == 0) {
-		if (FUN_0053A110() || FUN_0053A120() || FUN_0053BAD0()) {
+		if (Is_Nuke_Flash_Fading_In() || Is_Nuke_Flash_Fading_Out() || Is_Chrono_Screen_Effect_Active()) {
 			Scen->AmbientChangeTimer = Scen->NukeAmbientChangeRate;
-		} else if (FUN_0053B400()) {
+		} else if (Is_Psychic_Dominator_Active()) {
 			Scen->AmbientChangeTimer = Scen->DominatorAmbientChangeRate;
 		} else {
 			Scen->AmbientChangeTimer = TICKS_PER_MINUTE * Rule->AmbientLightChangeRate;

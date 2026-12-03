@@ -108,6 +108,7 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		AnimClass * BehindAnim;
 		AnimClass * DeployAnim;
 		bool InAir;
+		unsigned char : 8, : 8, : 8;
 		int CurrentWeaponNumber;
 		int CurrentRanking;
 		int CurrentGattlingStage;
@@ -131,14 +132,17 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		unsigned AirstrikeTintStage;
 		int ForceShielded;
 		bool Deactivated;
+		unsigned char : 8, : 8, : 8;
 		TechnoClass * DrainTarget;
 		TechnoClass * DrainingMe;
 		AnimClass * DrainAnim;
 		bool Disguised;
+		unsigned char : 8, : 8, : 8;
 		unsigned DisguiseCreationFrame;
 		CDTimerClass<FrameTimerClass> InfantryBlinkTimer;
 		CDTimerClass<FrameTimerClass> DisguiseBlinkTimer;
 		bool UnlimboingInfantry;
+		unsigned char : 8, : 8, : 8;
 		CDTimerClass<FrameTimerClass> ReloadTimer;
 
 		Point2D RadarPos;
@@ -157,11 +161,13 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 
 		float WarpFactor;
 		bool unknown_bool_250;
+		unsigned char : 8, : 8, : 8;
 		Coord LastSightCoords;
 		int LastSightRange;
 		int LastSightHeight;
 		bool GapSuperCharged;
 		bool GeneratingGap;
+		unsigned char : 8, : 8;
 		int GapRadius;
 		bool BeingWarpedOut;
 		bool WarpingOut;
@@ -170,6 +176,7 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		TemporalClass * TemporalImUsing;
 		TemporalClass * TemporalTargetingMe;
 		bool IsImmobilized;
+		unsigned char : 8, : 8, : 8;
 		unsigned unknown_280;
 		int ChronoLockRemaining;
 		Coord ChronoDestCoords;
@@ -377,48 +384,44 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		virtual Cell Find_Exit_Cell(TechnoClass const * techno, unsigned) const;
 		virtual Coord Turret_Coord(int which=0) const;
 		void Create_Planning_Token(void);
-		void FUN_00705860(Coord start, Coord end);
+		void Draw_Airstrike_Targeting_Laser(Coord start, Coord end);
 		void Draw_Shaded_Line(Coord src, Coord dst, RGBClass color, unsigned char shadow);
 		void Draw_A_Link_To(Coord src, Coord dst, RGBClass color);
-		void FUN_00705D10(PlanningTokenClass * token);
-		PlanningTokenClass * FUN_00705D20(void);
+		void Set_Planning_Token(PlanningTokenClass * token);
+		PlanningTokenClass * Get_Planning_Token(void);
 		bool Has_Planning_Nodes(void);
-		bool FUN_00705D60(void);
+		bool Advance_Planning_Node(void);
 		bool TryNextPlanningTokenNode(void);
 		void Set_Current_Weapon(int which);
 		int GetEffectTintIntensity(int brightness) const;
 		int GetInvulnerabilityTintIntensity(int brightness) const;
 		int GetAirstrikeTintIntensity(int brightness) const;
-		void FUN_0070E5A0(void);
-		void FUN_0070E920(void);
-		int FUN_0070DDF0(void);
+		void Update_Iron_Curtain_Tint(void);
+		void Update_Airstrike_Tint(void);
+		int Get_Gattling_Value(void);
 		int Elevation_Bonus(void);
-		bool FUN_0070DC50(void) const;
+		bool Has_Turret_Tooltips(void) const;
 		bool Has_Turret_Weapons(void) const;
-		bool FUN_0070DCE0(void) const;
-		int FUN_0070DCF0(void) const;
-		int FUN_0070DD00(void);
+		bool Has_Current_Turret(void) const;
+		int Get_Current_Turret_Number(void) const;
+		int Check_Turret_Change(void);
 		int Get_Current_Weapon_Number(void) const;
-		bool FUN_0070DD50(void) const;
-		int FUN_0070DD70(void) const;
-		int FUN_0070DD90(void) const;
-		int FUN_0070DDA0(void) const;
-		int FUN_0070DDC0(void) const;
+		int Get_Gattling_Stage(void) const;
 		void SetCurrentWeaponStage(int stage);
 		void sub_70DE00(int value);
-		void FUN_0070DE20(int amount);
-		void FUN_0070DE40(int amount);
+		void Increase_Gattling_Value(int amount);
+		void Decrease_Gattling_Value(int amount);
 		void GattlingRateUp(int rate);
 		void ReleaseLocomotor(bool set_target);
 		void GattlingRateDown(int rate);
 		int Is_Valid_Weapon_Index(int which) const;
-		bool FUN_0070E240(WeaponDataStruct const * weapon) const;
-		bool FUN_0070E260(void) const;
-		bool FUN_0070FB50(void) const;
-		void FUN_0070FD70(BuildingClass * building);
-		void FUN_0070FE40(TechnoClass * drainer);
-		void FUN_0070FE50(void);
-		bool FUN_0070FED0(void) const;
+		bool Has_Weapon_Data(WeaponDataStruct const * weapon) const;
+		bool Has_Turret_Weapon(void) const;
+		bool Can_Enter_Tank_Bunker(void) const;
+		void Start_Power_Drain(BuildingClass * building);
+		void Set_Power_Drainer(TechnoClass * drainer);
+		void Stop_Power_Drain(void);
+		bool Is_Drainable(void) const;
 		void ImbueLocomotor(FootClass * target, CLSID clsid);
 		void Reactivate();
 		void Deactivate(void);
@@ -469,14 +472,14 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		virtual bool IsCloseEnoughToAttackCoords(Coord const & coord) const;
 		virtual bool InAuxiliarySearchRange(AbstractClass * target) const;
 		virtual void Death_Announcement(TechnoClass const * source=0) const = 0;
-		virtual int GetFireErrorWithoutRange(AbstractClass * target, int which) const;
+		virtual FireErrorType GetFireErrorWithoutRange(AbstractClass * target, int which) const;
 		virtual FireErrorType Can_Fire(AbstractClass * target, int which=0, bool check_range=false) const;
 		virtual AbstractClass * Greatest_Threat(ThreatType threat, Coord const & coord, bool) const;
 		virtual void Assign_Target(AbstractClass * target);
 		virtual BulletClass * Fire_At(AbstractClass * target, int which=0);
 		virtual void Guard(void);
 		virtual bool Captured(HouseClass * newowner, bool announce = true);
-		virtual void vt_entry_3D8(Coord const & coord, float force, bool flag);
+		virtual void Rock_From_Impact(Coord const & coord, float force, bool flag);
 		virtual bool Crash(ObjectClass * killer);
 		virtual bool IsAreaFire(void) const;
 		virtual int IsNotSprayAttack(void) const;
@@ -499,7 +502,7 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		virtual void Rocking_AI(void);
 		virtual Coord GetAttackCoordinates(void) const;
 		virtual bool IsNotWarpingIn(void) const;
-		virtual bool vt_entry_434(unsigned) const;
+		virtual bool AlwaysFalse(unsigned) const;
 		virtual void Draw_Action_Line(bool force, int unknown) const;
 		virtual unsigned GetDisguiseFlags(unsigned flags) const;
 		virtual bool IsClearlyVisibleTo(HouseClass * house) const;
@@ -517,13 +520,13 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		virtual void ClearDisguise(void);
 		virtual bool Is_Ready_To_Random_Animate(void) const;
 		virtual bool Random_Animate(void) {return(false);}
-		virtual void vt_entry_47C(AbstractClass * target);
+		virtual void Assign_Follow_Target(AbstractClass * target);
 		virtual void Assign_Destination(AbstractClass * target, bool = true);
 		virtual bool Enter_Idle_Mode(bool initial=false, bool = true);
 		bool Is_Draining(void) const;
 		virtual void UpdateSight(bool, bool, bool, HouseClass *, int);
-		virtual void vt_entry_48C(bool, bool, bool, HouseClass *);
-		virtual bool ForceCreate(Coord & coord, unsigned unk = 0);
+		virtual void RemoveSight(bool, bool, bool, HouseClass *);
+		virtual bool ForceCreate(Coord & coord, unsigned unk = 0) = 0;
 		virtual void Radar_Track(void);
 		virtual void Radar_Untrack(void);
 		virtual void Plot_On_Radar(void) const;
@@ -549,26 +552,23 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		void FUN_006FF950(void);
 		int Estimate_Damage(TechnoClass * target, WeaponTypeClass const * weapon) const;
 		LaserDrawClass * CreateLaser(AbstractClass * target, int which, WeaponTypeClass * weapon, Coord const & source_coord);
-		FireErrorType FUN_006FC090(AbstractClass * target, int which) const;
 		bool CanPassiveAcquireTargets(void) const;
 		bool CanOpportunityFire(void) const;
-		int FUN_00709460(FireErrorType error) const;
-		bool FUN_00709480(void);
+		int Can_Retain_Fire_Target(FireErrorType error) const;
+		bool Acquire_Opportunity_Target(void);
 		bool Is_Moving_Guarding_Or_Harvesting(void) const;
 		bool Is_Passive_Mission(void) const;
 		void Distribute_Fire(void);
 		int Is_Not_Guard_Or_Sticky(FireErrorType error) const;
 		bool IsMindControlled(void) const;
-		void FUN_00710460(void);
 		void EnteredOpenTopped(TechnoClass * who);
 		void ExitedOpenTopped(TechnoClass * who);
 		void SetTargetForPassengers(AbstractClass * target);
-		int FUN_00710590(void);
-		int FUN_00710600(void) const;
-		int FUN_00710630(void) const;
+		int Minimum_Passenger_Weapon_Range(void);
+		int Is_Inorganic_Unit(void) const;
+		int Is_Infantry_Or_Organic_Unit(void) const;
 		bool CanBePermaMindControlled(void) const;
 		bool Is_Immobilized(void) const {return(IsUnderEMP() || IsParalyzed() || IsBeingWarpedOut() || IsWarpingIn());}
-		void Scatter_Incoming_Infantry(void) const;
 		int Get_Collateral_Damage(void) const;
 		void Laser_Zap(AbstractClass * target, int which, WeaponTypeClass const * weapon, Coord const & source_coord);
 		void Rock(Coord const & coord, float force);
@@ -577,10 +577,8 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		void Set_Targeting_Timer(int delay);
 		void Shorten_Targeting_Timer(void);
 		bool TargetingTimerFinished(void);
-		void FUN_0070F850(void);
-		void FUN_0070F890(int duration);
-		Cell FUN_0070F8F0(int rad, unsigned unused);
-		void FUN_0070F1D0(Point2D const & point, Rect const & rect);
+		void Apply_Berzerk(int duration);
+		void Draw_Hidden_Object_Indicator(Point2D const & point, Rect const & rect);
 
 
 		bool Is_Z_Fudge_Bridge(void) const;
@@ -615,7 +613,7 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		virtual void Clicked_As_Target(int count = 7) override;
 		virtual bool Select(void) override;
 		Coord Predict_Target_Coord(void) const;
-		void FUN_007049C0(Coord start, Coord end, RGBClass color, unsigned char a, unsigned char b) const;
+		void Draw_Action_Line_Segment(Coord start, Coord end, RGBClass color, unsigned char a, unsigned char b) const;
 
 		double Area_Modify(Cell const & cell) const;
 		void StartReloading(void);
@@ -722,7 +720,7 @@ inline bool TechnoClass::CanOccupyFire(void) const { return(false); }
 inline int TechnoClass::GetOccupyRangeBonus(void) const { return(0); }
 inline int TechnoClass::GetOccupantCount(void) const { return(0); }
 inline void TechnoClass::Rocking_AI(void) {}
-inline bool TechnoClass::vt_entry_434(unsigned) const { return(false); }
+inline bool TechnoClass::AlwaysFalse(unsigned) const { return(false); }
 inline void TechnoClass::UpdateRefinerySmokeSystems(void) {}
 inline bool TechnoClass::IsDisguised(void) const { return(Disguised); }
 inline bool TechnoClass::Is_Turret_Equipped(void) const { return(TClass->IsTurretEquipped); }
@@ -759,3 +757,6 @@ inline TechnoClass const * AbstractClass::As_TechnoClass(void) const
 {
 	return(dynamic_cast<TechnoClass const *>(this));
 }
+
+// Display uses the previous name for the sight-removal slot.
+#define vt_entry_48C RemoveSight

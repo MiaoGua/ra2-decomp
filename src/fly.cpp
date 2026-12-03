@@ -309,7 +309,7 @@ bool FlyLocomotionClass::Landing_Takeoff_AI(void)
 					if (LinkedTo->In_Which_Layer() == LAYER_GROUND) {
 						LinkedTo->Assign_Destination(NULL, true);
 						LinkedTo->Transmit_Message(RADIO_TETHER);
-						LinkedTo->vt_entry_48C(false, false, false, NULL);
+						LinkedTo->RemoveSight(false, false, false, NULL);
 						LinkedTo->UpdateSight(false, false, false, NULL, 0);
 						Map.RevealArea3(LinkedTo->PositionCoord, LinkedTo->LastSightRange - 3, LinkedTo->LastSightRange + 3, false);
 					} else  {
@@ -1048,7 +1048,7 @@ void FlyLocomotionClass::Take_Off(void)
 // FUNCTION: GAMEMD 0x004CFA70
 void FlyLocomotionClass::Land(void)
 {
-	if (LinkedTo->Get_Mission() != MISSION_ENTER && LinkedTo->FUN_00705D60()) {
+	if (LinkedTo->Get_Mission() != MISSION_ENTER && LinkedTo->Advance_Planning_Node()) {
 		return;
 	}
 

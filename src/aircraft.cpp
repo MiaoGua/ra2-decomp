@@ -347,8 +347,8 @@ void AircraftClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 	BASECLASS::Draw_It(xpoint, cliprect);
 }
 
-int __fastcall FUN_0050DA80(HouseClass * house);
-int __fastcall FUN_0050DAC0(HouseClass * house);
+int __fastcall Get_Edge(HouseClass * house);
+int __fastcall Get_Opposite_Edge(HouseClass * house);
 
 // FUNCTION: GAMEMD 0x00414A10
 void AircraftClass::Draw_Rotors(Point2D const & xy, Rect const & cliprect) const
@@ -356,7 +356,7 @@ void AircraftClass::Draw_Rotors(Point2D const & xy, Rect const & cliprect) const
 }
 
 // FUNCTION: GAMEMD 0x00414A20
-bool AircraftClass::FUN_00414A20(MissionType mission) const
+bool AircraftClass::Is_Mission_Interruptible(MissionType mission) const
 {
 	switch (mission) {
 		case MISSION_RETREAT:
@@ -634,7 +634,7 @@ int AircraftClass::Do_MISSION_SPYPLANE_APPROACH(void)
 	} else if (NavCom == NULL) {
 		Assign_Destination(TarCom, true);
 	} else if (dist <= Get_Class_Weapon_Data(0)->Weapon->Range) {
-		vt_entry_48C(0, 0, 0, 0);
+		RemoveSight(0, 0, 0, 0);
 		UpdateSight(0, 0, 0, 0, Get_Class_Weapon_Data(0)->Weapon->Attack);
 		Map.RevealArea3(PositionCoord, 0, LastSightRange + 3, false);
 		VocClass::PlayAt(Rule->SpyPlaneCamera, PositionCoord);
@@ -643,7 +643,7 @@ int AircraftClass::Do_MISSION_SPYPLANE_APPROACH(void)
 	if (dist <= 0x300) {
 		QueueMission(MISSION_SPYPLANE_OVERFLY, false);
 		IsLockedStraight = true;
-		int edge = FUN_0050DAC0(House);
+		int edge = Get_Opposite_Edge(House);
 		Cell cell = Map.Calculated_Cell((SourceType)edge, CELL_NONE, CELL_NONE, SPEED_WINGED, true, MZONE_NORMAL);
 		if (cell != CELL_NONE) {
 			Assign_Destination(&Map[cell], true);
@@ -657,14 +657,14 @@ int AircraftClass::Do_MISSION_SPYPLANE_OVERFLY(void)
 {
 	int dist = Planar_Distance(TarCom);
 	if (dist <= Get_Primary_Weapon()->Range) {
-		vt_entry_48C(0, 0, 0, 0);
+		RemoveSight(0, 0, 0, 0);
 		UpdateSight(0, 0, 0, 0, Get_Class_Weapon_Data(0)->Weapon->Attack);
 		Coord coord = PositionCoord;
 		Map.RevealArea3(coord, 0, LastSightRange + 3, false);
 	}
 
 	if (NavCom == NULL) {
-		int edge = FUN_0050DAC0(House);
+		int edge = Get_Opposite_Edge(House);
 		Cell cell = Map.Calculated_Cell((SourceType)edge, CELL_NONE, CELL_NONE, SPEED_WINGED, true, MZONE_NORMAL);
 		if (cell != CELL_NONE) {
 			Assign_Destination(&Map[cell], true);
@@ -725,7 +725,7 @@ int AircraftClass::Do_MISSION_RETREAT(void)
 {
 	if (NavCom == NULL) {
 		int edge = House->Control.Edge;
-		if (edge < 0 || edge > 3) edge = FUN_0050DA80(House);
+		if (edge < 0 || edge > 3) edge = Get_Edge(House);
 		Cell cell = Map.Calculated_Cell((SourceType)edge, CELL_NONE, CELL_NONE, SPEED_WINGED, true, MZONE_NORMAL);
 		if (cell != CELL_NONE) {
 			Assign_Destination(&Map[cell], true);
@@ -1007,7 +1007,7 @@ void AircraftClass::Drop_Off_Cargo(void)
 		Cargo.Attach(unit);
 	} else {
 		unit->IsInTransport = false;
-		unit->vt_entry_48C(0, 0, 0, 0);
+		unit->RemoveSight(0, 0, 0, 0);
 		unit->UpdateSight(0, 0, 0, 0, 0);
 		Map.RevealArea3(PositionCoord, unit->LastSightRange - 3, unit->LastSightRange + 3, false);
 		Cell nearby = Nearby_Location();
@@ -1926,7 +1926,7 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 
 			{
 				IsLockedStraight = false;
-				int edge = FUN_0050DA80(House);
+				int edge = Get_Edge(House);
 				Cell cell = Map.Calculated_Cell((SourceType)edge, CELL_NONE, CELL_NONE, SPEED_WINGED, true, MZONE_NORMAL);
 				Assign_Destination(&Map[cell], true);
 			}
@@ -2753,7 +2753,7 @@ bool AircraftClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
 // TechnoClass::Rocking_AI
 
 // FUNCTION: GAMEMD 0x0041BFF0
-// TechnoClass::vt_entry_434
+// TechnoClass::AlwaysFalse
 
 // FUNCTION: GAMEMD 0x0041C000
 // TechnoClass::UpdateRefinerySmokeSystems

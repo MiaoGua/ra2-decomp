@@ -845,7 +845,7 @@ bool Read_Scenario(char const * fname)
 	}
 
 	for (int house = Houses.Count() - 1; house >= 0; house--) {
-		Houses[house]->FUN_0050D610();
+		Houses[house]->Record_Starting_Forces();
 	}
 
 	return(true);
@@ -1683,7 +1683,7 @@ void Multiplayer_Last_Minute_Fixups(bool official)
 		Session.MPGameMode->AllyTeams();
 		Session.MPGameMode->vt_entry_8C();
 	}
-	Scen->FUN_0068C050();
+	Scen->Assign_Secret_Lab_Production();
 	memset(Session.PlayerChatEnabled, true, sizeof(Session.PlayerChatEnabled));
 }
 
@@ -1696,7 +1696,7 @@ void Clear_Radar_Events(void);
 extern BeaconManagerClass BeaconManager;
 extern CCINIClass UIMDINI;
 
-int FUN_0068BFE0(void);
+int Get_Scenario_Start_Side(void);
 
 // FUNCTION: GAMEMD 0x00686B20
 bool Read_Scenario_INI(CCINIClass & ini, bool is_mapgen)
@@ -1893,7 +1893,7 @@ again:
 
 	ScenarioCRC = 0;
 
-	int side = FUN_0068BFE0();
+	int side = Get_Scenario_Start_Side();
 
 	if (Session.Type == GAME_NORMAL) {
 		HouseClass::Read_All(ini);
@@ -2195,7 +2195,7 @@ void Assign_Houses(void)
 		housep->Init_Data(player->Player.Color, (HousesType)player->Player.House, Session.Options.Credits);
 
 		housep->Scheme = Session.Color_Index_To_Scheme(player->Player.Color);
-		housep->FUN_0050B840();
+		housep->Update_Remap_Color();
 		housep->Update_Laser_Color();
 		housep->StartingPoint = player->Get_Start();
 		housep->StartingAllies = player->Slot.Team;
@@ -2228,7 +2228,7 @@ void Assign_Houses(void)
 			housep->IsHuman = false;
 			housep->Init_Data(color, (HousesType)country, Session.Options.Credits);
 			housep->Scheme = Session.Color_Index_To_Scheme(color);
-			housep->FUN_0050B840();
+			housep->Update_Remap_Color();
 			housep->Update_Laser_Color();
 			housep->StartingPoint = Session.Options.AISlots.Starts[slot];
 			housep->StartingAllies = Session.Options.AISlots.Allies[slot];
@@ -2252,11 +2252,11 @@ void Assign_Houses(void)
 
 	HouseClass * neutral_house = new HouseClass(HouseTypes[HouseTypeClass::From_Name("Neutral")]);
 	neutral_house->Scheme = Fetch_Scheme_Index_By_Name("LightGrey", 53);
-	neutral_house->FUN_0050B840();
+	neutral_house->Update_Remap_Color();
 
 	HouseClass * special_house = new HouseClass(HouseTypes[HouseTypeClass::From_Name("Special")]);
 	special_house->Scheme = Fetch_Scheme_Index_By_Name("LightGrey", 53);
-	special_house->FUN_0050B840();
+	special_house->Update_Remap_Color();
 }
 
 // FUNCTION: GAMEMD 0x00688380
@@ -3418,7 +3418,7 @@ char const * ScenarioClass::First_Unused_Waypoint_Name(void) const
 }
 
 // FUNCTION: GAMEMD 0x0068BFE0
-int FUN_0068BFE0(void)
+int Get_Scenario_Start_Side(void)
 {
 	int result = 0;
 
@@ -3437,7 +3437,7 @@ int FUN_0068BFE0(void)
 }
 
 // FUNCTION: GAMEMD 0x0068C030
-int ScenarioClass::FUN_0068C030(int index) const
+int ScenarioClass::Get_House_Index(int index) const
 {
 	if (index >= 0 && index < 16) {
 		return(HouseIndices[index]);
@@ -3448,7 +3448,7 @@ int ScenarioClass::FUN_0068C030(int index) const
 extern DynamicVectorClass<BuildingClass *> DAT_008B41E0;
 
 // FUNCTION: GAMEMD 0x0068C050
-void ScenarioClass::FUN_0068C050(void)
+void ScenarioClass::Assign_Secret_Lab_Production(void)
 {
 	TechnoTypeClass const * type = NULL;
 	if (DAT_008B41E0.Count() > 0 && Rule->SecretSum > 0 && Rule->SecretSum >= DAT_008B41E0.Count()) {

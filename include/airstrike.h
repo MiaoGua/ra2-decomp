@@ -48,12 +48,12 @@ class AirstrikeClass : public AbstractClass
 		virtual void Compute_CRC(CRCEngine & crc) const override;
 		virtual void AI(void) override;
 		void StartMission(ObjectClass * target);
-		void FUN_0041D860(ObjectClass * target);
+		void Dispatch_Airstrike_Team(ObjectClass * target);
 		void ResetTarget(ObjectClass * target);
 		void ClearTarget(void);
-		void FUN_0041DC60(void);
-		void FUN_0041DD10(void);
+		void Record_Plane_Release(void);
+		void Dissolve_Team(void);
 		void InvalidatePointer(AbstractClass * ptr);
-		void FUN_0041DC80(FootClass * foot);
-		bool FUN_0041D7E0(ObjectClass * target);
+		void Remove_Team_Member(FootClass * foot);
+		bool Can_Start_Or_Retarget(ObjectClass * target);
 };

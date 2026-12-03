@@ -546,7 +546,7 @@ int IPXManagerClass::Global_Channel_Op(int a1, int a2, int a3, int a4, int a5, i
 {
 	if (!IPXStatus || !Listening) return 0;
 
-	return GlobalChannel->vt_entry_38(a1, a2, a3, a4, a5, a6);
+	return GlobalChannel->Peek_Packet(a1, a2, a3, a4, a5, a6);
 }
 
 // FUNCTION: GAMEMD 0x005413F0
@@ -554,7 +554,7 @@ void IPXManagerClass::Global_Channel_Op_3C(int a1)
 {
 	if (!IPXStatus || !Listening) return;
 
-	GlobalChannel->vt_entry_3C(a1);
+	GlobalChannel->Mark_Packet_Read(a1);
 }
 
 // FUNCTION: GAMEMD 0x00541410
@@ -766,8 +766,8 @@ int IPXManagerClass::Service(void)
 											unsigned short oldport = Session.PlayerPorts[i];
 											Session.PlayerPorts[i] = port;
 											OwnerTalk.Set_Port(Session.Players[i]->Player.ID, port);
-											GlobalChannel->vt_entry_40(&address, oldport);
-											GlobalChannel->vt_entry_40(&address, Session.Players[i]->Address.Get_Port());
+											GlobalChannel->Discard_Send_Packets_To(&address, oldport);
+											GlobalChannel->Discard_Send_Packets_To(&address, Session.Players[i]->Address.Get_Port());
 											Session.Players[i]->Address = address;
 											Session.Players[i]->Address.Set_Port(port);
 											OwnerTalk.Set_Address(Session.Players[i]->Player.ID, &Session.Players[i]->Address);
@@ -1350,7 +1350,7 @@ void IPXManagerClass::Global_Channel_Set_FieldC8(void)
 void IPXManagerClass::Global_Channel_Op_40(IPXAddressClass *address, unsigned short port)
 {
 	if (GlobalChannel) {
-		GlobalChannel->vt_entry_40(address, port);
+		GlobalChannel->Discard_Send_Packets_To(address, port);
 	}
 }
 
@@ -1358,7 +1358,7 @@ void IPXManagerClass::Global_Channel_Op_40(IPXAddressClass *address, unsigned sh
 void IPXManagerClass::Global_Channel_Op_44(unsigned a1)
 {
 	if (GlobalChannel) {
-		GlobalChannel->vt_entry_44(a1);
+		GlobalChannel->Discard_Old_Receive_Packets(a1);
 	}
 }
 

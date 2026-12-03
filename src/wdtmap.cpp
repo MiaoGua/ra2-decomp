@@ -112,8 +112,8 @@ Rect MSFrameAnim::Get_Rect(void) const
 }
 
 // FUNCTION: GAMEMD 0x00767FB0
-// ?FUN_00767FB0@WorldDominationTour@@YI?AV?$rc_ptr@VMap@WorldDominationTour@@@@HHH@Z
-rc_ptr<Map> __fastcall WorldDominationTour::FUN_00767FB0(int map_id, int vq_anim, int faction)
+// ?Create_Map@WorldDominationTour@@YI?AV?$rc_ptr@VMap@WorldDominationTour@@@@HHH@Z
+rc_ptr<Map> __fastcall WorldDominationTour::Create_Map(int map_id, int vq_anim, int faction)
 {
 	return rc_ptr<Map>(new Map(map_id, vq_anim, faction));
 }
@@ -273,16 +273,16 @@ void Map::Load(INIClass const & ini, Selection * selection, bool value)
 
 	for (int id = 0; id < MAX_WDT_TERRITORIES; id++) {
 		if (ini.Get_String(section, "Territory" + Wstring_FromInt(id, 2), (char const *)NULL, buffer) > 0) {
-			rc_ptr<Territory> territory = FUN_0076F910(id, ini, buffer, Name, key);
+			rc_ptr<Territory> territory = Create_Territory(id, ini, buffer, Name, key);
 			Territories.Add(territory);
 		}
 	}
 
 	for (int owner = 0; owner < Territories.Count(); owner++) {
-		Territories[owner]->FUN_0076FB90(selection, OverlayDrawer, Origin);
+		Territories[owner]->Create_Owner_Animation(selection, OverlayDrawer, Origin);
 	}
 	for (int highlight = 0; highlight < Territories.Count(); highlight++) {
-		Territories[highlight]->FUN_0076FC50(selection, OverlayDrawer, Origin);
+		Territories[highlight]->Create_Highlight_Animation(selection, OverlayDrawer, Origin);
 	}
 }
 
@@ -477,7 +477,7 @@ inline void Rewind(RECT_ITER & it, RECT_LIST & list)
 }
 
 // FUNCTION: GAMEMD 0x00769550
-void __fastcall FUN_00769550(Wstring const & map_name, Wstring const & pcx_file_name)
+void __fastcall Write_WDT_Map_INI(Wstring const & map_name, Wstring const & pcx_file_name)
 {
 	CDFileClass ifile;
 	ifile.Open("WDTMapMD.ini", 1);

@@ -580,7 +580,7 @@ static int FindVoxChecked(char const * name)
 }
 
 // FUNCTION: GAMEMD 0x00753000
-void __fastcall FUN_00753000(INIClass & ini)
+void __fastcall LoadVoxDialogList(INIClass & ini)
 {
 	char const * const SECTION = "DialogList";
 
@@ -635,7 +635,7 @@ bool __fastcall Is_Speech_Finished(int index)
 }
 
 // FUNCTION: GAMEMD 0x007532D0
-VoxClass * FUN_007532D0(char const * name)
+VoxClass * VoxClass_From_Name(char const * name)
 {
 	if (name == NULL) return(NULL);
 
@@ -660,7 +660,7 @@ char const * Vox_Name(VoxType vox)
 }
 
 // FUNCTION: GAMEMD 0x00753350
-int __fastcall FUN_00753350(VoxClass * vox)
+int __fastcall GetVoxIndex(VoxClass * vox)
 {
 	return VoxArray.ID(vox);
 }
