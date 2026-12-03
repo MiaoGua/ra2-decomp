@@ -100,7 +100,7 @@ void Chain_Reaction_Damage(Cell const & cell)
 {
 }
 
-extern int const DAT_007ED3D0[];
+extern int const Map_CellSpreadRadiusCounts[];
 namespace Unsorted { extern Cell CellSpreadTable[]; }
 
 struct DamageGroup {
@@ -184,7 +184,7 @@ int __fastcall Explosion_Damage(
 
 	int rings = (int)(warhead->SpreadFactor + 0.99);
 
-	for (int m = 0; m < DAT_007ED3D0[rings]; m++) {
+	for (int m = 0; m < Map_CellSpreadRadiusCounts[rings]; m++) {
 		Cell tcell = cell + Unsorted::CellSpreadTable[m];
 		cptr = &Map[tcell];
 

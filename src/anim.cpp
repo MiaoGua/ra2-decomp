@@ -65,7 +65,7 @@ extern DynamicVectorClass<AnimClass *> MoveFlashes;
 namespace Game { extern bool bDirect3DIsUseable; }
 void __fastcall FUN_00489280(Coord const & coord, int damage, TechnoClass * source, WarheadTypeClass const * warhead, bool affect_tiberium, HouseClass * house);
 void __fastcall FUN_004A3C30(void * palette, int rate, void (* callback)(void));
-extern const double DAT_007E3570;
+extern const double Global_RandomFractionScale;
 
 class AudioEvent;
 AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioController * controller);
@@ -76,7 +76,7 @@ namespace FPSCounter { extern unsigned CurrentFrameRate; }
 namespace Detail { unsigned GetMinFrameRate(void); }
 #include "texture3d.h"
 
-extern Texture3DCache * DAT_008A0E10;
+extern Texture3DCache * DSurf_TriangleCache;
 
 // SYNTHETIC: GAMEMD 0x00421CB0 SYMBOL
 // _$E106
@@ -854,7 +854,7 @@ void AnimClass::Middle(void)
 	}
 
 	if (HeightAGL < 30) {
-		if (Type->Scorch && (!Type->Crater || Scen->RandomNumber(0, 0x7FFFFFFE) * DAT_007E3570 < 0.5)) {
+		if (Type->Scorch && (!Type->Crater || Scen->RandomNumber(0, 0x7FFFFFFE) * Global_RandomFractionScale < 0.5)) {
 			SmudgeTypeClass::Scorch_The_Ground(Center_Coord(), width, height, false);
 		} else if (Type->Crater) {
 			cellptr->Reduce_Tiberium(6);
@@ -1437,8 +1437,8 @@ void AnimClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 		tri[1].Set_Vertex(0, top_left.X, top_left.Y, upper_z, 0.0f, 0.0f);
 		tri[1].Set_Vertex(1, bottom_right.X, bottom_right.Y, lower_z, 1.0f, 1.0f);
 		tri[1].Set_Vertex(2, bottom_right.X, top_left.Y, upper_z, 1.0f, 0.0f);
-		DAT_008A0E10->Add(tri[0]);
-		DAT_008A0E10->Add(tri[1]);
+		DSurf_TriangleCache->Add(tri[0]);
+		DSurf_TriangleCache->Add(tri[1]);
 		return;
 	}
 	if (FPSCounter::CurrentFrameRate < Detail::GetMinFrameRate() && Type->DetailLevel > 1) {

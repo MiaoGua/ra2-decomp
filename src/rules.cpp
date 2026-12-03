@@ -2366,7 +2366,7 @@ bool RulesClass::Do_Movies(CCINIClass const & ini)
 	return(false);
 }
 
-extern int DAT_008427CC;
+extern int Tab_InvalidCommandButton;
 void __fastcall Set_Command_Position(int button, int slot);
 int __fastcall Find_Command_Button_Index(char const * name);
 void __fastcall Set_Command_Button_Count(int count);
@@ -2382,14 +2382,14 @@ bool RulesClass::Read_AdvancedCommandBar(CCINIClass const & ini, bool multiplaye
 	char buffer[512];
 	if (ini.Is_Present(section)) {
 		for (int i = 0; i < 25; i++) {
-			Set_Command_Position(i, DAT_008427CC);
+			Set_Command_Position(i, Tab_InvalidCommandButton);
 		}
 		if (ini.Get_String(section, BUTTONLIST, NONE, buffer, sizeof(buffer))) {
 			int count = 0;
 			int slot = 0;
 			for (char * token = strtok(buffer, ","); token; token = strtok(NULL, ",")) {
 				int button = Find_Command_Button_Index(token);
-				if (button != DAT_008427CC) {
+				if (button != Tab_InvalidCommandButton) {
 					Set_Command_Position(button, slot);
 				}
 				count++;

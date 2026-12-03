@@ -27,7 +27,7 @@
 
 #include "filesystem.h"
 
-extern char DAT_00889F64[];
+extern char Global_EmptyString[];
 
 // SYNTHETIC: GAMEMD 0x006CE380 SYMBOL
 // _$E2

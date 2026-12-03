@@ -22,7 +22,7 @@
 // _$E13
 
 void __cdecl DebugString(char const * format, ...);
-extern int DAT_00841F3C;
+extern int Net_RouterForwardPort;
 #include "ownertalk.h"
 // SYNTHETIC: GAMEMD 0x0053F8A0 SYMBOL
 // _$E40
@@ -431,14 +431,14 @@ int IPXGlobalConnClass::Send_To(char *buf, int buflen, IPXAddressClass *address,
 		}
 
 		dest = Session.PacketRouterAddress;
-		dest_port = DAT_00841F3C;
+		dest_port = Net_RouterForwardPort;
 		if (Session.PacketRouterAddressTranslate == Session.Players[0]->Address && dest.Is_Same_Node(Session.Players[0]->Address)) {
 			((GlobalHeaderType *)buf)->ForwardPort = 0;
 			memset(&((GlobalHeaderType *)buf)->ForwardAddress, 0, 4);
 		}
 		else {
 			dest_port = Session.PacketRouterPort;
-			((GlobalHeaderType *)buf)->ForwardPort = DAT_00841F3C;
+			((GlobalHeaderType *)buf)->ForwardPort = Net_RouterForwardPort;
 			memset(&((GlobalHeaderType *)buf)->ForwardAddress, 0, 4);
 		}
 	}

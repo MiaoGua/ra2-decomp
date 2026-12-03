@@ -31,7 +31,7 @@ struct CacheNode {
 	void * Value;
 };
 
-static CacheNode * DAT_00ABF00C = NULL;
+static CacheNode * Mix_CacheTreeRoot = NULL;
 void Exit_Process(int code);
 
 #include "msanim.h"
@@ -204,7 +204,7 @@ void const * FileSystem::LoadFile(char const * name, bool as_shape)
 	CRCEngine crc;
 	int id = crc(upper, strlen(upper));
 
-	CacheNode * node = CacheTree_Find(id, DAT_00ABF00C);
+	CacheNode * node = CacheTree_Find(id, Mix_CacheTreeRoot);
 	if (node) return(node->Value);
 
 	CCFileClass file(name);
@@ -212,7 +212,7 @@ void const * FileSystem::LoadFile(char const * name, bool as_shape)
 
 	node = new CacheNode;
 	node->Key = id;
-	CacheTree_Insert(node, &DAT_00ABF00C);
+	CacheTree_Insert(node, &Mix_CacheTreeRoot);
 
 	void * data;
 	if (!as_shape && strstr(upper, ".SHP") == NULL) {
@@ -233,14 +233,14 @@ void Uncache_Shape(char const * name)
 
 	CRCEngine crc;
 	int id = crc(upper, strlen(upper));
-	CacheTree_Clear(id, DAT_00ABF00C);
+	CacheTree_Clear(id, Mix_CacheTreeRoot);
 }
 
 // FUNCTION: GAMEMD 0x005B4310
 void MixFileClass::DestroyCache(void)
 {
-	CacheTree_Destroy(DAT_00ABF00C);
-	DAT_00ABF00C = NULL;
+	CacheTree_Destroy(Mix_CacheTreeRoot);
+	Mix_CacheTreeRoot = NULL;
 }
 
 // FUNCTION: GAMEMD 0x005B4350

@@ -151,9 +151,9 @@ void __fastcall Disassociate_Main_Window_IME_Context(void);
 void __fastcall Set_WOL_Away_Message(bool a, wchar_t const * text);
 extern bool ScenarioStarted;
 extern void * AudioGroupAttribs1;
-extern int DAT_0083D834;
-extern bool DAT_00B054CC;
-extern int DAT_00B07784;
+extern int Scen_SavedAudioGroupLevel;
+extern bool Scen_InputLockedBeforeHold;
+extern int Scen_InputUnlockFrame;
 extern bool UserInputLocked;
 void __fastcall Audio_Pause_All(void);
 void __fastcall Audio_Resume_All(void);
@@ -459,7 +459,7 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 void Pause_Scenario(void)
 {
 	Audio_Pause_All();
-	DAT_0083D834 = FUN_004072B0(AudioGroupAttribs1);
+	Scen_SavedAudioGroupLevel = FUN_004072B0(AudioGroupAttribs1);
 	FUN_00407150(AudioGroupAttribs1, 0x4000);
 
 	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
@@ -493,8 +493,8 @@ void Resume_Scenario(void)
 		ToolTips->Activate(Options.ToolTips);
 	}
 
-	FUN_00407150(AudioGroupAttribs1, DAT_0083D834);
-	DAT_0083D834 = 0x4000;
+	FUN_00407150(AudioGroupAttribs1, Scen_SavedAudioGroupLevel);
+	Scen_SavedAudioGroupLevel = 0x4000;
 	FUN_005BF500(false);
 	Audio_Resume_All();
 }
@@ -517,8 +517,8 @@ void __fastcall Hold_Scenario(int seconds)
 			Scen->ElapsedTimer.Stop();
 		}
 
-		DAT_00B054CC = Scen->IsInputLocked;
-		if (!DAT_00B054CC) {
+		Scen_InputLockedBeforeHold = Scen->IsInputLocked;
+		if (!Scen_InputLockedBeforeHold) {
 			Lock_Scenario_Input();
 		}
 	}
@@ -536,7 +536,7 @@ void Release_Scenario(void)
 		return;
 	}
 
-	if (!DAT_00B054CC) {
+	if (!Scen_InputLockedBeforeHold) {
 		Unlock_Scenario_Input();
 	}
 
@@ -556,7 +556,7 @@ void Lock_Scenario_Input(void)
 	Scen->IsInputLocked = true;
 	UserInputLocked = true;
 	Keyboard->Clear();
-	DAT_00B07784 = 0;
+	Scen_InputUnlockFrame = 0;
 }
 
 // FUNCTION: GAMEMD 0x00684290
@@ -571,7 +571,7 @@ void Unlock_Scenario_Input(void)
 	Scen->IsInputLocked = false;
 	UserInputLocked = false;
 	Keyboard->Clear();
-	DAT_00B07784 = 0;
+	Scen_InputUnlockFrame = 0;
 }
 
 // FUNCTION: GAMEMD 0x006842F0
@@ -995,7 +995,7 @@ void Clear_Scenario(void)
 
 	Scen->UniqueID = 1000 * 1000;
 	Scen->RandomNumber.unknown_00 = true;
-	DAT_0083D834 = 0x4000;
+	Scen_SavedAudioGroupLevel = 0x4000;
 	FUN_00407150(AudioGroupAttribs1, 0x4000);
 	Sound_Clear_Static();
 
@@ -1688,8 +1688,8 @@ void Multiplayer_Last_Minute_Fixups(bool official)
 }
 
 #include "beacon.h"
-extern wchar_t DAT_00887734[];
-extern char DAT_00889F64[];
+extern wchar_t MP_EmptyWideString[];
+extern char Global_EmptyString[];
 bool __fastcall Prep_For_Side(int side);
 void __fastcall Assign_House_Starting_Points(bool official);
 void Clear_Radar_Events(void);
@@ -1752,12 +1752,12 @@ again:
 
 			Scen->Description[0] = L'\0';
 			if (mini.Is_Present(Scen->ScenarioName, "Name")) {
-				mini.Get_UnicodeString(Scen->ScenarioName, "Name", DAT_00887734, Scen->Description, ARRAY_SIZE(Scen->Description));
+				mini.Get_UnicodeString(Scen->ScenarioName, "Name", MP_EmptyWideString, Scen->Description, ARRAY_SIZE(Scen->Description));
 			}
 
 			Scen->BriefingText[0] = L'\0';
 			if (mini.Is_Present(Scen->ScenarioName, "Briefing")) {
-				mini.Get_String(Scen->ScenarioName, "Briefing", DAT_00889F64, Scen->BriefingCSF, sizeof(Scen->BriefingCSF));
+				mini.Get_String(Scen->ScenarioName, "Briefing", Global_EmptyString, Scen->BriefingCSF, sizeof(Scen->BriefingCSF));
 				if (strlen(Scen->BriefingCSF) != 0) {
 					wcsncpy(Scen->BriefingText, StringTable::LoadString(Scen->BriefingCSF, NULL, "D:\\ra2mdpost\\Scenario.CPP", 0xc5f), ARRAY_SIZE(Scen->BriefingText));
 					Scen->BriefingText[ARRAY_SIZE(Scen->BriefingText) - 1] = L'\0';
@@ -1766,7 +1766,7 @@ again:
 
 			Scen->UIName[0] = '\0';
 			if (mini.Is_Present(Scen->ScenarioName, "UIName")) {
-				mini.Get_String(Scen->ScenarioName, "UIName", DAT_00889F64, Scen->UIName, sizeof(Scen->UIName));
+				mini.Get_String(Scen->ScenarioName, "UIName", Global_EmptyString, Scen->UIName, sizeof(Scen->UIName));
 				if (strlen(Scen->UIName) != 0) {
 					wcsncpy(Scen->Description, StringTable::LoadString(Scen->UIName, NULL, "D:\\ra2mdpost\\Scenario.CPP", 0xc6b), ARRAY_SIZE(Scen->Description));
 					Scen->Description[ARRAY_SIZE(Scen->Description) - 1] = L'\0';
@@ -1782,12 +1782,12 @@ again:
 
 			Scen->LSLoadMessage[0] = '\0';
 			if (mini.Is_Present(Scen->ScenarioName, "LSLoadMessage")) {
-				mini.Get_String(Scen->ScenarioName, "LSLoadMessage", DAT_00889F64, Scen->LSLoadMessage, sizeof(Scen->LSLoadMessage));
+				mini.Get_String(Scen->ScenarioName, "LSLoadMessage", Global_EmptyString, Scen->LSLoadMessage, sizeof(Scen->LSLoadMessage));
 			}
 
 			Scen->LSBrief[0] = '\0';
 			if (mini.Is_Present(Scen->ScenarioName, "LSLoadBriefing")) {
-				mini.Get_String(Scen->ScenarioName, "LSLoadBriefing", DAT_00889F64, Scen->LSBrief, sizeof(Scen->LSBrief));
+				mini.Get_String(Scen->ScenarioName, "LSLoadBriefing", Global_EmptyString, Scen->LSBrief, sizeof(Scen->LSBrief));
 			}
 
 			if (mini.Is_Present(Scen->ScenarioName, "LS640BriefLocX")) {
@@ -1805,17 +1805,17 @@ again:
 
 			Scen->LS640BkgdName[0] = '\0';
 			if (mini.Is_Present(Scen->ScenarioName, "LS640BkgdName")) {
-				mini.Get_String(Scen->ScenarioName, "LS640BkgdName", DAT_00889F64, Scen->LS640BkgdName, sizeof(Scen->LS640BkgdName));
+				mini.Get_String(Scen->ScenarioName, "LS640BkgdName", Global_EmptyString, Scen->LS640BkgdName, sizeof(Scen->LS640BkgdName));
 			}
 
 			Scen->LS800BkgdName[0] = '\0';
 			if (mini.Is_Present(Scen->ScenarioName, "LS800BkgdName")) {
-				mini.Get_String(Scen->ScenarioName, "LS800BkgdName", DAT_00889F64, Scen->LS800BkgdName, sizeof(Scen->LS800BkgdName));
+				mini.Get_String(Scen->ScenarioName, "LS800BkgdName", Global_EmptyString, Scen->LS800BkgdName, sizeof(Scen->LS800BkgdName));
 			}
 
 			Scen->LS800BkgdPal[0] = '\0';
 			if (mini.Is_Present(Scen->ScenarioName, "LS800BkgdPal")) {
-				mini.Get_String(Scen->ScenarioName, "LS800BkgdPal", DAT_00889F64, Scen->LS800BkgdPal, sizeof(Scen->LS800BkgdPal));
+				mini.Get_String(Scen->ScenarioName, "LS800BkgdPal", Global_EmptyString, Scen->LS800BkgdPal, sizeof(Scen->LS800BkgdPal));
 			}
 		}
 	}
@@ -2148,7 +2148,7 @@ void Write_Scenario_INI(char const * fname, bool mplayer)
 	ini.Save(rawfile, true);
 }
 
-extern HouseClass * DAT_00AC1198;
+extern HouseClass * ObserverHouse;
 
 // FUNCTION: GAMEMD 0x00687F10
 void Assign_Houses(void)
@@ -2166,7 +2166,7 @@ void Assign_Houses(void)
 	for (i = 0; i < MAX_PLAYERS; i++) {
 		assigned[i] = false;
 	}
-	DAT_00AC1198 = NULL;
+	ObserverHouse = NULL;
 
 	for (i = 0; i < count; i++) {
 		int index = -1;
@@ -2205,7 +2205,7 @@ void Assign_Houses(void)
 			PlayerPtr->IsPlayerControl = true;
 		}
 		if (player->Slot.SpectatorFlag == -1) {
-			DAT_00AC1198 = housep;
+			ObserverHouse = housep;
 		}
 
 		housep->Control.TechLevel = BuildLevel;
@@ -2927,7 +2927,7 @@ bool ScenarioClass::ReadStartPoints(CCINIClass const & ini)
 	return(true);
 }
 
-extern char DAT_00889F64[];
+extern char Global_EmptyString[];
 
 // FUNCTION: GAMEMD 0x00689E90
 bool ScenarioClass::Read_INI(CCINIClass & ini)
@@ -3040,7 +3040,7 @@ bool ScenarioClass::Read_INI(CCINIClass & ini)
 
 	if (Session.Type == GAME_NORMAL) {
 		char player[20];
-		ini.Get_String(BASIC, "Player", DAT_00889F64, player, sizeof(player));
+		ini.Get_String(BASIC, "Player", Global_EmptyString, player, sizeof(player));
 		int index = HouseClass::FindIndexByName(player);
 		if (index == -1) {
 			index = 0;
@@ -3445,19 +3445,19 @@ int ScenarioClass::Get_House_Index(int index) const
 	return(-1);
 }
 
-extern DynamicVectorClass<BuildingClass *> DAT_008B41E0;
+extern DynamicVectorClass<BuildingClass *> Global_SecretLaboratoryBuildingVector;
 
 // FUNCTION: GAMEMD 0x0068C050
 void ScenarioClass::Assign_Secret_Lab_Production(void)
 {
 	TechnoTypeClass const * type = NULL;
-	if (DAT_008B41E0.Count() > 0 && Rule->SecretSum > 0 && Rule->SecretSum >= DAT_008B41E0.Count()) {
+	if (Global_SecretLaboratoryBuildingVector.Count() > 0 && Rule->SecretSum > 0 && Rule->SecretSum >= Global_SecretLaboratoryBuildingVector.Count()) {
 		DynamicVectorClass<int> choices;
 		for (int index = 0; index < Rule->SecretSum; index++) {
 			choices.Add(index);
 		}
 
-		for (int lab = 0; lab < DAT_008B41E0.Count(); lab++) {
+		for (int lab = 0; lab < Global_SecretLaboratoryBuildingVector.Count(); lab++) {
 			int pick = Scen->RandomNumber(0, choices.Count() - 1);
 			choices.Delete_Index(pick);
 
@@ -3475,7 +3475,7 @@ void ScenarioClass::Assign_Secret_Lab_Production(void)
 				type = Rule->SecretInfantry[pick];
 			}
 			if (type != NULL) {
-				DAT_008B41E0[lab]->SecretProduction = const_cast<TechnoTypeClass *>(type);
+				Global_SecretLaboratoryBuildingVector[lab]->SecretProduction = const_cast<TechnoTypeClass *>(type);
 			}
 		}
 	}

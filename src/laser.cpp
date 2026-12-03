@@ -252,7 +252,7 @@ namespace Game { extern bool bDirect3DIsUseable; }
 
 #include "texture3d.h"
 
-extern Texture3DCache * DAT_008A0E10;
+extern Texture3DCache * DSurf_TriangleCache;
 
 // FUNCTION: GAMEMD 0x005509F0
 void LaserDrawClass::Draw_House_Color_Laser(void)
@@ -368,7 +368,7 @@ void LaserDrawClass::Draw_House_Color_Laser(void)
 		}
 	}
 
-	if (Game::bDirect3DIsUseable && DAT_008A0E10 != NULL && DepthBuffer != NULL) {
+	if (Game::bDirect3DIsUseable && DSurf_TriangleCache != NULL && DepthBuffer != NULL) {
 		float start_depth = (((unsigned)(unsigned short)(DepthBuffer->Get_Scroll() + DepthBuffer->Bounds.Y - start_pixel.Y - DSurface::ViewBounds.Y) + start_z) & 0xFFFF);
 		float start_zf = start_depth / 65535.0f;
 		float end_depth = (((unsigned)(unsigned short)(DepthBuffer->Get_Scroll() + DepthBuffer->Bounds.Y - end_pixel.Y - DSurface::ViewBounds.Y) + end_z) & 0xFFFF);
@@ -387,8 +387,8 @@ void LaserDrawClass::Draw_House_Color_Laser(void)
 		tri[1].Set_Vertex(0, start1.X, start1.Y, start_zf, 0.0f, 1.0f);
 		tri[1].Set_Vertex(1, end1.X, end1.Y, end_zf, 1.0f, 1.0f);
 		tri[1].Set_Vertex(2, end0.X, end0.Y, end_zf, 1.0f, 0.0f);
-		DAT_008A0E10->Add(tri[0]);
-		DAT_008A0E10->Add(tri[1]);
+		DSurf_TriangleCache->Add(tri[0]);
+		DSurf_TriangleCache->Add(tri[1]);
 	} else if (high_detail) {
 		DSurface::Temp->DrawRGBMultiplyingLine(DSurface::ViewBounds, start_pixel, end_pixel, bright, current_intensity, start_z, end_z);
 	} else {

@@ -81,7 +81,7 @@ wchar_t * __fastcall Narrow_To_Wide(char const * text);
 // SYNTHETIC: GAMEMD 0x00734620 SYMBOL
 // _$E41
 
-CSFLanguage DAT_00845678[] = {
+CSFLanguage UICmd_CsfLanguages[] = {
 	{CSF_US, "US", "us", "e"},
 	{CSF_UK, "UK", "uk", "e"},
 	{CSF_GERMAN, "German", "ge", "g"},
@@ -98,7 +98,7 @@ CSFLanguage DAT_00845678[] = {
 // FUNCTION: GAMEMD 0x00734640
 CSFLanguage const * __fastcall StringTable::GetLanguage(CSFLanguages language)
 {
-	for (CSFLanguage const * entry = DAT_00845678; entry->Index != CSF_UNKNOWN; entry++) {
+	for (CSFLanguage const * entry = UICmd_CsfLanguages; entry->Index != CSF_UNKNOWN; entry++) {
 		if (entry->Index == language) {
 			return entry;
 		}
@@ -120,7 +120,7 @@ char const * __fastcall StringTable::GetLanguageName(CSFLanguages language)
 #include "session.h"
 #include "mapgen.h"
 
-extern char DAT_00B13EB0[];
+extern char UICmd_CsfFilename[];
 void __cdecl DebugString(char const * format, ...);
 
 static inline int _Read_Header(char const * name)
@@ -152,14 +152,14 @@ int __fastcall StringTable::LoadFile(char const * filename)
 	FileName = (char *)filename;
 	IsLoaded = 1;
 	MaxLabelLen = 0;
-	strcpy(DAT_00B13EB0, filename);
-	char * dot = strchr(DAT_00B13EB0, '.');
+	strcpy(UICmd_CsfFilename, filename);
+	char * dot = strchr(UICmd_CsfFilename, '.');
 	if (dot) {
 		*dot = '\0';
 	}
-	strcat(DAT_00B13EB0, ".csf");
+	strcat(UICmd_CsfFilename, ".csf");
 
-	int ok = _Read_Header(DAT_00B13EB0);
+	int ok = _Read_Header(UICmd_CsfFilename);
 	if (!ok || !ValueCount || !LabelCount) {
 		return 0;
 	}
@@ -180,7 +180,7 @@ int __fastcall StringTable::LoadFile(char const * filename)
 	}
 	memset(ExtraValues, 0, ValueCount * sizeof(char *));
 
-	ReadFile(DAT_00B13EB0);
+	ReadFile(UICmd_CsfFilename);
 	qsort(Labels, LabelCount, sizeof(CSFLabel), (int (__cdecl *)(const void *, const void *))stricmp);
 	DebugString("MaxLabelLen = %d\n", MaxLabelLen);
 	DebugString("Language: %s\n", GetLanguageName(Language));
@@ -189,10 +189,10 @@ int __fastcall StringTable::LoadFile(char const * filename)
 	return 1;
 }
 
-void * DAT_00B1CF8C;
+void * UICmd_CsfAllocationListHead;
 
-char DAT_00B1BF38[0x1000];
-wchar_t DAT_00B17F24[8192];
+char UICmd_CsfNarrowFieldBuffer[0x1000];
+wchar_t UICmd_CsfWideValueBuffer[8192];
 
 // The original text-file loader used these buffers for one entry and its label.
 char TextBuffer[0x1000];
@@ -228,10 +228,10 @@ int __fastcall StringTable::ReadFile(char const *name)
 		file.Read(&count, 4);
 		file.Read(&length, 4);
 		if (length != 0) {
-			file.Read(DAT_00B1BF38, length);
+			file.Read(UICmd_CsfNarrowFieldBuffer, length);
 		}
-		DAT_00B1BF38[length] = 0;
-		strcpy(Labels[label].Name, DAT_00B1BF38);
+		UICmd_CsfNarrowFieldBuffer[length] = 0;
+		strcpy(Labels[label].Name, UICmd_CsfNarrowFieldBuffer);
 		if (length > MaxLabelLen) {
 			MaxLabelLen = length;
 		}
@@ -244,15 +244,15 @@ int __fastcall StringTable::ReadFile(char const *name)
 			}
 			file.Read(&length, 4);
 			if (length != 0) {
-				file.Read(DAT_00B17F24, length * 2);
+				file.Read(UICmd_CsfWideValueBuffer, length * 2);
 			}
-			DAT_00B17F24[length] = 0;
-			Decode_String(DAT_00B17F24);
+			UICmd_CsfWideValueBuffer[length] = 0;
+			Decode_String(UICmd_CsfWideValueBuffer);
 			{
-				wchar_t *in = DAT_00B17F24;
+				wchar_t *in = UICmd_CsfWideValueBuffer;
 				wchar_t previous = 0;
 				int line_start = 1;
-				wchar_t *out = DAT_00B17F24;
+				wchar_t *out = UICmd_CsfWideValueBuffer;
 				for (wchar_t c = *in++; c != 0; c = *in++) {
 					if (c == ' ') {
 						if (previous == c || line_start) {
@@ -277,17 +277,17 @@ int __fastcall StringTable::ReadFile(char const *name)
 				}
 				*out = 0;
 			}
-			Values[string_index + index] = (wchar_t *)::operator new((wcslen(DAT_00B17F24) + 1) * sizeof(wchar_t));
-			wcscpy(Values[string_index + index], DAT_00B17F24);
+			Values[string_index + index] = (wchar_t *)::operator new((wcslen(UICmd_CsfWideValueBuffer) + 1) * sizeof(wchar_t));
+			wcscpy(Values[string_index + index], UICmd_CsfWideValueBuffer);
 			if (id == CSF_EXVALUE_SIGNATURE) {
 				file.Read(&length, 4);
 				if (length != 0) {
-					file.Read(DAT_00B1BF38, length);
+					file.Read(UICmd_CsfNarrowFieldBuffer, length);
 				}
-				DAT_00B1BF38[length] = 0;
+				UICmd_CsfNarrowFieldBuffer[length] = 0;
 				if (length != 0) {
 					ExtraValues[string_index + index] = (char *)::operator new(length + 1);
-					strcpy(ExtraValues[string_index + index], DAT_00B1BF38);
+					strcpy(ExtraValues[string_index + index], UICmd_CsfNarrowFieldBuffer);
 				}
 			}
 		}
@@ -301,11 +301,11 @@ int __fastcall StringTable::ReadFile(char const *name)
 void StringTable::Unload(void)
 {
 	void ** node;
-	while ((node = (void **)DAT_00B1CF8C) != NULL) {
-		DAT_00B1CF8C = *node;
+	while ((node = (void **)UICmd_CsfAllocationListHead) != NULL) {
+		UICmd_CsfAllocationListHead = *node;
 		delete node;
 	}
-	DAT_00B1CF8C = NULL;
+	UICmd_CsfAllocationListHead = NULL;
 
 	if (Values) {
 		for (int i = 0; i < ValueCount; i++) {
@@ -377,22 +377,22 @@ wchar_t const * StringTable::LoadString(char const * label, char ** extra, char 
 // FUNCTION: GAMEMD 0x00734F20
 int Is_Language_English(void)
 {
-	char const * letter = DAT_00845678[StringTable::Language].Letter;
+	char const * letter = UICmd_CsfLanguages[StringTable::Language].Letter;
 	if (!letter) {
 		return 1;
 	}
 	return stricmp(letter, "e") == 0;
 }
 
-int DAT_00B1CF84;
-int DAT_00B1CF60;
+int UICmd_JabberMode;
+int UICmd_StrFileMode;
 
 // FUNCTION: GAMEMD 0x00734F50
 void __fastcall SetJabberMode(int value)
 {
-	if (DAT_00B1CF84 != value) {
+	if (UICmd_JabberMode != value) {
 		StringTable::Unload();
-		DAT_00B1CF84 = value;
+		UICmd_JabberMode = value;
 		StringTable::LoadFile(StringTable::FileName);
 	}
 }
@@ -400,9 +400,9 @@ void __fastcall SetJabberMode(int value)
 // FUNCTION: GAMEMD 0x00734F80
 void __fastcall SetStrFileMode(int value)
 {
-	if (DAT_00B1CF60 != value) {
+	if (UICmd_StrFileMode != value) {
 		StringTable::Unload();
-		DAT_00B1CF60 = value;
+		UICmd_StrFileMode = value;
 		StringTable::LoadFile(StringTable::FileName);
 	}
 }
@@ -410,13 +410,13 @@ void __fastcall SetStrFileMode(int value)
 // FUNCTION: GAMEMD 0x00734FB0
 int GetJabberMode(void)
 {
-	return DAT_00B1CF84;
+	return UICmd_JabberMode;
 }
 
 // FUNCTION: GAMEMD 0x00734FC0
 int GetStrFileMode(void)
 {
-	return DAT_00B1CF60;
+	return UICmd_StrFileMode;
 }
 
 // FUNCTION: GAMEMD 0x00734FD0
@@ -459,10 +459,10 @@ void __fastcall WideToCharString(char * dest, wchar_t const * src, int max)
 	*dest = 0;
 }
 
-char DAT_00B0FE94[8][0x400];
-wchar_t DAT_00B13F24[8][0x400];
-int DAT_00B1CF90;
-int DAT_00B1CF94;
+char UICmd_NarrowConversionBuffers[8][0x400];
+wchar_t UICmd_WideConversionBuffers[8][0x400];
+int UICmd_NarrowConversionSlot;
+int UICmd_WideConversionSlot;
 
 // FUNCTION: GAMEMD 0x007350C0
 char * __fastcall Wide_To_Narrow(wchar_t const * text)
@@ -470,10 +470,10 @@ char * __fastcall Wide_To_Narrow(wchar_t const * text)
 	if (!text) {
 		return NULL;
 	}
-	char * buffer = DAT_00B0FE94[DAT_00B1CF90];
+	char * buffer = UICmd_NarrowConversionBuffers[UICmd_NarrowConversionSlot];
 	WideToCharString(buffer, text, 0x400);
 	buffer[0x3FF] = 0;
-	DAT_00B1CF90 = (DAT_00B1CF90 + 1) & 7;
+	UICmd_NarrowConversionSlot = (UICmd_NarrowConversionSlot + 1) & 7;
 	return buffer;
 }
 
@@ -483,9 +483,9 @@ wchar_t * __fastcall Narrow_To_Wide(char const * text)
 	if (!text) {
 		return NULL;
 	}
-	wchar_t * buffer = DAT_00B13F24[DAT_00B1CF94];
+	wchar_t * buffer = UICmd_WideConversionBuffers[UICmd_WideConversionSlot];
 	CharToWideString(buffer, text, 0x400);
 	buffer[0x3FF] = 0;
-	DAT_00B1CF94 = (DAT_00B1CF94 + 1) & 7;
+	UICmd_WideConversionSlot = (UICmd_WideConversionSlot + 1) & 7;
 	return buffer;
 }

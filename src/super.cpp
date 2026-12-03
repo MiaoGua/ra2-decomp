@@ -42,7 +42,7 @@
 #include "stringtable.h"
 #include "lightstorm.h"
 
-extern wchar_t DAT_00887734[];
+extern wchar_t MP_EmptyWideString[];
 extern int CurrentSWType;
 
 
@@ -115,7 +115,7 @@ SuperClass::SuperClass(void) :
 	IsSuspended(false),
 	ChargeDrainState(SUSPENDED)
 {
-	UIName = DAT_00887734;
+	UIName = MP_EmptyWideString;
 	SuperWeapons.Add(this);
 }
 

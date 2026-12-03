@@ -304,8 +304,8 @@ bool Test_Display_Mode_Dialog(int width, int height);
 bool Request_WDT_Cycle(void);
 int Run_Quick_Match(void);
 void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool stretch, bool clrscrn_before, bool fullscreen);
-extern int DAT_00B77F94;
-extern int DAT_00B77F98;
+extern int WDT_SelectedFaction;
+extern int WDT_SelectedTheater;
 extern int g_MaxPlayers;
 rc_ptr<WorldDominationTour::Campaign> * __cdecl WDT_Get_New_Campaign(void);
 rc_ptr<WorldDominationTour::Campaign> * __cdecl WDT_Get_Resumed_Campaign(void);
@@ -348,14 +348,14 @@ int __fastcall WDT_Setup_Game(bool first_time)
 			switch (state) {
 				case 1: {
 					int side = Do_WDT_Faction_Choice_Menu();
-					DAT_00B77F94 = side;
+					WDT_SelectedFaction = side;
 					state = side ? 4 : 0;
 					break;
 				}
 
 				case 2: {
 					char name[128];
-					sprintf(name, "WDTTheater%02.VQA", DAT_00B77F94);
+					sprintf(name, "WDTTheater%02.VQA", WDT_SelectedFaction);
 					if (CCFileClass(name).Is_Available()) {
 						Play_Movie(name, THEME_NONE, false, true, false, false);
 					}
@@ -364,8 +364,8 @@ int __fastcall WDT_Setup_Game(bool first_time)
 				}
 
 				case 3:
-					DAT_00B77F98 = WDT_Theater_Choice_Menu(DAT_00B77F94);
-					state = DAT_00B77F98 ? 4 : 1;
+					WDT_SelectedTheater = WDT_Theater_Choice_Menu(WDT_SelectedFaction);
+					state = WDT_SelectedTheater ? 4 : 1;
 					break;
 
 				case 4:
@@ -376,15 +376,15 @@ int __fastcall WDT_Setup_Game(bool first_time)
 						if (campaign.Get() == NULL) {
 							return 0;
 						}
-						campaign.Get()->Set_Faction(DAT_00B77F94);
+						campaign.Get()->Set_Faction(WDT_SelectedFaction);
 						if (campaign.Get()->Is_Different_Cycle()) {
 							rc_ptr<Campaign> rcampaign = *WDT_Get_Resumed_Campaign();
 							if (rcampaign.Get() != NULL && !rcampaign.Get()->Is_Different_Cycle()) {
-								Present_WDT_Campaign(&rcampaign, DAT_00B77F98);
+								Present_WDT_Campaign(&rcampaign, WDT_SelectedTheater);
 							}
 						}
-						Session.House = DAT_00B77F94 == 3;
-						if (Select_WDT_Territory(&campaign, DAT_00B77F98)) {
+						Session.House = WDT_SelectedFaction == 3;
+						if (Select_WDT_Territory(&campaign, WDT_SelectedTheater)) {
 							g_MaxPlayers = 0;
 							RandomMapGen.SeedData.Fixup_WDT_Settings();
 							state = 5;
@@ -434,25 +434,25 @@ WDTPointer<void> g_WDTUnusedPointer2;
 // _$E101
 // SYNTHETIC: GAMEMD 0x007B0130 SYMBOL
 // _$E99
-rc_ptr<WDTState> DAT_00B77F58;
+rc_ptr<WDTState> WDT_TourStateForCampaignStart;
 
 // SYNTHETIC: GAMEMD 0x007B0150 SYMBOL
 // _$E106
 // SYNTHETIC: GAMEMD 0x007B0170 SYMBOL
 // _$E104
-rc_ptr<WDTState> DAT_00B77F70;
+rc_ptr<WDTState> WDT_SelectedResumingCampaignStatePointer;
 
 // SYNTHETIC: GAMEMD 0x007B0190 SYMBOL
 // _$E111
 // SYNTHETIC: GAMEMD 0x007B01B0 SYMBOL
 // _$E109
-rc_ptr<WorldDominationTour::Campaign> DAT_00B77F68;
+rc_ptr<WorldDominationTour::Campaign> WDT_CurrentNewCampaignInstanceReference;
 
 // SYNTHETIC: GAMEMD 0x007B01D0 SYMBOL
 // _$E116
 // SYNTHETIC: GAMEMD 0x007B01F0 SYMBOL
 // _$E114
-rc_ptr<WorldDominationTour::Campaign> DAT_00B77F78;
+rc_ptr<WorldDominationTour::Campaign> WDT_ActiveContinuedCampaignPointer;
 
 rc_ptr<WorldDominationTour::CampaignProperties> __fastcall Create_WDT_Campaign_Properties(rc_ptr<WDTState> const & state);
 rc_ptr<WorldDominationTour::Campaign> __fastcall Create_WDT_Campaign(Wstring const & name, rc_ptr<WorldDominationTour::CampaignProperties> const & props);
@@ -460,73 +460,73 @@ rc_ptr<WorldDominationTour::Campaign> __fastcall Create_WDT_Campaign(Wstring con
 // FUNCTION: GAMEMD 0x007B0210
 rc_ptr<WDTState> * __cdecl WDT_Get_New_State(void)
 {
-	return &DAT_00B77F58;
+	return &WDT_TourStateForCampaignStart;
 }
 
 // FUNCTION: GAMEMD 0x007B0220
 void __fastcall WDT_Start_New_Campaign(rc_ptr<WDTState> const & state)
 {
-	DAT_00B77F58 = state;
-	DAT_00B77F68 = Create_WDT_Campaign(g_NickName, Create_WDT_Campaign_Properties(state));
+	WDT_TourStateForCampaignStart = state;
+	WDT_CurrentNewCampaignInstanceReference = Create_WDT_Campaign(g_NickName, Create_WDT_Campaign_Properties(state));
 }
 
 // FUNCTION: GAMEMD 0x007B0290
 rc_ptr<WDTState> * __cdecl WDT_Get_Resumed_State(void)
 {
-	return &DAT_00B77F70;
+	return &WDT_SelectedResumingCampaignStatePointer;
 }
 
 // FUNCTION: GAMEMD 0x007B02A0
 void __fastcall WDT_Resume_Campaign(rc_ptr<WDTState> const & state)
 {
-	DAT_00B77F70 = state;
-	DAT_00B77F78 = Create_WDT_Campaign(g_NickName, Create_WDT_Campaign_Properties(state));
+	WDT_SelectedResumingCampaignStatePointer = state;
+	WDT_ActiveContinuedCampaignPointer = Create_WDT_Campaign(g_NickName, Create_WDT_Campaign_Properties(state));
 }
 
-char * DAT_00B77F54;
+char * WDT_TourUnusedDataPointerFirst;
 
 // FUNCTION: GAMEMD 0x007B0310
 char * __cdecl WDT_Get_Unused_Pointer1(void)
 {
-	return DAT_00B77F54;
+	return WDT_TourUnusedDataPointerFirst;
 }
 
 // FUNCTION: GAMEMD 0x007B0320
 void __fastcall WDT_Set_Unused_Pointer1(char * state)
 {
-	if (DAT_00B77F54 != NULL) {
-		delete DAT_00B77F54;
+	if (WDT_TourUnusedDataPointerFirst != NULL) {
+		delete WDT_TourUnusedDataPointerFirst;
 	}
-	DAT_00B77F54 = state;
+	WDT_TourUnusedDataPointerFirst = state;
 }
 
-char * DAT_00B77F60;
+char * WDT_UnusedDataPointerSecond;
 
 // FUNCTION: GAMEMD 0x007B0340
 char * __cdecl WDT_Get_Unused_Pointer2(void)
 {
-	return DAT_00B77F60;
+	return WDT_UnusedDataPointerSecond;
 }
 
 // FUNCTION: GAMEMD 0x007B0350
 void __fastcall WDT_Set_Unused_Pointer2(char * state)
 {
-	if (DAT_00B77F60 != NULL) {
-		delete DAT_00B77F60;
+	if (WDT_UnusedDataPointerSecond != NULL) {
+		delete WDT_UnusedDataPointerSecond;
 	}
-	DAT_00B77F60 = state;
+	WDT_UnusedDataPointerSecond = state;
 }
 
 // FUNCTION: GAMEMD 0x007B0370
 rc_ptr<WorldDominationTour::Campaign> * __cdecl WDT_Get_New_Campaign(void)
 {
-	return &DAT_00B77F68;
+	return &WDT_CurrentNewCampaignInstanceReference;
 }
 
 // FUNCTION: GAMEMD 0x007B0380
 rc_ptr<WorldDominationTour::Campaign> * __cdecl WDT_Get_Resumed_Campaign(void)
 {
-	return &DAT_00B77F78;
+	return &WDT_ActiveContinuedCampaignPointer;
 }
 
 // FUNCTION: GAMEMD 0x007B0390

@@ -23,10 +23,10 @@
 
 using namespace WorldDominationTour;
 
-extern char DAT_00889F64[];
+extern char Global_EmptyString[];
 
-extern bool DAT_008487BC;
-extern bool DAT_008487BD;
+extern bool WDT_DrawFrameOnAdvance;
+extern bool WDT_DrawFrameOnRedraw;
 void __fastcall Draw_Interface_Frame(Surface * surface, Rect const * rect, bool flag);
 
 class MSFrameAnim : public MSAnim
@@ -83,7 +83,7 @@ MSFrameAnim::~MSFrameAnim(void)
 // FUNCTION: GAMEMD 0x00767ED0
 bool MSFrameAnim::Advance(Surface * surface, Rect & rect)
 {
-	if (DAT_008487BC) {
+	if (WDT_DrawFrameOnAdvance) {
 		Draw_Interface_Frame(surface, &rect, 1);
 	}
 	return false;
@@ -92,7 +92,7 @@ bool MSFrameAnim::Advance(Surface * surface, Rect & rect)
 // FUNCTION: GAMEMD 0x00767EF0
 void MSFrameAnim::Redraw(Surface * surface, Rect const * rect)
 {
-	if (DAT_008487BD) {
+	if (WDT_DrawFrameOnRedraw) {
 		int w = surface->Get_Width();
 		int h = surface->Get_Height();
 		if (rect) {
@@ -129,7 +129,7 @@ Map::Map(int id, int vq_anim, int faction) :
 	BackgroundAnim(NULL),
 	HelpBarAnim(NULL),
 	MaskSurface(NULL),
-	Name(DAT_00889F64),
+	Name(Global_EmptyString),
 	Origin(0, 0),
 	CancelAnim(NULL),
 	CancelActive(false),

@@ -13,7 +13,7 @@
 #include <windows.h>
 #undef LoadString
 
-extern char DAT_00889F64[];
+extern char Global_EmptyString[];
 
 // SYNTHETIC: GAMEMD 0x00510B00 SYMBOL
 // _$E2
@@ -109,7 +109,7 @@ void __fastcall Format_Player_Slot_Name(int index, char * buffer, int size)
 	} else if (index == 0x1182) {
 		strcpy(buffer, "<Player @ H>");
 	} else {
-		strcpy(buffer, DAT_00889F64);
+		strcpy(buffer, Global_EmptyString);
 	}
 }
 

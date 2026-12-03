@@ -133,8 +133,8 @@ bool Mode_Prompt_Dialog(void)
 	return(res == 1);
 }
 
-extern const float DAT_007E1748;
-extern const double DAT_007E3860;
+extern const float Opt_ZeroFloat;
+extern const double Global_OneTenth;
 
 // FUNCTION: GAMEMD 0x0055FAA0
 void Apply_Game_Settings(HWND window)
@@ -176,8 +176,8 @@ void Apply_Game_Settings(HWND window)
 
 	item = GetDlgItem(window, 0x52F);
 	if (item) {
-		Options.Set_Score_Volume(SendMessage(item, 0x400, 0, 0) * DAT_007E3860, false);
-		if (Options.ScoreVolume == DAT_007E1748) {
+		Options.Set_Score_Volume(SendMessage(item, 0x400, 0, 0) * Global_OneTenth, false);
+		if (Options.ScoreVolume == Opt_ZeroFloat) {
 			Theme.Queue_Song(Theme.What_Is_Playing());
 			Theme.Stop(false);
 		}
@@ -185,12 +185,12 @@ void Apply_Game_Settings(HWND window)
 
 	item = GetDlgItem(window, 0x532);
 	if (item) {
-		Options.Set_Sound_Volume(SendMessage(item, 0x400, 0, 0) * DAT_007E3860, false);
+		Options.Set_Sound_Volume(SendMessage(item, 0x400, 0, 0) * Global_OneTenth, false);
 	}
 
 	item = GetDlgItem(window, 0x536);
 	if (item) {
-		Options.Set_Voice_Volume(SendMessage(item, 0x400, 0, 0) * DAT_007E3860, false);
+		Options.Set_Voice_Volume(SendMessage(item, 0x400, 0, 0) * Global_OneTenth, false);
 	}
 }
 
@@ -261,19 +261,19 @@ void Main_Options_Dialog(void)
 namespace UI {
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 }
-char const * DAT_0082A248[3] = {
+char const * Opt_DetailLabels[3] = {
 	"TXT_LOW",
 	"TXT_MEDIUM",
 	"TXT_HIGH",
 };
 
-char const * DAT_0082A254[3] = {
+char const * Opt_DifficultyLabels[3] = {
 	"TXT_EASY",
 	"TXT_NORMAL",
 	"TXT_HARD",
 };
 
-char const * DAT_0082A260[7] = {
+char const * Opt_GameSpeedLabels[7] = {
 	"TXT_SLOWEST",
 	"TXT_SLOWER",
 	"TXT_SLOW",
@@ -342,20 +342,20 @@ BOOL CALLBACK Main_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 					if ((HWND)lparam == GetDlgItem(window, 0x52B)) {
 						int detail = index;
 						if (index) detail = 2;
-						name = DAT_0082A248[detail];
+						name = Opt_DetailLabels[detail];
 						handle = GetDlgItem(window, 0x673);
 					} else if ((HWND)lparam == GetDlgItem(window, 0x50F)) {
-						name = DAT_0082A254[index];
+						name = Opt_DifficultyLabels[index];
 						handle = GetDlgItem(window, 0x670);
 					} else if ((HWND)lparam == GetDlgItem(window, 0x52A)) {
-						name = DAT_0082A260[index];
+						name = Opt_GameSpeedLabels[index];
 						handle = GetDlgItem(window, 0x672);
 					} else if ((HWND)lparam == GetDlgItem(window, 0x52F)) {
-						if (_initialized) Options.Set_Score_Volume(SendMessage((HWND)lparam, 0x400, 0, 0) * DAT_007E3860, true);
+						if (_initialized) Options.Set_Score_Volume(SendMessage((HWND)lparam, 0x400, 0, 0) * Global_OneTenth, true);
 					} else if ((HWND)lparam == GetDlgItem(window, 0x532)) {
-						if (_initialized) Options.Set_Sound_Volume(SendMessage((HWND)lparam, 0x400, 0, 0) * DAT_007E3860, true);
+						if (_initialized) Options.Set_Sound_Volume(SendMessage((HWND)lparam, 0x400, 0, 0) * Global_OneTenth, true);
 					} else if ((HWND)lparam == GetDlgItem(window, 0x536)) {
-						if (_initialized) Options.Set_Voice_Volume(SendMessage((HWND)lparam, 0x400, 0, 0) * DAT_007E3860, true);
+						if (_initialized) Options.Set_Voice_Volume(SendMessage((HWND)lparam, 0x400, 0, 0) * Global_OneTenth, true);
 					}
 					if (handle) {
 						wchar_t const * text = StringTable::LoadString(name, NULL, "D:\\ra2mdpost\\MainOpt.cpp", 0x229);

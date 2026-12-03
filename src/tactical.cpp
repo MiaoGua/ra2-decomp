@@ -121,9 +121,9 @@ static inline int Draw_Super_Weapon_Timers(int index);
 
 extern Rect TacticalDimensions;
 void __fastcall SetNavCycleMode(int mode);
-extern ObjectClass const * DAT_00880978;
-extern int DAT_0088097C;
-extern int DAT_00880980;
+extern ObjectClass const * Map_CurrentBuildingCopy;
+extern int Map_CurrentBuildingTypeCopy;
+extern int Map_CurrentBuildingOwnerArrayIndexCopy;
 namespace Unsorted { extern bool ArmageddonMode; }
 struct FileSystem {
 	static void const * LoadFile(char const * name, bool as_shape);
@@ -2671,11 +2671,11 @@ void Tactical::Detach(AbstractClass const * target, bool all)
 		}
 	}
 
-	if (target == DAT_00880978) {
+	if (target == Map_CurrentBuildingCopy) {
 		Map.Set_Foundation_Copy(NULL);
-		DAT_00880978 = NULL;
-		DAT_0088097C = 0;
-		DAT_00880980 = -1;
+		Map_CurrentBuildingCopy = NULL;
+		Map_CurrentBuildingTypeCopy = 0;
+		Map_CurrentBuildingOwnerArrayIndexCopy = -1;
 	}
 }
 

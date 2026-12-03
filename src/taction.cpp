@@ -74,7 +74,7 @@ void __fastcall Hold_Scenario(int seconds);
 
 void __fastcall RecalcLighting(int, int, int, int);
 void __fastcall Clear_Map_Smudges(MapClass * map);
-extern int DAT_00842AFC[];
+extern int TAction_MeteorShowerBaseCounts[];
 bool __fastcall FUN_0065D8E0(TeamTypeClass * team, int waypoint);
 bool __fastcall FUN_0065EC30(TeamTypeClass * team, int waypoint);
 BulletClass * __fastcall FUN_0046B050(BulletTypeClass const * type, AbstractClass * target, TechnoClass * owner, int damage, WarheadTypeClass const * warhead, int speed, bool bright);
@@ -97,20 +97,18 @@ void __fastcall Apply_Pending_Shroud(MapClass * map);
 void __fastcall EndStaticSoundsAt(Coord const * coord, int mask);
 void __fastcall FUN_005BF390(VQType movie, bool pause);
 
-extern Cell DAT_00B0E680;
-extern struct PendingStruct { int Ptr; int Type; int House; } DAT_0088098C;
-extern bool DAT_0088099A;
-extern bool DAT_0088099B;
-extern bool DAT_0088099C;
+extern Cell TAction_CellNone;
+extern struct PendingStruct { int Ptr; int Type; int House; } MP_PendingBuildingPlacement;
+extern bool Map_PowerToggleMode;
+extern bool Map_PlanningMode;
+extern bool Map_PlaceBeaconMode;
 void __fastcall FUN_00684240(void);
-extern DynamicVectorClass<TriggerClass *> DAT_00A8EAE8;
-#define Triggers DAT_00A8EAE8
-extern DynamicVectorClass<TagClass *> DAT_00B0E720;
-#define Tags DAT_00B0E720
+extern DynamicVectorClass<TriggerClass *> Triggers;
+extern DynamicVectorClass<TagClass *> Tags;
 extern bool UserInputLocked;
 void __fastcall CenterOnPlayerBase(void);
-extern wchar_t DAT_00887734[];
-extern char DAT_00889F64[];
+extern wchar_t MP_EmptyWideString[];
+extern char Global_EmptyString[];
 
 
 // FUNCTION: GAMEMD 0x00413A30
@@ -1094,8 +1092,8 @@ bool TActionClass::TAction_SET_TIMER(HouseClass * , ObjectClass * , TriggerClass
 {
 	Scen->MissionTimer = Data.Value * TICKS_PER_SECOND;
 	Scen->MissionTimer.Start();
-	Scen->MissionTimerTextCSF = DAT_00887734;
-	Scen->MissionTimerText = DAT_00889F64;
+	Scen->MissionTimerTextCSF = MP_EmptyWideString;
+	Scen->MissionTimerText = Global_EmptyString;
 	Map.Redraw_Tab();
 	return(true);
 }
@@ -1109,8 +1107,8 @@ bool TActionClass::TAction_SET_TIMER_TEXT(HouseClass * , ObjectClass * , Trigger
 		Scen->MissionTimerTextCSF = StringTable::LoadString(text, NULL, "D:\\ra2mdpost\\TAction.CPP", 2242);
 		Scen->MissionTimerText = label;
 	} else {
-		Scen->MissionTimerTextCSF = DAT_00887734;
-		Scen->MissionTimerText = DAT_00889F64;
+		Scen->MissionTimerTextCSF = MP_EmptyWideString;
+		Scen->MissionTimerText = Global_EmptyString;
 	}
 	Map.Redraw_Tab();
 	return(true);
@@ -1172,7 +1170,7 @@ ObjectClass * __fastcall Coord_Object(Coord const & coord)
 {
 	Cell cell = Cell(coord);
 	ObjectClass * object = NULL;
-	if (cell != DAT_00B0E680) {
+	if (cell != TAction_CellNone) {
 		CellClass * cellptr = &Map[cell];
 		object = cellptr->Cell_Building();
 		if (object == NULL) {
@@ -1395,7 +1393,7 @@ bool TActionClass::TAction_DESTROY_OBJECT(HouseClass * , ObjectClass * , Trigger
 		}
 	}
 
-	if (cell != DAT_00B0E680) {
+	if (cell != TAction_CellNone) {
 		int tries = 3;
 		while (Map.Damage_Bridge(cell) == false && tries-- > 0) {};
 		Point2D point;
@@ -1496,7 +1494,7 @@ bool TActionClass::TAction_ION_STORM_START(HouseClass * , ObjectClass * , Trigge
 	if (IonStormClass::Is_Ion_Storm_Active()) {
 		return(false);
 	}
-	IonStormClass::Ion_Storm_Begin(Data.Value, Rule->LightningDeferment, DAT_00B0E680, NULL);
+	IonStormClass::Ion_Storm_Begin(Data.Value, Rule->LightningDeferment, TAction_CellNone, NULL);
 	return(true);
 }
 
@@ -1514,15 +1512,15 @@ bool TActionClass::TAction_ION_STORM_STOP(HouseClass * , ObjectClass * , Trigger
 // FUNCTION: GAMEMD 0x006E2660
 bool TActionClass::TAction_CLEAR_MODES(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	DAT_0088098C.Ptr = 0;
-	DAT_0088098C.Type = 0;
-	DAT_0088098C.House = -1;
+	MP_PendingBuildingPlacement.Ptr = 0;
+	MP_PendingBuildingPlacement.Type = 0;
+	MP_PendingBuildingPlacement.House = -1;
 	Map.Set_Cursor_Shape(NULL);
 	Map.Repair_Mode_Control(0);
 	Map.Sell_Mode_Control(0);
-	DAT_0088099A = false;
-	DAT_0088099B = false;
-	DAT_0088099C = false;
+	Map_PowerToggleMode = false;
+	Map_PlanningMode = false;
+	Map_PlaceBeaconMode = false;
 	FUN_00684240();
 	return(true);
 }
@@ -1663,7 +1661,7 @@ bool TActionClass::TAction_FORCE_TRIGGER(HouseClass * , ObjectClass * , TriggerC
 	if (Trigger != NULL) {
 		for (int index = 0; index < Triggers.Count(); index++) {
 			if (Triggers[index]->Class == Trigger) {
-				Triggers[index]->Spring(NULL, DAT_00B0E680);
+				Triggers[index]->Spring(NULL, TAction_CellNone);
 			}
 		}
 	}
@@ -1740,7 +1738,7 @@ bool TActionClass::TAction_METEOR_SHOWER(HouseClass * , ObjectClass * , TriggerC
 	if ( Map[waypoint].IsUnderBridge || Map[waypoint].WasUnderBridge ) {
 		coord.Z += BRIDGE_LEPTON_HEIGHT;
 	}
-	int count = DAT_00842AFC[Data.MeteorShower] + abs(Scen->RandomNumber) % 3;
+	int count = TAction_MeteorShowerBaseCounts[Data.MeteorShower] + abs(Scen->RandomNumber) % 3;
 	AnimType met_large = Anim_From_Name("METLARGE");
 	AnimType met_small = Anim_From_Name("METSMALL");
 
@@ -1978,7 +1976,7 @@ bool TActionClass::TAction_LIGHTNING_STORM(HouseClass * house, ObjectClass * , T
 	return(false);
 }
 
-extern int DAT_007ED3D0[];
+extern int Map_CellSpreadRadiusCounts[];
 namespace Unsorted { extern Cell CellSpreadTable[]; }
 
 // FUNCTION: GAMEMD 0x006E36E0
@@ -1988,7 +1986,7 @@ bool TActionClass::TAction_IRON_CURTAIN(HouseClass *, ObjectClass *, TriggerClas
 	Cell center = Scen->Get_Waypoint_Cell(EffectLocation);
 	Coord coord = Map[center].Center_Coord();
 	new AnimClass(Rule->IronCurtainInvokeAnim, coord + Coord(0, 0, 5));
-	int count = DAT_007ED3D0[1];
+	int count = Map_CellSpreadRadiusCounts[1];
 	for (int index = 0; index < count; index++) {
 		Cell const & offset = Unsorted::CellSpreadTable[index];
 		cell = TPoint2D<short>(center.X + offset.X, center.Y + offset.Y);

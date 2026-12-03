@@ -19,7 +19,7 @@
 
 
 void __cdecl DebugString(char const * format, ...);
-extern bool DAT_00B0B800;
+extern bool GScreen_SoundControlsReady;
 extern int Audio_Device_Available(void);
 
 namespace UI {
@@ -34,7 +34,7 @@ void SoundControlsClass::Dialog(void)
 {
 	int rc = -1;
 	DebugString("SoundControls: GameSpeed = %d, ScrollRate = %d, Detail = %d\n", Options.GameSpeed, Options.ScrollRate, Options.DetailLevel);
-	DAT_00B0B800 = false;
+	GScreen_SoundControlsReady = false;
 
 	HWND dialog;
 	if (!GameActive) {
@@ -68,7 +68,7 @@ BOOL CALLBACK SoundControlsClass::Sound_Option_Dialog_Func(HWND window, UINT mes
 	if (rc == 0) {
 		switch (message) {
 			case 0x497: {
-					DAT_00B0B800 = false;
+					GScreen_SoundControlsReady = false;
 					int enabled = Audio_Device_Available();
 
 					HWND track = GetDlgItem(window, 0x52F);
@@ -140,7 +140,7 @@ BOOL CALLBACK SoundControlsClass::Sound_Option_Dialog_Func(HWND window, UINT mes
 						}
 					}
 
-					DAT_00B0B800 = true;
+					GScreen_SoundControlsReady = true;
 				}
 				break;
 
@@ -213,7 +213,7 @@ BOOL CALLBACK SoundControlsClass::Sound_Option_Dialog_Func(HWND window, UINT mes
 				break;
 
 			case WM_HSCROLL:
-				if (DAT_00B0B800) {
+				if (GScreen_SoundControlsReady) {
 					HWND track = (HWND)lparam;
 					if (track == GetDlgItem(window, 0x52F)) {
 						Options.Set_Score_Volume(Slider_GetPos(track) * 0.1, true);

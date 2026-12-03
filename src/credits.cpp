@@ -69,8 +69,8 @@ CreditClass::CreditClass(void) :
 {
 }
 
-extern HouseClass * DAT_00AC1198;
-extern wchar_t DAT_0089F860[];
+extern HouseClass * ObserverHouse;
+extern wchar_t Credits_FormattedTime[];
 namespace Drawing { extern RGBClass TooltipColor; }
 
 // Formats a duration as hours, minutes and seconds, capped at 99 hours.
@@ -83,8 +83,8 @@ static inline wchar_t const * Format_Time(int seconds)
 	seconds -= hours * 3600;
 	int minutes = seconds / 60;
 	seconds -= minutes * 60;
-	swprintf(DAT_0089F860, StringTable::LoadString("TXT_TIME_FORMAT_HOURS", NULL, "D:\\ra2mdpost\\Credits.CPP", 107), hours, minutes, seconds);
-	return(DAT_0089F860);
+	swprintf(Credits_FormattedTime, StringTable::LoadString("TXT_TIME_FORMAT_HOURS", NULL, "D:\\ra2mdpost\\Credits.CPP", 107), hours, minutes, seconds);
+	return(Credits_FormattedTime);
 }
 
 // FUNCTION: GAMEMD 0x004A2370
@@ -93,7 +93,7 @@ void CreditClass::Graphic_Logic(bool forced)
 	if (forced || IsToRedraw) {
 		int xx = SidebarSurface->Get_Width() / 2;
 
-		if (PlayerPtr == DAT_00AC1198) {
+		if (PlayerPtr == ObserverHouse) {
 			Map.Draw_Credits_Tab();
 
 			int side = Scen->PlayerSideIndex;
@@ -143,7 +143,7 @@ void CreditClass::AI(bool forced)
 
 	_last = Frame;
 
-	if (PlayerPtr == DAT_00AC1198) {
+	if (PlayerPtr == ObserverHouse) {
 		int c = Scen->ElapsedTimer() / 60;
 		Credits = c;
 		if (c == Current && !forced) return;

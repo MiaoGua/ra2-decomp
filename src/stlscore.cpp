@@ -110,10 +110,10 @@ void __fastcall Set_Score_Number_Text(HWND dialog, int id, int value)
 	SendMessage(item, 0x4b2, 0, (LPARAM)text);
 }
 
-extern AudioController DAT_00B0BF28;
-extern int DAT_00B0BF64;
-extern HouseClass ** DAT_00A8022C;
-extern int DAT_00A80238;
+extern AudioController Score_AnimationAudio;
+extern int Score_AnimationAudioInitialized;
+extern HouseClass ** House_ArrayItems;
+extern int House_ArrayCount;
 
 // FUNCTION: GAMEMD 0x006C8FF0
 int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
@@ -127,22 +127,22 @@ int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM 
 	case WM_COMMAND:
 		if (LOWORD(wparam) == 0x423) {
 			*result = 1;
-			DAT_00B0BF28.End();
+			Score_AnimationAudio.End();
 			return 0;
 		}
 		break;
 	case 2:
-		if (DAT_00B0BF64) {
-			DAT_00B0BF28.End();
-			DAT_00B0BF28.Shutdown();
-			DAT_00B0BF64 = 0;
+		if (Score_AnimationAudioInitialized) {
+			Score_AnimationAudio.End();
+			Score_AnimationAudio.Shutdown();
+			Score_AnimationAudioInitialized = 0;
 			return 0;
 		}
 		break;
 	case 0x497:
 	{
-		DAT_00B0BF28.Init();
-		DAT_00B0BF64 = 1;
+		Score_AnimationAudio.Init();
+		Score_AnimationAudioInitialized = 1;
 		int par = 0;
 		if (Scen->Difficulty == 0) {
 			par = Scen->ParTimeEasy;
@@ -192,8 +192,8 @@ int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM 
 		}
 		break;
 	case 0x4ec:
-		DAT_00B0BF28.Stop();
-		DAT_00B0BF28.SetEvent((AudioEvent *)VocClass::PlayGlobal(Rule->ScoreAnimSound, 1.0f, 0x2000), NULL);
+		Score_AnimationAudio.Stop();
+		Score_AnimationAudio.SetEvent((AudioEvent *)VocClass::PlayGlobal(Rule->ScoreAnimSound, 1.0f, 0x2000), NULL);
 		SendDlgItemMessage(window, 0x72b, 0x4d3, 0, 0);
 		break;
 	}

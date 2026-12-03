@@ -19,17 +19,17 @@
 
 HINSTANCE LanguageResources;
 
-extern LPDIRECTDRAW2 DAT_008A0E00;
-extern LPDIRECT3DDEVICE2 DAT_008A0DF8;
-extern LPDIRECTDRAWSURFACE DAT_0089F970;
+extern LPDIRECTDRAW2 DDraw_DirectDraw2;
+extern LPDIRECT3DDEVICE2 Data_Direct3DDevice;
+extern LPDIRECTDRAWSURFACE Data_CurrentTextureRenderTarget;
 
-const DWORD DAT_0081FC60[3] = {0x5000, 0x24000, 0x5000};
+const DWORD Data_TextureSurfaceCaps[3] = {0x5000, 0x24000, 0x5000};
 
 #include "texture3d.h"
 
-extern Texture3D * DAT_008A0E04;
-extern Texture3D * DAT_008A0E08;
-extern Texture3D * DAT_008A0E0C;
+extern Texture3D * Data_DefaultRadialTexture;
+extern Texture3D * Data_Direct3DDepthBuffer;
+extern Texture3D * DSurf_OverrideTexture;
 
 void * __fastcall Load_Cached_Or_Allocated_File_Wstring(Wstring const & name, bool * loaded);
 
@@ -42,7 +42,7 @@ Texture3D::Texture3D(int width, int height, int type)
 	memset(&Desc, '\0', sizeof(Desc));
 	Desc.dwSize = sizeof(DDSURFACEDESC);
 	Desc.dwFlags = DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH;
-	Desc.ddsCaps.dwCaps = DAT_0081FC60[type];
+	Desc.ddsCaps.dwCaps = Data_TextureSurfaceCaps[type];
 	Desc.dwWidth = width;
 	Desc.dwHeight = height;
 	if (type == 1) {
@@ -50,8 +50,8 @@ Texture3D::Texture3D(int width, int height, int type)
 		Desc.dwZBufferBitDepth = 16;
 	}
 
-	if (DAT_008A0E00 != NULL) {
-		if (DAT_008A0E00->CreateSurface(&Desc, &Surface, NULL) != 0) return;
+	if (DDraw_DirectDraw2 != NULL) {
+		if (DDraw_DirectDraw2->CreateSurface(&Desc, &Surface, NULL) != 0) return;
 	}
 
 	if (Surface != NULL) {
@@ -91,7 +91,7 @@ int Texture3D::UpdateSurface(unsigned short * pixels)
 	if (Surface == NULL) return(-1);
 
 	if (Type == 2) {
-		Texture3D * source = DAT_008A0E08;
+		Texture3D * source = Data_Direct3DDepthBuffer;
 		if (source == NULL || source->Surface == NULL) return(-1);
 
 		RECT rect;
@@ -191,50 +191,50 @@ HRESULT Texture3DCache::Flush(LPDIRECTDRAWSURFACE target)
 	int count = Count;
 	Count = 0;
 
-	if (target == NULL || DAT_008A0E04 == NULL || DAT_008A0E04->Texture == NULL) return(-1);
-	if (DAT_008A0E08 == NULL || DAT_008A0E08->Surface == NULL) return(-1);
+	if (target == NULL || Data_DefaultRadialTexture == NULL || Data_DefaultRadialTexture->Texture == NULL) return(-1);
+	if (Data_Direct3DDepthBuffer == NULL || Data_Direct3DDepthBuffer->Surface == NULL) return(-1);
 
 	HRESULT result;
-	if (DAT_0089F970 != target) {
-		if (DAT_0089F970 != NULL) {
-			result = DAT_0089F970->DeleteAttachedSurface(0, DAT_008A0E08->Surface);
+	if (Data_CurrentTextureRenderTarget != target) {
+		if (Data_CurrentTextureRenderTarget != NULL) {
+			result = Data_CurrentTextureRenderTarget->DeleteAttachedSurface(0, Data_Direct3DDepthBuffer->Surface);
 			if (result != 0) return(result);
-			DAT_0089F970 = NULL;
+			Data_CurrentTextureRenderTarget = NULL;
 		}
-		result = target->AddAttachedSurface(DAT_008A0E08->Surface);
+		result = target->AddAttachedSurface(Data_Direct3DDepthBuffer->Surface);
 		if (result != 0) return(result);
-		result = DAT_008A0DF8->SetRenderTarget(target, 0);
+		result = Data_Direct3DDevice->SetRenderTarget(target, 0);
 		if (result != 0) return(result);
-		DAT_0089F970 = target;
+		Data_CurrentTextureRenderTarget = target;
 	}
 
 	LPDIRECT3DTEXTURE2 texture;
-	if (DAT_008A0E0C != NULL) {
-		texture = DAT_008A0E0C->Texture;
+	if (DSurf_OverrideTexture != NULL) {
+		texture = DSurf_OverrideTexture->Texture;
 	} else {
-		texture = DAT_008A0E04->Texture;
+		texture = Data_DefaultRadialTexture->Texture;
 	}
 	D3DTEXTUREHANDLE handle;
-	result = texture->GetHandle(DAT_008A0DF8, &handle);
+	result = texture->GetHandle(Data_Direct3DDevice, &handle);
 	if (result != 0) return(result);
 
-	result = DAT_008A0DF8->SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, handle);
+	result = Data_Direct3DDevice->SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, handle);
 	if (result != 0) return(result);
-	result = DAT_008A0DF8->SetRenderState(D3DRENDERSTATE_ZENABLE, 1);
+	result = Data_Direct3DDevice->SetRenderState(D3DRENDERSTATE_ZENABLE, 1);
 	if (result != 0) return(result);
-	result = DAT_008A0DF8->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, 0);
+	result = Data_Direct3DDevice->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, 0);
 	if (result != 0) return(result);
 
-	result = DAT_008A0DF8->SetRenderState(D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR);
-	result |= DAT_008A0DF8->SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ONE);
-	result |= DAT_008A0DF8->SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
-	result |= DAT_008A0DF8->SetRenderState((D3DRENDERSTATETYPE)29, 0);
-	result |= DAT_008A0DF8->SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, 1);
-	result |= DAT_008A0DF8->SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
+	result = Data_Direct3DDevice->SetRenderState(D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR);
+	result |= Data_Direct3DDevice->SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ONE);
+	result |= Data_Direct3DDevice->SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
+	result |= Data_Direct3DDevice->SetRenderState((D3DRENDERSTATETYPE)29, 0);
+	result |= Data_Direct3DDevice->SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, 1);
+	result |= Data_Direct3DDevice->SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
 	if (result != 0) return(result);
 
 	for (int i = 0; i < count; i++) {
-		result = DAT_008A0DF8->DrawPrimitive(D3DPT_TRIANGLELIST, D3DVT_TLVERTEX, &List[i], 3, 0);
+		result = Data_Direct3DDevice->DrawPrimitive(D3DPT_TRIANGLELIST, D3DVT_TLVERTEX, &List[i], 3, 0);
 		if (result != 0) break;
 	}
 	return(result);

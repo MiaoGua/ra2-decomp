@@ -136,7 +136,7 @@ Cell const * OverlayTypeClass::Occupy_List(bool) const
 // SYNTHETIC: GAMEMD 0x005FE520 SYMBOL
 // _$E129
 
-extern char DAT_00889F64[];
+extern char Global_EmptyString[];
 
 #include "filesystem.h"
 
@@ -218,7 +218,7 @@ bool OverlayTypeClass::Read_INI(CCINIClass & ini)
 
 		char buffer[128];
 		AnimTypeClass * old = CellAnim;
-		CellAnim = ini.Get_String(IniName, "CellAnim", DAT_00889F64, buffer, sizeof(buffer)) ? AnimTypeClass::Find_Or_Make(buffer) : old;
+		CellAnim = ini.Get_String(IniName, "CellAnim", Global_EmptyString, buffer, sizeof(buffer)) ? AnimTypeClass::Find_Or_Make(buffer) : old;
 
 		DamageLevels = ArtINI.Get_Int(GraphicName, "DamageLevels", DamageLevels);
 

@@ -50,7 +50,7 @@ namespace Unsorted { extern bool ScenarioStarted; }
 extern bool UserInputLocked;
 char * MissionININame = "MISSIONMD.INI";
 char * BriefingKey = "Briefing";
-extern char DAT_00889F64[];
+extern char Global_EmptyString[];
 wchar_t const * RestateText;
 
 namespace UI {
@@ -93,7 +93,7 @@ void __fastcall Restate_Mission(ScenarioClass * scen)
 		wchar_t const * text;
 		if (found) {
 			char buffer[256];
-			ini.Get_String(section, BriefingKey, DAT_00889F64, buffer, sizeof(buffer));
+			ini.Get_String(section, BriefingKey, Global_EmptyString, buffer, sizeof(buffer));
 			text = StringTable::LoadString(buffer, NULL, "D:\\ra2mdpost\\Restate.cpp", 0x87);
 		} else {
 			text = StringTable::LoadString("Brief:Error", NULL, "D:\\ra2mdpost\\Restate.cpp", 0x8a);

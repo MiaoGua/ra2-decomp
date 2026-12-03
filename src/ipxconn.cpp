@@ -14,9 +14,9 @@
 // SYNTHETIC: GAMEMD 0x0053F220 SYMBOL
 // _$E13
 
-extern int DAT_00AA05B8, DAT_00AA05BC, DAT_00AA05C0, DAT_00AA05C4;
-extern int DAT_00AA05B8, DAT_00AA05BC, DAT_00AA05C0, DAT_00AA05C4;
-extern int DAT_00841F3C;
+extern int IPX_EmptyRectX, IPX_EmptyRectY, IPX_EmptyRectWidth, IPX_EmptyRectHeight;
+extern int IPX_EmptyRectX, IPX_EmptyRectY, IPX_EmptyRectWidth, IPX_EmptyRectHeight;
+extern int Net_RouterForwardPort;
 #include "ownertalk.h"
 #include "geometry.h"
 
@@ -184,14 +184,14 @@ int IPXConnClass::Send_To(char *buf, int buflen, IPXAddressClass *address,
 		}
 
 		dest = Session.PacketRouterAddress;
-		dest_port = DAT_00841F3C;
+		dest_port = Net_RouterForwardPort;
 		if (Session.PacketRouterAddressTranslate == Session.Players[0]->Address && dest.Is_Same_Node(Session.Players[0]->Address)) {
 			((GlobalHeaderType *)buf)->ForwardPort = 0;
 			memset(&((GlobalHeaderType *)buf)->ForwardAddress, 0, 4);
 		}
 		else {
 			dest_port = Session.PacketRouterPort;
-			((GlobalHeaderType *)buf)->ForwardPort = DAT_00841F3C;
+			((GlobalHeaderType *)buf)->ForwardPort = Net_RouterForwardPort;
 			memset(&((GlobalHeaderType *)buf)->ForwardAddress, 0, 4);
 		}
 	}

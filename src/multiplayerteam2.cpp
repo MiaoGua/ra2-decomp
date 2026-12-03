@@ -36,11 +36,11 @@ extern IPXManagerClass Ipx;
 void __cdecl DebugString(char const * format, ...);
 hostent * __stdcall FUN_007C8980(char const * name);
 int __stdcall FUN_007C897A(void);
-extern int DAT_00B77E1C;
-extern int DAT_00B77E20;
-extern int DAT_00B77E18;
-extern char DAT_00B73E44[64][128];
-extern int DAT_00B76338[64];
+extern int WOL_ReportedManglerEndpointTotal;
+extern int WOL_ManglerActiveServerTableIndex;
+extern int Init_NATRouterOverride;
+extern char WOL_ManglerServerHostNameCache[64][128];
+extern int WOL_AvailableManglerServicePorts[64];
 
 // SYNTHETIC: GAMEMD 0x005D8D80 SYMBOL
 // _$E2
@@ -239,9 +239,9 @@ int FirewallHelperClass::Detect(bool * detected)
 
 	do {
 		char * mangler_name_ptr = &_manglername[namenum][0];
-		if (DAT_00B77E1C > namenum) {
-			mangler_name_ptr = DAT_00B73E44[namenum];
-			mangler_port = DAT_00B76338[namenum];
+		if (WOL_ReportedManglerEndpointTotal > namenum) {
+			mangler_name_ptr = WOL_ManglerServerHostNameCache[namenum];
+			mangler_port = WOL_AvailableManglerServicePorts[namenum];
 			DebugString("Using mangler from servserv\n");
 		}
 		namenum++;
@@ -455,7 +455,7 @@ int FirewallHelperClass::Detect(bool * detected)
 	}
 
 	DebugString("Testing for Netgear bug\n");
-	if (DAT_00B77E18 == 2 || Session.SendDelay) {
+	if (Init_NATRouterOverride == 2 || Session.SendDelay) {
 		behavior |= 8;
 		DebugString("Netgear bug specified by command line or SendDelay flag\n");
 	}
@@ -625,9 +625,9 @@ unsigned short FirewallHelperClass::Get_Next_Mangled_Source_Port(unsigned short 
 	strcpy(mangler_name, "mangler1.westwood.com");
 	unsigned char maddress[4];
 
-	if (DAT_00B77E1C > 0) {
-		strcpy(mangler_name, DAT_00B73E44[DAT_00B77E20]);
-		mangler_port = DAT_00B76338[DAT_00B77E20];
+	if (WOL_ReportedManglerEndpointTotal > 0) {
+		strcpy(mangler_name, WOL_ManglerServerHostNameCache[WOL_ManglerActiveServerTableIndex]);
+		mangler_port = WOL_AvailableManglerServicePorts[WOL_ManglerActiveServerTableIndex];
 		DebugString("Using mangler from servserv\n");
 	}
 

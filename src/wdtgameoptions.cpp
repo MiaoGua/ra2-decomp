@@ -157,7 +157,7 @@ rc_ptr<MapSizeGameOption> __fastcall Create_Map_Size_Game_Option(unsigned int bi
 	return(rc_ptr<MapSizeGameOption>(new MapSizeGameOption(bitmask)));
 }
 
-extern char const * const DAT_007F7088[4] = {
+extern char const * const WDT_MapSizeStringKeys[4] = {
 	"WDT:SmallMap", "WDT:MediumMap", "WDT:LargeMap", "WDT:VeryLargeMap"
 };
 
@@ -167,10 +167,10 @@ WideWstring MapSizeGameOption::Get_String(const rc_ptr<WDTTerritory> &territory,
 {
 	if (prefix.length() > 0) {
 		return Concat_Wide_Strings(prefix, L", ") +
-		       StringTable::LoadString(DAT_007F7088[territory.Get()->Width], 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 129);
+		       StringTable::LoadString(WDT_MapSizeStringKeys[territory.Get()->Width], 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 129);
 	}
 	return WideWstring(
-	    StringTable::LoadString(DAT_007F7088[territory.Get()->Height], 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 131));
+	    StringTable::LoadString(WDT_MapSizeStringKeys[territory.Get()->Height], 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 131));
 }
 
 // TEMPLATE: GAMEMD 0x00767800

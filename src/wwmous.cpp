@@ -42,20 +42,20 @@ struct MouseThreadInfo {
 };
 #pragma pack(pop)
 
-MouseThreadInfo DAT_00B78138;
+MouseThreadInfo Mouse_ThreadState;
 WWMouseClass * _Mouse;
-HANDLE DAT_00B78168;
+HANDLE MouseMutex;
 int MouseThreadActive;
 HANDLE MouseThread;
-DWORD DAT_00B78158;
+DWORD Mouse_ThreadId;
 #include "_surface.h"
-extern int DAT_00886FB8;
+extern int Mouse_VisibleRectWidth;
 extern ConvertClass * FileSystem_MOUSE_PAL;
 
 #line 1274 "D:\\ra2mdpost\\wwmous.cpp"
 static inline void Block_Mouse(void)
 {
-	if (WaitForSingleObject(DAT_00B78168, 10000) == WAIT_TIMEOUT) {
+	if (WaitForSingleObject(MouseMutex, 10000) == WAIT_TIMEOUT) {
 		DebugString("Warning: Probable deadlock occurred on MouseMutex. %s, line %d\n", __FILE__, __LINE__);
 	}
 }
@@ -67,7 +67,7 @@ static inline void Hide_System_Cursor(void)
 
 static inline void Unblock_Mouse(void)
 {
-	ReleaseMutex(DAT_00B78168);
+	ReleaseMutex(MouseMutex);
 }
 
 // FUNCTION: GAMEMD 0x007B84D0
@@ -85,18 +85,18 @@ DWORD WINAPI Mouse_Thread(void * param);
 void __cdecl Start_Mouse_Thread(void)
 {
 	char message[1024];
-	if (DAT_00B78168 == 0) {
-		DAT_00B78168 = CreateMutexA(0, 0, 0);
+	if (MouseMutex == 0) {
+		MouseMutex = CreateMutexA(0, 0, 0);
 	}
-	if (MouseThreadActive == 0 && DAT_00B78168 != 0) {
-		DAT_00B78138.Reset();
-		MouseThread = CreateThread(0, 0x1000, Mouse_Thread, &DAT_00B78138, 0, &DAT_00B78158);
+	if (MouseThreadActive == 0 && MouseMutex != 0) {
+		Mouse_ThreadState.Reset();
+		MouseThread = CreateThread(0, 0x1000, Mouse_Thread, &Mouse_ThreadState, 0, &Mouse_ThreadId);
 		if (MouseThread != 0) {
 			MouseThreadActive = 1;
 			if (SetThreadPriority(MouseThread, 15) == 0) {
 				FormatMessageA(0x1000, 0, GetLastError(), 0, message, 0x400, 0);
 				DebugString("Unable to change the priority of the mouse thread - %s\n", message);
-				while (DAT_00B78138.Done == 0) {
+				while (Mouse_ThreadState.Done == 0) {
 					Sleep(0);
 				}
 				WaitForSingleObject(MouseThread, 5000);
@@ -132,17 +132,17 @@ DWORD WINAPI Mouse_Thread(void * param)
 void __cdecl Stop_Mouse_Thread(void)
 {
 	if (MouseThreadActive != 0) {
-		DAT_00B78138.Stop = 1;
-		while (DAT_00B78138.Done == 0) {
+		Mouse_ThreadState.Stop = 1;
+		while (Mouse_ThreadState.Done == 0) {
 			Sleep(0);
 		}
 		WaitForSingleObject(MouseThread, 5000);
 		CloseHandle(MouseThread);
 		MouseThreadActive = 0;
 	}
-	if (DAT_00B78168 != 0) {
-		CloseHandle(DAT_00B78168);
-		DAT_00B78168 = 0;
+	if (MouseMutex != 0) {
+		CloseHandle(MouseMutex);
+		MouseMutex = 0;
 	}
 }
 
@@ -347,10 +347,10 @@ void WWMouseClass::Draw_Mouse(::Surface * surface, bool issidebarsurface)
 			savedregion = &Rect3;
 		} else {
 			if (!Options.IsSidebarOnRight) {
-				if (-SidebarSurface->Get_Width() > surface->Get_Width() - DAT_00886FB8) {
+				if (-SidebarSurface->Get_Width() > surface->Get_Width() - Mouse_VisibleRectWidth) {
 					xoffset = -SidebarSurface->Get_Width();
 				} else {
-					xoffset = surface->Get_Width() - DAT_00886FB8;
+					xoffset = surface->Get_Width() - Mouse_VisibleRectWidth;
 				}
 			} else {
 				xoffset = 0;
@@ -505,7 +505,7 @@ void WWMouseClass::Conditional_Hide_Mouse(Rect region)
 }
 
 extern bool AllowNegativeY;
-bool DAT_00B78170;
+bool Mouse_UpdatePending;
 int __fastcall Get_Message_Recording_Mode(void);
 
 // FUNCTION: GAMEMD 0x007B9D80
@@ -568,13 +568,13 @@ void WWMouseClass::Process_Mouse(void)
 			field_1C = x;
 			field_20 = y;
 		}
-		if (!Surface->entry_64() && !DAT_00B78170) {
+		if (!Surface->entry_64() && !Mouse_UpdatePending) {
 			MouseX = x;
 			MouseY = y;
-			DAT_00B78170 = true;
+			Mouse_UpdatePending = true;
 		} else {
-			Update_Mouse_Position(x, y, DAT_00B78170);
-			DAT_00B78170 = false;
+			Update_Mouse_Position(x, y, Mouse_UpdatePending);
+			Mouse_UpdatePending = false;
 		}
 		Unblock_Mouse();
 	}

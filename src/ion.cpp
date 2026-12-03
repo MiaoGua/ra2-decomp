@@ -75,15 +75,15 @@
 // SYNTHETIC: GAMEMD 0x00539540 SYMBOL
 // _$E47
 
-extern Cell DAT_00A9F9F8;
+extern Cell Ion_CellNone;
 
 struct ScreenEffect {
 	virtual ~ScreenEffect(void);
 };
 
-extern ScreenEffect * DAT_00A9FA9C;
-extern int DAT_00A9FA98;
-extern int DAT_00A9FAB0;
+extern ScreenEffect * Ion_ChronoScreenEffect;
+extern int Ion_ChronoFramesRemaining;
+extern int Ion_ChronoEffectStage;
 void __fastcall RecalcLighting(int, int, int, bool);
 void __fastcall UpdateLighting(void);
 void __fastcall Fade_Out_Nuke_Flash(void);
@@ -94,10 +94,10 @@ int __fastcall FUN_006D2120(int);
 void __fastcall FUN_0065FA70(int, Cell);
 DynamicVectorClass<ColorScheme *> * __fastcall GetPaletteSchemesFromIterator(HashIterator * it);
 int __fastcall SchemeLibrary_Count(void);
-extern int DAT_00A9FA84;
-extern int DAT_00A9FA90;
-extern Coord DAT_00A9FA30;
-extern int DAT_007ED3D0[];
+extern int Ion_BridgeLeptonHeight;
+extern int Ion_LevelLeptonHeight;
+extern Coord Ion_CoordNone;
+extern int Map_CellSpreadRadiusCounts[];
 namespace Unsorted { extern Cell CellSpreadTable[]; extern int CurrentFrame; extern int MuteSWLaunches; }
 
 #include "ionblast.h"
@@ -105,8 +105,8 @@ namespace Unsorted { extern Cell CellSpreadTable[]; extern int CurrentFrame; ext
 
 
 
-Cell LightningStorm::Coords = DAT_00A9F9F8;
-Cell PsyDom::Coords = DAT_00A9F9F8;
+Cell LightningStorm::Coords = Ion_CellNone;
+Cell PsyDom::Coords = Ion_CellNone;
 DynamicVectorClass<AnimClass const *> LightningStorm::CloudsManifesting;
 
 DynamicVectorClass<AnimClass const *> LightningStorm::CloudsPresent;
@@ -132,8 +132,8 @@ DynamicVectorClass<AnimClass const *> LightningStorm::BoltsPresent;
 // FUNCTION: GAMEMD 0x00539760
 void IonStormClass::Init(void)
 {
-	PsyDom::Coords = DAT_00A9F9F8;
-	LightningStorm::Coords = DAT_00A9F9F8;
+	PsyDom::Coords = Ion_CellNone;
+	LightningStorm::Coords = Ion_CellNone;
 	LightningStorm::Active = false;
 	NukeFlash::Status = 0;
 	LightningStorm::StartTime = -1;
@@ -149,12 +149,12 @@ void IonStormClass::Init(void)
 	LightningStorm::CloudsPresent.Clear();
 	LightningStorm::BoltsPresent.Clear();
 	Scen->DesiredAmbientLight = Scen->AmbientLight;
-	if (DAT_00A9FA9C != NULL) {
-		delete DAT_00A9FA9C;
+	if (Ion_ChronoScreenEffect != NULL) {
+		delete Ion_ChronoScreenEffect;
 	}
-	DAT_00A9FA98 = 0;
-	DAT_00A9FA9C = NULL;
-	DAT_00A9FAB0 = 0;
+	Ion_ChronoFramesRemaining = 0;
+	Ion_ChronoScreenEffect = NULL;
+	Ion_ChronoEffectStage = 0;
 	RecalcLighting(-1, -1, -1, 0);
 }
 
@@ -320,7 +320,7 @@ HRESULT IonStormClass::Load(IStream * stream)
 		Swizzle_Pointer(&LightningStorm::BoltsPresent[j3]);
 	}
 
-	DAT_00A9FA9C = NULL;
+	Ion_ChronoScreenEffect = NULL;
 	return(hr);
 }
 
@@ -333,7 +333,7 @@ void IonStormClass::Set_Ion_Storm_Active(bool active)
 // FUNCTION: GAMEMD 0x00539EB0
 void IonStormClass::Ion_Storm_Begin(int duration, int deferment, Cell cell, HouseClass * owner)
 {
-	if (cell == DAT_00A9F9F8) {
+	if (cell == Ion_CellNone) {
 		while (!Map.In_Radar(cell)) {
 			short y = Random_Pick(0, Map.MapRect.Height);
 			short x = Random_Pick(0, Map.MapRect.Width);
@@ -392,7 +392,7 @@ void Finish_Lightning_Storm(void)
 	if (LightningStorm::Active) {
 		LightningStorm::Active = false;
 		LightningStorm::Owner = NULL;
-		LightningStorm::Coords = DAT_00A9F9F8;
+		LightningStorm::Coords = Ion_CellNone;
 		UpdateLighting();
 	}
 }
@@ -433,9 +433,9 @@ void IonStormClass::Lightning_Bolt(Cell cell)
 	CellClass * cellptr = &Map[cell];
 	int half = ((short const *)Rule->WeatherConBolts[0]->Get_Image_Data())[2] / 2;
 	int zz = FUN_006D2120(half);
-	int bheight = (cellptr->IsUnderBridge ? DAT_00A9FA84 : 0);
-	Coord coord(cell, zz + bheight + cellptr->Height * DAT_00A9FA90);
-	if (coord != DAT_00A9FA30) {
+	int bheight = (cellptr->IsUnderBridge ? Ion_BridgeLeptonHeight : 0);
+	Coord coord(cell, zz + bheight + cellptr->Height * Ion_LevelLeptonHeight);
+	if (coord != Ion_CoordNone) {
 		AnimTypeClass const * type = Rule->WeatherConClouds.Pick(Scen->RandomNumber);
 		AnimClass * anim = new AnimClass(type, coord, 0, 1, ShapeFlags_Type(0x600), 0, false);
 		LightningStorm::CloudsManifesting.Add(anim);
@@ -746,7 +746,7 @@ void Update_Psychic_Dominator(void)
 			type = anim->Type;
 			if (((SHPStruct const *)type->Get_Image_Data())->Count - anim->Animation.Fetch_Stage() <= 1) {
 				PsyDom::Status = 5;
-				PsyDom::Coords = DAT_00A9F9F8;
+				PsyDom::Coords = Ion_CellNone;
 				PsyDom::Anim = NULL;
 				UpdateLighting();
 			}
@@ -771,7 +771,7 @@ void Fire_Psychic_Dominator(void)
 	Coord coord = Map[PsyDom::Coords].Center_Coord();
 	PsyDom::Anim = new AnimClass(type, coord, 0, 1, ShapeFlags_Type(0x600), 0, false);
 	MapClass::DamageArea(coord, Rule->DominatorDamage, NULL, Rule->DominatorWarhead, true, LightningStorm::Owner);
-	int count = DAT_007ED3D0[Rule->DominatorCaptureRange < 10 ? Rule->DominatorCaptureRange : 10];
+	int count = Map_CellSpreadRadiusCounts[Rule->DominatorCaptureRange < 10 ? Rule->DominatorCaptureRange : 10];
 	DynamicVectorClass<TechnoClass *> victims;
 	for (int n = 0; n < count; n++) {
 		Cell const * ptr = &Unsorted::CellSpreadTable[n];
@@ -813,15 +813,15 @@ void FUN_0053B3F0(void)
 
 #include "dsurface.h"
 
-extern DSurface * DAT_00A9FA9C_Surface;
-extern float DAT_00A9FAA0;
-extern float DAT_00A9FAA4;
+extern DSurface * Ion_ChronoCaptureSurface;
+extern float Ion_ChronoSwirlAngle;
+extern float Ion_ChronoSwirlAngularVelocity;
 
-extern bool DAT_00A9FA94;
-extern DSurface * DAT_00A9FAAC;
-extern int DAT_00A9FAA8;
-extern bool DAT_00A9FAD1;
-extern AudioController DAT_00A9F9B8;
+extern bool Ion_RenderingChronoCapture;
+extern DSurface * Ion_SavedCompositeSurface;
+extern int Ion_ChronoEffectDuration;
+extern bool Ion_ChronoInputWasLocked;
+extern AudioController Ion_ChronoAudioController;
 void __fastcall Hold_Scenario(int seconds);
 void Release_Scenario(void);
 void __fastcall SetVoicesEnabled(bool enabled);
@@ -840,15 +840,15 @@ void __fastcall Start_Chrono_Screen_Effect(int duration)
 {
 	if (duration > 0) {
 		Capture_Chrono_Screen();
-		DAT_00A9FA98 = duration;
-		DAT_00A9FAA8 = duration;
-		DAT_00A9FAB0 = 1;
+		Ion_ChronoFramesRemaining = duration;
+		Ion_ChronoEffectDuration = duration;
+		Ion_ChronoEffectStage = 1;
 		Audio_Stop_Events();
 		Speech_Stop(true);
-		DAT_00A9F9B8.Init();
-		VocClass::PlayGlobal(Rule->LetsDoTheTimeWarpOutAgain, 1.0f, 0x2000, &DAT_00A9F9B8);
+		Ion_ChronoAudioController.Init();
+		VocClass::PlayGlobal(Rule->LetsDoTheTimeWarpOutAgain, 1.0f, 0x2000, &Ion_ChronoAudioController);
 		SetVoicesEnabled(false);
-		DAT_00A9FAD1 = Scen->IsInputLocked;
+		Ion_ChronoInputWasLocked = Scen->IsInputLocked;
 		FUN_00684240();
 		Add_Speech_Hold();
 	}
@@ -857,54 +857,54 @@ void __fastcall Start_Chrono_Screen_Effect(int duration)
 // FUNCTION: GAMEMD 0x0053B560
 void Update_Chrono_Screen_Effect(void)
 {
-	switch (DAT_00A9FAB0) {
+	switch (Ion_ChronoEffectStage) {
 	case 0:
 		goto done;
 	case 1:
 		Draw_Chrono_Swirl(false);
-		if (--DAT_00A9FA98 == 0) {
-			DAT_00A9FAB0 = 2;
-			DAT_00A9FA98 = 45;
+		if (--Ion_ChronoFramesRemaining == 0) {
+			Ion_ChronoEffectStage = 2;
+			Ion_ChronoFramesRemaining = 45;
 		}
 		break;
 	case 2:
 		DSurface::Composite->Fill_Rect(DSurface::ViewBounds, DSurface::ViewBounds, DSurface::Build_Hicolor_Pixel(255, 255, 255));
-		DAT_00A9FA98--;
-		if (DAT_00A9FA98 == 1) {
+		Ion_ChronoFramesRemaining--;
+		if (Ion_ChronoFramesRemaining == 1) {
 			Hold_Scenario(0);
 		}
-		if (DAT_00A9FA98 == 0) {
+		if (Ion_ChronoFramesRemaining == 0) {
 			Map.Flag_To_Redraw(GS_REDRAW_ALL);
-			DAT_00A9FA9C_Surface->Fill(0);
-			DAT_00A9FAAC = DSurface::Composite;
-			DSurface::Composite = DAT_00A9FA9C_Surface;
-			DAT_00A9FAB0 = 0;
-			DAT_00A9FA94 = true;
+			Ion_ChronoCaptureSurface->Fill(0);
+			Ion_SavedCompositeSurface = DSurface::Composite;
+			DSurface::Composite = Ion_ChronoCaptureSurface;
+			Ion_ChronoEffectStage = 0;
+			Ion_RenderingChronoCapture = true;
 			Map.Render();
-			DAT_00A9FA94 = false;
-			DSurface::Composite = DAT_00A9FAAC;
-			DAT_00A9FA98 = DAT_00A9FAA8;
-			DAT_00A9FAB0 = 3;
+			Ion_RenderingChronoCapture = false;
+			DSurface::Composite = Ion_SavedCompositeSurface;
+			Ion_ChronoFramesRemaining = Ion_ChronoEffectDuration;
+			Ion_ChronoEffectStage = 3;
 			SetVoicesEnabled(true);
-			DAT_00A9F9B8.EndLooping();
-			VocClass::PlayGlobal(Rule->LetsDoTheTimeWarpInAgain, 1.0f, 0x2000, &DAT_00A9F9B8);
+			Ion_ChronoAudioController.EndLooping();
+			VocClass::PlayGlobal(Rule->LetsDoTheTimeWarpInAgain, 1.0f, 0x2000, &Ion_ChronoAudioController);
 			SetVoicesEnabled(false);
 		}
 		break;
 	case 3:
 		Draw_Chrono_Swirl(true);
-		if (--DAT_00A9FA98 == 0) {
+		if (--Ion_ChronoFramesRemaining == 0) {
 			Release_Scenario();
-			DAT_00A9F9B8.EndLooping();
-			DAT_00A9F9B8.SetEvent(NULL, NULL);
-			DAT_00A9F9B8.Shutdown();
+			Ion_ChronoAudioController.EndLooping();
+			Ion_ChronoAudioController.SetEvent(NULL, NULL);
+			Ion_ChronoAudioController.Shutdown();
 			SetVoicesEnabled(true);
 			Remove_Speech_Hold();
-			if (!DAT_00A9FAD1) {
+			if (!Ion_ChronoInputWasLocked) {
 				Unlock_Scenario_Input();
 			}
-			DAT_00A9FAB0 = 0;
-			DSurface::Composite->Blit_From(*DAT_00A9FA9C_Surface, false, true);
+			Ion_ChronoEffectStage = 0;
+			DSurface::Composite->Blit_From(*Ion_ChronoCaptureSurface, false, true);
 			Release_Chrono_Screen();
 			Map.Flag_To_Redraw(GS_REDRAW_ALL);
 		}
@@ -913,20 +913,20 @@ void Update_Chrono_Screen_Effect(void)
 done:;
 }
 
-extern int DAT_007F5BFC;
+extern int GScreen_TabBarHeight;
 
 // FUNCTION: GAMEMD 0x0053B780
 void __fastcall Draw_Chrono_White_Fade(DSurface * surface)
 {
-	if (DAT_00A9FAB0 != 3) {
+	if (Ion_ChronoEffectStage != 3) {
 		return;
 	}
 	int width = surface->Get_Width();
 	int height = surface->Get_Height();
 	int pad = (surface->Stride() - width * 2) / 2;
-	height -= DAT_007F5BFC;
+	height -= GScreen_TabBarHeight;
 	void * buffer = surface->Lock(Point2D(0, 0));
-	unsigned short alpha = DAT_00A9FA98 * 255 / DAT_00A9FAA8;
+	unsigned short alpha = Ion_ChronoFramesRemaining * 255 / Ion_ChronoEffectDuration;
 	switch (DSurface::Get_Primary_Color_Mode()) {
 	case 1: {
 		int row;
@@ -1001,13 +1001,13 @@ void __fastcall Draw_Chrono_White_Fade(DSurface * surface)
 // FUNCTION: GAMEMD 0x0053BAD0
 bool Is_Chrono_Screen_Effect_Active(void)
 {
-	return DAT_00A9FAB0 != 0;
+	return Ion_ChronoEffectStage != 0;
 }
 
 // FUNCTION: GAMEMD 0x0053BAE0
 bool Chrono_Effect_Overrides_Display(void)
 {
-	return DAT_00A9FAB0 != 0;
+	return Ion_ChronoEffectStage != 0;
 }
 
 
@@ -1015,23 +1015,23 @@ bool Chrono_Effect_Overrides_Display(void)
 // FUNCTION: GAMEMD 0x0053BAF0
 void Capture_Chrono_Screen(void)
 {
-	if (DAT_00A9FA9C_Surface != NULL) {
-		delete DAT_00A9FA9C_Surface;
-		DAT_00A9FA9C_Surface = NULL;
+	if (Ion_ChronoCaptureSurface != NULL) {
+		delete Ion_ChronoCaptureSurface;
+		Ion_ChronoCaptureSurface = NULL;
 	}
-	DAT_00A9FA9C_Surface = new DSurface(DSurface::Composite->Get_Width(), DSurface::Composite->Get_Height(), true, false);
-	DAT_00A9FA9C_Surface->Blit_From(*DSurface::Composite, false, true);
-	DAT_00A9FAA0 = 0;
-	DAT_00A9FAA4 = 0;
+	Ion_ChronoCaptureSurface = new DSurface(DSurface::Composite->Get_Width(), DSurface::Composite->Get_Height(), true, false);
+	Ion_ChronoCaptureSurface->Blit_From(*DSurface::Composite, false, true);
+	Ion_ChronoSwirlAngle = 0;
+	Ion_ChronoSwirlAngularVelocity = 0;
 }
 
 // FUNCTION: GAMEMD 0x0053BB80
 void Release_Chrono_Screen(void)
 {
-	if (DAT_00A9FA9C_Surface != NULL) {
-		delete DAT_00A9FA9C_Surface;
+	if (Ion_ChronoCaptureSurface != NULL) {
+		delete Ion_ChronoCaptureSurface;
 	}
-	DAT_00A9FA9C_Surface = NULL;
+	Ion_ChronoCaptureSurface = NULL;
 }
 
 void __fastcall Draw_Chrono_Swirl_565(unsigned short * dest, unsigned short const * source,
@@ -1040,28 +1040,28 @@ void __fastcall Draw_Chrono_Swirl_565(unsigned short * dest, unsigned short cons
 // FUNCTION: GAMEMD 0x0053BBA0
 void __fastcall Draw_Chrono_Swirl(bool forward)
 {
-	int width = DAT_00A9FA9C_Surface->Get_Width();
-	int height = DAT_00A9FA9C_Surface->Get_Height() - DAT_007F5BFC;
-	int bytes_per_pixel = DAT_00A9FA9C_Surface->Bytes_Per_Pixel();
-	int source_stride = DAT_00A9FA9C_Surface->Stride() / bytes_per_pixel;
+	int width = Ion_ChronoCaptureSurface->Get_Width();
+	int height = Ion_ChronoCaptureSurface->Get_Height() - GScreen_TabBarHeight;
+	int bytes_per_pixel = Ion_ChronoCaptureSurface->Bytes_Per_Pixel();
+	int source_stride = Ion_ChronoCaptureSurface->Stride() / bytes_per_pixel;
 	int dest_pad = (DSurface::Composite->Stride() - width * bytes_per_pixel) / bytes_per_pixel;
 	unsigned short * dest = (unsigned short *)DSurface::Composite->Lock(Point2D(0, 0));
-	unsigned short const * source = (unsigned short const *)DAT_00A9FA9C_Surface->Lock(Point2D(0, 0));
+	unsigned short const * source = (unsigned short const *)Ion_ChronoCaptureSurface->Lock(Point2D(0, 0));
 
 	if (dest != NULL && source != NULL) {
-		DAT_00A9FAA4 = 0.0f;
-		DAT_00A9FAA0 = 0.0f;
+		Ion_ChronoSwirlAngularVelocity = 0.0f;
+		Ion_ChronoSwirlAngle = 0.0f;
 		int step;
 		if (!forward) {
-			step = DAT_00A9FAA8 - DAT_00A9FA98;
+			step = Ion_ChronoEffectDuration - Ion_ChronoFramesRemaining;
 		} else {
-			step = DAT_00A9FA98;
+			step = Ion_ChronoFramesRemaining;
 		}
 		for (int i = 0; i < step; i++) {
-			DAT_00A9FAA4 += 0.002;
-			DAT_00A9FAA0 += DAT_00A9FAA4;
+			Ion_ChronoSwirlAngularVelocity += 0.002;
+			Ion_ChronoSwirlAngle += Ion_ChronoSwirlAngularVelocity;
 		}
-		unsigned short alpha = step * 255 / DAT_00A9FAA8;
+		unsigned short alpha = step * 255 / Ion_ChronoEffectDuration;
 
 		switch (DSurface::Get_Primary_Color_Mode()) {
 		case COLORMODE_565:
@@ -1080,7 +1080,7 @@ void __fastcall Draw_Chrono_Swirl(bool forward)
 				for (int col = width; col > 0; col--) {
 					float falloff = (1.0f - (x * x + y * y) / radius_squared) * 5.0f;
 					float angle = falloff * falloff;
-					angle *= DAT_00A9FAA0;
+					angle *= Ion_ChronoSwirlAngle;
 					float cosine = fastmath::cosf(angle);
 					float sine = fastmath::sinf(angle);
 					int source_x = WWMath::Float_To_Long(cosine * x + sine * y + center_x);
@@ -1125,7 +1125,7 @@ void __fastcall Draw_Chrono_Swirl(bool forward)
 				for (int col = width; col > 0; col--) {
 					float falloff = (1.0f - (x * x + y * y) / radius_squared) * 5.0f;
 					float angle = falloff * falloff;
-					angle *= DAT_00A9FAA0;
+					angle *= Ion_ChronoSwirlAngle;
 					float cosine = fastmath::cosf(angle);
 					float sine = fastmath::sinf(angle);
 					int source_x = WWMath::Float_To_Long(cosine * x + sine * y + center_x);
@@ -1160,7 +1160,7 @@ void __fastcall Draw_Chrono_Swirl(bool forward)
 		}
 	}
 
-	DAT_00A9FA9C_Surface->Unlock();
+	Ion_ChronoCaptureSurface->Unlock();
 	DSurface::Composite->Unlock();
 }
 
@@ -1177,7 +1177,7 @@ void __fastcall Draw_Chrono_Swirl_565(unsigned short * dest, unsigned short cons
 		float x = -center_x;
 		for (int col = width; col > 0; col--) {
 			float falloff = (1.0f - (x * x + y * y) / radius_squared) * 5.0f;
-			float angle = DAT_00A9FAA0 * falloff * falloff;
+			float angle = Ion_ChronoSwirlAngle * falloff * falloff;
 			float cosine = fastmath::cosf(angle);
 			float sine = fastmath::sinf(angle);
 			int source_x = WWMath::Float_To_Long(cosine * x + sine * y + center_x);
@@ -1212,7 +1212,7 @@ void __fastcall Draw_Chrono_Swirl_565(unsigned short * dest, unsigned short cons
 // FUNCTION: GAMEMD 0x0053C280
 void __fastcall UpdateLighting(void)
 {
-	if (NukeFlash::Status != 1 && DAT_00A9FAB0 == 0) {
+	if (NukeFlash::Status != 1 && Ion_ChronoEffectStage == 0) {
 		if (LightningStorm::Active) {
 			Scen->DesiredAmbientLight = Scen->IonAmbientLight;
 			RecalcLighting(Scen->IonLighting.RedTint * 1000 / 100, Scen->IonLighting.GreenTint * 1000 / 100, Scen->IonLighting.BlueTint * 1000 / 100, true);

@@ -87,11 +87,10 @@
 
 extern DynamicVectorClass<FootClass *> Feet;
 #define Foots Feet
-extern DynamicVectorClass<FactoryClass *> DAT_00A83E30;
+extern DynamicVectorClass<FactoryClass *> Factories;
 namespace Unsorted { extern int CurrentFrame; extern int MuteSWLaunches; extern Cell CellSpreadTable[]; extern bool SWAllowed; extern bool ArmageddonMode; }
-#define Factories DAT_00A83E30
-extern HouseClass * DAT_00AC1198;
-extern int DAT_007ED3FC;
+extern HouseClass * ObserverHouse;
+extern int House_JuicyTargetSearchCellCount;
 ThreatType __fastcall Threat_From_Quarry(QuarryType quarry);
 
 // IHouse interface identifier from the MIDL-generated ihouse_i.c.
@@ -174,8 +173,8 @@ HouseClass::HouseClass(NoInitClass const & x) :
 
 }
 
-extern char DAT_00889F64[];
-extern Cell DAT_00A8EF98;
+extern char Global_EmptyString[];
+extern Cell House_CellNone;
 
 // FUNCTION: GAMEMD 0x004F54A0
 HouseClass::HouseClass(HouseTypeClass const * type) :
@@ -326,8 +325,8 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	UnitsLost(0),
 	BuildingsLost(0),
 	WhoLastHurtMe(HOUSE_NONE),
-	BaseSpawnCell(DAT_00A8EF98),
-	BaseCenter(DAT_00A8EF98),
+	BaseSpawnCell(House_CellNone),
+	BaseCenter(House_CellNone),
 	Radius(0),
 	LATime(0),
 	LAEnemy(HOUSE_NONE),
@@ -394,7 +393,7 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 {
 	int index;
 
-	UINameString = DAT_00889F64;
+	UINameString = Global_EmptyString;
 	UIName[0] = L'\0';
 
 	Create_ID();
@@ -796,7 +795,7 @@ DiffType HouseClass::Assign_Handicap(DiffType handicap)
 	return(old);
 }
 
-extern HouseClass * DAT_0089C374;
+extern HouseClass * UnusedHouse;
 
 // FUNCTION: GAMEMD 0x004F7140
 HouseClass::~HouseClass(void)
@@ -845,8 +844,8 @@ HouseClass::~HouseClass(void)
 	PointerExpiredNotification::NotifyInvalidTag.Delete(this);
 	PointerExpiredNotification::NotifyInvalidObject.Delete(this);
 
-	if (DAT_0089C374 == this) {
-		DAT_0089C374 = NULL;
+	if (UnusedHouse == this) {
+		UnusedHouse = NULL;
 	}
 
 	Houses.Delete(this);
@@ -1129,7 +1128,7 @@ FactoryClass * HouseClass::Factory_Producing_This(ObjectTypeClass const * object
 }
 
 extern bool IsSpeechPlayingOrQueued(void);
-extern int DAT_00A8F040;
+extern int House_LowPowerWarningIssued;
 
 // FUNCTION: GAMEMD 0x004F8440
 void HouseClass::AI()
@@ -1263,18 +1262,18 @@ void HouseClass::AI()
 			if (Power_Fraction() < 1.0) {
 				if (ABQuantity.Value(Rule->BuildConst[0]->HeapID) > 0 || ABQuantity.Value(Rule->BuildConst[1]->HeapID) > 0 ||
 				    ABQuantity.Value(Rule->BuildConst[2]->HeapID) > 0) {
-					if (!DAT_00A8F040) {
+					if (!House_LowPowerWarningIssued) {
 						VoxClass::Play("EVA_LowPower", -1, -1);
 						Session.Messages.Add_Message(
 						    0, 0, StringTable::LoadString("TXT_LOW_POWER", 0, "D:\\ra2mdpost\\House.CPP", 0x949), Scheme,
 						    TextPrintType(0x4046), (int)(Rule->MessageDelay * 900.0), false);
-						DAT_00A8F040 = 1;
+						House_LowPowerWarningIssued = 1;
 					}
 					SpeakPowerDelay =
 					    CDTimerClass<FrameTimerClass>(Options.Normalize_Delay((int)(Rule->SpeakDelay * 900.0)));
 				}
 			} else
-				DAT_00A8F040 = 0;
+				House_LowPowerWarningIssued = 0;
 		}
 	}
 	ObjectClass *flag = static_cast<ObjectClass *>(FlagLocation);
@@ -2344,31 +2343,30 @@ void HouseClass::Just_Built(TechnoClass * product)
 	IsRecalcNeeded = true;
 }
 
-extern struct PendingStruct { int Ptr; int Type; int House; } DAT_0088098C;
-#define DAT_00880990 DAT_0088098C.Type
-#define DAT_00880994 DAT_0088098C.House
-extern DynamicVectorClass<TriggerClass *> DAT_00A8EAE8;
-#define Triggers DAT_00A8EAE8
-extern bool DAT_0088099A;
-extern bool DAT_0088099B;
-extern bool DAT_0088099C;
+extern struct PendingStruct { int Ptr; int Type; int House; } MP_PendingBuildingPlacement;
+#define Map_PendingObjectType MP_PendingBuildingPlacement.Type
+#define Map_PendingHouseID MP_PendingBuildingPlacement.House
+extern DynamicVectorClass<TriggerClass *> Triggers;
+extern bool Map_PowerToggleMode;
+extern bool Map_PlanningMode;
+extern bool Map_PlaceBeaconMode;
 extern int CurrentSWType;
 void __fastcall Unselect_All(void);
 
 // FUNCTION: GAMEMD 0x004FB840
 bool HouseClass::Manual_Place(BuildingClass * builder, BuildingClass * object)
 {
-	if (this == PlayerPtr && !DAT_00880990 && builder && object) {
+	if (this == PlayerPtr && !Map_PendingObjectType && builder && object) {
 		Unselect_All();
 		Map.Repair_Mode_Control(0);
 		Map.Sell_Mode_Control(0);
-		DAT_0088099A = false;
-		DAT_0088099B = false;
-		DAT_0088099C = false;
+		Map_PowerToggleMode = false;
+		Map_PlanningMode = false;
+		Map_PlaceBeaconMode = false;
 		CurrentSWType = -1;
-		DAT_00880990 = (int)object->Class;
-		DAT_0088098C.Ptr = (int)object;
-		DAT_00880994 = HeapID;
+		Map_PendingObjectType = (int)object->Class;
+		MP_PendingBuildingPlacement.Ptr = (int)object;
+		Map_PendingHouseID = HeapID;
 		Map.Set_Cursor_Shape(object->Occupy_List(true));
 		Map.Set_Cursor_Pos(builder->Get_Cell());
 		builder->Mark(MARK_CHANGE);
@@ -2569,8 +2567,8 @@ bool HouseClass::Flag_Attach(UnitClass * object, bool set_home)
 }
 
 extern BeaconManagerClass BeaconManager;
-extern bool DAT_00884D2C;
-extern bool DAT_00824410;
+extern bool Map_ThumbActive;
+extern bool House_RestoreThumbAfterDefeat;
 void __fastcall Planning_End(void);
 void __cdecl DebugString(char const * format, ...);
 
@@ -2610,11 +2608,11 @@ void HouseClass::MPlayer_Defeated(void)
 
 	if (PlayerPtr == this) {
 		BeaconManager.DeleteAllBeacons(PlayerPtr->HeapID);
-		if (DAT_00884D2C) {
+		if (Map_ThumbActive) {
 			Map.Close_Thumb();
-			DAT_00824410 = true;
+			House_RestoreThumbAfterDefeat = true;
 		} else {
-			DAT_00824410 = false;
+			House_RestoreThumbAfterDefeat = false;
 		}
 		Planning_End();
 		Map.Place_Beacon_Mode_Control(0);
@@ -2627,7 +2625,7 @@ void HouseClass::MPlayer_Defeated(void)
 		if (WS_Top_Window_ID() == 0x73) {
 			Map.Update_Diplomacy_Rows(WS_Top_Window());
 		}
-		if (DAT_00AC1198 != PlayerPtr) {
+		if (ObserverHouse != PlayerPtr) {
 			swprintf(txt, StringTable::LoadString("TXT_PLAYER_DEFEATED", NULL, "D:\\ra2mdpost\\House.CPP", 4995), UIName);
 			Session.Messages.Add_Message(NULL, 0, txt, Session.Color_Index_To_Scheme(Session.PrefColor), TextPrintType(0x4046), int(Rule->MessageDelay * TICKS_PER_MINUTE), false);
 			VoxClass::Play("EVA_YouHaveLost", -1, -1);
@@ -2638,7 +2636,7 @@ void HouseClass::MPlayer_Defeated(void)
 		if (!Class->IsMultiplayPassive) {
 			Houses[HeapID]->MapIsClear = true;
 			DebugString("MPlayer_Defeated: frame %d, house id %d, MapIsClear set to true\n", Frame, HeapID);
-			if (this != DAT_00AC1198) {
+			if (this != ObserverHouse) {
 				swprintf(txt, StringTable::LoadString("TXT_PLAYER_DEFEATED", NULL, "D:\\ra2mdpost\\House.CPP", 5017), UIName);
 				Session.Messages.Add_Message(NULL, 0, txt, Scheme, TextPrintType(0x4046), int(Rule->MessageDelay * TICKS_PER_MINUTE), false);
 				VoxClass::Play("EVA_PlayerDefeated", -1, -1);
@@ -2690,7 +2688,7 @@ void HouseClass::MPlayer_Defeated(void)
 	}
 
 	if (num_alive == 1 || num_humans == 0) {
-		if (DAT_00824410) {
+		if (House_RestoreThumbAfterDefeat) {
 			Map.Open_Thumb();
 		}
 		if (PlayerPtr->IsDefeated) {
@@ -2863,7 +2861,7 @@ bool HouseClass::Flag_To_Lose(bool silent)
 			Map.Flag_To_Redraw();
 		} else if (Is_Player_Control()) {
 			TacticalMap->Set_Caption_Text(StringTable::LoadString("TXT_LOST", NULL, "D:\\ra2mdpost\\House.CPP", 5697), 3);
-			if (PlayerPtr != DAT_00AC1198) {
+			if (PlayerPtr != ObserverHouse) {
 				VoxClass::Play("EVA_YouHaveLost", -1, -1);
 			}
 			Map.Flag_To_Redraw();
@@ -3871,7 +3869,7 @@ AbstractClass * HouseClass::Find_Juicy_Target(Coord const & coord) const
 	UnitClass * best = 0;
 	int value = 0;
 	Cell center = coord.As_Cell();
-	int left = DAT_007ED3FC;
+	int left = House_JuicyTargetSearchCellCount;
 
 	if (left > 0) {
 		Cell const * ptr = Unsorted::CellSpreadTable;
@@ -7074,7 +7072,7 @@ void HouseClass::Fire_Defensive_Superweapon(SuperClass * super)
 	}
 }
 
-extern int DAT_007ED3D0[];
+extern int Map_CellSpreadRadiusCounts[];
 
 // FUNCTION: GAMEMD 0x00509F60
 void HouseClass::Fire_GenMutator(SuperClass * super)
@@ -7092,7 +7090,7 @@ void HouseClass::Fire_GenMutator(SuperClass * super)
 					bridge = true;
 				}
 				CellClass * cellptr = Infantry[i]->Get_Cell_Ptr();
-				for (int j = 0; j <= DAT_007ED3D0[1]; j++) {
+				for (int j = 0; j <= Map_CellSpreadRadiusCounts[1]; j++) {
 					Cell cell = cellptr->CellID + Unsorted::CellSpreadTable[j];
 					CellClass * cc = &Map[cell];
 					ObjectClass * object = cc->Cell_Infantry(bridge);
@@ -7145,7 +7143,7 @@ void HouseClass::Fire_PsyDom(SuperClass * super)
 			int count = 0;
 			if (!foot->IsInLimbo) {
 				CellClass * cellptr = foot->Get_Cell_Ptr();
-				for (int j = 0; j <= DAT_007ED3D0[3]; j++) {
+				for (int j = 0; j <= Map_CellSpreadRadiusCounts[3]; j++) {
 					Cell cell = Unsorted::CellSpreadTable[j] + cellptr->CellID;
 					CellClass * cc = &Map[cell];
 					if (cc->Cell_Occupier() == NULL) {
@@ -7681,7 +7679,7 @@ void HouseClass::Update_Remap_Color(void)
 }
 
 extern double __cdecl FUN_004CAC40(double);
-extern float DAT_007E2AC8;
+extern float House_DefaultTypeMultiplier;
 
 // FUNCTION: GAMEMD 0x0050B920
 void __fastcall Normalize_Color(double * r, double * g, double * b)
@@ -7765,7 +7763,7 @@ double HouseClass::GetArmorMultiplier(TechnoTypeClass const * type) const
 		}
 		return Class->ArmorBuildingsMult;
 	}
-	return DAT_007E2AC8;
+	return House_DefaultTypeMultiplier;
 }
 
 // FUNCTION: GAMEMD 0x0050BDF0
@@ -7834,7 +7832,7 @@ double HouseClass::Speed_Multiplier(TechnoTypeClass const * type) const
 	case RTTI_UNITTYPE:
 		return Class->SpeedUnitsMult;
 	}
-	return DAT_007E2AC8;
+	return House_DefaultTypeMultiplier;
 }
 
 // FUNCTION: GAMEMD 0x0050C0A0
@@ -7853,7 +7851,7 @@ double HouseClass::Type_Build_Time_Multiplier(TechnoTypeClass const * type) cons
 		}
 		return Class->BuildtimeBuildingsMult;
 	}
-	return DAT_007E2AC8;
+	return House_DefaultTypeMultiplier;
 }
 
 // FUNCTION: GAMEMD 0x0050C160

@@ -61,7 +61,7 @@ extern int Audio_Device_Available(void);
 // _$E108
 // SYNTHETIC: GAMEMD 0x005BF810 SYMBOL
 // _$E106
-DynamicVectorClass<char const *> DAT_00ABF390;
+DynamicVectorClass<char const *> Movies;
 
 // FUNCTION: GAMEMD 0x005BF850
 void * Movie_Lock_Surface(void)

@@ -41,16 +41,16 @@
 MultiplayerGameMode * First_Game_Mode(void);
 extern CCINIClass INI_RA2MD;
 extern signed char PlayerColorToColorSchemeLUT[9];
-extern char DAT_00889F64[];
+extern char Global_EmptyString[];
 void __fastcall CharToWideString(wchar_t * dest, char const * source, int length);
 char * __fastcall Wide_To_Narrow(wchar_t const * text);
 void __cdecl DebugString(char const * format, ...);
 void __fastcall FUN_00684240(void);
 void __fastcall FUN_00407150(void * p, int value);
-extern char DAT_00B73E44[64][128];
-extern int DAT_00B76338[0x40];
+extern char WOL_ManglerServerHostNameCache[64][128];
+extern int WOL_AvailableManglerServicePorts[0x40];
 extern void * AudioGroupAttribs1;
-int DAT_0083ED20 = -1;
+int Session_SavedGameSpeed = -1;
 extern CCToolTip * ToolTips;
 void FUN_00532130(void);
 void FUN_005BF450(void);
@@ -58,7 +58,7 @@ void Audio_Stop_Events(void);
 void Sound_Clear_Static(void);
 void Speech_Reset(void);
 void StopTaunt(void);
-int DAT_00B07784;
+int Scen_InputUnlockFrame;
 namespace Unsorted { extern int CurrentFrame; }
 
 // SYNTHETIC: GAMEMD 0x00696D00 SYMBOL
@@ -251,8 +251,8 @@ SessionClass::SessionClass(void) :
 	unknown_3018 = true;
 	SendDelay = false;
 	PortNumberOverride = 0;
-	memset(DAT_00B73E44, 0, sizeof(DAT_00B73E44));
-	memset(DAT_00B76338, 0, sizeof(DAT_00B76338));
+	memset(WOL_ManglerServerHostNameCache, 0, sizeof(WOL_ManglerServerHostNameCache));
+	memset(WOL_AvailableManglerServicePorts, 0, sizeof(WOL_AvailableManglerServicePorts));
 
 	MultiplayerObserver = 0;
 	Unknown_304 = 0;
@@ -315,7 +315,7 @@ SessionClass::SessionClass(void) :
 	SerialDefaults.DialMethod = DIAL_TOUCH_TONE;
 	SerialDefaults.InitStringIndex = -1;
 	SerialDefaults.CallWaitStringIndex = 0;
-	strcpy(SerialDefaults.CallWaitString, DAT_00889F64);
+	strcpy(SerialDefaults.CallWaitString, Global_EmptyString);
 	ModemType = MODEM_NULL_HOST;
 
 	TrapFrame = 0x7fffffff;
@@ -705,14 +705,14 @@ void SessionClass::Write_Chat_Settings(void)
 #include "cd.h"
 
 extern PKey FastKey;
-extern DynamicVectorClass<MixFileClass *> DAT_00884DC0;
+extern DynamicVectorClass<MixFileClass *> ExpandSpeechMix;
 void __fastcall Read_Map_Header(char const * filename, wchar_t * description, char * digest, char * game_modes, bool * official, int * min_players, int * max_players);
 
 static inline void Add_Missions(DynamicVectorClass<MultiMission *> & scenarios, INIClass & ini, char * name_buffer)
 {
 	int count = ini.Entry_Count("MultiMaps");
 	for (int index = 0; index < count; index++) {
-		if (ini.Get_String("MultiMaps", ini.Get_Entry("MultiMaps", index), DAT_00889F64, name_buffer, 64)) {
+		if (ini.Get_String("MultiMaps", ini.Get_Entry("MultiMaps", index), Global_EmptyString, name_buffer, 64)) {
 			scenarios.Add(new MultiMission(ini, name_buffer));
 		}
 	}
@@ -867,7 +867,7 @@ void SessionClass::Read_Scenario_Descriptions(void)
 			if (stricmp(name, "MISSIONS.YRO")) {
 				MixFileClass * mix = new MixFileClass(name, &FastKey);
 				if (mix != NULL) {
-					DAT_00884DC0.Add(mix);
+					ExpandSpeechMix.Add(mix);
 
 					char pkt_name[260];
 					int length = strlen(name);
@@ -881,7 +881,7 @@ void SessionClass::Read_Scenario_Descriptions(void)
 
 						int count = ini.Entry_Count("MultiMaps");
 						for (int index = 0; index < count; index++) {
-							if (ini.Get_String("MultiMaps", ini.Get_Entry("MultiMaps", index), DAT_00889F64, name_buffer, sizeof(name_buffer))) {
+							if (ini.Get_String("MultiMaps", ini.Get_Entry("MultiMaps", index), Global_EmptyString, name_buffer, sizeof(name_buffer))) {
 								MultiMission * mission = new MultiMission(ini, name_buffer);
 								if (mission != NULL) {
 									wchar_t players[64];
@@ -1046,7 +1046,7 @@ MultiMission::MultiMission(INIClass const & ini, char const * name)
 
 		if (ini.Is_Present(name, "DescriptionText")) {
 			char text[ARRAY_SIZE(ScenarioDescription)];
-			ini.Get_String(name, "DescriptionText", DAT_00889F64, text, sizeof(text));
+			ini.Get_String(name, "DescriptionText", Global_EmptyString, text, sizeof(text));
 			CharToWideString(ScenarioDescription, text, -1);
 		} else {
 			ini.ReadStringtableEntry(name, "Description", ScenarioDescription, ARRAY_SIZE(ScenarioDescription));
@@ -1055,7 +1055,7 @@ MultiMission::MultiMission(INIClass const & ini, char const * name)
 		MinPlayers = ini.Get_Int(name, "MinPlayers", MinPlayers);
 		MaxPlayers = ini.Get_Int(name, "MaxPlayers", MaxPlayers);
 
-		if (ini.Get_String(name, "CD", DAT_00889F64, buffer, sizeof(buffer))) {
+		if (ini.Get_String(name, "CD", Global_EmptyString, buffer, sizeof(buffer))) {
 			token = strtok(buffer, ",");
 
 			while (token != NULL && *token != '\0') {
@@ -1065,7 +1065,7 @@ MultiMission::MultiMission(INIClass const & ini, char const * name)
 		}
 
 		Wstring modes;
-		if (ini.Get_String(name, "GameMode", DAT_00889F64, modes) > 0) {
+		if (ini.Get_String(name, "GameMode", Global_EmptyString, modes) > 0) {
 			Wstring mode;
 			int pos = 0;
 			while ((pos = modes.getToken(pos, ",", mode)) != -1) {
@@ -1578,15 +1578,15 @@ void SessionClass::Resume(void)
 {
 	if (!CurrentlyInGame && GameActive) {
 		CurrentlyInGame = true;
-		if (DAT_0083ED20 == -1) {
-			DAT_0083ED20 = ::Options.GameSpeed;
+		if (Session_SavedGameSpeed == -1) {
+			Session_SavedGameSpeed = ::Options.GameSpeed;
 		}
 		if (Type == GAME_NORMAL) {
 			::Options.GameSpeed = 2;
 		}
 		if (!Scen->IsInputLocked) {
 			FUN_00684240();
-			DAT_00B07784 = Unsorted::CurrentFrame + 3;
+			Scen_InputUnlockFrame = Unsorted::CurrentFrame + 3;
 		}
 		if (!MouseCursor->Is_Captured()) {
 			MouseCursor->Capture_Mouse();
@@ -1600,9 +1600,9 @@ void SessionClass::Pause(void)
 {
 	if (CurrentlyInGame) {
 		CurrentlyInGame = false;
-		if (DAT_0083ED20 != -1) {
-			::Options.GameSpeed = DAT_0083ED20;
-			DAT_0083ED20 = -1;
+		if (Session_SavedGameSpeed != -1) {
+			::Options.GameSpeed = Session_SavedGameSpeed;
+			Session_SavedGameSpeed = -1;
 		}
 		FUN_00532130();
 		FUN_005BF450();
@@ -1618,7 +1618,7 @@ void SessionClass::Pause(void)
 			MouseCursor->Release_Mouse();
 		}
 		MouseCursor->Hide_Mouse();
-		DAT_00B07784 = 0;
+		Scen_InputUnlockFrame = 0;
 	}
 }
 
@@ -1978,7 +1978,7 @@ template class VectorClass<HouseClass *>;
 
 #include "firewall.h"
 #include "_rand.h"
-bool DAT_00B07788;
+bool Session_PortIniSettingsLoaded;
 namespace OwnerDraw {
 char * __fastcall WideToCharString(char * dest, wchar_t const * source, int count);
 }
@@ -2006,12 +2006,12 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 
 	CCFileClass file("RA2MD.INI");
 
-	if (!DAT_00B07788) {
+	if (!Session_PortIniSettingsLoaded) {
 		PortBase = INI_RA2MD.Get_Int("MultiPlayer", "PortBase", 0x4E2);
 		ForcePortBase = INI_RA2MD.Get_Int("MultiPlayer", "ForcePortBase", 0);
 		FirewallHelper.Port =
 			INI_RA2MD.Get_Int("MultiPlayer", "PortPool", NonCriticalRandomNumber(0, 0x8000) + 0x1000);
-		DAT_00B07788 = true;
+		Session_PortIniSettingsLoaded = true;
 		FirewallHelper.Read_Settings();
 	}
 	Session.SendDelay = INI_RA2MD.Get_Bool("MultiPlayer", "SendDelay", false);

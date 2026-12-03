@@ -207,13 +207,13 @@ void SidebarClass::Init_Clear(void)
 	Activate(false);
 }
 
-int DAT_00B0B4E0;
-int DAT_00B0B4E4;
-int DAT_00B0B4EC;
-int DAT_00B0B4F0;
-int DAT_00B0B4F8;
-int DAT_00B0B4FC;
-int DAT_00B0B500;
+int Sidebar_RepairButtonY;
+int Sidebar_SellButtonOffsetX;
+int Sidebar_TabButtonsY;
+int Sidebar_TabButtonSpacing;
+int Sidebar_CameoStripY;
+int Sidebar_CameoColumnWidth;
+int Sidebar_CameoRowHeight;
 
 // FUNCTION: GAMEMD 0x006A5090
 void SidebarClass::SetControlSpacing(void)
@@ -222,15 +222,15 @@ void SidebarClass::SetControlSpacing(void)
 
 	if (side == 0) {
 		int y = SidebarRect.Y;
-		DAT_00B0B4E4 = 0x40;
-		DAT_00B0B4F0 = 0x1d;
-		DAT_00B0B4FC = 0x3f;
+		Sidebar_SellButtonOffsetX = 0x40;
+		Sidebar_TabButtonSpacing = 0x1d;
+		Sidebar_CameoColumnWidth = 0x3f;
 		int repair_y = y + 8;
-		DAT_00B0B4E0 = repair_y;
-		int tabs_y = DAT_00B0B4E0 + 0x1f;
-		DAT_00B0B4EC = tabs_y;
-		int cameos_y = DAT_00B0B4EC + 0x1e;
-		DAT_00B0B4F8 = cameos_y;
+		Sidebar_RepairButtonY = repair_y;
+		int tabs_y = Sidebar_RepairButtonY + 0x1f;
+		Sidebar_TabButtonsY = tabs_y;
+		int cameos_y = Sidebar_TabButtonsY + 0x1e;
+		Sidebar_CameoStripY = cameos_y;
 	} else {
 		int y;
 		if (side == 1) {
@@ -238,30 +238,30 @@ void SidebarClass::SetControlSpacing(void)
 		} else {
 			y = SidebarRect.Y + 7;
 		}
-		DAT_00B0B4E0 = y;
+		Sidebar_RepairButtonY = y;
 		int tabs_y = y + 0x20;
-		DAT_00B0B4EC = tabs_y;
-		DAT_00B0B4E4 = 0x34;
-		DAT_00B0B4F0 = 0x20;
-		int cameos_y = DAT_00B0B4EC + 0x1e;
-		DAT_00B0B4F8 = cameos_y;
-		DAT_00B0B4FC = 0x40;
+		Sidebar_TabButtonsY = tabs_y;
+		Sidebar_SellButtonOffsetX = 0x34;
+		Sidebar_TabButtonSpacing = 0x20;
+		int cameos_y = Sidebar_TabButtonsY + 0x1e;
+		Sidebar_CameoStripY = cameos_y;
+		Sidebar_CameoColumnWidth = 0x40;
 	}
 }
 
 namespace Unsorted { extern bool ArmageddonMode; extern int CurrentFrame; }
-extern HouseClass * DAT_00AC1198;
-int DAT_00B0B4DC;
-int DAT_00B0B4E8;
-int DAT_00B0B4F4;
-int DAT_00B0B504;
+extern HouseClass * ObserverHouse;
+int Sidebar_RepairButtonX;
+int Sidebar_TabButtonsX;
+int Sidebar_CameoStripX;
+int Sidebar_VisibleStripHeight;
 
 inline HouseClass * Nth_Valid_House(int n)
 {
 	int found = 0;
 	for (int index = 0; index < Houses.Count(); index++) {
 		HouseClass * house = Houses[index];
-		if (house && house->Class->IsMultiplayPassive != true && house != DAT_00AC1198 && house->IsHuman) {
+		if (house && house->Class->IsMultiplayPassive != true && house != ObserverHouse && house->IsHuman) {
 			if (found == n) {
 				return(house);
 			}
@@ -311,7 +311,7 @@ inline ColorScheme * Color_Of(HouseClass * house)
 	if (house == NULL) {
 		return(Fetch_Scheme_By_Name("Grey", 1));
 	}
-	if (house == DAT_00AC1198) {
+	if (house == ObserverHouse) {
 		return(Fetch_Scheme_By_Name("LightGrey", 1));
 	}
 	if (house->IsDefeated) {
@@ -332,8 +332,8 @@ void SidebarClass::Init_IO(void)
 	if (!Unsorted::ArmageddonMode) {
 		Repair.IsSticky = 1;
 		Repair.ID = 101;
-		Repair.X = DAT_00B0B4DC;
-		Repair.Y = DAT_00B0B4E0;
+		Repair.X = Sidebar_RepairButtonX;
+		Repair.Y = Sidebar_RepairButtonY;
 		Repair.DrawOffset.X = -480;
 		Repair.DrawOffset.Y = 0;
 		Repair.DrawOnSidebar = 1;
@@ -343,7 +343,7 @@ void SidebarClass::Init_IO(void)
 		Repair.ReflectButtonState = 1;
 		Repair.StopFlashing();
 
-		Power.X = DAT_00B0B4E4 + Repair.X;
+		Power.X = Sidebar_SellButtonOffsetX + Repair.X;
 		Power.IsSticky = 1;
 		Power.ID = 102;
 		Power.Y = Repair.Y;
@@ -359,8 +359,8 @@ void SidebarClass::Init_IO(void)
 		for (int index = 0; index < STRIPS; index++) {
 			TabButtons[index].IsSticky = 1;
 			TabButtons[index].ID = 203 + index;
-			TabButtons[index].X = DAT_00B0B4E8 + DAT_00B0B4F0 * index;
-			TabButtons[index].Y = DAT_00B0B4EC;
+			TabButtons[index].X = Sidebar_TabButtonsX + Sidebar_TabButtonSpacing * index;
+			TabButtons[index].Y = Sidebar_TabButtonsY;
 			TabButtons[index].DrawOffset.X = -480;
 			TabButtons[index].DrawOffset.Y = 0;
 			TabButtons[index].DrawOnSidebar = 1;
@@ -387,9 +387,9 @@ void SidebarClass::Init_IO(void)
 		Waypoint.StopFlashing();
 
 		for (int strip = 0; strip < STRIPS; strip++) {
-			Column[strip].X = DAT_00B0B4F4;
-			Column[strip].Y = DAT_00B0B4F8;
-			Column[strip].ObjectRect = Rect(0, 0, 60, DAT_00B0B504);
+			Column[strip].X = Sidebar_CameoStripX;
+			Column[strip].Y = Sidebar_CameoStripY;
+			Column[strip].ObjectRect = Rect(0, 0, 60, Sidebar_VisibleStripHeight);
 			Column[strip].Init_IO(strip);
 		}
 
@@ -441,46 +441,46 @@ void SidebarClass::Init_IO(void)
 	}
 }
 
-void * DAT_00B0B490;
-bool DAT_00B0B4CC;
-void * DAT_00B0B494;
-bool DAT_00B0B4CD;
-void * DAT_00B0B498;
-bool DAT_00B0B4CE;
-void * DAT_00B0B49C;
-bool DAT_00B0B4CF;
-void * DAT_00B0B4A0;
-bool DAT_00B0B4D0;
-void * DAT_00B0B4A4;
-bool DAT_00B0B4D1;
-void * DAT_00B0B4A8;
-bool DAT_00B0B4D2;
-void * DAT_00B0B4AC;
-bool DAT_00B0B4D3;
-void * DAT_00B0B4B0;
-bool DAT_00B0B4D4;
-void * DAT_00B0B4B4;
-bool DAT_00B0B4D5;
-void * DAT_00B0B4B8;
-bool DAT_00B0B4D6;
-void * DAT_00B0B4BC;
-bool DAT_00B0B4D7;
-void * DAT_00B0B4C0;
-bool DAT_00B0B4D8;
-void * DAT_00B0B4C4;
-bool DAT_00B0B4D9;
-void * DAT_00B0B4C8;
-bool DAT_00B0B4DA;
+void * Sidebar_AlliedObserverLogoShape;
+bool Sidebar_AlliedObserverLogoAllocated;
+void * Sidebar_SovietObserverLogoShape;
+bool Sidebar_SovietObserverLogoAllocated;
+void * Sidebar_YuriObserverLogoShape;
+bool Sidebar_YuriObserverLogoAllocated;
+void * Sidebar_RandomFlagShape;
+bool Sidebar_RandomFlagAllocated;
+void * Sidebar_ObserverFlagShape;
+bool Sidebar_ObserverFlagAllocated;
+void * Sidebar_USAFlagShape;
+bool Sidebar_USAFlagAllocated;
+void * Sidebar_KoreanFlagShape;
+bool Sidebar_KoreanFlagAllocated;
+void * Sidebar_FrenchFlagShape;
+bool Sidebar_FrenchFlagAllocated;
+void * Sidebar_GermanFlagShape;
+bool Sidebar_GermanFlagAllocated;
+void * Sidebar_BritishFlagShape;
+bool Sidebar_BritishFlagAllocated;
+void * Sidebar_LibyanFlagShape;
+bool Sidebar_LibyanFlagAllocated;
+void * Sidebar_IraqiFlagShape;
+bool Sidebar_IraqiFlagAllocated;
+void * Sidebar_CubanFlagShape;
+bool Sidebar_CubanFlagAllocated;
+void * Sidebar_RussianFlagShape;
+bool Sidebar_RussianFlagAllocated;
+void * Sidebar_YuriFlagShape;
+bool Sidebar_YuriFlagAllocated;
 ShapeSet const * SidebarClass::SidebarShape;
 ShapeSet const * SidebarClass::SidebarMiddleShape;
 ShapeSet const * SidebarClass::SidebarBottomShape;
 ShapeSet const * SidebarClass::SidebarAddonShape;
-bool DAT_00B0B488;
-bool DAT_00B0B489;
-bool DAT_00B0B48A;
-bool DAT_00B0B48B;
-bool DAT_00B0B48F;
-extern ConvertClass * DAT_0087F6D0;
+bool Sidebar_TopShapeAllocated;
+bool Sidebar_MiddleShapeAllocated;
+bool Sidebar_BottomShapeAllocated;
+bool Sidebar_AddonShapeAllocated;
+bool Sidebar_ClockShapeAllocated;
+extern ConvertClass * Sidebar_ObserverDrawer;
 
 PaletteClass * __fastcall Get_Side_Button_Palette(void);
 PaletteClass * __fastcall Get_Observer_Palette(void);
@@ -497,7 +497,7 @@ void SidebarClass::Init_For_House(void)
 	}
 	SidebarDrawer = new ConvertClass(palette, palette, *VisibleSurface, 1, false);
 
-	FileSystem::GCLOCK2_SHP = FileSystem::LoadWholeFileEx("GCLOCK2.SHP", DAT_00B0B48F);
+	FileSystem::GCLOCK2_SHP = FileSystem::LoadWholeFileEx("GCLOCK2.SHP", Sidebar_ClockShapeAllocated);
 
 	bool loaded = false;
 	Power.Set_Shape((ShapeSet const *)FileSystem::LoadWholeFileEx("SELL.SHP", loaded), 0, 0);
@@ -524,72 +524,72 @@ void SidebarClass::Init_For_House(void)
 	Waypoint.SetLoadedStatus(loaded);
 	Waypoint.ShapeDrawer = SidebarDrawer;
 
-	SidebarShape = (ShapeSet const *)FileSystem::LoadWholeFileEx("SIDE1.SHP", DAT_00B0B488);
-	SidebarMiddleShape = (ShapeSet const *)FileSystem::LoadWholeFileEx("SIDE2.SHP", DAT_00B0B489);
-	SidebarBottomShape = (ShapeSet const *)FileSystem::LoadWholeFileEx("SIDE3.SHP", DAT_00B0B48A);
-	SidebarAddonShape = (ShapeSet const *)FileSystem::LoadWholeFileEx("ADDON.SHP", DAT_00B0B48B);
+	SidebarShape = (ShapeSet const *)FileSystem::LoadWholeFileEx("SIDE1.SHP", Sidebar_TopShapeAllocated);
+	SidebarMiddleShape = (ShapeSet const *)FileSystem::LoadWholeFileEx("SIDE2.SHP", Sidebar_MiddleShapeAllocated);
+	SidebarBottomShape = (ShapeSet const *)FileSystem::LoadWholeFileEx("SIDE3.SHP", Sidebar_BottomShapeAllocated);
+	SidebarAddonShape = (ShapeSet const *)FileSystem::LoadWholeFileEx("ADDON.SHP", Sidebar_AddonShapeAllocated);
 
 	PaletteClass observer = *Get_Observer_Palette();
-	if (DAT_0087F6D0) {
-		delete DAT_0087F6D0;
-		DAT_0087F6D0 = NULL;
+	if (Sidebar_ObserverDrawer) {
+		delete Sidebar_ObserverDrawer;
+		Sidebar_ObserverDrawer = NULL;
 	}
-	DAT_0087F6D0 = new ConvertClass(observer, observer, *VisibleSurface, 1, false);
+	Sidebar_ObserverDrawer = new ConvertClass(observer, observer, *VisibleSurface, 1, false);
 
-	DAT_00B0B490 = FileSystem::LoadWholeFileEx("OBSALLI.SHP", DAT_00B0B4CC);
-	DAT_00B0B494 = FileSystem::LoadWholeFileEx("OBSSOVI.SHP", DAT_00B0B4CD);
-	DAT_00B0B498 = FileSystem::LoadWholeFileEx("OBSYURI.SHP", DAT_00B0B4CE);
-	DAT_00B0B49C = FileSystem::LoadWholeFileEx("RANI.SHP", DAT_00B0B4CF);
-	DAT_00B0B4A0 = FileSystem::LoadWholeFileEx("OBSI.SHP", DAT_00B0B4D0);
-	DAT_00B0B4A4 = FileSystem::LoadWholeFileEx("USAI.SHP", DAT_00B0B4D1);
-	DAT_00B0B4A8 = FileSystem::LoadWholeFileEx("JAPI.SHP", DAT_00B0B4D2);
-	DAT_00B0B4AC = FileSystem::LoadWholeFileEx("FRAI.SHP", DAT_00B0B4D3);
-	DAT_00B0B4B0 = FileSystem::LoadWholeFileEx("GERI.SHP", DAT_00B0B4D4);
-	DAT_00B0B4B4 = FileSystem::LoadWholeFileEx("GBRI.SHP", DAT_00B0B4D5);
-	DAT_00B0B4B8 = FileSystem::LoadWholeFileEx("DJBI.SHP", DAT_00B0B4D6);
-	DAT_00B0B4BC = FileSystem::LoadWholeFileEx("ARBI.SHP", DAT_00B0B4D7);
-	DAT_00B0B4C0 = FileSystem::LoadWholeFileEx("LATI.SHP", DAT_00B0B4D8);
-	DAT_00B0B4C4 = FileSystem::LoadWholeFileEx("RUSI.SHP", DAT_00B0B4D9);
-	DAT_00B0B4C8 = FileSystem::LoadWholeFileEx("YRII.SHP", DAT_00B0B4DA);
+	Sidebar_AlliedObserverLogoShape = FileSystem::LoadWholeFileEx("OBSALLI.SHP", Sidebar_AlliedObserverLogoAllocated);
+	Sidebar_SovietObserverLogoShape = FileSystem::LoadWholeFileEx("OBSSOVI.SHP", Sidebar_SovietObserverLogoAllocated);
+	Sidebar_YuriObserverLogoShape = FileSystem::LoadWholeFileEx("OBSYURI.SHP", Sidebar_YuriObserverLogoAllocated);
+	Sidebar_RandomFlagShape = FileSystem::LoadWholeFileEx("RANI.SHP", Sidebar_RandomFlagAllocated);
+	Sidebar_ObserverFlagShape = FileSystem::LoadWholeFileEx("OBSI.SHP", Sidebar_ObserverFlagAllocated);
+	Sidebar_USAFlagShape = FileSystem::LoadWholeFileEx("USAI.SHP", Sidebar_USAFlagAllocated);
+	Sidebar_KoreanFlagShape = FileSystem::LoadWholeFileEx("JAPI.SHP", Sidebar_KoreanFlagAllocated);
+	Sidebar_FrenchFlagShape = FileSystem::LoadWholeFileEx("FRAI.SHP", Sidebar_FrenchFlagAllocated);
+	Sidebar_GermanFlagShape = FileSystem::LoadWholeFileEx("GERI.SHP", Sidebar_GermanFlagAllocated);
+	Sidebar_BritishFlagShape = FileSystem::LoadWholeFileEx("GBRI.SHP", Sidebar_BritishFlagAllocated);
+	Sidebar_LibyanFlagShape = FileSystem::LoadWholeFileEx("DJBI.SHP", Sidebar_LibyanFlagAllocated);
+	Sidebar_IraqiFlagShape = FileSystem::LoadWholeFileEx("ARBI.SHP", Sidebar_IraqiFlagAllocated);
+	Sidebar_CubanFlagShape = FileSystem::LoadWholeFileEx("LATI.SHP", Sidebar_CubanFlagAllocated);
+	Sidebar_RussianFlagShape = FileSystem::LoadWholeFileEx("RUSI.SHP", Sidebar_RussianFlagAllocated);
+	Sidebar_YuriFlagShape = FileSystem::LoadWholeFileEx("YRII.SHP", Sidebar_YuriFlagAllocated);
 }
 
-void * DAT_00B0B478;
+void * Sidebar_TabTransitionFirstShape;
 bool __fastcall FUN_004E1470(GadgetClass * gadget);
 
-void * DAT_00B0B47C;
-void * DAT_00B0B480;
-bool DAT_00B0B48C;
-bool DAT_00B0B48D;
-bool DAT_00B0B48E;
+void * Sidebar_TabTransitionSecondShape;
+void * Sidebar_TabTransitionThirdShape;
+bool Sidebar_TabTransitionFirstShapeAllocated;
+bool Sidebar_TabTransitionSecondShapeAllocated;
+bool Sidebar_TabTransitionThirdShapeAllocated;
 
 // FUNCTION: GAMEMD 0x006A5BF0
 void SidebarClass::DisposeOfArt(void)
 {
 	BASECLASS::DisposeOfArt();
 
-	if (DAT_00B0B488) { delete (void *)SidebarShape; DAT_00B0B488 = false; }
-	if (DAT_00B0B489) { delete (void *)SidebarMiddleShape; DAT_00B0B489 = false; }
-	if (DAT_00B0B48A) { delete (void *)SidebarBottomShape; DAT_00B0B48A = false; }
-	if (DAT_00B0B48B) { delete (void *)SidebarAddonShape; DAT_00B0B48B = false; }
-	if (DAT_00B0B48C) { delete DAT_00B0B478; DAT_00B0B48C = false; }
-	if (DAT_00B0B48D) { delete DAT_00B0B47C; DAT_00B0B48D = false; }
-	if (DAT_00B0B48E) { delete DAT_00B0B480; DAT_00B0B48E = false; }
-	if (DAT_00B0B48F) { delete FileSystem::GCLOCK2_SHP; DAT_00B0B48F = false; }
-	if (DAT_00B0B4CC) { delete DAT_00B0B490; DAT_00B0B4CC = false; }
-	if (DAT_00B0B4CD) { delete DAT_00B0B494; DAT_00B0B4CD = false; }
-	if (DAT_00B0B4CE) { delete DAT_00B0B498; DAT_00B0B4CE = false; }
-	if (DAT_00B0B4CF) { delete DAT_00B0B49C; DAT_00B0B4CF = false; }
-	if (DAT_00B0B4D1) { delete DAT_00B0B4A4; DAT_00B0B4D1 = false; }
-	if (DAT_00B0B4D2) { delete DAT_00B0B4A8; DAT_00B0B4D2 = false; }
-	if (DAT_00B0B4D3) { delete DAT_00B0B4AC; DAT_00B0B4D3 = false; }
-	if (DAT_00B0B4D4) { delete DAT_00B0B4B0; DAT_00B0B4D4 = false; }
-	if (DAT_00B0B4D5) { delete DAT_00B0B4B4; DAT_00B0B4D5 = false; }
-	if (DAT_00B0B4D6) { delete DAT_00B0B4B8; DAT_00B0B4D6 = false; }
-	if (DAT_00B0B4D7) { delete DAT_00B0B4BC; DAT_00B0B4D7 = false; }
-	if (DAT_00B0B4D8) { delete DAT_00B0B4C0; DAT_00B0B4D8 = false; }
-	if (DAT_00B0B4D9) { delete DAT_00B0B4C4; DAT_00B0B4D9 = false; }
-	if (DAT_00B0B4D0) { delete DAT_00B0B4A0; DAT_00B0B4D0 = false; }
-	if (DAT_00B0B4DA) { delete DAT_00B0B4C8; DAT_00B0B4DA = false; }
+	if (Sidebar_TopShapeAllocated) { delete (void *)SidebarShape; Sidebar_TopShapeAllocated = false; }
+	if (Sidebar_MiddleShapeAllocated) { delete (void *)SidebarMiddleShape; Sidebar_MiddleShapeAllocated = false; }
+	if (Sidebar_BottomShapeAllocated) { delete (void *)SidebarBottomShape; Sidebar_BottomShapeAllocated = false; }
+	if (Sidebar_AddonShapeAllocated) { delete (void *)SidebarAddonShape; Sidebar_AddonShapeAllocated = false; }
+	if (Sidebar_TabTransitionFirstShapeAllocated) { delete Sidebar_TabTransitionFirstShape; Sidebar_TabTransitionFirstShapeAllocated = false; }
+	if (Sidebar_TabTransitionSecondShapeAllocated) { delete Sidebar_TabTransitionSecondShape; Sidebar_TabTransitionSecondShapeAllocated = false; }
+	if (Sidebar_TabTransitionThirdShapeAllocated) { delete Sidebar_TabTransitionThirdShape; Sidebar_TabTransitionThirdShapeAllocated = false; }
+	if (Sidebar_ClockShapeAllocated) { delete FileSystem::GCLOCK2_SHP; Sidebar_ClockShapeAllocated = false; }
+	if (Sidebar_AlliedObserverLogoAllocated) { delete Sidebar_AlliedObserverLogoShape; Sidebar_AlliedObserverLogoAllocated = false; }
+	if (Sidebar_SovietObserverLogoAllocated) { delete Sidebar_SovietObserverLogoShape; Sidebar_SovietObserverLogoAllocated = false; }
+	if (Sidebar_YuriObserverLogoAllocated) { delete Sidebar_YuriObserverLogoShape; Sidebar_YuriObserverLogoAllocated = false; }
+	if (Sidebar_RandomFlagAllocated) { delete Sidebar_RandomFlagShape; Sidebar_RandomFlagAllocated = false; }
+	if (Sidebar_USAFlagAllocated) { delete Sidebar_USAFlagShape; Sidebar_USAFlagAllocated = false; }
+	if (Sidebar_KoreanFlagAllocated) { delete Sidebar_KoreanFlagShape; Sidebar_KoreanFlagAllocated = false; }
+	if (Sidebar_FrenchFlagAllocated) { delete Sidebar_FrenchFlagShape; Sidebar_FrenchFlagAllocated = false; }
+	if (Sidebar_GermanFlagAllocated) { delete Sidebar_GermanFlagShape; Sidebar_GermanFlagAllocated = false; }
+	if (Sidebar_BritishFlagAllocated) { delete Sidebar_BritishFlagShape; Sidebar_BritishFlagAllocated = false; }
+	if (Sidebar_LibyanFlagAllocated) { delete Sidebar_LibyanFlagShape; Sidebar_LibyanFlagAllocated = false; }
+	if (Sidebar_IraqiFlagAllocated) { delete Sidebar_IraqiFlagShape; Sidebar_IraqiFlagAllocated = false; }
+	if (Sidebar_CubanFlagAllocated) { delete Sidebar_CubanFlagShape; Sidebar_CubanFlagAllocated = false; }
+	if (Sidebar_RussianFlagAllocated) { delete Sidebar_RussianFlagShape; Sidebar_RussianFlagAllocated = false; }
+	if (Sidebar_ObserverFlagAllocated) { delete Sidebar_ObserverFlagShape; Sidebar_ObserverFlagAllocated = false; }
+	if (Sidebar_YuriFlagAllocated) { delete Sidebar_YuriFlagShape; Sidebar_YuriFlagAllocated = false; }
 
 	Power.ClearShape();
 	Repair.ClearShape();
@@ -737,12 +737,12 @@ bool SidebarClass::Add(RTTIType type, int id)
 	return false;
 }
 
-extern int DAT_00884CF8;
+extern int Sidebar_DiplomacyNumHouses;
 
 // FUNCTION: GAMEMD 0x006A6610
 void SidebarClass::UpdateScrollButtons(void)
 {
-	if (PlayerPtr != DAT_00AC1198) {
+	if (PlayerPtr != ObserverHouse) {
 		int visible = GetVisibleCameoCount();
 		if (Column[ActiveTabIndex].BuildableCount > visible) {
 			if (!FUN_004E1470(&Upgrade)) {
@@ -761,7 +761,7 @@ void SidebarClass::UpdateScrollButtons(void)
 		}
 	} else {
 		int visible = GetVisibleCameoCount();
-		if (DAT_00884CF8 * 4 > visible) {
+		if (Sidebar_DiplomacyNumHouses * 4 > visible) {
 			if (!FUN_004E1470(&Upgrade)) {
 				Upgrade.Enable();
 			}
@@ -782,7 +782,7 @@ void SidebarClass::UpdateScrollButtons(void)
 // FUNCTION: GAMEMD 0x006A67A0
 void SidebarClass::EnableTab(int tab)
 {
-	if (FindFirstNonemptyTab() == -1 && DAT_00B0B478) {
+	if (FindFirstNonemptyTab() == -1 && Sidebar_TabTransitionFirstShape) {
 		unknown_5398 = 1;
 		unknown_5394 = 0;
 	}
@@ -806,9 +806,9 @@ void SidebarClass::DisableTabIfEmpty(int tab)
 	int first = FindFirstNonemptyTab();
 	if (first == -1) {
 		UpdateScrollButtons();
-		if (DAT_00B0B478) {
+		if (Sidebar_TabTransitionFirstShape) {
 			unknown_5398 = -1;
-			unknown_5394 = ((short *)DAT_00B0B478)[3];
+			unknown_5394 = ((short *)Sidebar_TabTransitionFirstShape)[3];
 		}
 	} else {
 		SetTab(first);
@@ -826,17 +826,17 @@ static inline int Max_Visible_Cameos(void)
 	} else {
 		reserved = 0x12;
 	}
-	return (SidebarRect.Y - DAT_00B0B4F8 - reserved + SidebarRect.Height - 7) / 50;
+	return (SidebarRect.Y - Sidebar_CameoStripY - reserved + SidebarRect.Height - 7) / 50;
 }
 
-extern Rect DAT_008809F4;
-extern Rect DAT_00B07DC8;
+extern Rect Sidebar_LastDrawRect;
+extern Rect Sidebar_EmptyRect;
 extern CCToolTip * ToolTips;
 
 // FUNCTION: GAMEMD 0x006A6C30
 void SidebarClass::Draw_It(bool complete)
 {
-	DAT_008809F4 = DAT_00B07DC8;
+	Sidebar_LastDrawRect = Sidebar_EmptyRect;
 
 	Surface * old = DSurface::Temp;
 	DSurface::Temp = SidebarSurface;
@@ -852,7 +852,7 @@ void SidebarClass::Draw_It(bool complete)
 
 			Draw_Shape(*SidebarSurface, *SidebarDrawer, SidebarShape, 0, Point2D(0, SidebarRect.Y), window, SHAPE_WIN_REL);
 
-			int y = DAT_00B0B4F8;
+			int y = Sidebar_CameoStripY;
 			for (int i = 0; i < Max_Visible_Cameos(); i++) {
 				Draw_Shape(*SidebarSurface, *SidebarDrawer, SidebarMiddleShape, 0, Point2D(0, y), window, SHAPE_WIN_REL);
 				y += SidebarMiddleShape->Get_Height();
@@ -871,9 +871,9 @@ void SidebarClass::Draw_It(bool complete)
 		Waypoint.Draw_Me(redrawn);
 
 		if (unknown_5398 != 0) {
-			Draw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)DAT_00B0B478, unknown_5394, Point2D(0, DAT_00B0B4F8), window, SHAPE_WIN_REL);
-			Draw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)DAT_00B0B47C, unknown_5394, Point2D(0, DAT_00B0B4F8), window, SHAPE_WIN_REL);
-			Draw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)DAT_00B0B480, unknown_5394, Point2D(0, DAT_00B0B4F8), window, SHAPE_WIN_REL);
+			Draw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)Sidebar_TabTransitionFirstShape, unknown_5394, Point2D(0, Sidebar_CameoStripY), window, SHAPE_WIN_REL);
+			Draw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)Sidebar_TabTransitionSecondShape, unknown_5394, Point2D(0, Sidebar_CameoStripY), window, SHAPE_WIN_REL);
+			Draw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)Sidebar_TabTransitionThirdShape, unknown_5394, Point2D(0, Sidebar_CameoStripY), window, SHAPE_WIN_REL);
 		}
 		IsToBlitSidebar = true;
 	}
@@ -932,7 +932,7 @@ void SidebarClass::Blit_Sidebar(bool complete)
 
 		if (!IsToBlitSidebar && !complete) {
 			IsToBlitSidebar = false;
-			if (DAT_008809F4 == DAT_00B07DC8) {
+			if (Sidebar_LastDrawRect == Sidebar_EmptyRect) {
 				if (IsToRedrawCredits) {
 					MouseCursor->Draw_Mouse(SidebarSurface, true);
 					VisibleSurface->Blit_From(
@@ -953,7 +953,7 @@ void SidebarClass::Blit_Sidebar(bool complete)
 		}
 
 		MouseCursor->Draw_Mouse(SidebarSurface, true);
-		if (DAT_008809F4 == DAT_00B07DC8 && !complete) {
+		if (Sidebar_LastDrawRect == Sidebar_EmptyRect && !complete) {
 			if (IsToRedrawCredits) {
 				VisibleSurface->Blit_From(Rect(scrnpt.x + (Options.IsSidebarOnRight ? DSurface::ViewBounds.Width : 0), scrnpt.y, SidebarRect.Width, 16), *SidebarSurface, Rect(0, 0, SidebarRect.Width, 16), false, true);
 				IsToRedrawCredits = false;
@@ -963,7 +963,7 @@ void SidebarClass::Blit_Sidebar(bool complete)
 			Rect sb_rect = SidebarSurface->Get_Rect();
 			VisibleSurface->Blit_From(Rect(scrnpt.x + (Options.IsSidebarOnRight ? DSurface::ViewBounds.Width : 0), scrnpt.y, sb_rect.Width, sb_rect.Height), *SidebarSurface, Rect(0, 0, sb_rect.Width, sb_rect.Height), false, true);
 		} else {
-			VisibleSurface->Blit_From(Rect(scrnpt.x + DAT_008809F4.X + (Options.IsSidebarOnRight ? DSurface::ViewBounds.Width : 0), scrnpt.y + DAT_008809F4.Y, DAT_008809F4.Width, DAT_008809F4.Height), *SidebarSurface, DAT_008809F4, false, true);
+			VisibleSurface->Blit_From(Rect(scrnpt.x + Sidebar_LastDrawRect.X + (Options.IsSidebarOnRight ? DSurface::ViewBounds.Width : 0), scrnpt.y + Sidebar_LastDrawRect.Y, Sidebar_LastDrawRect.Width, Sidebar_LastDrawRect.Height), *SidebarSurface, Sidebar_LastDrawRect, false, true);
 		}
 		IsToEraseSidebarMouse = true;
 	}
@@ -1029,7 +1029,7 @@ void SidebarClass::AI(KeyNumType & input, Point2D const & xy)
 	if (IsSidebarActive) {
 		if (unknown_5398 == 1) {
 			int frame = ++unknown_5394;
-			if (frame > ((ShapeSet const *)DAT_00B0B478)->Get_Count()) {
+			if (frame > ((ShapeSet const *)Sidebar_TabTransitionFirstShape)->Get_Count()) {
 				unknown_5398 = 0;
 				unknown_5394 = 0;
 			}
@@ -1191,20 +1191,20 @@ bool SidebarClass::Activate(int control)
 // FUNCTION: GAMEMD 0x006A8080
 int SidebarClass::Cameos_Width(int count)
 {
-	return DAT_00B0B4FC * count;
+	return Sidebar_CameoColumnWidth * count;
 }
 
 // FUNCTION: GAMEMD 0x006A8090
 int SidebarClass::Cameos_Height(int count)
 {
-	return DAT_00B0B500 * count + 1;
+	return Sidebar_CameoRowHeight * count + 1;
 }
 
 // FUNCTION: GAMEMD 0x006A80A0
 SidebarClass::StripClass::StripClass(InitClass const &) :
 	X(0),
 	Y(0),
-	ObjectRect(DAT_00B07DC8),
+	ObjectRect(Sidebar_EmptyRect),
 	ID(0),
 	IsToRedraw(true),
 	IsBuilding(false),
@@ -1274,7 +1274,7 @@ void SidebarClass::StripClass::Init_IO(int id)
 			int slot = row * 2 + col;
 			SelectClass & g = SelectButton[ID * 60 + slot];
 			g.ID = 202;
-			g.X = Map.Column[ID].X + DAT_00B0B4FC * col;
+			g.X = Map.Column[ID].X + Sidebar_CameoColumnWidth * col;
 			g.Y = Map.Column[ID].Y + Cameos_Height(row);
 			g.Width = 60;
 			g.Height = 48;
@@ -1440,8 +1440,8 @@ bool SidebarClass::StripClass::Scroll(bool up, int amount)
 		Scroller -= amount;
 	} else {
 		int rows = Map.Max_Visible();
-		if (PlayerPtr == DAT_00AC1198) {
-			if (TopIndex + rows / 2 >= DAT_00884CF8) {
+		if (PlayerPtr == ObserverHouse) {
+			if (TopIndex + rows / 2 >= Sidebar_DiplomacyNumHouses) {
 				return false;
 			}
 		} else if ((TopIndex + rows) * 2 >= BuildableCount) {
@@ -1462,7 +1462,7 @@ bool SidebarClass::StripClass::Scroll(bool up)
 bool SidebarClass::StripClass::Page(bool up)
 {
 	int amount = Map.Max_Visible();
-	if (PlayerPtr == DAT_00AC1198) {
+	if (PlayerPtr == ObserverHouse) {
 		amount = 1;
 	}
 	return Scroll(up, amount);
@@ -1475,10 +1475,10 @@ void SidebarClass::StripClass::Flag_To_Redraw(void)
 	Map.Flag_To_Redraw();
 }
 
-extern bool DAT_00884B8C;
-wchar_t DAT_00B07BC4[66];
+extern bool Sidebar_HideTooltipName;
+wchar_t Sidebar_TooltipBuffer[66];
 
-int DAT_00B0B514;
+int Sidebar_ScrollRate;
 void __fastcall SetSidebarTabBuilding(BuildingClass * building);
 
 // FUNCTION: GAMEMD 0x006A8B30
@@ -1490,7 +1490,7 @@ bool SidebarClass::StripClass::AI(KeyNumType & input, Point2D const & xy)
 		int count = BuildableCount;
 		int columns = 2;
 		int visible = rows * 2;
-		if (PlayerPtr == DAT_00AC1198) {
+		if (PlayerPtr == ObserverHouse) {
 			count = Map.DiplomacyNumHouses;
 			rows /= 2;
 			columns = 1;
@@ -1512,22 +1512,22 @@ bool SidebarClass::StripClass::AI(KeyNumType & input, Point2D const & xy)
 			Scroller = 0;
 		} else {
 			Scroller--;
-			Slid = DAT_00B0B500;
+			Slid = Sidebar_CameoRowHeight;
 			IsScrollingDown = true;
 			IsScrolling = true;
 		}
 	}
 	if (IsScrolling) {
 		if (IsScrollingDown) {
-			Slid -= DAT_00B0B514;
+			Slid -= Sidebar_ScrollRate;
 			if (Slid <= 0) {
 				IsScrolling = false;
 				Slid = 0;
 				TopIndex++;
 			}
 		} else {
-			Slid += DAT_00B0B514;
-			if (Slid >= DAT_00B0B500) {
+			Slid += Sidebar_ScrollRate;
+			if (Slid >= Sidebar_CameoRowHeight) {
 				IsScrolling = false;
 				Slid = 0;
 			}
@@ -1623,7 +1623,7 @@ building:
 			}
 		}
 	}
-	if (AllowedToDraw && PlayerPtr == DAT_00AC1198) {
+	if (AllowedToDraw && PlayerPtr == ObserverHouse) {
 		for (int index = 0; index < Map.DiplomacyNumHouses; index++) {
 			HouseClass * house = Map.DiplomacyHouses[index];
 			if (house) {
@@ -1674,14 +1674,14 @@ unsigned short const * SidebarClass::StripClass::Help_Text(int id)
 			}
 			TechnoTypeClass const * choice = Fetch_Techno_Type(Buildables[i].BuildableType, Buildables[i].BuildableID);
 			if (choice) {
-				if (DAT_00884B8C) {
-					swprintf(DAT_00B07BC4, StringTable::LoadString("TXT_MONEY_FORMAT_1", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 3180), choice->Cost_Of(PlayerPtr));
+				if (Sidebar_HideTooltipName) {
+					swprintf(Sidebar_TooltipBuffer, StringTable::LoadString("TXT_MONEY_FORMAT_1", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 3180), choice->Cost_Of(PlayerPtr));
 				} else {
-					swprintf(DAT_00B07BC4, StringTable::LoadString("TXT_MONEY_FORMAT_2", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 3182), choice->UIName, choice->Cost_Of(PlayerPtr));
+					swprintf(Sidebar_TooltipBuffer, StringTable::LoadString("TXT_MONEY_FORMAT_2", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 3182), choice->UIName, choice->Cost_Of(PlayerPtr));
 				}
-				int n = wcslen(DAT_00B07BC4);
+				int n = wcslen(Sidebar_TooltipBuffer);
 				if (n > 0) {
-					wchar_t * text = DAT_00B07BC4;
+					wchar_t * text = Sidebar_TooltipBuffer;
 					do {
 						if (*text == L' ') {
 							*text = L'\n';
@@ -1689,7 +1689,7 @@ unsigned short const * SidebarClass::StripClass::Help_Text(int id)
 						text++;
 					} while (--n);
 				}
-				return DAT_00B07BC4;
+				return Sidebar_TooltipBuffer;
 			}
 		}
 	}
@@ -1726,8 +1726,8 @@ int SidebarClass::StripClass::GetCameoProgress(int index)
 	return progress;
 }
 
-extern RGBClass DAT_00B0FA1C;
-extern wchar_t DAT_00B078B0[];
+namespace Drawing { extern RGBClass TooltipColor; }
+extern wchar_t Sidebar_ObserverHouseName[];
 ConvertClass * Get_Yuri_Flag_Convert(void);
 void __fastcall Print_Cameo_Text(wchar_t const * text, Point2D const & point, Rect const & window, int width);
 void __fastcall ODFillRectTrans(Rect * rect, Surface * surface, unsigned short color, int alpha);
@@ -1747,7 +1747,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 
 			bool inproduction = false;
 			int scan = 0;
-			if (PlayerPtr == DAT_00AC1198) {
+			if (PlayerPtr == ObserverHouse) {
 				scan = BuildableCount;
 			}
 			for (; scan < BuildableCount; scan++) {
@@ -1761,7 +1761,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 			int columns = 2;
 			int row = 0;
 
-			if (PlayerPtr == DAT_00AC1198) {
+			if (PlayerPtr == ObserverHouse) {
 				row = rows;
 			}
 			for (; row < rows; row++) {
@@ -1781,7 +1781,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 					SelectClass & button = SelectButton[ID * 60 + row * columns + col];
 
 					if (IsScrolling) {
-						y -= DAT_00B0B500 - Slid;
+						y -= Sidebar_CameoRowHeight - Slid;
 					}
 
 					wchar_t const * name = NULL;
@@ -1882,7 +1882,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 
 					if (hover) {
 						Rect box(x, y, 60, 48);
-						RGBClass color = DAT_00B0FA1C;
+						RGBClass color = Drawing::TooltipColor;
 						int pixel = DSurface::Build_Hicolor_Pixel(color.Get_Red(), color.Get_Green(), color.Get_Blue());
 						SidebarSurface->Draw_Rect(rect, box, pixel);
 					}
@@ -1899,7 +1899,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 						Print_Cameo_Text(name, Point2D(x, y + 36), cliprect, 60);
 					}
 
-					int color = DSurface::Build_Hicolor_Pixel(DAT_00B0FA1C);
+					int color = DSurface::Build_Hicolor_Pixel(Drawing::TooltipColor);
 					bool hasqueuecount = false;
 					if (obj != NULL) {
 						FactoryClass * builder = PlayerPtr->Fetch_Factory(obj->Fetch_RTTI(), obj->Naval, 0);
@@ -1951,7 +1951,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 				}
 			}
 
-			if (PlayerPtr == DAT_00AC1198) {
+			if (PlayerPtr == ObserverHouse) {
 				int count = rows / 2;
 				for (row = 0; row < count; row++) {
 					int index = row + TopIndex;
@@ -1969,18 +1969,18 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 						ShapeSet const * logo = NULL;
 						switch (house->Class->Side) {
 							case 0:
-								logo = (ShapeSet const *)DAT_00B0B490;
+								logo = (ShapeSet const *)Sidebar_AlliedObserverLogoShape;
 								break;
 							case 1:
-								logo = (ShapeSet const *)DAT_00B0B494;
+								logo = (ShapeSet const *)Sidebar_SovietObserverLogoShape;
 								break;
 							case 2:
-								logo = (ShapeSet const *)DAT_00B0B498;
+								logo = (ShapeSet const *)Sidebar_YuriObserverLogoShape;
 								break;
 						}
 						if (logo != NULL) {
 							Rect rect(0, 0, x + logo->Get_Width(), y + logo->Get_Height());
-							Draw_Shape(*SidebarSurface, *DAT_0087F6D0, logo, 0, Point2D(x, y), rect, SHAPE_WIN_REL);
+							Draw_Shape(*SidebarSurface, *Sidebar_ObserverDrawer, logo, 0, Point2D(x, y), rect, SHAPE_WIN_REL);
 						}
 					}
 
@@ -1988,18 +1988,18 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 						ShapeSet const * flag = NULL;
 						int country = house->Class->House;
 						switch (country) {
-							case -2: flag = (ShapeSet const *)DAT_00B0B49C; break;
-							case 0: flag = (ShapeSet const *)DAT_00B0B4A4; break;
-							case 1: flag = (ShapeSet const *)DAT_00B0B4A8; break;
-							case 2: flag = (ShapeSet const *)DAT_00B0B4AC; break;
-							case 3: flag = (ShapeSet const *)DAT_00B0B4B0; break;
-							case 4: flag = (ShapeSet const *)DAT_00B0B4B4; break;
-							case 5: flag = (ShapeSet const *)DAT_00B0B4B8; break;
-							case 6: flag = (ShapeSet const *)DAT_00B0B4BC; break;
-							case 7: flag = (ShapeSet const *)DAT_00B0B4C0; break;
-							case 8: flag = (ShapeSet const *)DAT_00B0B4C4; break;
-							case -3: flag = (ShapeSet const *)DAT_00B0B4A0; break;
-							case 9: flag = (ShapeSet const *)DAT_00B0B4C8; break;
+							case -2: flag = (ShapeSet const *)Sidebar_RandomFlagShape; break;
+							case 0: flag = (ShapeSet const *)Sidebar_USAFlagShape; break;
+							case 1: flag = (ShapeSet const *)Sidebar_KoreanFlagShape; break;
+							case 2: flag = (ShapeSet const *)Sidebar_FrenchFlagShape; break;
+							case 3: flag = (ShapeSet const *)Sidebar_GermanFlagShape; break;
+							case 4: flag = (ShapeSet const *)Sidebar_BritishFlagShape; break;
+							case 5: flag = (ShapeSet const *)Sidebar_LibyanFlagShape; break;
+							case 6: flag = (ShapeSet const *)Sidebar_IraqiFlagShape; break;
+							case 7: flag = (ShapeSet const *)Sidebar_CubanFlagShape; break;
+							case 8: flag = (ShapeSet const *)Sidebar_RussianFlagShape; break;
+							case -3: flag = (ShapeSet const *)Sidebar_ObserverFlagShape; break;
+							case 9: flag = (ShapeSet const *)Sidebar_YuriFlagShape; break;
 						}
 						if (flag != NULL) {
 							if (country == 9) {
@@ -2008,7 +2008,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 								Draw_Shape(*SidebarSurface, *drawer, flag, 0, Point2D(x + 70, y + 70), rect, SHAPE_WIN_REL);
 							} else {
 								Rect rect(0, 0, x + flag->Get_Width() + 70, y + flag->Get_Height() + 70);
-								Draw_Shape(*SidebarSurface, *DAT_0087F6D0, flag, 0, Point2D(x + 70, y + 70), rect, SHAPE_WIN_REL);
+								Draw_Shape(*SidebarSurface, *Sidebar_ObserverDrawer, flag, 0, Point2D(x + 70, y + 70), rect, SHAPE_WIN_REL);
 							}
 						}
 					}
@@ -2019,7 +2019,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 					wchar_t owned[20];
 					wchar_t money[20];
 
-					wcscpy(DAT_00B078B0, house->UIName);
+					wcscpy(Sidebar_ObserverHouseName, house->UIName);
 					if (Session.Type == GAME_INTERNET) {
 						_itow(Map.DiplomacyRung[index], rank, 10);
 					}
@@ -2029,11 +2029,11 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 					ColorScheme * scheme = Map.DiplomacyColors[index];
 
 					if (IsScrolling) {
-						y -= DAT_00B0B500 - Slid;
+						y -= Sidebar_CameoRowHeight - Slid;
 					}
 
 					Point2D pt(x + 8, y + 4);
-					Fancy_Text_Print_Wide(DAT_00B078B0, SidebarSurface, &cliprect, &pt, scheme, 0, TextPrintType(0x42));
+					Fancy_Text_Print_Wide(Sidebar_ObserverHouseName, SidebarSurface, &cliprect, &pt, scheme, 0, TextPrintType(0x42));
 
 					if (Session.Type == GAME_INTERNET) {
 						pt.Y += 17;
@@ -2623,9 +2623,9 @@ int SidebarClass::FindFirstNonemptyTab(void)
 }
 
 
-int DAT_00B0B508;
-int DAT_00B0B50C;
-int DAT_00B0B510;
+int Sidebar_ScrollDownButtonX;
+int Sidebar_ScrollButtonsY;
+int Sidebar_ScrollButtonSpacing;
 
 // FUNCTION: GAMEMD 0x006ABD30
 void SidebarClass::Reposition_Sidebar(void)
@@ -2648,24 +2648,24 @@ void SidebarClass::Reposition_Sidebar(void)
 		Background.Set_Position(x, y);
 	}
 	Background.Set_Size(SidebarSurface->Get_Width(), SidebarSurface->Get_Height() - y);
-	Repair.Set_Position(DAT_00B0B4DC, DAT_00B0B4E0);
+	Repair.Set_Position(Sidebar_RepairButtonX, Sidebar_RepairButtonY);
 	Repair.Flag_To_Redraw();
 	Repair.DrawOffset.X = -SidebarRect.X;
-	int power_x = Repair.X + DAT_00B0B4E4;
+	int power_x = Repair.X + Sidebar_SellButtonOffsetX;
 	Power.Set_Position(power_x, Repair.Y);
 	Power.Flag_To_Redraw();
 	Power.DrawOffset.X = -SidebarRect.X;
 	for (int index = 0; index < STRIPS; index++) {
-		int tab_x = DAT_00B0B4E8 + DAT_00B0B4F0 * index;
-		TabButtons[index].Set_Position(tab_x, DAT_00B0B4EC);
+		int tab_x = Sidebar_TabButtonsX + Sidebar_TabButtonSpacing * index;
+		TabButtons[index].Set_Position(tab_x, Sidebar_TabButtonsY);
 		TabButtons[index].Flag_To_Redraw();
 		TabButtons[index].DrawOffset.X = -SidebarRect.X;
 	}
-	Upgrade.Set_Position(DAT_00B0B508, DAT_00B0B50C);
+	Upgrade.Set_Position(Sidebar_ScrollDownButtonX, Sidebar_ScrollButtonsY);
 	Upgrade.Flag_To_Redraw();
 	Upgrade.DrawOffset.X = -SidebarRect.X;
-	int waypoint_x = DAT_00B0B508 + DAT_00B0B510;
-	Waypoint.Set_Position(waypoint_x, DAT_00B0B50C);
+	int waypoint_x = Sidebar_ScrollDownButtonX + Sidebar_ScrollButtonSpacing;
+	Waypoint.Set_Position(waypoint_x, Sidebar_ScrollButtonsY);
 	Waypoint.Flag_To_Redraw();
 	Waypoint.DrawOffset.X = -SidebarRect.X;
 	int rows = Max_Visible();
@@ -2675,8 +2675,8 @@ void SidebarClass::Reposition_Sidebar(void)
 			for (int col = 0; col < COLUMNS; col++) {
 				int slot = strip * 60 + row * COLUMNS + col;
 				StripClass::SelectClass *button = &StripClass::SelectButton[slot];
-				int cameo_y = DAT_00B0B4F8 + DAT_00B0B500 * row + 1;
-				int cameo_x = DAT_00B0B4F4 + DAT_00B0B4FC * col;
+				int cameo_y = Sidebar_CameoStripY + Sidebar_CameoRowHeight * row + 1;
+				int cameo_x = Sidebar_CameoStripX + Sidebar_CameoColumnWidth * col;
 				button->Set_Position(cameo_x, cameo_y);
 				button->Flag_To_Redraw();
 			}
@@ -2739,7 +2739,7 @@ int SidebarClass::Max_Visible(void)
 	} else {
 		reserved = 0x12;
 	}
-	return (SidebarRect.Y - DAT_00B0B4F8 - reserved + SidebarRect.Height - 7) / 50;
+	return (SidebarRect.Y - Sidebar_CameoStripY - reserved + SidebarRect.Height - 7) / 50;
 }
 
 // FUNCTION: GAMEMD 0x006AC430
@@ -2754,7 +2754,7 @@ int SidebarClass::GetVisibleCameoCount(void)
 	} else {
 		reserved = 0x12;
 	}
-	return (SidebarRect.Y - DAT_00B0B4F8 - reserved + SidebarRect.Height - 7) / 50 * 2;
+	return (SidebarRect.Y - Sidebar_CameoStripY - reserved + SidebarRect.Height - 7) / 50 * 2;
 }
 
 #include "bitfont.h"
@@ -2762,7 +2762,7 @@ int SidebarClass::GetVisibleCameoCount(void)
 // FUNCTION: GAMEMD 0x006AC480
 void __fastcall Print_Cameo_Text(wchar_t const * text, Point2D const & point, Rect const & window, int width)
 {
-	if (DAT_00884B8C && text != NULL) {
+	if (Sidebar_HideTooltipName && text != NULL) {
 		Point2D xy = point;
 		BitFont * font = BitFont::Instance;
 		ColorScheme * scheme = Fetch_Scheme_By_Name("DarkRed", 1);
@@ -2896,7 +2896,7 @@ bool SidebarClass::Page(bool up, int column)
 	return false;
 }
 
-wchar_t DAT_00B079B0[256];
+wchar_t Sidebar_DisabledTabTooltip[256];
 // FUNCTION: GAMEMD 0x006AC210
 char const * SidebarClass::Help_Text(int id)
 {
@@ -2921,8 +2921,8 @@ char const * SidebarClass::Help_Text(int id)
 		if (id >= 1000 && id < 1000 + rows * 2) return (char const *)Column[ActiveTabIndex].Help_Text(id - 1000);
 	}
 	if (disabled) {
-		swprintf(DAT_00B079B0, L"%s\n(%s)", text, StringTable::LoadString("Tip:Disabled", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13f4));
-		return (char const *)DAT_00B079B0;
+		swprintf(Sidebar_DisabledTabTooltip, L"%s\n(%s)", text, StringTable::LoadString("Tip:Disabled", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13f4));
+		return (char const *)Sidebar_DisabledTabTooltip;
 	}
 	return (char const *)text;
 }
@@ -2953,7 +2953,7 @@ void SidebarClass::StripClass::InsertBuildableInOrder(RTTIType type, int id)
 
 extern Rect __fastcall Get_Tactical_Viewport_Rect(void);
 extern int SidebarWidth;
-extern int DAT_007F5BFC;
+extern int GScreen_TabBarHeight;
 
 // FUNCTION: GAMEMD 0x006A5130
 void SidebarClass::UpdateSidebarLayout(bool full)
@@ -2963,43 +2963,43 @@ void SidebarClass::UpdateSidebarLayout(bool full)
 			SidebarRect.X = TacticalRect.X + TacticalRect.Width;
 			SidebarRect.Y = 158;
 			SidebarRect.Width = SidebarWidth;
-			SidebarRect.Height = TacticalRect.Y + TacticalRect.Height + DAT_007F5BFC - 158;
+			SidebarRect.Height = TacticalRect.Y + TacticalRect.Height + GScreen_TabBarHeight - 158;
 		}
 	} else {
 		Rect bounds = Get_Tactical_Viewport_Rect();
 		SidebarRect.X = bounds.X + bounds.Width;
 		SidebarRect.Y = 158;
 		SidebarRect.Width = SidebarWidth;
-		SidebarRect.Height = bounds.Y + DAT_007F5BFC + bounds.Height - 158;
+		SidebarRect.Height = bounds.Y + GScreen_TabBarHeight + bounds.Height - 158;
 	}
 
 	int side = Scen->PlayerSideIndex;
-	DAT_00B0B500 = 50;
-	DAT_00B0B504 = Max_Visible() * 50;
+	Sidebar_CameoRowHeight = 50;
+	Sidebar_VisibleStripHeight = Max_Visible() * 50;
 	if (side == 0) {
-		DAT_00B0B50C = DAT_00B0B4F8 + DAT_00B0B504 + 7;
-		DAT_00B0B510 = 46;
+		Sidebar_ScrollButtonsY = Sidebar_CameoStripY + Sidebar_VisibleStripHeight + 7;
+		Sidebar_ScrollButtonSpacing = 46;
 	} else if (side == 1) {
-		DAT_00B0B50C = DAT_00B0B4F8 + DAT_00B0B504 + 7;
-		DAT_00B0B510 = 45;
+		Sidebar_ScrollButtonsY = Sidebar_CameoStripY + Sidebar_VisibleStripHeight + 7;
+		Sidebar_ScrollButtonSpacing = 45;
 	} else {
-		DAT_00B0B50C = DAT_00B0B4F8 + DAT_00B0B504 + 7;
-		DAT_00B0B510 = 45;
+		Sidebar_ScrollButtonsY = Sidebar_CameoStripY + Sidebar_VisibleStripHeight + 7;
+		Sidebar_ScrollButtonSpacing = 45;
 	}
-	DAT_00B0B514 = 50;
-	DAT_00B0B4F4 = SidebarRect.X + 22;
+	Sidebar_ScrollRate = 50;
+	Sidebar_CameoStripX = SidebarRect.X + 22;
 	if (side == 0) {
-		DAT_00B0B4DC = SidebarRect.X + 20;
-		DAT_00B0B4E8 = SidebarRect.X + 26;
-		DAT_00B0B508 = SidebarRect.X + 39;
+		Sidebar_RepairButtonX = SidebarRect.X + 20;
+		Sidebar_TabButtonsX = SidebarRect.X + 26;
+		Sidebar_ScrollDownButtonX = SidebarRect.X + 39;
 	} else if (side == 1) {
-		DAT_00B0B4DC = SidebarRect.X + 33;
-		DAT_00B0B4E8 = SidebarRect.X + 20;
-		DAT_00B0B508 = SidebarRect.X + 39;
+		Sidebar_RepairButtonX = SidebarRect.X + 33;
+		Sidebar_TabButtonsX = SidebarRect.X + 20;
+		Sidebar_ScrollDownButtonX = SidebarRect.X + 39;
 	} else {
-		DAT_00B0B4DC = SidebarRect.X + 33;
-		DAT_00B0B4E8 = SidebarRect.X + 20;
-		DAT_00B0B508 = SidebarRect.X + 39;
+		Sidebar_RepairButtonX = SidebarRect.X + 33;
+		Sidebar_TabButtonsX = SidebarRect.X + 20;
+		Sidebar_ScrollDownButtonX = SidebarRect.X + 39;
 	}
 }
 

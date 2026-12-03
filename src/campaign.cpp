@@ -18,8 +18,8 @@
 #include "vector.h"
 
 void __fastcall CharToWideString(wchar_t * dest, char const * source, int limit);
-extern wchar_t DAT_00887734[];
-extern char DAT_00889F64[];
+extern wchar_t MP_EmptyWideString[];
+extern char Global_EmptyString[];
 
 // SYNTHETIC: GAMEMD 0x0046C970 SYMBOL
 // _$E2
@@ -57,7 +57,7 @@ CampaignClass::CampaignClass(char const * name) :
 	Campaigns.Add(this);
 
 	ScenarioName[0] = '\0';
-	wcscpy(Description, DAT_00887734);
+	wcscpy(Description, MP_EmptyWideString);
 }
 
 // FUNCTION: GAMEMD 0x0046CC10
@@ -110,7 +110,7 @@ void __fastcall Read_Battle_INI(CCINIClass & ini)
 
 	for (int index = 0; index < count; index++) {
 
-		ini.Get_String("Battles", ini.Get_Entry("Battles", index), DAT_00889F64, name, sizeof(name));
+		ini.Get_String("Battles", ini.Get_Entry("Battles", index), Global_EmptyString, name, sizeof(name));
 
 		CampaignType ctype = CampaignClass::From_Name(name);
 		CampaignClass * campaign;

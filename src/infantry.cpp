@@ -523,7 +523,7 @@ int InfantryClass::Shape_Number(void) const
 
 #include "filesystem.h"
 
-extern ShapeSet const * DAT_00A8F244;
+extern ShapeSet const * Inf_ShadowShape;
 
 
 
@@ -619,14 +619,14 @@ void InfantryClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 			}
 
 			if (height > 0) {
-				if (DAT_00A8F244 == NULL) {
-					DAT_00A8F244 = (ShapeSet const *)FileSystem::LoadFile("INFSHDW.SHP", false);
+				if (Inf_ShadowShape == NULL) {
+					Inf_ShadowShape = (ShapeSet const *)FileSystem::LoadFile("INFSHDW.SHP", false);
 				}
-				if (DAT_00A8F244 != NULL) {
+				if (Inf_ShadowShape != NULL) {
 					Draw_Shape(
 						*DSurface::Temp,
 						*NormalDrawer,
-						DAT_00A8F244,
+						Inf_ShadowShape,
 						1,
 						point + Point2D(0, -IonBlastYDrawOffset) + Point2D(0, TacticalMap->Z_Lepton_To_Pixel(height)),
 						cliprect,
@@ -4022,7 +4022,7 @@ bool InfantryClass::Is_On_Harvest_Mission(void)
 	return(Get_Mission() == MISSION_HARVEST);
 }
 
-extern int DAT_00A8F234;
+extern int Inf_BridgeLeptonHeight;
 
 // FUNCTION: GAMEMD 0x00522FE0
 bool InfantryClass::ChronoWarpTo(Coord dest)
@@ -4038,7 +4038,7 @@ bool InfantryClass::ChronoWarpTo(Coord dest)
 	ILocomotionPtr teleport(CLSID_TeleportLocomotion);
 	IPiggybackPtr piggy(teleport);
 	if (Map[dest].IsUnderBridge) {
-		dest.Z += DAT_00A8F234;
+		dest.Z += Inf_BridgeLeptonHeight;
 	}
 	teleport->Link_To_Object(this);
 	piggy->Begin_Piggyback(Locomotion);

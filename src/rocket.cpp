@@ -135,8 +135,8 @@ double RocketLocomotionClass::Pitch_To_Target(void)
 	return(-1.5707963267948966);
 }
 
-static char const * DAT_008399AC = "V3TAKOFF";
-static char const * DAT_008399B0 = "V3TRAIL";
+static char const * Air_V3TakeoffAnimName = "V3TAKOFF";
+static char const * Air_V3TrailAnimName = "V3TRAIL";
 
 static inline int _Planar_Distance(ObjectClass const * object, Coord const & to)
 {
@@ -171,7 +171,7 @@ boolean STDMETHODCALLTYPE RocketLocomotionClass::Process(void)
 			IsElite = spawner != NULL && spawner->Veterancy.Is_Elite();
 			if (data->Type == Rule->CMisl.Type) {
 				if (TrailerTimer == 0) {
-					new AnimClass(AnimTypes[AnimTypeClass::From_Name(DAT_008399AC)], LinkedTo->PositionCoord, 2, 1, ShapeFlags_Type(0x600), -10, false);
+					new AnimClass(AnimTypes[AnimTypeClass::From_Name(Air_V3TakeoffAnimName)], LinkedTo->PositionCoord, 2, 1, ShapeFlags_Type(0x600), -10, false);
 					TrailerTimer = 24;
 				}
 				if (Unknown50) {
@@ -194,7 +194,7 @@ boolean STDMETHODCALLTYPE RocketLocomotionClass::Process(void)
 			TechnoClass * spawner = LinkedTo->SpawnOwner;
 			IsElite = spawner != NULL && spawner->Veterancy.Is_Elite();
 			if (TrailerTimer == 0) {
-				new AnimClass(AnimTypes[AnimTypeClass::From_Name(DAT_008399AC)], LinkedTo->PositionCoord, 2, 1, ShapeFlags_Type(0x600), -10, false);
+				new AnimClass(AnimTypes[AnimTypeClass::From_Name(Air_V3TakeoffAnimName)], LinkedTo->PositionCoord, 2, 1, ShapeFlags_Type(0x600), -10, false);
 				TrailerTimer = 24;
 			}
 			Coord coord = LinkedTo->PositionCoord;
@@ -227,7 +227,7 @@ boolean STDMETHODCALLTYPE RocketLocomotionClass::Process(void)
 				if (LinkedTo->GetLastFlightMapCoords() == CELL_NONE) {
 					AircraftTracker.Add(LinkedTo);
 				}
-				new AnimClass(AnimTypes[AnimTypeClass::From_Name(DAT_008399AC)], LinkedTo->PositionCoord, 2, 1, ShapeFlags_Type(0x600), -10, false);
+				new AnimClass(AnimTypes[AnimTypeClass::From_Name(Air_V3TakeoffAnimName)], LinkedTo->PositionCoord, 2, 1, ShapeFlags_Type(0x600), -10, false);
 				VocClass::PlayAt(LinkedTo->TClass->AuxSound1, LinkedTo->PositionCoord, NULL);
 			} else {
 				float initial = data->PitchInitial * 1.5707963267948966;
@@ -330,7 +330,7 @@ boolean STDMETHODCALLTYPE RocketLocomotionClass::Process(void)
 
 	if (Is_Moving_Now()) {
 		if (TrailerTimer == 0) {
-			new AnimClass(AnimTypes[AnimTypeClass::From_Name(DAT_008399B0)], LinkedTo->PositionCoord, 0, 1, ShapeFlags_Type(0x600), 0, false);
+			new AnimClass(AnimTypes[AnimTypeClass::From_Name(Air_V3TrailAnimName)], LinkedTo->PositionCoord, 0, 1, ShapeFlags_Type(0x600), 0, false);
 			TrailerTimer = 3;
 		}
 	}

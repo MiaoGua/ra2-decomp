@@ -58,7 +58,7 @@ void __fastcall Localize_Profile_Date(Wstring * from, WideWstring * to);
 // _$E51
 // SYNTHETIC: GAMEMD 0x00778700 SYMBOL
 // _$E49
-Wstring DAT_00B73590("_Default_");
+Wstring WOL_DefaultPersonaSection("_Default_");
 
 // FUNCTION: GAMEMD 0x00779650
 char __fastcall Set_Profile_Wide_String(Wstring const * from, WideWstring * to)
@@ -92,15 +92,15 @@ rc_ptr<PlayerProfile> __fastcall Load_Default_WOL_Profile(void)
 		INIClass ini;
 		ini.Load(file, false);
 		file.Close();
-		if (ini.GetSection(DAT_00B73590.text())) {
-			ini.Get_String(DAT_00B73590, "Server", server, server);
-			locale = ini.Get_Int(DAT_00B73590, "Locale", 0);
-			country = ini.Get_Int(DAT_00B73590, "Country", -2);
-			color = ini.Get_Int(DAT_00B73590, "Color", -2);
-			ini.Get_String(DAT_00B73590, "UpdateTime", text, text);
+		if (ini.GetSection(WOL_DefaultPersonaSection.text())) {
+			ini.Get_String(WOL_DefaultPersonaSection, "Server", server, server);
+			locale = ini.Get_Int(WOL_DefaultPersonaSection, "Locale", 0);
+			country = ini.Get_Int(WOL_DefaultPersonaSection, "Country", -2);
+			color = ini.Get_Int(WOL_DefaultPersonaSection, "Color", -2);
+			ini.Get_String(WOL_DefaultPersonaSection, "UpdateTime", text, text);
 			Localize_Profile_Date(&text, &timeText);
 			text.clear();
-			ini.Get_String(DAT_00B73590, "UpdateDate", text, text);
+			ini.Get_String(WOL_DefaultPersonaSection, "UpdateDate", text, text);
 			Set_Profile_Wide_String(&text, &dateText);
 		}
 	}
@@ -428,7 +428,7 @@ void PlayerProfile::Save(Wstring const * name)
 	if (IsChanged) {
 		Wstring section(*name);
 		if (!name->length()) {
-			section = DAT_00B73590;
+			section = WOL_DefaultPersonaSection;
 		} else {
 			section.toLower();
 			if (!options.Is_Bit1_Clear()) {
@@ -659,8 +659,8 @@ void PlayerProfile::AddDisconnects(int delta)
 	}
 }
 
-extern char DAT_00889F64[];
-extern wchar_t DAT_00887734[];
+extern char Global_EmptyString[];
+extern wchar_t MP_EmptyWideString[];
 
 // FUNCTION: GAMEMD 0x0077A8D0
 void __fastcall Clear_Profile_Display(HWND dialog, bool clearBadge)
@@ -668,11 +668,11 @@ void __fastcall Clear_Profile_Display(HWND dialog, bool clearBadge)
 	HWND item;
 	if (clearBadge) {
 		HWND badge = GetDlgItem(dialog, 0x628);
-		SendMessageA(badge, 0x4b4, 0, (LPARAM)DAT_00889F64);
+		SendMessageA(badge, 0x4b4, 0, (LPARAM)Global_EmptyString);
 		InvalidateRect(badge, NULL, 0);
 	}
 	item = GetDlgItem(dialog, 0x6ef);
-	SendMessageA(item, 0x4b2, 0, (LPARAM)DAT_00887734);
+	SendMessageA(item, 0x4b2, 0, (LPARAM)MP_EmptyWideString);
 	WideWstring unknown(StringTable::LoadString("GUI:UnknownStats", NULL, "D:\\ra2mdpost\\WOLPersonaInformation.cpp", 0x37c));
 	item = GetDlgItem(dialog, 0x6f0);
 	SendMessageA(item, 0x4b2, 0, (LPARAM)unknown.text());
@@ -800,7 +800,7 @@ void PlayerProfile::Display_Player_Profile(HWND dialog, Wstring const * name, bo
 		Profile_Text(dialog, 0x6EF, title);
 		delete [] title;
 	} else {
-		Profile_Text(dialog, 0x6EF, DAT_00887734);
+		Profile_Text(dialog, 0x6EF, MP_EmptyWideString);
 	}
 
 	wchar_t * text = new wchar_t[

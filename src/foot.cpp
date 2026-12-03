@@ -3082,7 +3082,7 @@ void FootClass::Draw_Action_Line(bool force, int unknown) const
 	}
 }
 
-extern bool DAT_00822540[];
+extern bool Foot_PsychicDetectionDashMask[];
 
 // FUNCTION: GAMEMD 0x004DC340
 void FootClass::Draw_Psychic_Detection_Line(void)
@@ -3138,7 +3138,7 @@ void FootClass::Draw_Psychic_Detection_Line(void)
 			color.Adjust(phase & 0xff, white);
 		}
 		int offset = (-(int)now >> 5) & 0xf;
-		DSurface::Composite->Draw_Masked_Dashed_Line(start_point, end_point, DSurface::Build_Hicolor_Pixel(color.Get_Red(), color.Get_Green(), color.Get_Blue()), DAT_00822540, offset, false);
+		DSurface::Composite->Draw_Masked_Dashed_Line(start_point, end_point, DSurface::Build_Hicolor_Pixel(color.Get_Red(), color.Get_Green(), color.Get_Blue()), Foot_PsychicDetectionDashMask, offset, false);
 	}
 }
 
@@ -3911,9 +3911,9 @@ int FootClass::IronCurtain(int duration, HouseClass * source, bool force_shield)
 	return(BASECLASS::IronCurtain(duration, source, force_shield));
 }
 
-extern const double DAT_007E3570;
-extern const double DAT_007E9280;
-extern const double DAT_007E3860;
+extern const double Global_RandomFractionScale;
+extern const double Foot_CrashSidewaysRockRange;
+extern const double Global_OneTenth;
 
 // FUNCTION: GAMEMD 0x004DEBB0
 bool FootClass::Crash(ObjectClass * killer)
@@ -3945,11 +3945,11 @@ bool FootClass::Crash(ObjectClass * killer)
 		Kill_Cargo((TechnoClass *)killer);
 
 		if (RTTI != RTTI_INFANTRY && !ScenarioInit) {
-			RockingSidewaysPerFrame = Scen->RandomNumber(0, 0x7FFFFFFE) * DAT_007E9280 * DAT_007E3570 + DAT_007E3860;
+			RockingSidewaysPerFrame = Scen->RandomNumber(0, 0x7FFFFFFE) * Foot_CrashSidewaysRockRange * Global_RandomFractionScale + Global_OneTenth;
 			if (Scen->RandomNumber(0, 1) == 0) {
 				RockingSidewaysPerFrame = -RockingSidewaysPerFrame;
 			}
-			RockingForwardsPerFrame = DAT_007E3860 * (Scen->RandomNumber(0, 0x7FFFFFFE) * DAT_007E3570);
+			RockingForwardsPerFrame = Global_OneTenth * (Scen->RandomNumber(0, 0x7FFFFFFE) * Global_RandomFractionScale);
 		}
 
 		Detach_This_From_All(this, false);
@@ -4162,7 +4162,7 @@ bool FootClass::RefreshMegaMission(void)
 	return(result);
 }
 
-extern int DAT_008B3DF4;
+extern int Foot_BridgeLeptonHeight;
 
 // FUNCTION: GAMEMD 0x004DF510
 bool FootClass::ForceCreate(Coord & coord, unsigned unk)
@@ -4225,7 +4225,7 @@ bool FootClass::ChronoWarpTo(Coord dest)
 	ILocomotionPtr teleport(CLSID_TeleportLocomotion);
 	IPiggybackPtr piggy(teleport);
 	if (Map[dest].IsUnderBridge) {
-		dest.Z += DAT_008B3DF4;
+		dest.Z += Foot_BridgeLeptonHeight;
 	}
 	if (RTTI == RTTI_UNIT) {
 		Locomotion->Mark_All_Occupation_Bits(0);

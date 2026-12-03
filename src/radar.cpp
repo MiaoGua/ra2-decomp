@@ -55,19 +55,19 @@ extern bool __fastcall Planning_Active();
 extern int __fastcall Planning_Selection_Kind();
 
 extern const double ONE_RAD;
-extern const double DAT_007F02A8;
+extern const double Radar_IsometricTileWidthInPixels;
 extern BeaconManagerClass BeaconManager;
-extern const double DAT_00B048D8;
-extern const double DAT_00B049F8;
-extern const double DAT_00B049E0;
-extern const double DAT_00B049D8;
-extern const double DAT_00B048E8;
-extern const double DAT_00B048A0;
-extern const int DAT_00B04A34;
-extern const double DAT_00B048F0;
-extern const double DAT_00B04970;
-extern const int DAT_00B049F4;
-extern int DAT_00B04A30;
+extern const double Radar_CellLeptonDiagonal;
+extern const double Radar_PixelsToLeptonsFactor;
+extern const double Radar_PixelsPerLepton;
+extern const double Radar_MapAngle45;
+extern const double Radar_Radians60;
+extern const double Radar_RadiansNinety;
+extern const int Radar_TerrainLevelLeptonRise;
+extern const double Radar_MapCellEdgeInclineAngle;
+extern const double Radar_ProjectionDiagonalCellSlopeAngle;
+extern const int Radar_BridgeLeptonHeight;
+extern int Radar_ButtonInputFlags;
 extern HouseClass * PlayerPtr;
 namespace Unsorted { extern int MuteSWLaunches; }
 inline bool RadarTrackingStruct::Use_Head(void) const { return(Object->House == PlayerPtr); }
@@ -76,55 +76,55 @@ void __fastcall Set_Frame_Rate_Limit(int value);
 
 // SYNTHETIC: GAMEMD 0x00652680 SYMBOL
 // _$E109
-const double DAT_00B048D8 = fastmath::sqrt(pow((double)CELL_LEPTON_H, 2) * 2);
+const double Radar_CellLeptonDiagonal = fastmath::sqrt(pow((double)CELL_LEPTON_H, 2) * 2);
 
 // SYNTHETIC: GAMEMD 0x006526B0 SYMBOL
 // _$E112
-const double DAT_00B049F8 = DAT_00B048D8 / DAT_007F02A8;
+const double Radar_PixelsToLeptonsFactor = Radar_CellLeptonDiagonal / Radar_IsometricTileWidthInPixels;
 
 // SYNTHETIC: GAMEMD 0x006526D0 SYMBOL
 // _$E115
-const double DAT_00B049E0 = 1.0 / DAT_00B049F8;
+const double Radar_PixelsPerLepton = 1.0 / Radar_PixelsToLeptonsFactor;
 
 // SYNTHETIC: GAMEMD 0x006526F0 SYMBOL
 // _$E118
-const double DAT_00B049D8 = ONE_RAD * 45;
+const double Radar_MapAngle45 = ONE_RAD * 45;
 
 // SYNTHETIC: GAMEMD 0x00652710 SYMBOL
 // _$E121
-const double DAT_00B048E8 = ONE_RAD * 60;
+const double Radar_Radians60 = ONE_RAD * 60;
 
 // SYNTHETIC: GAMEMD 0x00652730 SYMBOL
 // _$E124
-const double DAT_00B048A0 = ONE_RAD * 90;
+const double Radar_RadiansNinety = ONE_RAD * 90;
 
 // SYNTHETIC: GAMEMD 0x00652750 SYMBOL
 // _$E127
-const int DAT_00B04A34 = (int)(fastmath::tan(DAT_00B048A0 - DAT_00B048E8) * DAT_00B048D8 * 0.5);
+const int Radar_TerrainLevelLeptonRise = (int)(fastmath::tan(Radar_RadiansNinety - Radar_Radians60) * Radar_CellLeptonDiagonal * 0.5);
 
 // SYNTHETIC: GAMEMD 0x00652790 SYMBOL
 // _$E130
-const double DAT_00B048F0 = fastmath::atan(DAT_00B04A34 * (1 / (double)CELL_LEPTON_H));
+const double Radar_MapCellEdgeInclineAngle = fastmath::atan(Radar_TerrainLevelLeptonRise * (1 / (double)CELL_LEPTON_H));
 
 // SYNTHETIC: GAMEMD 0x006527C0 SYMBOL
 // _$E133
-const double DAT_00B04970 = fastmath::atan((DAT_00B04A34 * 2) / DAT_00B048D8);
+const double Radar_ProjectionDiagonalCellSlopeAngle = fastmath::atan((Radar_TerrainLevelLeptonRise * 2) / Radar_CellLeptonDiagonal);
 
 // SYNTHETIC: GAMEMD 0x006527F0 SYMBOL
 // _$E136
-const int DAT_00B049F4 = (int)((DAT_00B04A34 * BRIDGE_CELL_HEIGHT) + 0.5);
+const int Radar_BridgeLeptonHeight = (int)((Radar_TerrainLevelLeptonRise * BRIDGE_CELL_HEIGHT) + 0.5);
 
 // SYNTHETIC: GAMEMD 0x00652820 SYMBOL
 // _$E139
-Cell const DAT_00B048C0(0, 0);
+Cell const Radar_CellNoneValue(0, 0);
 
 // SYNTHETIC: GAMEMD 0x00652830 SYMBOL
 // _$E142
-Coord const DAT_00B04900(0, 0, 0);
+Coord const Radar_NoCoord(0, 0, 0);
 
 // SYNTHETIC: GAMEMD 0x00652850 SYMBOL
 // _$E145
-Coord const DAT_00B049E8(128, 128, 0);
+Coord const Radar_CellCenterCoord(128, 128, 0);
 
 // SYNTHETIC: GAMEMD 0x00652870 SYMBOL
 // _$E151
@@ -133,8 +133,8 @@ Coord const DAT_00B049E8(128, 128, 0);
 RadarClass::RTacticalClass RadarClass::RadarButton;
 
 struct RadarStatics {
-	static ShapeButtonClass DAT_00B04978;
-	static ShapeButtonClass DAT_00B04910;
+	static ShapeButtonClass Radar_BriefingControl;
+	static ShapeButtonClass Radar_ShowMenuGadget;
 };
 
 // SYNTHETIC: GAMEMD 0x006528C0 SYMBOL
@@ -145,17 +145,17 @@ Rect BriefingButtonRect;
 // _$E161
 // SYNTHETIC: GAMEMD 0x006528F0 SYMBOL
 // _$E159
-ShapeButtonClass RadarStatics::DAT_00B04978;
+ShapeButtonClass RadarStatics::Radar_BriefingControl;
 
 // SYNTHETIC: GAMEMD 0x00652910 SYMBOL
 // _$E164
-Rect DAT_00B04A20;
+Rect Radar_ButtonYWidthHeight;
 
 // SYNTHETIC: GAMEMD 0x00652920 SYMBOL
 // _$E169
 // SYNTHETIC: GAMEMD 0x00652940 SYMBOL
 // _$E167
-ShapeButtonClass RadarStatics::DAT_00B04910;
+ShapeButtonClass RadarStatics::Radar_ShowMenuGadget;
 
 // FUNCTION: GAMEMD 0x00652960
 RadarClass::RadarClass(void) :
@@ -228,11 +228,11 @@ extern void * OptionsButtonShape;
 extern bool IsBriefingButtonShapeLoaded;
 extern bool IsOptionsButtonShapeLoaded;
 extern Rect OptionsButtonRect;
-extern int DAT_00B04A1C;
-extern int DAT_00B04A38;
+extern int Radar_ButtonX;
+extern int Radar_AnimationShape;
 
-extern int DAT_00886FA8;
-extern int DAT_00B45B68;
+extern int Display_TacticalRectWidth;
+extern int Global_IngameMovieCount;
 bool __fastcall Chrono_Effect_Overrides_Display(void);
 void __fastcall Remove_Speech_Hold(void);
 
@@ -252,7 +252,7 @@ struct FileSystem {
 #include "_tooltip.h"
 #include "cctooltip.h"
 
-extern RGBClass DAT_00B0FA1C;
+namespace Drawing { extern RGBClass TooltipColor; }
 
 // FUNCTION: GAMEMD 0x00652CF0
 void RadarClass::One_Time(void)
@@ -269,10 +269,10 @@ void RadarClass::One_Time(void)
 
 	BASECLASS::One_Time();
 
-	DAT_00B04A20.X = RadOffX;
-	DAT_00B04A20.Y = RadIHeight;
-	DAT_00B04A20.Width = RadPWidth;
-	DAT_00B04A30 = 223;
+	Radar_ButtonYWidthHeight.X = RadOffX;
+	Radar_ButtonYWidthHeight.Y = RadIHeight;
+	Radar_ButtonYWidthHeight.Width = RadPWidth;
+	Radar_ButtonInputFlags = 223;
 	TransmissionVox = Vox_From_Name("EVA_IncomingTransmission");
 }
 
@@ -313,11 +313,11 @@ void RadarClass::Init_Clear(void)
 void RadarClass::Set_Buttons(bool on)
 {
 	if (on) {
-		Add_A_Button(RadarStatics::DAT_00B04978);
-		Add_A_Button(RadarStatics::DAT_00B04910);
+		Add_A_Button(RadarStatics::Radar_BriefingControl);
+		Add_A_Button(RadarStatics::Radar_ShowMenuGadget);
 	} else {
-		Remove_A_Button(RadarStatics::DAT_00B04978);
-		Remove_A_Button(RadarStatics::DAT_00B04910);
+		Remove_A_Button(RadarStatics::Radar_BriefingControl);
+		Remove_A_Button(RadarStatics::Radar_ShowMenuGadget);
 	}
 }
 
@@ -345,7 +345,7 @@ void RadarClass::Init_For_House(void)
 		OptionsButtonRect.X = RadX + 86;
 	}
 	OptionsButtonRect.Y = BriefingButtonRect.Y;
-	DAT_00B04A1C = RadHeight;
+	Radar_ButtonX = RadHeight;
 
 	BriefingButtonShape = FileSystem::LoadWholeFileEx(BriefingButtonShapeName, IsBriefingButtonShapeLoaded);
 	OptionsButtonShape = FileSystem::LoadWholeFileEx(OptionsButtonShapeName, IsOptionsButtonShapeLoaded);
@@ -353,9 +353,9 @@ void RadarClass::Init_For_House(void)
 	BriefingButtonRect.Height = ((ShpHeader *)BriefingButtonShape)->Height;
 	OptionsButtonRect.Width = ((ShpHeader *)OptionsButtonShape)->Width;
 	OptionsButtonRect.Height = ((ShpHeader *)OptionsButtonShape)->Height;
-	DAT_00B04A38 = RadarAnimShape;
+	Radar_AnimationShape = RadarAnimShape;
 
-	RadPHeight = DSurface::Build_Hicolor_Pixel(DAT_00B0FA1C.Get_Red(), DAT_00B0FA1C.Get_Green(), DAT_00B0FA1C.Get_Blue());
+	RadPHeight = DSurface::Build_Hicolor_Pixel(Drawing::TooltipColor.Get_Red(), Drawing::TooltipColor.Get_Green(), Drawing::TooltipColor.Get_Blue());
 }
 
 // FUNCTION: GAMEMD 0x00653010
@@ -364,33 +364,33 @@ void RadarClass::Init_IO(void)
 	BASECLASS::Init_IO();
 
 	if (!Debug_Map) {
-		RadarStatics::DAT_00B04978.ID = 242;
-		RadarStatics::DAT_00B04978.DrawOnSidebar = true;
-		RadarStatics::DAT_00B04978.ShapeDrawer = SidebarDrawer;
-		RadarStatics::DAT_00B04978.IsOn = false;
-		RadarStatics::DAT_00B04978.IsToggleType = 0;
-		RadarStatics::DAT_00B04978.Set_Flags(5);
-		RadarStatics::DAT_00B04978.Set_Position(BriefingButtonRect.X, BriefingButtonRect.Y);
-		RadarStatics::DAT_00B04978.Set_Shape((ShapeSet const *)BriefingButtonShape, 0, 0);
-		RadarStatics::DAT_00B04978.Flag_To_Redraw();
+		RadarStatics::Radar_BriefingControl.ID = 242;
+		RadarStatics::Radar_BriefingControl.DrawOnSidebar = true;
+		RadarStatics::Radar_BriefingControl.ShapeDrawer = SidebarDrawer;
+		RadarStatics::Radar_BriefingControl.IsOn = false;
+		RadarStatics::Radar_BriefingControl.IsToggleType = 0;
+		RadarStatics::Radar_BriefingControl.Set_Flags(5);
+		RadarStatics::Radar_BriefingControl.Set_Position(BriefingButtonRect.X, BriefingButtonRect.Y);
+		RadarStatics::Radar_BriefingControl.Set_Shape((ShapeSet const *)BriefingButtonShape, 0, 0);
+		RadarStatics::Radar_BriefingControl.Flag_To_Redraw();
 
-		RadarStatics::DAT_00B04910.ShapeDrawer = SidebarDrawer;
-		RadarStatics::DAT_00B04910.ID = 243;
-		RadarStatics::DAT_00B04910.DrawOnSidebar = true;
-		RadarStatics::DAT_00B04910.IsOn = false;
-		RadarStatics::DAT_00B04910.IsToggleType = 0;
-		RadarStatics::DAT_00B04910.Set_Flags(5);
-		RadarStatics::DAT_00B04910.Set_Position(OptionsButtonRect.X, OptionsButtonRect.Y);
-		RadarStatics::DAT_00B04910.Set_Shape((ShapeSet const *)OptionsButtonShape, 0, 0);
-		RadarStatics::DAT_00B04910.Flag_To_Redraw();
+		RadarStatics::Radar_ShowMenuGadget.ShapeDrawer = SidebarDrawer;
+		RadarStatics::Radar_ShowMenuGadget.ID = 243;
+		RadarStatics::Radar_ShowMenuGadget.DrawOnSidebar = true;
+		RadarStatics::Radar_ShowMenuGadget.IsOn = false;
+		RadarStatics::Radar_ShowMenuGadget.IsToggleType = 0;
+		RadarStatics::Radar_ShowMenuGadget.Set_Flags(5);
+		RadarStatics::Radar_ShowMenuGadget.Set_Position(OptionsButtonRect.X, OptionsButtonRect.Y);
+		RadarStatics::Radar_ShowMenuGadget.Set_Shape((ShapeSet const *)OptionsButtonShape, 0, 0);
+		RadarStatics::Radar_ShowMenuGadget.Flag_To_Redraw();
 	}
 }
 
 extern void * RadarFrameShape;
-extern bool DAT_00B04964;
-extern bool DAT_00B049CC;
-extern ShapeButtonClass DAT_00B0B3A0;
-extern ShapeButtonClass DAT_00B07DF8;
+extern bool Radar_OptionsButtonIsDrawn;
+extern bool Radar_BriefingButtonIsDrawn;
+extern ShapeButtonClass Radar_SidebarRepairButton;
+extern ShapeButtonClass Radar_SidebarPowerButton;
 
 // FUNCTION: GAMEMD 0x00653100
 void RadarClass::Draw_It(bool forced)
@@ -409,8 +409,8 @@ void RadarClass::Draw_It(bool forced)
 	if (IsToRedraw) {
 		ShapeSet const * frame_shape = (ShapeSet const *)RadarFrameShape;
 		Draw_Shape(*SidebarSurface, *SidebarDrawer, frame_shape, 0, Point2D(RadX, RadY), SidebarSurface->Get_Rect());
-		RadarStatics::DAT_00B04978.Draw_Me(true);
-		RadarStatics::DAT_00B04910.Draw_Me(true);
+		RadarStatics::Radar_BriefingControl.Draw_Me(true);
+		RadarStatics::Radar_ShowMenuGadget.Draw_Me(true);
 	}
 
 	if (RadarState != RSTATE_ACTIVE) {
@@ -438,9 +438,9 @@ void RadarClass::Draw_It(bool forced)
 
 		if (RadarState != RSTATE_ACTIVE) {
 			if (IsToRedraw == true || timer_fired) {
-				if (RadarAnimFrame >= 0 && RadarAnimFrame < ((ShpHeader *)DAT_00B04A38)->Count) {
+				if (RadarAnimFrame >= 0 && RadarAnimFrame < ((ShpHeader *)Radar_AnimationShape)->Count) {
 					ConvertClass * drawer = Get_Radar_Animation_Convert();
-					Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)DAT_00B04A38, RadarAnimFrame, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+					Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)Radar_AnimationShape, RadarAnimFrame, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
 					LastDrawRect = Rect(RadX, RadWidth, SidebarWidth, 110);
 				}
 			}
@@ -461,7 +461,7 @@ void RadarClass::Draw_It(bool forced)
 					IsToRedraw = false;
 					if (full) {
 						ConvertClass * drawer = Get_Radar_Animation_Convert();
-						Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)DAT_00B04A38, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+						Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)Radar_AnimationShape, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
 						Draw_Names();
 						LastDrawRect = Rect(RadX, RadWidth, SidebarWidth, 110);
 					} else {
@@ -482,7 +482,7 @@ void RadarClass::Draw_It(bool forced)
 				if (IsToRedraw) {
 					IsToRedraw = false;
 					ConvertClass * drawer = Get_Radar_Animation_Convert();
-					Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)DAT_00B04A38, 0, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+					Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)Radar_AnimationShape, 0, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
 					LastDrawRect = Rect(RadX, RadWidth, SidebarWidth, 110);
 				}
 				break;
@@ -491,16 +491,16 @@ void RadarClass::Draw_It(bool forced)
 
 	if (FullRedraw) {
 		FullRedraw = false;
-		DAT_00B0B3A0.Draw_Me(true);
-		DAT_00B07DF8.Draw_Me(true);
+		Radar_SidebarRepairButton.Draw_Me(true);
+		Radar_SidebarPowerButton.Draw_Me(true);
 	}
 
-	if (DAT_00B049CC) {
+	if (Radar_BriefingButtonIsDrawn) {
 		LastDrawRect = Union(LastDrawRect, BriefingButtonRect);
 		SidebarClass::IsToBlitSidebar = true;
 	}
 
-	if (DAT_00B04964) {
+	if (Radar_OptionsButtonIsDrawn) {
 		LastDrawRect = Union(LastDrawRect, OptionsButtonRect);
 		SidebarClass::IsToBlitSidebar = true;
 	}
@@ -551,7 +551,7 @@ void RadarClass::AI(KeyNumType & input, Point2D const & xy)
 {
 	BASECLASS::AI(input, xy);
 
-	int offset = Options.IsSidebarOnRight ? DAT_00886FA8 : 0;
+	int offset = Options.IsSidebarOnRight ? Display_TacticalRectWidth : 0;
 
 	Rect r1 = BriefingButtonRect;
 	r1.X += offset;
@@ -575,7 +575,7 @@ void RadarClass::AI(KeyNumType & input, Point2D const & xy)
 		SpecialDialog = SDLG_OPTIONS;
 	}
 
-	if (DAT_00B45B68 > 0 && RadarMode != 3 && RadarMode != 4) {
+	if (Global_IngameMovieCount > 0 && RadarMode != 3 && RadarMode != 4) {
 		SuspendedRadarMode = RadarMode;
 		Radar_Activate(4, 0);
 		unknown_14B8 = 0;
@@ -780,7 +780,7 @@ void RadarClass::Draw_Names(void)
 	}
 
 	ConvertClass * drawer = Get_Radar_Animation_Convert();
-	Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)DAT_00B04A38, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+	Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)Radar_AnimationShape, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
 
 	y = RadOffX + 2;
 	Fancy_Text_Print_Wide(StringTable::LoadString("TXT_NAME_COLON", NULL, "D:\\ra2mdpost\\Radar.CPP", 1268), SidebarSurface, &SidebarSurface->Get_Rect(), &(Point2D const &)Point2D(RadHeight, y), Fetch_Scheme_By_Name("Grey", 1), 0, TextPrintType(0x19));
@@ -835,15 +835,15 @@ void RadarClass::Reposition_Sidebar(void)
 {
 	BASECLASS::Reposition_Sidebar();
 
-	int offset = Options.IsSidebarOnRight ? DAT_00886FA8 : 0;
+	int offset = Options.IsSidebarOnRight ? Display_TacticalRectWidth : 0;
 
-	RadarStatics::DAT_00B04978.DrawOffset.X = -offset;
-	RadarStatics::DAT_00B04978.Set_Position(BriefingButtonRect.X + offset, BriefingButtonRect.Y);
-	RadarStatics::DAT_00B04978.Flag_To_Redraw();
+	RadarStatics::Radar_BriefingControl.DrawOffset.X = -offset;
+	RadarStatics::Radar_BriefingControl.Set_Position(BriefingButtonRect.X + offset, BriefingButtonRect.Y);
+	RadarStatics::Radar_BriefingControl.Flag_To_Redraw();
 
-	RadarStatics::DAT_00B04910.DrawOffset.X = -offset;
-	RadarStatics::DAT_00B04910.Set_Position(OptionsButtonRect.X + offset, OptionsButtonRect.Y);
-	RadarStatics::DAT_00B04910.Flag_To_Redraw();
+	RadarStatics::Radar_ShowMenuGadget.DrawOffset.X = -offset;
+	RadarStatics::Radar_ShowMenuGadget.Set_Position(OptionsButtonRect.X + offset, OptionsButtonRect.Y);
+	RadarStatics::Radar_ShowMenuGadget.Flag_To_Redraw();
 
 	RadarButton.Set_Position(RadHeight + offset, RadOffX);
 	RadarButton.Flag_To_Redraw();
@@ -854,19 +854,19 @@ void RadarClass::Reposition_Sidebar(void)
 	if (Session.Type != GAME_NORMAL) {
 		tip.Text = (int)"Tip:DiplomacyButton";
 	}
-	tip.Region.X = RadarStatics::DAT_00B04978.X;
-	tip.Region.Y = RadarStatics::DAT_00B04978.Y;
-	tip.Region.Width = RadarStatics::DAT_00B04978.Width;
-	tip.Region.Height = RadarStatics::DAT_00B04978.Height;
+	tip.Region.X = RadarStatics::Radar_BriefingControl.X;
+	tip.Region.Y = RadarStatics::Radar_BriefingControl.Y;
+	tip.Region.Width = RadarStatics::Radar_BriefingControl.Width;
+	tip.Region.Height = RadarStatics::Radar_BriefingControl.Height;
 	ToolTips->Remove(242);
 	ToolTips->Add(&tip);
 
 	tip.ID = 243;
 	tip.Text = (int)"Tip:OptionsButton";
-	tip.Region.X = RadarStatics::DAT_00B04910.X;
-	tip.Region.Y = RadarStatics::DAT_00B04910.Y;
-	tip.Region.Width = RadarStatics::DAT_00B04910.Width;
-	tip.Region.Height = RadarStatics::DAT_00B04910.Height;
+	tip.Region.X = RadarStatics::Radar_ShowMenuGadget.X;
+	tip.Region.Y = RadarStatics::Radar_ShowMenuGadget.Y;
+	tip.Region.Width = RadarStatics::Radar_ShowMenuGadget.Width;
+	tip.Region.Height = RadarStatics::Radar_ShowMenuGadget.Height;
 	ToolTips->Remove(243);
 	ToolTips->Add(&tip);
 
@@ -1985,15 +1985,15 @@ void RadarClass::Update_Transmission(void)
 			break;
 		case 1:
 			if (Is_Speech_Finished(TransmissionVox)) {
-				if (DAT_00B45B68) {
+				if (Global_IngameMovieCount) {
 					FUN_00408390();
 				}
 				unknown_14B8 = 2;
 			}
 			break;
 		case 2:
-			if (DAT_00B45B68 == 0 || FUN_00408410()) {
-				if (DAT_00B45B68) {
+			if (Global_IngameMovieCount == 0 || FUN_00408410()) {
+				if (Global_IngameMovieCount) {
 					Remove_Speech_Hold();
 					FUN_005BF580();
 				}
@@ -2025,7 +2025,7 @@ void RadarClass::Play_Movie(void)
 
 	if (FullRedraw == true && !unknown_bool_14BD) {
 		ConvertClass * drawer = Get_Radar_Animation_Convert();
-		Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)DAT_00B04A38, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+		Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)Radar_AnimationShape, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
 		LastDrawRect = Rect(RadX, RadWidth, SidebarWidth, 110);
 		DebugString("Radar: Movie full redrawn\n");
 	}
@@ -2102,7 +2102,7 @@ void RadarClass::Complete_Radar_Refresh(void)
 	}
 }
 
-extern HouseClass * DAT_00AC1198;
+extern HouseClass * ObserverHouse;
 int PlayerFlagControlID(int side);
 LRESULT SetCheckBoxArtVariant(HWND window, bool allied);
 namespace UI
@@ -2111,7 +2111,7 @@ int StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 }
 void QueueAllianceChange(int);
 LRESULT EnableCheckBoxExtendedArt(HWND window, bool enabled);
-extern wchar_t DAT_00887734[];
+extern wchar_t MP_EmptyWideString[];
 static const int DiplomacyNameIDs[8] = {1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048};
 static const int DiplomacyKillsIDs[8] = {1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056};
 static const int DiplomacyAllianceIDs[8] = {-1, 1743, 1744, 1745, 1746, 1747, 1748, 1749};
@@ -2120,7 +2120,7 @@ static const int DiplomacyChatIDs[8] = {-1, 1750, 1751, 1752, 1753, 1762, 1763, 
 static inline void Clear_Diplomacy_Label(HWND dialog, int id)
 {
 	HWND item = GetDlgItem(dialog, id);
-	SendMessage(item, 0x4b2, 0, (LPARAM)DAT_00887734);
+	SendMessage(item, 0x4b2, 0, (LPARAM)MP_EmptyWideString);
 }
 static void Hide_Diplomacy_Control(HWND parent, int id)
 {
@@ -2173,7 +2173,7 @@ LRESULT CALLBACK Diplomacy_Dialog_Proc(HWND dialog, UINT message, WPARAM wparam,
 			}
 			HouseClass * house;
 			if (houseIndex < count && (house = Houses[houseIndex]) != NULL && house->Class->IsMultiplay) {
-				if (!Rule->AlliesAllowed || DAT_00AC1198 == PlayerPtr || Session.WOLWelcomeChoice == 2) {
+				if (!Rule->AlliesAllowed || ObserverHouse == PlayerPtr || Session.WOLWelcomeChoice == 2) {
 					ShowWindow(allianceControl, SW_HIDE);
 				} else {
 					EnableCheckBoxExtendedArt(allianceControl, true);
@@ -2291,7 +2291,7 @@ LRESULT CALLBACK Diplomacy_Dialog_Proc(HWND dialog, UINT message, WPARAM wparam,
 
 Surface * GetPlayerFlagSurface(int index);
 void SetStaticControlImage(HWND window, Surface * surface);
-extern wchar_t const DAT_0081B3D0[];
+extern wchar_t const Radar_DecimalFormat[];
 
 // FUNCTION: GAMEMD 0x00658330
 void RadarClass::Update_Diplomacy_Row(HWND dialog, int index, HouseClass * house)
@@ -2305,7 +2305,7 @@ void RadarClass::Update_Diplomacy_Row(HWND dialog, int index, HouseClass * house
 		wcscpy(buffer, house->UIName);
 
 		ColorScheme * scheme;
-		if (house == DAT_00AC1198) {
+		if (house == ObserverHouse) {
 			scheme = Fetch_Scheme_By_Name("LightGrey", 1);
 		} else if (house->IsDefeated) {
 			scheme = Fetch_Scheme_By_Name("Grey", 1);
@@ -2321,7 +2321,7 @@ void RadarClass::Update_Diplomacy_Row(HWND dialog, int index, HouseClass * house
 
 		HWND flag = GetDlgItem(dialog, PlayerFlagControlID(index));
 		Surface * surface = GetPlayerFlagSurface(house->Class->HeapID);
-		if (house == DAT_00AC1198) {
+		if (house == ObserverHouse) {
 			surface = GetPlayerFlagSurface(-3);
 		}
 		SetStaticControlImage(flag, surface);
@@ -2356,7 +2356,7 @@ void RadarClass::Update_Diplomacy_Row(HWND dialog, int index, HouseClass * house
 		for (int i = 0; i < 20; i++) {
 			total += house->UnitsKilled[i] + house->BuildingsKilled[i];
 		}
-		swprintf(buffer, DAT_0081B3D0, total);
+		swprintf(buffer, Radar_DecimalFormat, total);
 
 		HWND kills = GetDlgItem(dialog, kills_id);
 		SendMessage(kills, 0x498, 0, color);

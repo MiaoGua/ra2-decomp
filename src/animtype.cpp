@@ -56,7 +56,7 @@
 // SYNTHETIC: GAMEMD 0x00427510 SYMBOL
 // _$E41
 
-extern char DAT_00889F64[];
+extern char Global_EmptyString[];
 namespace Unsorted { extern bool ArmageddonMode; }
 
 #include "filesystem.h"
@@ -268,7 +268,7 @@ void AnimTypeClass::Load_Image(TheaterType theater)
 // FUNCTION: GAMEMD 0x00427C90
 char const * AnimTypeClass::Name_From(AnimType anim)
 {
-	if ((unsigned)anim > (unsigned)AnimTypes.Count()) return(DAT_00889F64);
+	if ((unsigned)anim > (unsigned)AnimTypes.Count()) return(Global_EmptyString);
 
 	return(AnimTypes[anim]->IniName);
 }

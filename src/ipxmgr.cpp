@@ -61,7 +61,7 @@ void __cdecl DebugString(char const * format, ...);
 
 #include "ownertalk.h"
 
-extern int DAT_00841F3C;
+extern int Net_RouterForwardPort;
 
 // FUNCTION: GAMEMD 0x005408F0
 IPXManagerClass::IPXManagerClass (int glb_maxlen, int pvt_maxlen,
@@ -667,11 +667,11 @@ bool IPXManagerClass::Forward_Router_Packet(CommHeaderType *packet, void *buf, i
 	static unsigned long loopback[2] = {0, htonl(0x7F000001)};
 
 	if (Session.Type == GAME_INTERNET && Session.ViaPacketRouter && OwnerTalk.RouterProcess) {
-		if (packet->ForwardPort == DAT_00841F3C) {
+		if (packet->ForwardPort == Net_RouterForwardPort) {
 			packet->ForwardPort = port;
 			memcpy(&packet->ForwardAddress, from + 4, 4);
 			DebugString("Forwarding packet from %s ; %d to forwarder\n", ((IPXAddressClass *)from)->As_String(0), port);
-			PacketTransport->WriteTo(buf, buflen, loopback, 12, false, true, DAT_00841F3C);
+			PacketTransport->WriteTo(buf, buflen, loopback, 12, false, true, Net_RouterForwardPort);
 			return true;
 		}
 		if (packet->ForwardPort) {
@@ -1144,7 +1144,7 @@ void IPXManagerClass::Store_Stats(void)
 
 #include "dsurface.h"
 
-extern unsigned int DAT_00AC5210[];
+extern unsigned int RouterResponseTimesByPlayer[];
 
 static inline Point2D * Scratch(Point2D const & p) { return (Point2D *)&p; }
 
@@ -1227,7 +1227,7 @@ void IPXManagerClass::Multiplayer_Debug_Print(void)
 			Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(x, 375), ColorSchemes[scheme], 0, TextPrintType(0x19));
 
 			if (Session.Type == GAME_INTERNET && Session.ViaPacketRouter) {
-				swprintf(buffer, L"Rout resp: %d", 1000 * DAT_00AC5210[i] / TIMER_SECOND);
+				swprintf(buffer, L"Rout resp: %d", 1000 * RouterResponseTimesByPlayer[i] / TIMER_SECOND);
 				Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(x, 383), ColorSchemes[scheme], 0, TextPrintType(0x19));
 			}
 		}

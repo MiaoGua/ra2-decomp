@@ -163,10 +163,10 @@ void RadBeam::Set_Segment_Length(int value)
 #include "dsurface.h"
 
 extern bool __fastcall Line_In_Bounds(Point2D & start, Point2D & end, Rect const & bounds);
-extern const double DAT_007F04C0;
-extern const double DAT_007E2800;
+extern const double Rad_FullTurnDegrees;
+extern const double Rad_ZeroThreshold;
 extern const double DegreesToRadians;
-extern const double DAT_007E1738;
+extern const double Rad_HalfIntensityFactor;
 
 // FUNCTION: GAMEMD 0x00659590
 void RadBeam::Draw_Line(Coord const & from, Coord const & to, short color)

@@ -59,9 +59,9 @@
 #undef LoadString
 #include "stringtable.h"
 
-extern int DAT_00B0B504;
-extern bool DAT_00AC4E78;
-extern bool DAT_00884B8D;
+extern int Sidebar_VisibleStripHeight;
+extern bool GScreen_OwnsPowerPipShape;
+extern bool Map_IsSidebarActive;
 #include "_tooltip.h"
 #include "cctooltip.h"
 
@@ -110,16 +110,16 @@ void PowerClass::One_Time(void)
 void PowerClass::Init_For_House(void)
 {
 	BASECLASS::Init_For_House();
-	PowerPipShape = FileSystem_LoadWholeFileEx("POWERP.SHP", DAT_00AC4E78);
+	PowerPipShape = FileSystem_LoadWholeFileEx("POWERP.SHP", GScreen_OwnsPowerPipShape);
 }
 
 // FUNCTION: GAMEMD 0x0063F7E0
 void PowerClass::DisposeOfArt(void)
 {
 	BASECLASS::DisposeOfArt();
-	if (DAT_00AC4E78) {
+	if (GScreen_OwnsPowerPipShape) {
 		delete [] (char *)PowerPipShape;
-		DAT_00AC4E78 = false;
+		GScreen_OwnsPowerPipShape = false;
 	}
 }
 
@@ -169,7 +169,7 @@ int PowerClass::Update_Delay(void)
 // FUNCTION: GAMEMD 0x0063F940
 int PowerClass::Max_Power_Height(void)
 {
-	return((DAT_00B0B504 + 3) / 3);
+	return((Sidebar_VisibleStripHeight + 3) / 3);
 }
 
 // FUNCTION: GAMEMD 0x0063F960
@@ -218,7 +218,7 @@ int PowerClass::Desired_Levels(int & green, int & yellow, int & red)
 void PowerClass::Draw_It(bool complete)
 {
 	if (complete || IsToRedraw) {
-		if (DAT_00884B8D) {
+		if (Map_IsSidebarActive) {
 			IsToRedraw = false;
 			SidebarClass::IsToBlitSidebar = true;
 
@@ -432,7 +432,7 @@ void PowerClass::Reposition_Sidebar(void)
 		}
 		tt.Region.Y = SidebarRect.Y + yoff;
 		tt.Region.Width = 8;
-		tt.Region.Height = DAT_00B0B504;
+		tt.Region.Height = Sidebar_VisibleStripHeight;
 		ToolTips->Remove(tt.ID);
 		ToolTips->Add(&tt);
 	}

@@ -52,7 +52,7 @@
 // SYNTHETIC: GAMEMD 0x0041C890 SYMBOL
 // _$E41
 
-extern char DAT_00889F64[];
+extern char Global_EmptyString[];
 
 #include "filesystem.h"
 
@@ -177,7 +177,7 @@ bool AircraftTypeClass::Read_INI(CCINIClass & ini)
 		IsRotorCustom = ArtINI.Get_Bool(Graphic_Name(), "CustomRotor", IsRotorCustom);
 		char buffer[128];
 		AnimTypeClass * trailer = Trailer;
-		if (ArtINI.Get_String(Graphic_Name(), "Trailer", DAT_00889F64, buffer, sizeof(buffer))) {
+		if (ArtINI.Get_String(Graphic_Name(), "Trailer", Global_EmptyString, buffer, sizeof(buffer))) {
 			trailer = AnimTypeClass::Find_Or_Make(buffer);
 		}
 		Trailer = trailer;

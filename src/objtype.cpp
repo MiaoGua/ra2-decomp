@@ -59,13 +59,13 @@
 // SYNTHETIC: GAMEMD 0x005F6FD0 SYMBOL
 // _$E41
 
-extern char DAT_00889F64[];
-extern int DAT_00AC1474;
+extern char Global_EmptyString[];
+extern int ObjType_LevelLeptonHeight;
 
-extern bool DAT_00AC1488;
-extern bool DAT_00AC1489;
-extern bool DAT_00AC148A;
-extern bool DAT_00AC148B;
+extern bool ObjType_OwnsSelectShapes;
+extern bool ObjType_OwnsPipShapes;
+extern bool ObjType_OwnsPip2Shapes;
+extern bool ObjType_OwnsTalkBubbleShapes;
 
 struct FileSystem {
 	static void const * LoadFile(char const * name, bool flag);
@@ -113,7 +113,7 @@ ObjectTypeClass::ObjectTypeClass(char const * ininame) :
 	LineTrailColorDecrement(16)
 {
 	GraphicName = IniName;
-	TStringID<24> alpha = TStringID<24>(DAT_00889F64);
+	TStringID<24> alpha = TStringID<24>(Global_EmptyString);
 	AlphaGraphicName = alpha;
 	ObjectTypes.Add(this);
 }
@@ -159,7 +159,7 @@ Point3D ObjectTypeClass::Pixel_Dimensions(void) const
 // FUNCTION: GAMEMD 0x005F75E0
 Point3D ObjectTypeClass::Lepton_Dimensions(void) const
 {
-	return(Point3D(CELL_LEPTON_W, CELL_LEPTON_H, 2 * DAT_00AC1474));
+	return(Point3D(CELL_LEPTON_W, CELL_LEPTON_H, 2 * ObjType_LevelLeptonHeight));
 }
 
 // FUNCTION: GAMEMD 0x005F7610
@@ -196,7 +196,7 @@ void ObjectTypeClass::One_Time(void)
 	if (ObjectTypeClass::SelectShapes == NULL) {
 		RawFileClass file("PIPBRD.SHP");
 		ObjectTypeClass::SelectShapes = Load_Alloc_Data(file);
-		DAT_00AC1488 = ObjectTypeClass::SelectShapes != NULL;
+		ObjType_OwnsSelectShapes = ObjectTypeClass::SelectShapes != NULL;
 		if (ObjectTypeClass::SelectShapes == NULL) {
 			ObjectTypeClass::SelectShapes = FileSystem::LoadFile("PIPBRD.SHP", false);
 		}
@@ -204,7 +204,7 @@ void ObjectTypeClass::One_Time(void)
 	if (ObjectTypeClass::PipShapes == NULL) {
 		RawFileClass file("PIPS.SHP");
 		ObjectTypeClass::PipShapes = Load_Alloc_Data(file);
-		DAT_00AC1489 = ObjectTypeClass::PipShapes != NULL;
+		ObjType_OwnsPipShapes = ObjectTypeClass::PipShapes != NULL;
 		if (ObjectTypeClass::PipShapes == NULL) {
 			ObjectTypeClass::PipShapes = FileSystem::LoadFile("PIPS.SHP", false);
 		}
@@ -212,7 +212,7 @@ void ObjectTypeClass::One_Time(void)
 	if (ObjectTypeClass::Pip2Shapes == NULL) {
 		RawFileClass file("PIPS2.SHP");
 		ObjectTypeClass::Pip2Shapes = Load_Alloc_Data(file);
-		DAT_00AC148A = ObjectTypeClass::Pip2Shapes != NULL;
+		ObjType_OwnsPip2Shapes = ObjectTypeClass::Pip2Shapes != NULL;
 		if (ObjectTypeClass::Pip2Shapes == NULL) {
 			ObjectTypeClass::Pip2Shapes = FileSystem::LoadFile("PIPS2.SHP", false);
 		}
@@ -220,7 +220,7 @@ void ObjectTypeClass::One_Time(void)
 	if (ObjectTypeClass::TalkBubbleShapes == NULL) {
 		RawFileClass file("TALKBUBL.SHP");
 		ObjectTypeClass::TalkBubbleShapes = Load_Alloc_Data(file);
-		DAT_00AC148B = ObjectTypeClass::TalkBubbleShapes != NULL;
+		ObjType_OwnsTalkBubbleShapes = ObjectTypeClass::TalkBubbleShapes != NULL;
 		if (ObjectTypeClass::TalkBubbleShapes == NULL) {
 			ObjectTypeClass::TalkBubbleShapes = FileSystem::LoadFile("TALKBUBL.SHP", false);
 		}
@@ -230,21 +230,21 @@ void ObjectTypeClass::One_Time(void)
 // FUNCTION: GAMEMD 0x005F77F0
 void Free_Object_Indicator_Shapes(void)
 {
-	if (DAT_00AC1488) {
+	if (ObjType_OwnsSelectShapes) {
 		delete [] (SHPReference *)ObjectTypeClass::SelectShapes;
-		DAT_00AC1488 = false;
+		ObjType_OwnsSelectShapes = false;
 	}
-	if (DAT_00AC1489) {
+	if (ObjType_OwnsPipShapes) {
 		delete [] (SHPReference *)ObjectTypeClass::PipShapes;
-		DAT_00AC1489 = false;
+		ObjType_OwnsPipShapes = false;
 	}
-	if (DAT_00AC148A) {
+	if (ObjType_OwnsPip2Shapes) {
 		delete [] (SHPReference *)ObjectTypeClass::Pip2Shapes;
-		DAT_00AC148A = false;
+		ObjType_OwnsPip2Shapes = false;
 	}
-	if (DAT_00AC148B) {
+	if (ObjType_OwnsTalkBubbleShapes) {
 		delete [] (SHPReference *)ObjectTypeClass::TalkBubbleShapes;
-		DAT_00AC148B = false;
+		ObjType_OwnsTalkBubbleShapes = false;
 	}
 }
 

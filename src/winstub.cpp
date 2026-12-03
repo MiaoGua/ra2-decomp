@@ -80,8 +80,8 @@ void __fastcall FUN_005BF500(bool state);
 void Audio_Focus_Lose(void);
 void Audio_Focus_Regain(void);
 
-extern WWMouseClass * DAT_00887640;
-bool DAT_00B73560;
+extern WWMouseClass * Win_WWMouseCursor;
+bool Win_MouseWasCaptured;
 
 // SYNTHETIC: GAMEMD 0x007773A0 SYMBOL
 // _$E103
@@ -92,10 +92,10 @@ void Focus_Loss(void)
 	DebugString("Focus_Loss()\n");
 	FUN_005BF500(true);
 	Audio_Focus_Lose();
-	if (DAT_00887640) {
-		DAT_00B73560 = DAT_00887640->Is_Captured();
-		DebugString("Focus_Loss(): _MouseCaptured = %s\n", DAT_00B73560 ? "true" : "false");
-		DAT_00887640->Release_Mouse();
+	if (Win_WWMouseCursor) {
+		Win_MouseWasCaptured = Win_WWMouseCursor->Is_Captured();
+		DebugString("Focus_Loss(): _MouseCaptured = %s\n", Win_MouseWasCaptured ? "true" : "false");
+		Win_WWMouseCursor->Release_Mouse();
 	}
 }
 
@@ -106,9 +106,9 @@ void Focus_Restore(void)
 {
 	DebugString("Focus_Restore()\n");
 	Audio_Focus_Regain();
-	DebugString("Focus_Restore(): _MouseCaptured = %s\n", DAT_00B73560 ? "true" : "false");
-	if (DAT_00887640 && DAT_00B73560 == true && !Unsorted::ArmageddonMode) {
-		DAT_00887640->Capture_Mouse();
+	DebugString("Focus_Restore(): _MouseCaptured = %s\n", Win_MouseWasCaptured ? "true" : "false");
+	if (Win_WWMouseCursor && Win_MouseWasCaptured == true && !Unsorted::ArmageddonMode) {
+		Win_WWMouseCursor->Capture_Mouse();
 	}
 	if (!WindowedMode) {
 		if (AlternateSurface != NULL) {
@@ -155,13 +155,13 @@ namespace Game { bool __fastcall IsMoviePlaying(void); void __fastcall BlitMovie
 #ifndef GET_WHEEL_DELTA_WPARAM
 #define GET_WHEEL_DELTA_WPARAM(wParam) ((short)HIWORD(wParam))
 #endif
-extern int DAT_00822D1C;
+extern int Win_ChannelVersion;
 bool _MouseWheel;
-extern bool DAT_00884D34;
-extern bool DAT_00A8ED81;
+extern bool Win_MapScrollCoastingAllowed;
+extern bool MainWindowMinimized;
 int IMEResult;
 wchar_t IMEResultString[256];
-extern WWMouseClass * DAT_00887640;
+extern WWMouseClass * Win_WWMouseCursor;
 
 namespace OwnerDraw { int __fastcall ServiceIMEMessage(HWND window, UINT message, WPARAM wparam, LPARAM lparam); }
 
@@ -196,9 +196,9 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 		case WM_PAINT:
 			if (SpecialDialog == 0) {
 				if (GameInFocus == true || WindowedMode == true) {
-					if (DAT_00887640 != NULL && VisibleSurface != NULL && HiddenSurface != NULL && CompositeSurface != NULL) {
+					if (Win_WWMouseCursor != NULL && VisibleSurface != NULL && HiddenSurface != NULL && CompositeSurface != NULL) {
 						if (Unsorted::ScenarioStarted == true) {
-							Update_Visible_Surface(DAT_00887640->Is_Captured(), CompositeSurface);
+							Update_Visible_Surface(Win_WWMouseCursor->Is_Captured(), CompositeSurface);
 							Map.Blit_Sidebar(true);
 							ValidateRect(hwnd, NULL);
 							break;
@@ -207,7 +207,7 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 							ValidateRect(hwnd, NULL);
 							break;
 						} else if (!Is_Web_Browser_Visible()) {
-							Update_Visible_Surface(DAT_00887640->Is_Captured(), HiddenSurface);
+							Update_Visible_Surface(Win_WWMouseCursor->Is_Captured(), HiddenSurface);
 						}
 					}
 				}
@@ -223,8 +223,8 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 			break;
 
 		case WM_MOVE:
-			if (WindowedMode == true && DAT_00887640 != NULL) {
-				DAT_00887640->Calc_Confining_Rect();
+			if (WindowedMode == true && Win_WWMouseCursor != NULL) {
+				Win_WWMouseCursor->Calc_Confining_Rect();
 			}
 			break;
 
@@ -251,11 +251,11 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 					return(0);
 
 				case SC_MINIMIZE:
-					DAT_00A8ED81 = true;
+					MainWindowMinimized = true;
 					break;
 
 				case SC_RESTORE:
-					DAT_00A8ED81 = false;
+					MainWindowMinimized = false;
 					break;
 
 				case SC_SCREENSAVE:
@@ -278,7 +278,7 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 			return(0);
 
 		case WM_RBUTTONUP:
-			DAT_00884D34 = false;
+			Win_MapScrollCoastingAllowed = false;
 			break;
 
 		case WM_MOVING:
@@ -347,7 +347,7 @@ char *Build_Number_String(char * buffer, int buflen)
 // FUNCTION: GAMEMD 0x00777B50
 int Channel_Version(void)
 {
-	return(DAT_00822D1C);
+	return(Win_ChannelVersion);
 }
 
 // FUNCTION: GAMEMD 0x00777B60

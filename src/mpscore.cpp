@@ -62,9 +62,9 @@ void __fastcall FUN_004F4780(bool flag, Surface * surface, bool other);
 int __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus);
 int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
-MPlayerScoreType * DAT_00ABF958[8];
-extern int DAT_00ABF9F4;
-extern int DAT_00ABF9F8;
+MPlayerScoreType * MPScore_DialogSortedScores[8];
+extern int MPScore_FirstResetValue;
+extern int MPScore_SecondResetValue;
 
 class MPScoreScreen
 {
@@ -76,9 +76,9 @@ class MPScoreScreen
 // FUNCTION: GAMEMD 0x005C9700
 MPScoreScreen::MPScoreScreen(void)
 {
-	DAT_00ABF9F8 = DAT_00ABF9F4 = 0;
+	MPScore_SecondResetValue = MPScore_FirstResetValue = 0;
 	for (int i = 0; i < 8; i++) {
-		DAT_00ABF958[i] = NULL;
+		MPScore_DialogSortedScores[i] = NULL;
 	}
 }
 
@@ -119,7 +119,7 @@ void __fastcall Set_Score_Control_Value(HWND dialog, int id, int value)
 	SendMessage(item, 0x4b2, 0, (LPARAM)text);
 }
 
-extern HouseClass * DAT_00AC1198;
+extern HouseClass * ObserverHouse;
 void __cdecl DebugString(char const * format, ...);
 
 // FUNCTION: GAMEMD 0x005C98A0
@@ -129,7 +129,7 @@ void MP_Tally_Scores(void)
 	int count = Houses.Count();
 	for (int house = 0; house < count; house++) {
 		HouseClass * hptr = Houses[house];
-		if (!hptr || hptr->Class->IsMultiplayPassive == true || hptr == DAT_00AC1198) {
+		if (!hptr || hptr->Class->IsMultiplayPassive == true || hptr == ObserverHouse) {
 			continue;
 		}
 		int score_index = Session.NumScores++;
@@ -184,10 +184,10 @@ void Sort_Multiplayer_Scores(void)
 {
 	int count = Session.NumScores;
 	for (int i = 0; i < count; i++) {
-		DAT_00ABF958[i] = &Session.Score[i];
+		MPScore_DialogSortedScores[i] = &Session.Score[i];
 	}
 	if (count > 1) {
-		qsort(DAT_00ABF958, count, 4, Sort_Scores);
+		qsort(MPScore_DialogSortedScores, count, 4, Sort_Scores);
 	}
 }
 
@@ -218,7 +218,7 @@ void __fastcall Inset_Rect_By_Axis(Rect * rect, int dx, int dy);
 void __fastcall ODFillRectTrans(Rect * rect, Surface * surface, unsigned short color, int alpha);
 Surface * __fastcall Get_Score_Artwork(int index);
 
-static const int DAT_0082FD5C[8][5] = {
+static const int MPScore_PlayerRowControlIDs[8][5] = {
 	{ 0x411, 0x419, 0x6a3, 0x6a5, 0x6a6 },
 	{ 0x412, 0x41a, 0x6a4, 0x6a7, 0x6a8 },
 	{ 0x413, 0x41b, 0x6a9, 0x6aa, 0x6ab },
@@ -228,8 +228,8 @@ static const int DAT_0082FD5C[8][5] = {
 	{ 0x417, 0x41f, 0x6b5, 0x6b6, 0x6b7 },
 	{ 0x418, 0x420, 0x6b8, 0x6b9, 0x6ba },
 };
-static const int DAT_0082FDFC[2] = { 0x790, 0x791 };
-static const int DAT_0082FE04[8] = { 0x78f, 0x792, 0x793, 0x794, 0x795, 0x796, 0x797, 0x798 };
+static const int MPScore_HeaderArtworkControlIDs[2] = { 0x790, 0x791 };
+static const int MPScore_PlayerFlagControlIDs[8] = { 0x78f, 0x792, 0x793, 0x794, 0x795, 0x796, 0x797, 0x798 };
 
 // FUNCTION: GAMEMD 0x005C9B10
 int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
@@ -269,13 +269,13 @@ int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wpa
 			SendMessage(item, 0x4b2, 0, (LPARAM)text);
 			MP_Tally_Scores();
 			for (i = 0; i < Session.NumScores; i++) {
-				DAT_00ABF958[i] = &Session.Score[i];
+				MPScore_DialogSortedScores[i] = &Session.Score[i];
 			}
 			if (Session.NumScores > 1) {
-				qsort(DAT_00ABF958, Session.NumScores, 4, Sort_Scores);
+				qsort(MPScore_DialogSortedScores, Session.NumScores, 4, Sort_Scores);
 			}
 			for (i = 0; i < 2; i++) {
-				int header = DAT_0082FDFC[i];
+				int header = MPScore_HeaderArtworkControlIDs[i];
 				item = GetDlgItem(window, header);
 				Surface * surface = Get_Score_Artwork(i);
 				if (item && surface) {
@@ -283,35 +283,35 @@ int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wpa
 				}
 			}
 			for (i = 0; i < Session.NumScores; i++) {
-				ColorScheme * scheme = ColorSchemes[DAT_00ABF958[i]->Scheme];
+				ColorScheme * scheme = ColorSchemes[MPScore_DialogSortedScores[i]->Scheme];
 				RGBClass rgb = scheme->HSV;
 				COLORREF color = RGB(rgb.Get_Red(), rgb.Get_Green(), rgb.Get_Blue());
-				int flag = DAT_0082FE04[i];
+				int flag = MPScore_PlayerFlagControlIDs[i];
 				item = GetDlgItem(window, flag);
 				Surface * surface = Get_Score_Artwork(i + 2);
 				if (item && surface) {
 					SetStaticControlImage(item, surface);
 				}
-				int id = DAT_0082FD5C[i][0];
-				wchar_t * name = DAT_00ABF958[i]->Name;
+				int id = MPScore_PlayerRowControlIDs[i][0];
+				wchar_t * name = MPScore_DialogSortedScores[i]->Name;
 				item = GetDlgItem(window, id);
 				SendMessage(item, 0x4b2, 0, (LPARAM)name);
 				item = GetDlgItem(window, id);
 				SendMessage(item, 0x498, 0, color);
-				id = DAT_0082FD5C[i][1];
-				Set_Score_Control_Value(window, id, DAT_00ABF958[i]->Kills[0]);
+				id = MPScore_PlayerRowControlIDs[i][1];
+				Set_Score_Control_Value(window, id, MPScore_DialogSortedScores[i]->Kills[0]);
 				item = GetDlgItem(window, id);
 				SendMessage(item, 0x498, 0, color);
-				id = DAT_0082FD5C[i][2];
-				Set_Score_Control_Value(window, id, DAT_00ABF958[i]->Lost[0]);
+				id = MPScore_PlayerRowControlIDs[i][2];
+				Set_Score_Control_Value(window, id, MPScore_DialogSortedScores[i]->Lost[0]);
 				item = GetDlgItem(window, id);
 				SendMessage(item, 0x498, 0, color);
-				id = DAT_0082FD5C[i][3];
-				Set_Score_Control_Value(window, id, DAT_00ABF958[i]->Built[0]);
+				id = MPScore_PlayerRowControlIDs[i][3];
+				Set_Score_Control_Value(window, id, MPScore_DialogSortedScores[i]->Built[0]);
 				item = GetDlgItem(window, id);
 				SendMessage(item, 0x498, 0, color);
-				id = DAT_0082FD5C[i][4];
-				Set_Score_Control_Value(window, id, DAT_00ABF958[i]->Score[0]);
+				id = MPScore_PlayerRowControlIDs[i][4];
+				Set_Score_Control_Value(window, id, MPScore_DialogSortedScores[i]->Score[0]);
 				item = GetDlgItem(window, id);
 				SendMessage(item, 0x498, 0, color);
 			}
@@ -326,7 +326,7 @@ int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wpa
 		case WM_PAINT:
 			item = GetDlgItem(window, 0x6d2);
 			OwnerDraw::GetRectangle(item, &first);
-			int last_id = DAT_0082FD5C[Session.NumScores - 1][4];
+			int last_id = MPScore_PlayerRowControlIDs[Session.NumScores - 1][4];
 			item = GetDlgItem(window, last_id);
 			OwnerDraw::GetRectangle(item, &last);
 			Rect rect(first.left, first.top, last.right - first.left, last.bottom - first.top);
@@ -338,132 +338,132 @@ int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wpa
 }
 
 #include "srfcache.h"
-extern char * DAT_00844B24;
-extern char * DAT_00844B28;
-extern char * DAT_00844B2C;
-extern char * DAT_00844B30;
-extern char * DAT_00844B34;
-extern char * DAT_00844B38;
-extern char * DAT_00844B3C;
-extern char * DAT_00844B40;
-extern char * DAT_00844B44;
-extern char * DAT_00844B48;
-extern char * DAT_00844B4C;
-extern char * DAT_00844B50;
-extern char * DAT_00844B54;
-extern char * DAT_00844B58;
-extern char * DAT_00844B5C;
-extern char * DAT_00844B60;
-extern char * DAT_00844B64;
-extern char * DAT_00844B68;
-extern char * DAT_00844B6C;
-extern char * DAT_00844B70;
-extern char * DAT_00844B74;
-extern char * DAT_00844B78;
-extern char * DAT_00844B7C;
-extern char * DAT_00844B80;
-extern char * DAT_00844B84;
-extern char * DAT_00844B88;
-extern char * DAT_00844B8C;
-extern char * DAT_00844B90;
-extern char * DAT_00844B94;
-extern char * DAT_00844B98;
+extern char * MPScore_AlliedHeader1BarFilename;
+extern char * MPScore_AlliedHeader2BarFilename;
+extern char * MPScore_AlliedPlayerRow1BarFilename;
+extern char * MPScore_AlliedPlayerRow2BarFilename;
+extern char * MPScore_AlliedPlayerRow3BarFilename;
+extern char * MPScore_AlliedPlayerRow4BarFilename;
+extern char * MPScore_AlliedPlayerRow5BarFilename;
+extern char * MPScore_AlliedPlayerRow6BarFilename;
+extern char * MPScore_AlliedPlayerRow7BarFilename;
+extern char * MPScore_AlliedPlayerRow8BarFilename;
+extern char * MPScore_SovietHeader1BarFilename;
+extern char * MPScore_SovietHeader2BarFilename;
+extern char * MPScore_SovietPlayerRow1BarFilename;
+extern char * MPScore_SovietPlayerRow2BarFilename;
+extern char * MPScore_SovietPlayerRow3BarFilename;
+extern char * MPScore_SovietPlayerRow4BarFilename;
+extern char * MPScore_SovietPlayerRow5BarFilename;
+extern char * MPScore_SovietPlayerRow6BarFilename;
+extern char * MPScore_SovietPlayerRow7BarFilename;
+extern char * MPScore_SovietPlayerRow8BarFilename;
+extern char * MPScore_YuriHeader1BarFilename;
+extern char * MPScore_YuriHeader2BarFilename;
+extern char * MPScore_YuriPlayerRow1BarFilename;
+extern char * MPScore_YuriPlayerRow2BarFilename;
+extern char * MPScore_YuriPlayerRow3BarFilename;
+extern char * MPScore_YuriPlayerRow4BarFilename;
+extern char * MPScore_YuriPlayerRow5BarFilename;
+extern char * MPScore_YuriPlayerRow6BarFilename;
+extern char * MPScore_YuriPlayerRow7BarFilename;
+extern char * MPScore_YuriPlayerRow8BarFilename;
 
 // FUNCTION: GAMEMD 0x005CA110
 Surface * __fastcall Get_Score_Artwork(int index)
 {
 	if (Scen->PlayerSideIndex == 0) {
 		if (index == 0) {
-			return SurfaceCache.GetSurface(DAT_00844B24, NULL);
+			return SurfaceCache.GetSurface(MPScore_AlliedHeader1BarFilename, NULL);
 		}
 		if (index == 1) {
-			return SurfaceCache.GetSurface(DAT_00844B28, NULL);
+			return SurfaceCache.GetSurface(MPScore_AlliedHeader2BarFilename, NULL);
 		}
 		if (index == 2) {
-			return SurfaceCache.GetSurface(DAT_00844B2C, NULL);
+			return SurfaceCache.GetSurface(MPScore_AlliedPlayerRow1BarFilename, NULL);
 		}
 		if (index == 3) {
-			return SurfaceCache.GetSurface(DAT_00844B30, NULL);
+			return SurfaceCache.GetSurface(MPScore_AlliedPlayerRow2BarFilename, NULL);
 		}
 		if (index == 4) {
-			return SurfaceCache.GetSurface(DAT_00844B34, NULL);
+			return SurfaceCache.GetSurface(MPScore_AlliedPlayerRow3BarFilename, NULL);
 		}
 		if (index == 5) {
-			return SurfaceCache.GetSurface(DAT_00844B38, NULL);
+			return SurfaceCache.GetSurface(MPScore_AlliedPlayerRow4BarFilename, NULL);
 		}
 		if (index == 6) {
-			return SurfaceCache.GetSurface(DAT_00844B3C, NULL);
+			return SurfaceCache.GetSurface(MPScore_AlliedPlayerRow5BarFilename, NULL);
 		}
 		if (index == 7) {
-			return SurfaceCache.GetSurface(DAT_00844B40, NULL);
+			return SurfaceCache.GetSurface(MPScore_AlliedPlayerRow6BarFilename, NULL);
 		}
 		if (index == 8) {
-			return SurfaceCache.GetSurface(DAT_00844B44, NULL);
+			return SurfaceCache.GetSurface(MPScore_AlliedPlayerRow7BarFilename, NULL);
 		}
 		if (index == 9) {
-			return SurfaceCache.GetSurface(DAT_00844B48, NULL);
+			return SurfaceCache.GetSurface(MPScore_AlliedPlayerRow8BarFilename, NULL);
 		}
 	} else if (Scen->PlayerSideIndex == 1) {
 		if (index == 0) {
-			return SurfaceCache.GetSurface(DAT_00844B4C, NULL);
+			return SurfaceCache.GetSurface(MPScore_SovietHeader1BarFilename, NULL);
 		}
 		if (index == 1) {
-			return SurfaceCache.GetSurface(DAT_00844B50, NULL);
+			return SurfaceCache.GetSurface(MPScore_SovietHeader2BarFilename, NULL);
 		}
 		if (index == 2) {
-			return SurfaceCache.GetSurface(DAT_00844B54, NULL);
+			return SurfaceCache.GetSurface(MPScore_SovietPlayerRow1BarFilename, NULL);
 		}
 		if (index == 3) {
-			return SurfaceCache.GetSurface(DAT_00844B58, NULL);
+			return SurfaceCache.GetSurface(MPScore_SovietPlayerRow2BarFilename, NULL);
 		}
 		if (index == 4) {
-			return SurfaceCache.GetSurface(DAT_00844B5C, NULL);
+			return SurfaceCache.GetSurface(MPScore_SovietPlayerRow3BarFilename, NULL);
 		}
 		if (index == 5) {
-			return SurfaceCache.GetSurface(DAT_00844B60, NULL);
+			return SurfaceCache.GetSurface(MPScore_SovietPlayerRow4BarFilename, NULL);
 		}
 		if (index == 6) {
-			return SurfaceCache.GetSurface(DAT_00844B64, NULL);
+			return SurfaceCache.GetSurface(MPScore_SovietPlayerRow5BarFilename, NULL);
 		}
 		if (index == 7) {
-			return SurfaceCache.GetSurface(DAT_00844B68, NULL);
+			return SurfaceCache.GetSurface(MPScore_SovietPlayerRow6BarFilename, NULL);
 		}
 		if (index == 8) {
-			return SurfaceCache.GetSurface(DAT_00844B6C, NULL);
+			return SurfaceCache.GetSurface(MPScore_SovietPlayerRow7BarFilename, NULL);
 		}
 		if (index == 9) {
-			return SurfaceCache.GetSurface(DAT_00844B70, NULL);
+			return SurfaceCache.GetSurface(MPScore_SovietPlayerRow8BarFilename, NULL);
 		}
 	} else if (Scen->PlayerSideIndex == 2) {
 		if (index == 0) {
-			return SurfaceCache.GetSurface(DAT_00844B74, NULL);
+			return SurfaceCache.GetSurface(MPScore_YuriHeader1BarFilename, NULL);
 		}
 		if (index == 1) {
-			return SurfaceCache.GetSurface(DAT_00844B78, NULL);
+			return SurfaceCache.GetSurface(MPScore_YuriHeader2BarFilename, NULL);
 		}
 		if (index == 2) {
-			return SurfaceCache.GetSurface(DAT_00844B7C, NULL);
+			return SurfaceCache.GetSurface(MPScore_YuriPlayerRow1BarFilename, NULL);
 		}
 		if (index == 3) {
-			return SurfaceCache.GetSurface(DAT_00844B80, NULL);
+			return SurfaceCache.GetSurface(MPScore_YuriPlayerRow2BarFilename, NULL);
 		}
 		if (index == 4) {
-			return SurfaceCache.GetSurface(DAT_00844B84, NULL);
+			return SurfaceCache.GetSurface(MPScore_YuriPlayerRow3BarFilename, NULL);
 		}
 		if (index == 5) {
-			return SurfaceCache.GetSurface(DAT_00844B88, NULL);
+			return SurfaceCache.GetSurface(MPScore_YuriPlayerRow4BarFilename, NULL);
 		}
 		if (index == 6) {
-			return SurfaceCache.GetSurface(DAT_00844B8C, NULL);
+			return SurfaceCache.GetSurface(MPScore_YuriPlayerRow5BarFilename, NULL);
 		}
 		if (index == 7) {
-			return SurfaceCache.GetSurface(DAT_00844B90, NULL);
+			return SurfaceCache.GetSurface(MPScore_YuriPlayerRow6BarFilename, NULL);
 		}
 		if (index == 8) {
-			return SurfaceCache.GetSurface(DAT_00844B94, NULL);
+			return SurfaceCache.GetSurface(MPScore_YuriPlayerRow7BarFilename, NULL);
 		}
 		if (index == 9) {
-			return SurfaceCache.GetSurface(DAT_00844B98, NULL);
+			return SurfaceCache.GetSurface(MPScore_YuriPlayerRow8BarFilename, NULL);
 		}
 	}
 	return NULL;

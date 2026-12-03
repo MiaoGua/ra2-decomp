@@ -70,7 +70,7 @@
 // _$E41
 
 
-extern char DAT_00889F64[];
+extern char Global_EmptyString[];
 
 #include "filesystem.h"
 
@@ -231,10 +231,10 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 	AIBasePlanningSide(-1),
 	StupidHunt(false),
 	IsAllowedToStartInMultiplayer(true),
-	CameoFilename(DAT_00889F64),
+	CameoFilename(Global_EmptyString),
 	CameoData(NULL),
 	CameoAllocated(false),
-	AltCameoFilename(DAT_00889F64),
+	AltCameoFilename(Global_EmptyString),
 	AltCameoData(NULL),
 	AltCameoAllocated(false),
 	Rotation(0),
@@ -1241,12 +1241,12 @@ HRESULT STDMETHODCALLTYPE TechnoTypeClass::Load(IStream * stream)
 			CameoData = FileSystem::LoadFile("XXICON.SHP", false);
 		}
 
-		ArtINI.Get_String((const char *)GraphicName, "AltCameo", DAT_00889F64, buffer, sizeof(buffer));
+		ArtINI.Get_String((const char *)GraphicName, "AltCameo", Global_EmptyString, buffer, sizeof(buffer));
 		_makepath(fname, NULL, NULL, buffer, ".SHP");
 		AltCameoData = NULL;
 		AltCameoData = FileSystem::LoadFile(fname, false);
 
-		ArtINI.Get_String((const char *)GraphicName, "Palette", DAT_00889F64, PaletteFile, sizeof(PaletteFile));
+		ArtINI.Get_String((const char *)GraphicName, "Palette", Global_EmptyString, PaletteFile, sizeof(PaletteFile));
 		if (PaletteFile[0] != '\0') {
 			Palette = ColorScheme::GeneratePalette(PaletteFile);
 		}

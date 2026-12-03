@@ -226,7 +226,7 @@ CRCEngine Object_CRCs(void)
 
 extern bool UserInputLocked;
 extern int SidebarWidth;
-extern DynamicVectorClass<BuildingClass *> DAT_008B41E0;
+extern DynamicVectorClass<BuildingClass *> Global_SecretLaboratoryBuildingVector;
 bool __fastcall Prep_For_Side(int side);
 Rect __fastcall Get_Title_Screen_Area(void);
 void __cdecl DebugString(char const * format, ...);
@@ -558,11 +558,11 @@ bool Put_All(IStream * stream, int save_net)
 	}
 
 	{
-	int count = DAT_008B41E0.Count();
+	int count = Global_SecretLaboratoryBuildingVector.Count();
 	res = stream->Write(&count, sizeof(count), NULL);
 	if (SUCCEEDED(res)) {
 		for (int i = 0; i < count; i++) {
-			BuildingClass * ptr = DAT_008B41E0[i];
+			BuildingClass * ptr = Global_SecretLaboratoryBuildingVector[i];
 			res = stream->Write(&ptr, sizeof(ptr), NULL);
 			if (FAILED(res)) {
 				break;
@@ -983,7 +983,7 @@ bool Get_All(IStream * stream, bool save_net)
 	{
 		int count;
 		BuildingClass * ptr;
-		DAT_008B41E0.Clear();
+		Global_SecretLaboratoryBuildingVector.Clear();
 		res = stream->Read(&count, sizeof(count), NULL);
 		if (SUCCEEDED(res) && count > 0) {
 			for (i = 0; i < count; i++) {
@@ -991,10 +991,10 @@ bool Get_All(IStream * stream, bool save_net)
 				if (FAILED(res)) {
 					break;
 				}
-				DAT_008B41E0.Add(ptr);
+				Global_SecretLaboratoryBuildingVector.Add(ptr);
 			}
 			for (i = 0; i < count; i++) {
-				Swizzle_Pointer(&DAT_008B41E0[i]);
+				Swizzle_Pointer(&Global_SecretLaboratoryBuildingVector[i]);
 			}
 		}
 	}
@@ -1114,7 +1114,7 @@ extern AnimType Anims[19];
 extern double Arguments[19];
 extern bool Naval[19];
 }
-extern int DAT_00B07784;
+extern int Scen_InputUnlockFrame;
 
 // FUNCTION: GAMEMD 0x0067F7E0
 int Save_Misc_Values(IStream * stream)
@@ -1209,7 +1209,7 @@ int Save_Misc_Values(IStream * stream)
 		return(res);
 	}
 
-	res = stream->Write(&DAT_00B07784, sizeof(DAT_00B07784), NULL);
+	res = stream->Write(&Scen_InputUnlockFrame, sizeof(Scen_InputUnlockFrame), NULL);
 	if (FAILED(res)) {
 		return(res);
 	}
@@ -1325,7 +1325,7 @@ int Load_Misc_Values(IStream * stream)
 		return(res);
 	}
 
-	res = stream->Read(&DAT_00B07784, sizeof(DAT_00B07784), NULL);
+	res = stream->Read(&Scen_InputUnlockFrame, sizeof(Scen_InputUnlockFrame), NULL);
 	if (FAILED(res)) {
 		return(res);
 	}

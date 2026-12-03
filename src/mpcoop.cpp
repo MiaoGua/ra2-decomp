@@ -60,24 +60,24 @@
 // SYNTHETIC: GAMEMD 0x005C12E0 SYMBOL
 // _$E55
 
-extern int DAT_008316A4;
-extern wchar_t DAT_00887734[];
+extern int MP_ObserverSlotIndex;
+extern wchar_t MP_EmptyWideString[];
 void __fastcall Fill_Side_Combos(HWND dialog);
 void __fastcall FUN_005E74E0(HWND dialog);
 void __fastcall Display_Game_Mode_Name(HWND dialog, MultiplayerGameMode * mode);
 void __fastcall Set_Skirmish_Dialog_Text(HWND dialog);
 void __fastcall FUN_005E32D0(bool force, bool now);
 void __fastcall FUN_005C6120(DynamicVectorClass<NodeNameType *> * vec);
-extern bool DAT_0089E04C;
+extern bool CampScore_ContinueToNextCampaignMissionFlag;
 int __fastcall Get_Selected_Scenario_Row(void);
 int __fastcall Coop_House_From_Name(char const * name);
 void __cdecl DebugString(char const * format, ...);
 void __fastcall FUN_005E3720(char const * text);
 void __fastcall FUN_005E7BF0(int slot);
 int __fastcall FUN_005E6520(int value);
-extern int DAT_0088098C;
-extern int DAT_00880990;
-extern int DAT_00880994;
+extern struct PendingStruct { int Ptr; int Type; int House; } MP_PendingBuildingPlacement;
+extern int Map_PendingObjectType;
+extern int Map_PendingHouseID;
 void __fastcall Next_Map(CoopCampaignClass * camp);
 void Init_Random(void);
 
@@ -86,10 +86,10 @@ HWND GameoptWindow(void);
 HWND FUN_00775B10(void);
 void __cdecl PMessagePrintf(int color, const wchar_t * fmt, ...);
 int FUN_00775B20(void);
-extern char DAT_0082DC84[];
-extern char DAT_0081F1D4[];
+extern char MPCOOP_AISettingsLogFormat[];
+extern char MPCOOP_OptionsSentMessage[];
 char * __fastcall Wide_To_Narrow(wchar_t const * text);
-int DAT_00ABF460[8];
+int MPCOOP_SlotColorAssignments[8];
 void __fastcall Hide_Unused_Lobby_Slot_Rows(HWND dialog, int count);
 int __fastcall PlayerSideComboID(int index);
 void __fastcall SetPlayerSideCombo(HWND dialog, int slot, int value);
@@ -142,7 +142,7 @@ static inline void Reload_Campaigns(MPCooperative * coop)
 	vec->Clear();
 	vec->Resize(max, 0);
 	int count;
-	DAT_0089F518.Get_Campaign_Count(&count);
+	Coop_CampaignCatalog.Get_Campaign_Count(&count);
 	for (int i = 0; i < count; ++i) {
 		CoopCampaignClass * raw = (CoopCampaignClass *)operator new(sizeof(CoopCampaignClass));
 		CoopCampaignClass * camp = raw ? raw->Init_Campaign() : 0;
@@ -177,7 +177,7 @@ MPCooperative::MPCooperative(WideWstring const & title, WideWstring const & tool
 	vec->Clear();
 	vec->Resize(max, 0);
 	int count;
-	DAT_0089F518.Get_Campaign_Count(&count);
+	Coop_CampaignCatalog.Get_Campaign_Count(&count);
 	for (int i = 0; i < count; ++i) {
 		CoopCampaignClass * raw = (CoopCampaignClass *)operator new(sizeof(CoopCampaignClass));
 		CoopCampaignClass * camp = raw ? raw->Init_Campaign() : 0;
@@ -221,7 +221,7 @@ bool MPCooperative::IsCountryAllowed(unsigned a)
 {
 	CoopCampEntry * entry;
 	int index = 0;
-	DAT_0089F518.Get_Campaign_By_Index(CampaignIndex, &entry);
+	Coop_CampaignCatalog.Get_Campaign_By_Index(CampaignIndex, &entry);
 	if (entry == NULL) {
 		return(true);
 	}
@@ -263,9 +263,9 @@ bool MPCooperative::InitializeLobbyOptions(void)
 int __fastcall Find_Selected_Coop_Campaign(MPCooperative * coop)
 {
 	int found = -1;
-	for (int i = 0; i < DAT_0089F518.EntryCount; i++) {
+	for (int i = 0; i < Coop_CampaignCatalog.EntryCount; i++) {
 		CoopCampEntry * entry;
-		DAT_0089F518.Get_Campaign_By_Index(i, &entry);
+		Coop_CampaignCatalog.Get_Campaign_By_Index(i, &entry);
 		for (int j = 0; j < 3; j++) {
 			if (Session.Options.ScenarioIndex != 0) {
 				if (strnicmp(Scenario_Filename(Session.Scenarios[Session.Options.ScenarioIndex]), &entry->Names[j * _MAX_PATH], strlen(&entry->Names[j * _MAX_PATH])) == 0) {
@@ -280,7 +280,7 @@ int __fastcall Find_Selected_Coop_Campaign(MPCooperative * coop)
 // FUNCTION: GAMEMD 0x005C1A10
 void MPCooperative::OnGameModeActivated(void)
 {
-	DAT_008316A4 = -1;
+	MP_ObserverSlotIndex = -1;
 	DebugString("Sending observer slot of 8");
 	FUN_005E3720("O8");
 	if (WS_Find_Dialog(0xc2) != NULL || WS_Find_Dialog(0xbc) != NULL) {
@@ -309,7 +309,7 @@ void MPCooperative::OnGameModeActivated(void)
 			if (Session.Players.Count() == 2) {
 				Current->Set_Players(Session.Players[0]->Name, Session.Players[1]->Name);
 			} else {
-				Current->Set_Players(DAT_00887734, DAT_00887734);
+				Current->Set_Players(MP_EmptyWideString, MP_EmptyWideString);
 			}
 		}
 	}
@@ -340,7 +340,7 @@ void MPCooperative::OnGameModeActivated(void)
 		} else {
 			CampaignIndex = map;
 			CoopCampEntry * entry;
-			DAT_0089F518.Get_Campaign_By_Index(map, &entry);
+			Coop_CampaignCatalog.Get_Campaign_By_Index(map, &entry);
 			void * name = NULL;
 			Current->Get_Map(&name, 0);
 			DebugString("@@@ Looking for %s", Scenario_Filename(Session.Scenarios[Session.Options.ScenarioIndex]));
@@ -373,7 +373,7 @@ int MPCooperative::FirstValidMapIndex(void)
 {
 	int count = 0;
 	void * name = NULL;
-	DAT_0089F518.Get_Campaign_Count(&count);
+	Coop_CampaignCatalog.Get_Campaign_Count(&count);
 	if (count != 0) {
 		if (Current == NULL) {
 			CoopCampaignClass * raw = (CoopCampaignClass *)operator new(sizeof(CoopCampaignClass));
@@ -407,7 +407,7 @@ bool MPCooperative::ApplyScenarioSelection(void)
 		return(false);
 	}
 	int count;
-	DAT_0089F518.Get_Campaign_Count(&count);
+	Coop_CampaignCatalog.Get_Campaign_Count(&count);
 	int selected = Get_Selected_Scenario_Row();
 	if (selected >= count) {
 		if (Session.Players.Count() == 2) {
@@ -434,7 +434,7 @@ bool MPCooperative::ApplyScenarioSelection(void)
 	}
 	CoopCampEntry * entry;
 	int index = 0;
-	DAT_0089F518.Get_Campaign_By_Index(CampaignIndex, &entry);
+	Coop_CampaignCatalog.Get_Campaign_By_Index(CampaignIndex, &entry);
 	if (entry == NULL) {
 		return(false);
 	}
@@ -471,7 +471,7 @@ int MPCooperative::DefaultPlayerCountry(void)
 {
 	CoopCampEntry * entry;
 	int index = 0;
-	DAT_0089F518.Get_Campaign_By_Index(CampaignIndex, &entry);
+	Coop_CampaignCatalog.Get_Campaign_By_Index(CampaignIndex, &entry);
 	if (entry == NULL) {
 		return(-2);
 	}
@@ -629,7 +629,7 @@ void MPCooperative::Populate_Country_List(HWND dialog, int control)
 	SendMessage(list, 0x14b, 0, 0);
 	CoopCampEntry * entry;
 	int index = 0;
-	DAT_0089F518.Get_Campaign_By_Index(CampaignIndex, &entry);
+	Coop_CampaignCatalog.Get_Campaign_By_Index(CampaignIndex, &entry);
 	if (entry == NULL || entry->ListA.Count() == 0) {
 		return;
 	}
@@ -669,7 +669,7 @@ void MPCooperative::Update_Campaign_Player_Countries(HWND dialog)
 	int count = Session.ScenarioMaxPlayers;
 	CoopCampEntry * entry;
 	int index = 0;
-	DAT_0089F518.Get_Campaign_By_Index(CampaignIndex, &entry);
+	Coop_CampaignCatalog.Get_Campaign_By_Index(CampaignIndex, &entry);
 	if (entry == NULL || entry->ListA.Count() == 0) {
 		return;
 	}
@@ -734,18 +734,18 @@ bool MPCooperative::SendCampaignOptions(void)
 void Init_Coop_Player_Colors(void)
 {
 	for (int k = 0; k < 8; k++) {
-		DAT_00ABF460[k] = -2;
+		MPCOOP_SlotColorAssignments[k] = -2;
 	}
 	int count = Session.Players.Count();
 	for (int i = 0; i < count; i++) {
-		DAT_00ABF460[i] = Session.Players[i]->Get_Color_Or_Random();
+		MPCOOP_SlotColorAssignments[i] = Session.Players[i]->Get_Color_Or_Random();
 	}
 }
 
 static inline bool Slot_Taken(int value)
 {
 	for (int q = 0; q < 8; q++) {
-		if (DAT_00ABF460[q] == value) {
+		if (MPCOOP_SlotColorAssignments[q] == value) {
 			return(true);
 		}
 	}
@@ -758,7 +758,7 @@ bool MPCooperative::SendCampaignPlayerAssignments(void)
 	CoopCampEntry * entry;
 	char buffer[400];
 	char piece[16];
-	DAT_0089F518.Get_Campaign_By_Index(CampaignIndex, &entry);
+	Coop_CampaignCatalog.Get_Campaign_By_Index(CampaignIndex, &entry);
 	sprintf(buffer, "C1,%d", entry->MapCount);
 	for (int i = 0; i < 8; i++) {
 		int max = Lists[i].Length();
@@ -771,32 +771,32 @@ bool MPCooperative::SendCampaignPlayerAssignments(void)
 	int count = Session.Players.Count();
 	for (int k = 0; k < entry->MapCount; k++) {
 		for (int m = 0; m < 8; m++) {
-			DAT_00ABF460[m] = -2;
+			MPCOOP_SlotColorAssignments[m] = -2;
 		}
 		int humans = Session.Players.Count();
 		for (int p = 0; p < humans; p++) {
-			DAT_00ABF460[p] = Session.Players[p]->Get_Color_Or_Random();
+			MPCOOP_SlotColorAssignments[p] = Session.Players[p]->Get_Color_Or_Random();
 		}
 		for (int j = 0; j < 8; j++) {
 			if (j < count) {
 				Lists[j].Add(RandomHumanCountryIndex());
-				Lists2[j].Add(DAT_00ABF460[j]);
+				Lists2[j].Add(MPCOOP_SlotColorAssignments[j]);
 			} else {
 				Lists[j].Add(RandomAICountryIndex());
 				int pick;
 				do {
 					pick = Scen->RandomNumber(0, 7);
 				} while (pick != -2 && Slot_Taken(pick));
-				DAT_00ABF460[j] = pick;
+				MPCOOP_SlotColorAssignments[j] = pick;
 				Lists2[j].Add(pick);
 			}
 			sprintf(piece, ",%d,%d", Lists[j][k], Lists2[j][k]);
 			strcat(buffer, piece);
 		}
 	}
-	DebugString(DAT_0082DC84, buffer);
+	DebugString(MPCOOP_AISettingsLogFormat, buffer);
 	FUN_005E3720(buffer);
-	DebugString(DAT_0081F1D4);
+	DebugString(MPCOOP_OptionsSentMessage);
 	return(true);
 }
 
@@ -1000,7 +1000,7 @@ bool MPCooperative::ConfigureAIPlayers(void)
 	CoopCampEntry * entry;
 	int added = 0;
 	int group = 0;
-	DAT_0089F518.Get_Campaign_By_Index(CampaignIndex, &entry);
+	Coop_CampaignCatalog.Get_Campaign_By_Index(CampaignIndex, &entry);
 	if (entry == NULL) {
 		return(false);
 	}
@@ -1090,7 +1090,7 @@ int MPCooperative::RandomHumanCountryIndex(void)
 	CoopCampEntry * entry;
 	Current->Get_Campaign_Type(&campaign);
 	int group = 0;
-	DAT_0089F518.Get_Campaign_By_Index(campaign, &entry);
+	Coop_CampaignCatalog.Get_Campaign_By_Index(campaign, &entry);
 	if (entry == NULL) {
 		return(0);
 	}
@@ -1122,7 +1122,7 @@ int MPCooperative::RandomAICountryIndex(void)
 	CoopCampEntry * entry;
 	Current->Get_Campaign_Type(&campaign);
 	int group = 0;
-	DAT_0089F518.Get_Campaign_By_Index(campaign, &entry);
+	Coop_CampaignCatalog.Get_Campaign_By_Index(campaign, &entry);
 	if (entry == NULL) {
 		return(0);
 	}
@@ -1233,9 +1233,9 @@ void MPCooperative::OnGameEnd(bool playerWon)
 	GameSpeed = Session.Options.GameSpeed;
 	Session.MultiplayerObserver = 0;
 	Map.Set_Cursor_Shape(NULL);
-	DAT_0088098C = 0;
-	DAT_00880990 = 0;
-	DAT_00880994 = -1;
+	MP_PendingBuildingPlacement.Ptr = 0;
+	Map_PendingObjectType = 0;
+	Map_PendingHouseID = -1;
 	for (int n = 0; n < 4; n++) {
 		Session.Score[n].Kills[Session.CurGame] = -1;
 	}
@@ -1256,11 +1256,11 @@ void MPCooperative::PopulateScenarioList(HWND list, DynamicVectorClass<MultiMiss
 			Current = raw ? raw->Init_Campaign_With_Players(Session.Players[0]->Name, Session.Players[1]->Name) : 0;
 		}
 	} else if (Session.Players.Count() != 2) {
-		Current->Set_Players(DAT_00887734, DAT_00887734);
+		Current->Set_Players(MP_EmptyWideString, MP_EmptyWideString);
 	}
 	if (Campaigns.Count() == 0) {
 		int records;
-		DAT_0089F518.Get_Campaign_Count(&records);
+		Coop_CampaignCatalog.Get_Campaign_Count(&records);
 		for (int r = 0; r < records; r++) {
 			CoopCampaignClass *raw = (CoopCampaignClass *)operator new(sizeof(CoopCampaignClass));
 			CoopCampaignClass *campaign = raw ? raw->Init_Campaign() : 0;
@@ -1269,7 +1269,7 @@ void MPCooperative::PopulateScenarioList(HWND list, DynamicVectorClass<MultiMiss
 		}
 	}
 	DynamicVectorClass<wchar_t *> names;
-	DAT_0089F518.Copy_Description_Names(&names);
+	Coop_CampaignCatalog.Copy_Description_Names(&names);
 	int count = names.Length();
 	int i;
 	for (i = 0; i < count; i++) {
@@ -1364,7 +1364,7 @@ void MPCooperative::OnLobbyPlayerLeft(void)
 			int count = SendMessage(list, LB_GETCOUNT, 0, 0);
 			if (count == -1) {
 				if (Current) {
-					Current->Set_Players(DAT_00887734, DAT_00887734);
+					Current->Set_Players(MP_EmptyWideString, MP_EmptyWideString);
 				}
 				return;
 			}
@@ -1408,7 +1408,7 @@ void MPCooperative::OnLobbyPlayerLeft(void)
 		FUN_005E32D0(true, true);
 	}
 	if (Current) {
-		Current->Set_Players(DAT_00887734, DAT_00887734);
+		Current->Set_Players(MP_EmptyWideString, MP_EmptyWideString);
 	}
 }
 
@@ -1486,7 +1486,7 @@ bool MPCooperative::ShowCampaignScore(void)
 	if (!Current->Get_Campaign_Type(&campaign)) {
 		campaign = -1;
 	} else {
-		DAT_0089F518.Get_Campaign_By_Index(campaign, &entry);
+		Coop_CampaignCatalog.Get_Campaign_By_Index(campaign, &entry);
 	}
 	int side = -1;
 	if (campaign == 0 || campaign == 1) {
@@ -1503,7 +1503,7 @@ bool MPCooperative::ShowCampaignScore(void)
 	if (entry) {
 		Field50->Show(stats, Scen->ElapsedTimer.Value(), index < total, side, entry->Title);
 	} else {
-		Field50->Show(stats, Scen->ElapsedTimer.Value(), index < total, side, DAT_00887734);
+		Field50->Show(stats, Scen->ElapsedTimer.Value(), index < total, side, MP_EmptyWideString);
 	}
 	while (stats.Count()) {
 		if (stats[0]) {
@@ -1512,8 +1512,8 @@ bool MPCooperative::ShowCampaignScore(void)
 		stats[0] = NULL;
 		stats.Delete_Index(0);
 	}
-	bool result = DAT_0089E04C;
-	DAT_0089E04C = false;
+	bool result = CampScore_ContinueToNextCampaignMissionFlag;
+	CampScore_ContinueToNextCampaignMissionFlag = false;
 	return(result);
 }
 
@@ -1545,7 +1545,7 @@ void MPCooperative::ReportCampaignCompletion(unsigned a)
 	if (!Current->Get_Campaign_Type(&campaign)) {
 		campaign = -1;
 	} else {
-		DAT_0089F518.Get_Campaign_By_Index(campaign, &entry);
+		Coop_CampaignCatalog.Get_Campaign_By_Index(campaign, &entry);
 	}
 	reporter->Send(stats, unused, Options.CampDifficulty, campaign + 1, entry->Title);
 	delete reporter;
@@ -1582,13 +1582,13 @@ extern int g_GameSKU;
 extern int WestwoodOnline_GameSKU_TS;
 extern int WestwoodOnline_GameID;
 extern int WestwoodOnline_Tournament;
-extern unsigned char DAT_00A8F900;
+extern bool GameStatisticsPacketSent;
 extern Wstring g_NickName;
 extern char WestwoodOnline_LoginName[];
 extern int WestwoodOnline_PingTimes[];
 extern unsigned char WestwoodOnline_Clan1_Players;
 extern unsigned char WestwoodOnline_Clan2_Players;
-extern int DAT_00A8EA0C;
+extern ConnectionClass *IPX_LobbyChannel;
 #include "ownertalk.h"
 void __fastcall FUN_005E7460(void);
 #include "_tooltip.h"
@@ -1600,7 +1600,7 @@ void MPCooperative::SetupRematch(void)
 	WestwoodOnline_GameID = 0;
 	WestwoodOnline_GameSKU_TS = g_GameSKU;
 	WestwoodOnline_Tournament = 0;
-	DAT_00A8F900 = 0;
+	GameStatisticsPacketSent = 0;
 	strcpy(WestwoodOnline_LoginName, g_NickName.get());
 	Session.HostAddress = Session.Players[HostIndex]->Address;
 	wcscpy(Session.MasterPlayerName, Session.Players[HostIndex]->Name);
@@ -1738,7 +1738,7 @@ void MPCooperative::SetupRematch(void)
 		Ipx.Delete_Connection(Ipx.Connection_ID(0));
 	}
 	if (Session.ViaPacketRouter) {
-		if (DAT_00A8EA0C) {
+		if (IPX_LobbyChannel) {
 			OwnerTalk.Send_Shutdown();
 		}
 		Session.ViaPacketRouter = 0;

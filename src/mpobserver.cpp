@@ -50,7 +50,7 @@ class MPRevealMap
 		void FUN_00577F30(HouseClass * house);
 };
 
-extern MPRevealMap DAT_0087F7E8;
+extern MPRevealMap MP_RevealMapInstance;
 bool __stdcall FUN_005D8C90(int index);
 
 // FUNCTION: GAMEMD 0x005C93E0
@@ -67,7 +67,7 @@ Megawealth::~Megawealth(void)
 // FUNCTION: GAMEMD 0x005C9430
 bool Megawealth::FinalizeScenarioSetup(void)
 {
-	DAT_0087F7E8.FUN_00577F30(NULL);
+	MP_RevealMapInstance.FUN_00577F30(NULL);
 	return(true);
 }
 

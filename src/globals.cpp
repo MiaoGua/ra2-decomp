@@ -361,7 +361,7 @@ DynamicVectorClass<AbstractTypeClass *> AbstractTypes;
 
 // SYNTHETIC: GAMEMD 0x004E7BE0 SYMBOL
 // _$E282
-DynamicVectorClass<BuildingClass *> DAT_008B41E0;
+DynamicVectorClass<BuildingClass *> Global_SecretLaboratoryBuildingVector;
 
 // SYNTHETIC: GAMEMD 0x004E7C20 SYMBOL
 // _$E280
@@ -504,7 +504,7 @@ RGBClass const BlackColor(0,0,0);
 
 // SYNTHETIC: GAMEMD 0x004E8140 SYMBOL
 // _$E412
-RGBClass DAT_00A83CD4(127,127,127);
+RGBClass Global_GreyRGB(127,127,127);
 
 // SYNTHETIC: GAMEMD 0x004E8160 SYMBOL
 // _$E415
@@ -512,27 +512,27 @@ RGBClass WhiteColor(255,255,255);
 
 // SYNTHETIC: GAMEMD 0x004E8180 SYMBOL
 // _$E418
-RGBClass DAT_00A8EAE4(255,0,0);
+RGBClass Global_BuiltInRedColor(255,0,0);
 
 // SYNTHETIC: GAMEMD 0x004E81A0 SYMBOL
 // _$E421
-RGBClass DAT_00A83EC8(0,255,0);
+RGBClass Global_GreenPalettePreset(0,255,0);
 
 // SYNTHETIC: GAMEMD 0x004E81C0 SYMBOL
 // _$E424
-RGBClass DAT_00A8E8C4(0,0,255);
+RGBClass Global_StockBlueRGB(0,0,255);
 
 // SYNTHETIC: GAMEMD 0x004E81E0 SYMBOL
 // _$E427
-RGBClass DAT_00A83DC0(0,255,255);
+RGBClass Global_StandardCyanColor(0,255,255);
 
 // SYNTHETIC: GAMEMD 0x004E8200 SYMBOL
 // _$E430
-RGBClass DAT_008B40E0(255,0,255);
+RGBClass Global_PureMagentaRGB(255,0,255);
 
 // SYNTHETIC: GAMEMD 0x004E8220 SYMBOL
 // _$E433
-RGBClass DAT_00A8E980(255,255,0);
+RGBClass Global_SolidYellowColor(255,255,0);
 
 bool DrawShapeShadows = true;
 bool AllowVoice = true;

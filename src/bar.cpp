@@ -14,9 +14,9 @@
 #include <math.h>
 #include "rect.h"
 
-extern int DAT_0089C358;
-extern int DAT_0089C35C;
-extern int DAT_0089C360;
+extern int Cell_CenterCoordX;
+extern int Cell_CenterCoordY;
+extern int Cell_CenterCoordZ;
 
 // SYNTHETIC: GAMEMD 0x0042E090 SYMBOL
 // _$E2
@@ -114,7 +114,7 @@ template class TRect<int>;
 
 void Reset_Bar_View(void)
 {
-	DAT_0089C360 = 0;
-	DAT_0089C358 = 0x80;
-	DAT_0089C35C = 0x80;
+	Cell_CenterCoordZ = 0;
+	Cell_CenterCoordX = 0x80;
+	Cell_CenterCoordY = 0x80;
 }

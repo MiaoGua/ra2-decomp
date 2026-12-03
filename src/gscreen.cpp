@@ -60,12 +60,12 @@ GadgetClass * GScreenClass::Buttons = NULL;
 
 #include "texture3d.h"
 
-extern bool DAT_008A0DF0;
-extern LPDIRECT3DDEVICE2 DAT_008A0DF8;
-extern Texture3D * DAT_008A0E08;
-extern Texture3D * DAT_008A0E0C;
-extern Texture3DCache * DAT_008A0E10;
-extern bool DAT_00A9FA94;
+extern bool GScreen_Direct3DBlitEnabled;
+extern LPDIRECT3DDEVICE2 Data_Direct3DDevice;
+extern Texture3D * Data_Direct3DDepthBuffer;
+extern Texture3D * DSurf_OverrideTexture;
+extern Texture3DCache * DSurf_TriangleCache;
+extern bool Ion_RenderingChronoCapture;
 
 // SYNTHETIC: GAMEMD 0x004F4200 SYMBOL
 // _$E38
@@ -244,11 +244,11 @@ void GScreenClass::Render(void)
 // FUNCTION: GAMEMD 0x004F45B0
 void GScreenClass::Blit_Display(void)
 {
-	if (DAT_008A0DF0 && DAT_008A0E08 != NULL && DAT_008A0DF8->BeginScene() == 0) {
-		if (DAT_008A0E08->UpdateSurface(NULL) == 0) {
-			if (DAT_008A0E0C == NULL || DAT_008A0E0C->UpdateSurface(NULL) == 0) {
-				if (DAT_008A0E10 != NULL) {
-					if (DAT_008A0E0C != NULL) {
+	if (GScreen_Direct3DBlitEnabled && Data_Direct3DDepthBuffer != NULL && Data_Direct3DDevice->BeginScene() == 0) {
+		if (Data_Direct3DDepthBuffer->UpdateSurface(NULL) == 0) {
+			if (DSurf_OverrideTexture == NULL || DSurf_OverrideTexture->UpdateSurface(NULL) == 0) {
+				if (DSurf_TriangleCache != NULL) {
+					if (DSurf_OverrideTexture != NULL) {
 						Triangle3D a;
 						Triangle3D b;
 						a.Set_Color(0x80, 0x80, 0x80);
@@ -259,25 +259,25 @@ void GScreenClass::Blit_Display(void)
 						b.Set_Vertex(0, 0.0f, 0.0f, 0.01f, 0.0f, 0.0f);
 						b.Set_Vertex(1, 255.0f, 255.0f, 0.01f, 1.0f, 1.0f);
 						b.Set_Vertex(2, 255.0f, 0.0f, 0.01f, 1.0f, 0.0f);
-						DAT_008A0E10->Add(a);
-						DAT_008A0E10->Add(b);
+						DSurf_TriangleCache->Add(a);
+						DSurf_TriangleCache->Add(b);
 					}
-					DAT_008A0E10->Flush(DSurface::Composite->Get_DD_Surface());
+					DSurf_TriangleCache->Flush(DSurface::Composite->Get_DD_Surface());
 				}
 			}
 		}
-		DAT_008A0DF8->EndScene();
+		Data_Direct3DDevice->EndScene();
 	}
 
-	if (!DAT_00A9FA94) {
+	if (!Ion_RenderingChronoCapture) {
 		Update_Visible_Surface(false, CompositeSurface, NULL);
-		DAT_00A9FA94 = false;
+		Ion_RenderingChronoCapture = false;
 	}
 }
 
-extern bool DAT_00884D2E;
+extern bool GScreen_BlitTabBar;
 extern bool TacticalActive;
-extern Rect * DAT_00B0FC58;
+extern Rect * Shell_TacticalCommandBarRect;
 
 // FUNCTION: GAMEMD 0x004F4780
 void __fastcall Update_Visible_Surface(bool flip_mouse, Surface *surface, Rect *rect)
@@ -361,14 +361,14 @@ void __fastcall Update_Visible_Surface(bool flip_mouse, Surface *surface, Rect *
 
 	if (TacticalActive) {
 		bool showing = ToolTips != NULL && ToolTips->IsToolTipShowing();
-		if (!DAT_00884D2E && Map.ScreenY == 0 && !showing) {
-			dest_rect.Height -= DAT_00B0FC58->Height;
-			src_rect.Height -= DAT_00B0FC58->Height;
+		if (!GScreen_BlitTabBar && Map.ScreenY == 0 && !showing) {
+			dest_rect.Height -= Shell_TacticalCommandBarRect->Height;
+			src_rect.Height -= Shell_TacticalCommandBarRect->Height;
 		}
 	}
 
 	if (Map.ScreenX != 0) {
-		Rect fill_rect(screen_pt.x, screen_pt.y, abs(Map.ScreenX), surface->Get_Height() - DAT_00B0FC58->Height);
+		Rect fill_rect(screen_pt.x, screen_pt.y, abs(Map.ScreenX), surface->Get_Height() - Shell_TacticalCommandBarRect->Height);
 		fill_rect.X = Map.ScreenX < 0 ? dest_rect.X + dest_rect.Width : dest_rect.X - Map.ScreenX;
 
 		VisibleSurface->Fill_Rect(VisibleSurface->Get_Rect(), fill_rect, 0);

@@ -64,7 +64,7 @@ int __fastcall StoreLogin(char const * login, char const * password, bool plain,
 void __fastcall SetControlSkipDraw(HWND dialog, bool value);
 extern Wstring g_NickName;
 extern Wstring g_LoginPassword;
-extern WebBrowser *DAT_00B72D0C;
+extern WebBrowser *Web_ActiveBrowser;
 namespace UI {
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
@@ -289,13 +289,13 @@ HRESULT STDMETHODCALLTYPE WebBrowser::OnBeforeNavigate(const wchar_t *, const wc
 	return S_OK;
 }
 
-extern wchar_t DAT_008496B8[];
+extern wchar_t Web_MainTargetFrame[];
 
 // FUNCTION: GAMEMD 0x00773B10
 HRESULT STDMETHODCALLTYPE WebBrowser::OnDocumentComplete(const wchar_t *, BOOL isTopFrame)
 {
 	if (isTopFrame) {
-		Browser->Navigate(PendingURL, 0, DAT_008496B8);
+		Browser->Navigate(PendingURL, 0, Web_MainTargetFrame);
 	}
 	return S_OK;
 }
@@ -447,14 +447,14 @@ void __fastcall Do_Web_Page_Dialog(const char *page)
 			browser->Browser->AllowPageCertification(TRUE);
 		}
 	}
-	DAT_00B72D0C = browser;
+	Web_ActiveBrowser = browser;
 	if (browser) {
 		if (browser->Show_Page((char *)page)) {
 			while (!quit && !UI::Updated()) {
 			}
 		}
-		DAT_00B72D0C->Release();
-		DAT_00B72D0C = NULL;
+		Web_ActiveBrowser->Release();
+		Web_ActiveBrowser = NULL;
 	}
 	UI::EndDialog(dialog);
 }
@@ -462,7 +462,7 @@ void __fastcall Do_Web_Page_Dialog(const char *page)
 // FUNCTION: GAMEMD 0x00774070
 bool __fastcall Is_Web_Browser_Visible(void)
 {
-	WebBrowser *browser = DAT_00B72D0C;
+	WebBrowser *browser = Web_ActiveBrowser;
 	return browser && browser->Browser && browser->Visible;
 }
 

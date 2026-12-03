@@ -53,9 +53,9 @@
 // SYNTHETIC: GAMEMD 0x005BEC80 SYMBOL
 // _$E121
 
-extern bool DAT_00ABF35C;
-extern int DAT_008809D8;
-extern int DAT_008809DC;
+extern bool GScreen_MovieAudioSuspended;
+extern int Radar_MovieOriginX;
+extern int Radar_MovieOriginY;
 extern void * AudioGroupAttribs1;
 extern void * AudioGroupAttribs2;
 
@@ -216,7 +216,7 @@ void __fastcall Play_Ingame_Movie(char const * name, bool loop)
 	if (Session.Type == GAME_NORMAL) {
 		MovieHandle * movie = OwnerDraw_InitMovieHandle(name, SidebarSurface, NULL);
 		if (movie != NULL) {
-			movie->SetPosition(DAT_008809D8 - 3, DAT_008809DC - 1);
+			movie->SetPosition(Radar_MovieOriginX - 3, Radar_MovieOriginY - 1);
 			movie->InitSubtitles(Ingame_Movie_Subtitle);
 			movie->State = loop;
 			IngameVQ.Add(movie);
@@ -240,7 +240,7 @@ void __fastcall Play_Ingame_Movie(VQType vq, bool loop)
 		if (Session.Type == GAME_NORMAL) {
 			MovieHandle * movie = OwnerDraw_InitMovieHandle(name, SidebarSurface, NULL);
 			if (movie != NULL) {
-				movie->SetPosition(DAT_008809D8 - 3, DAT_008809DC - 1);
+				movie->SetPosition(Radar_MovieOriginX - 3, Radar_MovieOriginY - 1);
 				movie->InitSubtitles(Ingame_Movie_Subtitle);
 				movie->State = loop;
 				IngameVQ.Add(movie);
@@ -278,26 +278,26 @@ bool Has_Ingame_Movies(void)
 // FUNCTION: GAMEMD 0x005BF530
 void Movie_Audio_Resume(void)
 {
-	if (DAT_00ABF35C) {
+	if (GScreen_MovieAudioSuspended) {
 		FUN_00408230();
 		FUN_004082F0();
 		FUN_004083D0();
 		FUN_00407170(AudioGroupAttribs1, 0x4000);
 		FUN_00407170(AudioGroupAttribs2, 0x4000);
 		Theme_Resume();
-		DAT_00ABF35C = false;
+		GScreen_MovieAudioSuspended = false;
 	}
 }
 
 // FUNCTION: GAMEMD 0x005BF580
 void Movie_Audio_Suspend(void)
 {
-	if (!DAT_00ABF35C) {
+	if (!GScreen_MovieAudioSuspended) {
 		Theme_Suspend();
 		FUN_00408200();
 		FUN_00408270();
 		FUN_00407170(AudioGroupAttribs1, 0x2000);
 		FUN_00407170(AudioGroupAttribs2, 0x2000);
-		DAT_00ABF35C = true;
+		GScreen_MovieAudioSuspended = true;
 	}
 }

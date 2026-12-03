@@ -214,7 +214,7 @@ BOOL CALLBACK Modem_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam, 
 }
 
 extern char ModemRXString[];
-extern wchar_t const DAT_00887734[];
+extern wchar_t MP_EmptyWideString[];
 void __cdecl DebugString(char const *format, ...);
 
 // FUNCTION: GAMEMD 0x005B4EE0
@@ -355,7 +355,7 @@ void ModemGuest::InitDialog(void)
 	}
 	if (strlen(ModemRXString)) {
 		CharToWideString(text, ModemRXString, -1);
-		DrawMessage(text, -1, DAT_00887734);
+		DrawMessage(text, -1, MP_EmptyWideString);
 	}
 	ModemRXString[0] = 0;
 	NullModem.Reset_Response_Time(true);

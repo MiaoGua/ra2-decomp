@@ -87,10 +87,10 @@ const RadarEventInfo RadarEventTable[RADAREVENT_COUNT] = {
 
 // SYNTHETIC: GAMEMD 0x0065FA60 SYMBOL
 // _$E49
-Cell DAT_00B04D48[8];
-int DAT_00B04D88;
-extern Cell DAT_00B04D68;
-int DAT_00B04DD8;
+Cell Radar_RememberedEventCellRing[8];
+int Radar_MostRecentEventSlot;
+extern Cell Radar_NoEventCell;
+int Radar_EventHistoryRecallSlot;
 void Remember_Radar_Event_Cell(Cell const & cell);
 
 // SYNTHETIC: GAMEMD 0x0065F9B0 SYMBOL
@@ -432,28 +432,28 @@ void Clear_Radar_Events(void)
 // FUNCTION: GAMEMD 0x00660B80
 void Remember_Radar_Event_Cell(Cell const & cell)
 {
-	DAT_00B04D88 = (DAT_00B04D88 + 1) % 8;
-	DAT_00B04D48[DAT_00B04D88] = cell;
-	DAT_00B04DD8 = DAT_00B04D88;
+	Radar_MostRecentEventSlot = (Radar_MostRecentEventSlot + 1) % 8;
+	Radar_RememberedEventCellRing[Radar_MostRecentEventSlot] = cell;
+	Radar_EventHistoryRecallSlot = Radar_MostRecentEventSlot;
 }
 
 // FUNCTION: GAMEMD 0x00660BB0
 Cell Recall_Radar_Event_Cell(void)
 {
-	if (DAT_00B04D88 == -1) {
-		return(DAT_00B04D68);
+	if (Radar_MostRecentEventSlot == -1) {
+		return(Radar_NoEventCell);
 	}
-	DAT_00B04DD8 = DAT_00B04D88;
-	return(DAT_00B04D48[DAT_00B04D88]);
+	Radar_EventHistoryRecallSlot = Radar_MostRecentEventSlot;
+	return(Radar_RememberedEventCellRing[Radar_MostRecentEventSlot]);
 }
 
 // FUNCTION: GAMEMD 0x00660C50
 void Reset_Radar_Event_Cells(void)
 {
-	DAT_00B04D88 = -1;
-	DAT_00B04DD8 = -1;
+	Radar_MostRecentEventSlot = -1;
+	Radar_EventHistoryRecallSlot = -1;
 	for (int i = 0; i < 8; i++) {
-		DAT_00B04D48[i] = DAT_00B04D68;
+		Radar_RememberedEventCellRing[i] = Radar_NoEventCell;
 	}
 }
 
@@ -501,16 +501,16 @@ template class DynamicVectorClass<RadarEventClass *>;
 // FUNCTION: GAMEMD 0x00660BE0
 Cell Recall_Previous_Radar_Event_Cell(void)
 {
-	if (DAT_00B04D88 == -1) return DAT_00B04D68;
-	int previous = DAT_00B04DD8 - 1;
+	if (Radar_MostRecentEventSlot == -1) return Radar_NoEventCell;
+	int previous = Radar_EventHistoryRecallSlot - 1;
 	if (previous < 0) previous += 8;
-	if (DAT_00B04D48[previous] == DAT_00B04D68) {
-		Cell result = DAT_00B04D48[DAT_00B04D88];
-		DAT_00B04DD8 = DAT_00B04D88;
+	if (Radar_RememberedEventCellRing[previous] == Radar_NoEventCell) {
+		Cell result = Radar_RememberedEventCellRing[Radar_MostRecentEventSlot];
+		Radar_EventHistoryRecallSlot = Radar_MostRecentEventSlot;
 		return result;
 	}
-	Cell result = DAT_00B04D48[previous];
-	DAT_00B04DD8 = previous;
+	Cell result = Radar_RememberedEventCellRing[previous];
+	Radar_EventHistoryRecallSlot = previous;
 	return result;
 }
 

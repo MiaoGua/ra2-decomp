@@ -90,7 +90,7 @@
 ThreatType __fastcall Threat_From_Quarry(QuarryType quarry);
 bool __fastcall Is_Deployer(FootClass * infantry);
 void __fastcall LightningStorm_Start(int duration, int deferment, int center, bool flag);
-extern int DAT_00B0E948;
+extern int TAction_TeamStormCellNone;
 void __fastcall FUN_005BF260(VQType movie, ThemeType theme, bool a, bool b, bool c);
 void __fastcall FUN_0070F120(FootClass * unit, TalkType bubble);
 
@@ -2086,7 +2086,7 @@ void TeamClass::TMission_DESTROY_MEMBERS(TeamMissionClass * mission, bool)
 void TeamClass::TMission_ION_STORM_START(TeamMissionClass * mission, bool)
 {
 	if (!IonStormClass::Is_Ion_Storm_Active()) {
-		LightningStorm_Start(mission->Data.Value, Rule->LightningDeferment, DAT_00B0E948, false);
+		LightningStorm_Start(mission->Data.Value, Rule->LightningDeferment, TAction_TeamStormCellNone, false);
 	}
 	IsNextMission = true;
 }

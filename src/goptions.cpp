@@ -97,8 +97,8 @@ void Game_Options_Dialog(void)
 
 void Game_Options_On_INITDIALOG(HWND window);
 
-extern char const * DAT_00822730[];
-char const * DAT_00823FD4[4] = {
+extern char const * GScreen_GameSpeedLabelIds[];
+char const * GScreen_ConnectionQualityLabelIds[4] = {
 	"TXT_WORST_CONNECTION",
 	"TXT_POOR_CONNECTION",
 	"TXT_GOOD_CONNECTION",
@@ -256,10 +256,10 @@ BOOL CALLBACK Game_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 				char const * textid;
 
 				if ((HWND)lparam == GetDlgItem(window, IDC_GAME_SPEED_SLIDER)) {
-					textid = DAT_00822730[pos];
+					textid = GScreen_GameSpeedLabelIds[pos];
 					handle = GetDlgItem(window, IDC_GAME_SPEED_LABEL);
 				} else if ((HWND)lparam == GetDlgItem(window, IDC_CTRLWOL_CONNECTION)) {
-					textid = DAT_00823FD4[pos];
+					textid = GScreen_ConnectionQualityLabelIds[pos];
 					handle = GetDlgItem(window, IDC_SCROLL_SPEED_LABEL);
 				} else {
 					break;
@@ -337,8 +337,8 @@ int Abort_Dialog(void)
 	return rc;
 }
 
-int DAT_00A8EE7C;
-int DAT_00A8EE80;
+int GScreen_LeaveResultCode;
+int GScreen_RestartAction;
 extern void __fastcall SetDialogTooltipVariant(HWND dialog, int value);
 
 // FUNCTION: GAMEMD 0x004F18B0
@@ -363,11 +363,11 @@ BOOL CALLBACK Abort_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM
 					break;
 
 				case 0x6C9:
-					*retval = DAT_00A8EE7C;
+					*retval = GScreen_LeaveResultCode;
 					break;
 
 				case 0x712:
-					*retval = DAT_00A8EE80;
+					*retval = GScreen_RestartAction;
 					break;
 			}
 		}
@@ -376,12 +376,12 @@ BOOL CALLBACK Abort_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM
 	case 0x497:
 		leave = GetDlgItem(window, 0x6C9);
 		SendMessage(leave, 0x4b2, 0, (LPARAM)StringTable::LoadString("GUI:Leave", NULL, "D:\\ra2mdpost\\GOptions.CPP", 0x223));
-		DAT_00A8EE7C = 2;
+		GScreen_LeaveResultCode = 2;
 		restart = GetDlgItem(window, 0x712);
-		DAT_00A8EE80 = 0;
+		GScreen_RestartAction = 0;
 		if (Session.Type == GAME_NORMAL) {
 			SendMessage(restart, 0x4b2, 0, (LPARAM)StringTable::LoadString("GUI:Restart", NULL, "D:\\ra2mdpost\\GOptions.CPP", 0x22E));
-			DAT_00A8EE80 = 5;
+			GScreen_RestartAction = 5;
 		} else if (Session.Type == GAME_SKIRMISH) {
 			ShowWindow(restart, SW_HIDE);
 		} else if (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) {
@@ -392,15 +392,15 @@ BOOL CALLBACK Abort_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM
 				}
 			}
 			if (humans >= 2 && !PlayerPtr->IsDefeated) {
-				DAT_00A8EE7C = 3;
+				GScreen_LeaveResultCode = 3;
 				SendMessage(restart, 0x4b2, 0, (LPARAM)StringTable::LoadString("GUI:Observe", NULL, "D:\\ra2mdpost\\GOptions.CPP", 0x24A));
-				DAT_00A8EE80 = 4;
+				GScreen_RestartAction = 4;
 			} else {
 				ShowWindow(restart, SW_HIDE);
 			}
 		}
-		SetDialogTooltipVariant(leave, DAT_00A8EE7C);
-		SetDialogTooltipVariant(restart, DAT_00A8EE80);
+		SetDialogTooltipVariant(leave, GScreen_LeaveResultCode);
+		SetDialogTooltipVariant(restart, GScreen_RestartAction);
 		break;
 	}
 	return FALSE;

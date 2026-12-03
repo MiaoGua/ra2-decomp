@@ -51,10 +51,10 @@
 
 namespace Randomizer { extern Random2Class Global; }
 extern int __cdecl Get_Simulated_Packet_Loss(void);
-extern int DAT_00841F34;
-extern int DAT_00841F38;
-extern int DAT_00841F3C;
-extern bool DAT_00B78124;
+extern int WSock_AlternateLoopbackPort;
+extern int WSock_AlternateListenPort;
+extern int Net_RouterForwardPort;
+extern bool WSock_MalformedUDPPacketSeen;
 
 // FUNCTION: GAMEMD 0x007B2DB0
 UDPInterfaceClass::UDPInterfaceClass (void) : BASECLASS()
@@ -298,7 +298,7 @@ bool UDPInterfaceClass::Open_Socket ( SOCKET )
 	}
 
 	addr.sin_family = AF_INET;
-	addr.sin_port = htons ( (unsigned short) DAT_00841F38);
+	addr.sin_port = htons ( (unsigned short) WSock_AlternateListenPort);
 	addr.sin_addr.s_addr = htonl (INADDR_ANY);
 
 	DebugString("About to bind the UDP socket\n");
@@ -490,8 +490,8 @@ int UDPInterfaceClass::Message_Handler(HWND, UINT message, UINT wParam, LONG lPa
 					memcpy(packet->Address + 4, &addr.sin_addr.s_addr, 4);
 					unsigned int address = addr.sin_addr.s_addr;
 					DebugString("Throwing away malformed packet from %d . %d . %d . %d ; %d\n", address & 0xff, (address >> 8) & 0xff, (address >> 16) & 0xff, address >> 24, ntohs(addr.sin_port));
-					if (!DAT_00B78124) {
-						DAT_00B78124 = true;
+					if (!WSock_MalformedUDPPacketSeen) {
+						WSock_MalformedUDPPacketSeen = true;
 					}
 					if (packet->IsAllocated) {
 						delete packet;
@@ -551,7 +551,7 @@ int UDPInterfaceClass::Message_Handler(HWND, UINT message, UINT wParam, LONG lPa
 
 			if (alternate) {
 				if (addr.sin_addr.s_addr != htonl(INADDR_LOOPBACK)) {
-					addr.sin_port = htons((unsigned short)DAT_00841F34);
+					addr.sin_port = htons((unsigned short)WSock_AlternateLoopbackPort);
 					addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 				}
 			} else {
@@ -563,7 +563,7 @@ int UDPInterfaceClass::Message_Handler(HWND, UINT message, UINT wParam, LONG lPa
 				if (!memcmp(packet->Address + 4, (unsigned char *)&Session.PacketRouterAddressTranslate + 4, 4)
 					&& (Session.Players.Count() == 0 || Session.PacketRouterAddressTranslate == Session.Players[0]->Address)) {
 					addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-					addr.sin_port = htons((unsigned short)DAT_00841F3C);
+					addr.sin_port = htons((unsigned short)Net_RouterForwardPort);
 				}
 			}
 

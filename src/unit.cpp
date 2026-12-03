@@ -87,7 +87,7 @@ namespace Unsorted { extern int CurrentFrame; extern bool MoveFeedback; }
 template class IndexClass<int, StaticBufferClass::Entry *>;
 
 extern int __fastcall FUN_0050C170(char const * name);
-extern const double DAT_007E3570;
+extern const double Global_RandomFractionScale;
 
 // SYNTHETIC: GAMEMD 0x00735180 SYMBOL
 // _$E2
@@ -1038,7 +1038,7 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 
 		if (EnteredByInfType == -1) {
 			if (!no_crew && Class->IsCrew && Class->MaxPassengers == 0) {
-				if (Scen->RandomNumber(0, 0x7FFFFFFE) * DAT_007E3570 < Rule->CrewEscape) {
+				if (Scen->RandomNumber(0, 0x7FFFFFFE) * Global_RandomFractionScale < Rule->CrewEscape) {
 					if (EnteredByInfType != -1) {
 						make_infiltrator = true;
 					} else {

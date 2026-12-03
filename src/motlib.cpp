@@ -50,24 +50,24 @@ struct DebugPoint {
 	DebugPoint * Cell_Origin(int col, int row);
 };
 
-extern int DAT_00ABF1D8;
-extern int DAT_00ABF1E0;
+extern int MotLib_FontExternalLeading;
+extern int MotLib_FontMaxCharWidth;
 DebugPage * MonoPages[8];
 extern HINSTANCE MonoInstance;
 extern HWND MonoParent;
 extern bool MonoWindowAllowed;
 extern bool MonoWindowRequested;
-extern bool DAT_00ABF23A;
-extern DebugPage * DAT_00ABF23C;
-extern HWND DAT_00ABF240;
-extern HGDIOBJ DAT_00ABF244;
-TEXTMETRIC DAT_00ABF1C8;
+extern bool MotLib_MonoWindowVisible;
+extern DebugPage * MotLib_CurrentMonoPage;
+extern HWND MotLib_MonoWindow;
+extern HGDIOBJ MotLib_MonoFont;
+TEXTMETRIC MotLib_FontMetrics;
 extern void Mono_Window_Create(void);
 extern void Mono_Window_Show(void);
 extern void __fastcall Unregister_Playback_Window(HWND);
 extern void __fastcall Register_Playback_Window(HWND);
-extern int DAT_00ABF128;
-extern int DAT_00ABF110;
+extern int MotLib_ButtonFaceColor;
+extern int MotLib_WindowTextColor;
 extern BOOL CALLBACK MonoWindowDialogProc(HWND, UINT, WPARAM, LPARAM);
 
 // SYNTHETIC: GAMEMD 0x005BC140 SYMBOL
@@ -85,16 +85,16 @@ void __fastcall Mono_Window_Init(HINSTANCE instance, HWND window, bool enabled)
 	for (int i = 0; i < 8; i++) {
 		MonoPages[i] = new DebugPage(i);
 	}
-	DAT_00ABF23C = MonoPages[0];
+	MotLib_CurrentMonoPage = MonoPages[0];
 	for (int j = 0; j < 8; j++) {
 		MonoPages[j]->Reset();
 	}
 	if (MonoWindowRequested && MonoWindowAllowed) {
-		if (DAT_00ABF240 == NULL) {
+		if (MotLib_MonoWindow == NULL) {
 			Mono_Window_Create();
 		}
-		DAT_00ABF23A = true;
-		ShowWindow(DAT_00ABF240, SW_SHOWNORMAL);
+		MotLib_MonoWindowVisible = true;
+		ShowWindow(MotLib_MonoWindow, SW_SHOWNORMAL);
 		SetFocus(MonoParent);
 	}
 }
@@ -108,12 +108,12 @@ void Mono_Window_Shutdown(void)
 			MonoPages[i] = NULL;
 		}
 	}
-	if (DAT_00ABF240 != NULL) {
-		DeleteObject(DAT_00ABF244);
-		Unregister_Playback_Window(DAT_00ABF240);
-		DestroyWindow(DAT_00ABF240);
-		DAT_00ABF244 = NULL;
-		DAT_00ABF240 = NULL;
+	if (MotLib_MonoWindow != NULL) {
+		DeleteObject(MotLib_MonoFont);
+		Unregister_Playback_Window(MotLib_MonoWindow);
+		DestroyWindow(MotLib_MonoWindow);
+		MotLib_MonoFont = NULL;
+		MotLib_MonoWindow = NULL;
 	}
 }
 
@@ -131,11 +131,11 @@ void Debug_Window_Show_Or_Defer(void)
 void Mono_Window_Show(void)
 {
 	if (MonoWindowAllowed) {
-		if (DAT_00ABF240 == NULL) {
+		if (MotLib_MonoWindow == NULL) {
 			Mono_Window_Create();
 		}
-		DAT_00ABF23A = true;
-		ShowWindow(DAT_00ABF240, SW_SHOWNORMAL);
+		MotLib_MonoWindowVisible = true;
+		ShowWindow(MotLib_MonoWindow, SW_SHOWNORMAL);
 		SetFocus(MonoParent);
 	}
 }
@@ -144,16 +144,16 @@ void Mono_Window_Show(void)
 void Mono_Window_Hide(void)
 {
 	MonoWindowRequested = false;
-	if (DAT_00ABF240 != NULL) {
-		DAT_00ABF23A = false;
-		ShowWindow(DAT_00ABF240, SW_HIDE);
+	if (MotLib_MonoWindow != NULL) {
+		MotLib_MonoWindowVisible = false;
+		ShowWindow(MotLib_MonoWindow, SW_HIDE);
 	}
 }
 
 // FUNCTION: GAMEMD 0x005BC420
 int Debug_Window_Is_Shown(void)
 {
-	if (DAT_00ABF23A || MonoWindowRequested) {
+	if (MotLib_MonoWindowVisible || MonoWindowRequested) {
 		return 1;
 	}
 	return 0;
@@ -162,7 +162,7 @@ int Debug_Window_Is_Shown(void)
 // FUNCTION: GAMEMD 0x005BC440
 DebugPage * GetCurrentDebugPage(void)
 {
-	return DAT_00ABF23C;
+	return MotLib_CurrentMonoPage;
 }
 
 // FUNCTION: GAMEMD 0x005BC450
@@ -175,9 +175,9 @@ DebugPage * __fastcall GetDebugPage(int index)
 void __fastcall Debug_Window_Select_Page(int index)
 {
 	DebugPage * page = MonoPages[index];
-	DAT_00ABF23C = page;
+	MotLib_CurrentMonoPage = page;
 	page->Reset();
-	DAT_00ABF23C->Refresh(0, 0, 80, 25);
+	MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 }
 
 // FUNCTION: GAMEMD 0x005BC4D0
@@ -191,9 +191,9 @@ void Debug_Window_Reset_Pages(void)
 // FUNCTION: GAMEMD 0x005BC530
 void Mono_Window_Create(void)
 {
-	DAT_00ABF240 = CreateDialogParamA(MonoInstance, MAKEINTRESOURCE(248), MonoParent, (DLGPROC)MonoWindowDialogProc, 0);
-	Register_Playback_Window(DAT_00ABF240);
-	HDC dc = GetDC(DAT_00ABF240);
+	MotLib_MonoWindow = CreateDialogParamA(MonoInstance, MAKEINTRESOURCE(248), MonoParent, (DLGPROC)MonoWindowDialogProc, 0);
+	Register_Playback_Window(MotLib_MonoWindow);
+	HDC dc = GetDC(MotLib_MonoWindow);
 
 	LOGFONT lf;
 	lf.lfHeight = -MulDiv(8, GetDeviceCaps(dc, LOGPIXELSY), 72);
@@ -210,37 +210,37 @@ void Mono_Window_Create(void)
 	lf.lfQuality = 0;
 	lf.lfPitchAndFamily = 0;
 	strcpy(lf.lfFaceName, "Courier");
-	DAT_00ABF244 = CreateFontIndirect(&lf);
-	HGDIOBJ old = SelectObject(dc, DAT_00ABF244);
-	GetTextMetrics(dc, &DAT_00ABF1C8);
+	MotLib_MonoFont = CreateFontIndirect(&lf);
+	HGDIOBJ old = SelectObject(dc, MotLib_MonoFont);
+	GetTextMetrics(dc, &MotLib_FontMetrics);
 	SelectObject(dc, old);
-	DAT_00ABF128 = GetSysColor(COLOR_BTNFACE);
-	DAT_00ABF110 = GetSysColor(COLOR_WINDOWTEXT);
+	MotLib_ButtonFaceColor = GetSysColor(COLOR_BTNFACE);
+	MotLib_WindowTextColor = GetSysColor(COLOR_WINDOWTEXT);
 
 	RECT rect;
 	rect.left = 0;
 	rect.top = 0;
-	rect.right = DAT_00ABF1C8.tmMaxCharWidth * 79 + 20;
-	rect.bottom = (DAT_00ABF1C8.tmHeight + DAT_00ABF1C8.tmExternalLeading) * 25 + 20;
+	rect.right = MotLib_FontMetrics.tmMaxCharWidth * 79 + 20;
+	rect.bottom = (MotLib_FontMetrics.tmHeight + MotLib_FontMetrics.tmExternalLeading) * 25 + 20;
 	AdjustWindowRect(&rect, WS_CAPTION, FALSE);
 	RECT parent;
 	GetWindowRect(MonoParent, &parent);
-	MoveWindow(DAT_00ABF240, parent.right + 5, 0, rect.right - rect.left, rect.bottom - rect.top, TRUE);
-	ShowWindow(DAT_00ABF240, SW_HIDE);
+	MoveWindow(MotLib_MonoWindow, parent.right + 5, 0, rect.right - rect.left, rect.bottom - rect.top, TRUE);
+	ShowWindow(MotLib_MonoWindow, SW_HIDE);
 	SetFocus(MonoParent);
-	ReleaseDC(DAT_00ABF240, dc);
+	ReleaseDC(MotLib_MonoWindow, dc);
 }
 
-extern AudioController DAT_00ABF198;
-extern AudioController * DAT_00ABF224;
-extern int DAT_00ABF220;
-extern int DAT_00ABF228;
-extern int DAT_00ABF22C;
-extern int DAT_00ABF21C;
-extern int DAT_00B1D4B0;
-extern DebugPage * DAT_00ABF17C;
-extern DebugPage * DAT_00ABF180;
-extern DebugPage * DAT_00ABF184;
+extern AudioController MotLib_TestAudioController;
+extern AudioController * MotLib_TestControllerPtr;
+extern int MotLib_TestSpeechIndex;
+extern int MotLib_TestStreamCount;
+extern int MotLib_TestSpeechPriority;
+extern int MotLib_NKeyToggle;
+extern int Vox_ArrayCount;
+extern DebugPage * MotLib_AKeyPage;
+extern DebugPage * MotLib_MKeyPage;
+extern DebugPage * MotLib_IKeyPage;
 extern void __fastcall FUN_005BCC90(DebugPage * page);
 extern void __fastcall FUN_00752480(int index, int a, int b);
 struct AudioStreamer;
@@ -251,7 +251,7 @@ extern void __fastcall AudioStreamerDestroy(AudioStreamer * as);
 extern int __fastcall AudioStreamerPlayWAV(AudioStreamer * as, const char * filename, int flag);
 extern void __fastcall AudioStreamerStop(AudioStreamer * as);
 extern void Audio_Stop_All(void);
-AudioStreamer * DAT_00ABF114[5];
+AudioStreamer * MotLib_TestAudioStreams[5];
 
 // FUNCTION: GAMEMD 0x005BC6E0
 BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
@@ -260,10 +260,10 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 		InvalidateRect(hwnd, NULL, TRUE);
 		PAINTSTRUCT ps;
 		BeginPaint(hwnd, &ps);
-		DebugPage * page = DAT_00ABF23C;
-		if (page != NULL && DAT_00ABF23A) {
-			if (DAT_00ABF23C != page) {
-				DAT_00ABF23C = page;
+		DebugPage * page = MotLib_CurrentMonoPage;
+		if (page != NULL && MotLib_MonoWindowVisible) {
+			if (MotLib_CurrentMonoPage != page) {
+				MotLib_CurrentMonoPage = page;
 				FUN_005BCC90(page);
 			}
 			page->Refresh(0, 0, 80, 25);
@@ -272,9 +272,9 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 		return TRUE;
 	}
 	if (msg == WM_CHAR) {
-		if (DAT_00ABF224 == NULL) {
-			AudioController * controller = &DAT_00ABF198;
-			DAT_00ABF224 = controller;
+		if (MotLib_TestControllerPtr == NULL) {
+			AudioController * controller = &MotLib_TestAudioController;
+			MotLib_TestControllerPtr = controller;
 			controller->Init();
 		}
 		switch (wparam) {
@@ -282,76 +282,76 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 		case '2':
 		case '3':
 		case '4':
-			DAT_00ABF22C = wparam - '1';
+			MotLib_TestSpeechPriority = wparam - '1';
 			return FALSE;
 		case 'Q':
 		case 'q':
-			if (DAT_00ABF220 > 16 || DAT_00ABF220 >= DAT_00B1D4B0) {
-				DAT_00ABF220 = 0;
+			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= Vox_ArrayCount) {
+				MotLib_TestSpeechIndex = 0;
 			}
-			FUN_00752480(DAT_00ABF220, 1, DAT_00ABF22C);
-			DAT_00ABF220++;
+			FUN_00752480(MotLib_TestSpeechIndex, 1, MotLib_TestSpeechPriority);
+			MotLib_TestSpeechIndex++;
 			return FALSE;
 		case 'W':
 		case 'w':
-			if (DAT_00ABF220 > 16 || DAT_00ABF220 >= DAT_00B1D4B0) {
-				DAT_00ABF220 = 0;
+			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= Vox_ArrayCount) {
+				MotLib_TestSpeechIndex = 0;
 			}
-			FUN_00752480(DAT_00ABF220, 0, DAT_00ABF22C);
-			DAT_00ABF220++;
+			FUN_00752480(MotLib_TestSpeechIndex, 0, MotLib_TestSpeechPriority);
+			MotLib_TestSpeechIndex++;
 			return FALSE;
 		case 'E':
 		case 'e':
-			if (DAT_00ABF220 > 16 || DAT_00ABF220 >= DAT_00B1D4B0) {
-				DAT_00ABF220 = 0;
+			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= Vox_ArrayCount) {
+				MotLib_TestSpeechIndex = 0;
 			}
-			FUN_00752480(DAT_00ABF220, 2, DAT_00ABF22C);
-			DAT_00ABF220++;
+			FUN_00752480(MotLib_TestSpeechIndex, 2, MotLib_TestSpeechPriority);
+			MotLib_TestSpeechIndex++;
 			return FALSE;
 		case 'O':
 		case 'o':
-			if (DAT_00ABF220 > 16 || DAT_00ABF220 >= DAT_00B1D4B0) {
-				DAT_00ABF220 = 0;
+			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= Vox_ArrayCount) {
+				MotLib_TestSpeechIndex = 0;
 			}
-			FUN_00752480(DAT_00ABF220, -1, -1);
-			DAT_00ABF220++;
+			FUN_00752480(MotLib_TestSpeechIndex, -1, -1);
+			MotLib_TestSpeechIndex++;
 			return FALSE;
 		case 'L':
 		case 'l':
-			if (DAT_00ABF224->GetEvent() != NULL) {
-				DAT_00ABF224->End();
+			if (MotLib_TestControllerPtr->GetEvent() != NULL) {
+				MotLib_TestControllerPtr->End();
 				return FALSE;
 			}
-			VocClass::PlayGlobal(VocClass::FindIndex("TestEnvelopeFShift"), 1.0f, 0x2000, DAT_00ABF224);
+			VocClass::PlayGlobal(VocClass::FindIndex("TestEnvelopeFShift"), 1.0f, 0x2000, MotLib_TestControllerPtr);
 			return FALSE;
 		case 'T':
 		case 't':
 			VocClass::PlayGlobal(VocClass::FindIndex("TestEffect"), 1.0f, 0x2000, NULL);
 			return FALSE;
 		case '[':
-			if (DAT_00ABF228 < 5) {
+			if (MotLib_TestStreamCount < 5) {
 				AudioStreamer * stream = AudioStreamerCreate(AudioGetDevice(), 5000);
-				DAT_00ABF114[DAT_00ABF228] = stream;
+				MotLib_TestAudioStreams[MotLib_TestStreamCount] = stream;
 				if (stream != NULL) {
 					if (AudioStreamerPlayWAV(stream, "intro.wav", 1) != 0) {
-						DAT_00ABF228++;
+						MotLib_TestStreamCount++;
 						return FALSE;
 					}
-					AudioStreamerDestroy(DAT_00ABF114[DAT_00ABF228]);
+					AudioStreamerDestroy(MotLib_TestAudioStreams[MotLib_TestStreamCount]);
 				}
 			}
 			return FALSE;
 		case ']':
-			if (DAT_00ABF228 > 0) {
-				AudioStreamer * last = DAT_00ABF114[DAT_00ABF228 - 1];
-				DAT_00ABF228--;
+			if (MotLib_TestStreamCount > 0) {
+				AudioStreamer * last = MotLib_TestAudioStreams[MotLib_TestStreamCount - 1];
+				MotLib_TestStreamCount--;
 				AudioStreamerStop(last);
-				AudioStreamerDestroy(DAT_00ABF114[DAT_00ABF228]);
+				AudioStreamerDestroy(MotLib_TestAudioStreams[MotLib_TestStreamCount]);
 			}
 			return FALSE;
 		case 'N':
 		case 'n':
-			DAT_00ABF21C = (DAT_00ABF21C == 0);
+			MotLib_NKeyToggle = (MotLib_NKeyToggle == 0);
 			return FALSE;
 		case 'S':
 		case 's':
@@ -359,42 +359,42 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			return FALSE;
 		case 'A':
 		case 'a':
-			DAT_00ABF23C = DAT_00ABF17C;
-			FUN_005BCC90(DAT_00ABF23C);
-			DAT_00ABF23C->Refresh(0, 0, 80, 25);
+			MotLib_CurrentMonoPage = MotLib_AKeyPage;
+			FUN_005BCC90(MotLib_CurrentMonoPage);
+			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;
 		case 'I':
 		case 'i':
-			DAT_00ABF23C = DAT_00ABF184;
-			FUN_005BCC90(DAT_00ABF23C);
-			DAT_00ABF23C->Refresh(0, 0, 80, 25);
+			MotLib_CurrentMonoPage = MotLib_IKeyPage;
+			FUN_005BCC90(MotLib_CurrentMonoPage);
+			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;
 		case 'M':
 		case 'm':
-			DAT_00ABF23C = DAT_00ABF180;
-			FUN_005BCC90(DAT_00ABF23C);
-			DAT_00ABF23C->Refresh(0, 0, 80, 25);
+			MotLib_CurrentMonoPage = MotLib_MKeyPage;
+			FUN_005BCC90(MotLib_CurrentMonoPage);
+			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;
 		case ',':
 		case '<': {
-			int next = DAT_00ABF23C->Index + 1;
+			int next = MotLib_CurrentMonoPage->Index + 1;
 			if (next == 8) {
 				next = 0;
 			}
-			DAT_00ABF23C = MonoPages[next];
-			DAT_00ABF23C->Clear();
-			DAT_00ABF23C->Refresh(0, 0, 80, 25);
+			MotLib_CurrentMonoPage = MonoPages[next];
+			MotLib_CurrentMonoPage->Clear();
+			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;
 		}
 		case '.':
 		case '>': {
-			int prev = DAT_00ABF23C->Index - 1;
+			int prev = MotLib_CurrentMonoPage->Index - 1;
 			if (prev < 0) {
 				prev = 7;
 			}
-			DAT_00ABF23C = MonoPages[prev];
-			DAT_00ABF23C->Clear();
-			DAT_00ABF23C->Refresh(0, 0, 80, 25);
+			MotLib_CurrentMonoPage = MonoPages[prev];
+			MotLib_CurrentMonoPage->Clear();
+			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;
 		}
 		default:
@@ -412,8 +412,8 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 DebugPoint * DebugPoint::Cell_Origin(int col, int row)
 {
 	DebugPoint p;
-	p.X = DAT_00ABF1C8.tmMaxCharWidth * col + 10;
-	p.Y = (DAT_00ABF1C8.tmHeight + DAT_00ABF1C8.tmExternalLeading) * row + 10;
+	p.X = MotLib_FontMetrics.tmMaxCharWidth * col + 10;
+	p.Y = (MotLib_FontMetrics.tmHeight + MotLib_FontMetrics.tmExternalLeading) * row + 10;
 	*this = p;
 	return this;
 }
@@ -469,9 +469,9 @@ bool DebugPage::Is_Dirty(void)
 // FUNCTION: GAMEMD 0x005BCCF0
 void DebugPage::Show(void)
 {
-	if (DAT_00ABF23A) {
-		if (DAT_00ABF23C != this) {
-			DAT_00ABF23C = this;
+	if (MotLib_MonoWindowVisible) {
+		if (MotLib_CurrentMonoPage != this) {
+			MotLib_CurrentMonoPage = this;
 			Reset();
 		}
 		Refresh(0, 0, 80, 25);
@@ -481,7 +481,7 @@ void DebugPage::Show(void)
 // FUNCTION: GAMEMD 0x005BCD70
 void DebugPage::Set_Pad(int value)
 {
-	if (DAT_00ABF23A) {
+	if (MotLib_MonoWindowVisible) {
 		Pad[0] = value;
 	}
 }
@@ -489,7 +489,7 @@ void DebugPage::Set_Pad(int value)
 // FUNCTION: GAMEMD 0x005BCD90
 void DebugPage::Fill(int x, int y, int w, int h, int attr)
 {
-	if (DAT_00ABF23A) {
+	if (MotLib_MonoWindowVisible) {
 		int cx = Field2724 + x;
 		int cy = Field2728 + y;
 		int ex = cx + w;
@@ -506,7 +506,7 @@ void DebugPage::Fill(int x, int y, int w, int h, int attr)
 // FUNCTION: GAMEMD 0x005BCE10
 void DebugPage::Scroll_Vertical(int amount)
 {
-	if (DAT_00ABF23A) {
+	if (MotLib_MonoWindowVisible) {
 		int x = Field2724;
 		int y = Field2728;
 		int w = Columns;
@@ -537,7 +537,7 @@ void DebugPage::Scroll_Vertical(int amount)
 // FUNCTION: GAMEMD 0x005BCF90
 void DebugPage::Scroll_Horizontal(int amount)
 {
-	if (DAT_00ABF23A) {
+	if (MotLib_MonoWindowVisible) {
 		int x = Field2724;
 		int w = Columns;
 		int y = Field2728;
@@ -568,7 +568,7 @@ void DebugPage::Scroll_Horizontal(int amount)
 // FUNCTION: GAMEMD 0x005BD0D0
 void DebugPage::Print_Raw(char const * text)
 {
-	if (DAT_00ABF23A) {
+	if (MotLib_MonoWindowVisible) {
 		int cx = Field271C;
 		int start = Field2724 + cx;
 		int row = Field2728 + Field2720;
@@ -597,7 +597,7 @@ void DebugPage::Print_Raw(char const * text)
 void __cdecl Printf(DebugPage * page, char const * format, ...)
 {
 	char buffer[256];
-	if (DAT_00ABF23A) {
+	if (MotLib_MonoWindowVisible) {
 		va_list args;
 		va_start(args, format);
 		vsprintf(buffer, format, args);
@@ -611,7 +611,7 @@ void __cdecl Printf(DebugPage * page, wchar_t const * format, ...)
 {
 	char buffer[256];
 	wchar_t wide[256];
-	if (DAT_00ABF23A) {
+	if (MotLib_MonoWindowVisible) {
 		va_list args;
 		va_start(args, format);
 		vswprintf(wide, format, args);
@@ -623,7 +623,7 @@ void __cdecl Printf(DebugPage * page, wchar_t const * format, ...)
 // FUNCTION: GAMEMD 0x005BD2A0
 void DebugPage::Print_At(char const * text, int x, int y, int attr)
 {
-	if (DAT_00ABF23A) {
+	if (MotLib_MonoWindowVisible) {
 		Field271C = x;
 		Field2720 = y;
 		Set_Pad(attr);
@@ -635,7 +635,7 @@ void DebugPage::Print_At(char const * text, int x, int y, int attr)
 void DebugPage::Print_At(wchar_t const * text, int x, int y, int attr)
 {
 	char buffer[1024];
-	if (DAT_00ABF23A) {
+	if (MotLib_MonoWindowVisible) {
 		Field271C = x;
 		Field2720 = y;
 		Set_Pad(attr);
@@ -675,11 +675,11 @@ void DebugPage::Draw_Cell(HDC dc, int col, int row)
 	int attr = Attr[col][row];
 	if (attr != Pad[1]) {
 		if (attr == 1) {
-			SetBkColor(dc, DAT_00ABF110);
-			SetTextColor(dc, DAT_00ABF128);
+			SetBkColor(dc, MotLib_WindowTextColor);
+			SetTextColor(dc, MotLib_ButtonFaceColor);
 		} else {
-			SetBkColor(dc, DAT_00ABF128);
-			SetTextColor(dc, DAT_00ABF110);
+			SetBkColor(dc, MotLib_ButtonFaceColor);
+			SetTextColor(dc, MotLib_WindowTextColor);
 		}
 		Pad[1] = attr;
 	}
@@ -692,20 +692,20 @@ void DebugPage::Draw_Cell(HDC dc, int col, int row)
 // FUNCTION: GAMEMD 0x005BD490
 void DebugPage::Refresh(int x, int y, int w, int h)
 {
-	if (DAT_00ABF23A && this == DAT_00ABF23C) {
-		HDC dc = GetDC(DAT_00ABF240);
+	if (MotLib_MonoWindowVisible && this == MotLib_CurrentMonoPage) {
+		HDC dc = GetDC(MotLib_MonoWindow);
 		SetBkMode(dc, OPAQUE);
-		SetBkColor(dc, DAT_00ABF128);
-		SetTextColor(dc, DAT_00ABF110);
+		SetBkColor(dc, MotLib_ButtonFaceColor);
+		SetTextColor(dc, MotLib_WindowTextColor);
 		if (dc) {
-			HGDIOBJ old = SelectObject(dc, DAT_00ABF244);
+			HGDIOBJ old = SelectObject(dc, MotLib_MonoFont);
 			for (int row = y; row < y + h; row++) {
 				for (int col = x; col < x + w; col++) {
 					Draw_Cell(dc, col, row);
 				}
 			}
 			SelectObject(dc, old);
-			ReleaseDC(DAT_00ABF240, dc);
+			ReleaseDC(MotLib_MonoWindow, dc);
 		}
 	}
 }

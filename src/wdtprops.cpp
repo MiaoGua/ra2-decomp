@@ -44,8 +44,8 @@
 // _$E38
 
 using namespace WorldDominationTour;
-extern char DAT_00889F64[];
-extern int DAT_00B72A18, DAT_00B72A1C, DAT_00B72A20, DAT_00B72A24;
+extern char Global_EmptyString[];
+extern int WDT_EmptyRectX, WDT_EmptyRectY, WDT_EmptyRectWidth, WDT_EmptyRectHeight;
 
 // FUNCTION: GAMEMD 0x0076BE90
 rc_ptr<WorldDominationTour::CampaignProperties> __fastcall Create_WDT_Campaign_Properties(rc_ptr<WDTState> const & state)
@@ -106,7 +106,7 @@ Wstring WorldDominationTour::CampaignProperties::Get_Web_URL(void)
 	if (State.Get()) {
 		url = State->WebURL;
 	} else {
-		url = DAT_00889F64;
+		url = Global_EmptyString;
 	}
 	return Wstring(url);
 }

@@ -46,7 +46,7 @@
 
 namespace Randomizer { extern Random2Class Global; }
 extern int __cdecl Get_Simulated_Packet_Loss(void);
-extern bool DAT_00B7801C;
+extern bool IPX_MalformedPacketSeen;
 
 // FUNCTION: GAMEMD 0x007B0D90
 IPXInterfaceClass::IPXInterfaceClass (void) : BASECLASS()
@@ -305,8 +305,8 @@ int IPXInterfaceClass::Message_Handler(HWND , UINT message, UINT , LONG lParam)
 
 				if (!Passes_CRC_Check(packet)) {
 					DebugString("Throwing away malformed packet\n");
-					if (!DAT_00B7801C) {
-						DAT_00B7801C = true;
+					if (!IPX_MalformedPacketSeen) {
+						IPX_MalformedPacketSeen = true;
 					}
 					if (packet->IsAllocated) {
 						delete packet;

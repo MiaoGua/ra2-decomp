@@ -92,7 +92,7 @@ template<class T> inline T Bound2(T original, T minval, T maxval)
 	return(ret);
 }
 
-extern bool DAT_00884D44;
+extern bool Display_MapSmallCursor;
 void __fastcall Unselect_All(void);
 extern BeaconManagerClass BeaconManager;
 void __fastcall Bandbox_Selection_Callback(ObjectClass * object);
@@ -140,7 +140,7 @@ LayerClass DisplayClass::Layer[LAYER_COUNT];
 
 void const * DisplayClass::ShadowShapes;
 void const * DisplayClass::PlacementShapes;
-void const * DAT_008A0418;
+void const * Display_ResetPointer;
 
 // SYNTHETIC: GAMEMD 0x004A86E0 SYMBOL
 // _$E247
@@ -183,7 +183,7 @@ DisplayClass::DisplayClass(void) :
 {
 	ShadowShapes = NULL;
 	PlacementShapes = NULL;
-	DAT_008A0418 = NULL;
+	Display_ResetPointer = NULL;
 }
 
 #include "filesystem.h"
@@ -1215,41 +1215,41 @@ void DisplayClass::Mouse_Right_Release(Point2D const & point)
 		PendingObject = NULL;
 		PendingHouse = HOUSE_NONE;
 		Set_Cursor_Shape(NULL);
-		Set_Default_Mouse(MOUSE_NORMAL, DAT_00884D44);
+		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
 		return;
 	}
 	if (IsRepairMode) {
 		Repair_Mode_Control(0);
-		Set_Default_Mouse(MOUSE_NORMAL, DAT_00884D44);
+		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
 		return;
 	}
 	if (IsSellMode) {
 		Sell_Mode_Control(0);
-		Set_Default_Mouse(MOUSE_NORMAL, DAT_00884D44);
+		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
 		return;
 	}
 	if (IsPowerMode) {
 		Power_Mode_Control(0);
-		Set_Default_Mouse(MOUSE_NORMAL, DAT_00884D44);
+		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
 		return;
 	}
 	if (IsTargettingMode != SUPER_NONE) {
 		IsTargettingMode = SUPER_NONE;
-		Set_Default_Mouse(MOUSE_NORMAL, DAT_00884D44);
+		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
 		return;
 	}
 	if (IsWaypointMode) {
 		Waypoint_Mode_Control(0);
-		Set_Default_Mouse(MOUSE_NORMAL, DAT_00884D44);
+		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
 		return;
 	}
 	if (PlaceBeaconMode) {
 		Place_Beacon_Mode_Control(0);
-		Set_Default_Mouse(MOUSE_NORMAL, DAT_00884D44);
+		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
 		return;
 	}
 	Unselect_All();
-	Set_Default_Mouse(MOUSE_NORMAL, DAT_00884D44);
+	Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
 }
 
 int __fastcall Attack_Move_Action(int action, Cell const & cell, ObjectClass * object);
@@ -2756,8 +2756,8 @@ void DisplayClass::Update_Cell_Colors(void)
 	}
 }
 
-extern bool DAT_00A8F7D8;
-wchar_t DAT_008A0630[100];
+extern unsigned char Display_CursorCheatEnabled;
+wchar_t Display_CellCoordinateHelpText[100];
 
 // FUNCTION: GAMEMD 0x004AE4F0
 char const * DisplayClass::Help_Text(int id)
@@ -2777,9 +2777,9 @@ char const * DisplayClass::Help_Text(int id)
 	Point2D point(mp.X - bx, mp.Y - by);
 	Map.ProcessClickCoords(&point, &cell, &coord, &object, &fog, &shadow);
 
-	if (DAT_00A8F7D8) {
-		swprintf(DAT_008A0630, L"(%d,%d)", coord.X / 256, coord.Y / 256);
-		return((char const *)DAT_008A0630);
+	if (Display_CursorCheatEnabled) {
+		swprintf(Display_CellCoordinateHelpText, L"(%d,%d)", coord.X / 256, coord.Y / 256);
+		return((char const *)Display_CellCoordinateHelpText);
 	}
 
 	if (!Map[coord].IsMapped && MainWindow) {

@@ -76,7 +76,7 @@ bool StillUpdating;
 
 // SYNTHETIC: GAMEMD 0x0068CD00 SYMBOL
 // _$E38
-Coord DAT_00B05568(128, 128, 0);
+Coord Score_CellCenterCoord(128, 128, 0);
 
 int score_font_count;
 

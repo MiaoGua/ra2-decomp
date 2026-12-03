@@ -80,9 +80,9 @@
 
 DynamicVectorClass<BulletClass *> BulletClass::ScalableBullets;
 
-extern Cell DAT_0089DDF0;
-extern int DAT_0089DE70;
-extern int DAT_0081AF00;
+extern Cell Bullet_CellNone;
+extern int Bullet_LevelLeptonHeight;
+extern int Bullet_FlatVoxelDepthAdjustment;
 extern ULONG COMRefCount;
 #include "airstrike.h"
 #include "bomb.h"
@@ -97,7 +97,7 @@ extern ULONG COMRefCount;
 #include "vector3.h"
 #include "voc.h"
 
-extern double DAT_0081AEF8;
+extern double Bullet_RockingPercentDivisor;
 
 
 
@@ -694,7 +694,7 @@ void BulletClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 void BulletClass::LoseTarget(void)
 {
 	Cell cell = TarCom->Center_Coord();
-	if (!ScenarioInit && !TarCom->In_Air() && cell != DAT_0089DDF0) {
+	if (!ScenarioInit && !TarCom->In_Air() && cell != Bullet_CellNone) {
 		TarCom = &Map[cell];
 	} else {
 		TarCom = NULL;
@@ -818,7 +818,7 @@ bool BulletClass::Is_Forced_To_Explode(Coord & coord) const
 		}
 	}
 
-	if (HeightAGL <= -DAT_0089DE70 * 4) {
+	if (HeightAGL <= -Bullet_LevelLeptonHeight * 4) {
 		return(true);
 	}
 
@@ -928,8 +928,8 @@ void BulletClass::Detonate(Coord const & coord)
 			ObjectClass * object = Object_Of(TarCom);
 			bool player = (TarCom != NULL && (TarCom->AbstractFlags & 1) && ((TechnoClass *)TarCom)->House->Is_Player_Control());
 			if (object != NULL && object->IsActive && object->Tag != NULL) {
-				object->Tag->Spring(TEVENT_ATTACKED, object, DAT_0089DDF0, false, Payback);
-				object->Tag->Spring(TEVENT_ATTACKED_BY, object, DAT_0089DDF0, false, Payback);
+				object->Tag->Spring(TEVENT_ATTACKED, object, Bullet_CellNone, false, Payback);
+				object->Tag->Spring(TEVENT_ATTACKED_BY, object, Bullet_CellNone, false, Payback);
 			}
 			if (Payback->CaptureManager->CaptureUnit(TarCom) && Rule->YuriMindControlSound != -1) {
 				if (Payback->House->Is_Player_Control() || player) {
@@ -1002,7 +1002,7 @@ void BulletClass::Detonate(Coord const & coord)
 	} else if (Warhead->DirectRocker && TarCom != NULL && TarCom->Fetch_RTTI() == RTTI_UNIT) {
 		TechnoClass * techno = As_Techno(TarCom);
 		if (Payback != NULL && techno != NULL && !techno->IsIronCurtained()) {
-			double force = MIN(((DamageMultiplier * Strength) >> 8) * Rule->DirectRockingCoefficient / DAT_0081AEF8, 4.0);
+			double force = MIN(((DamageMultiplier * Strength) >> 8) * Rule->DirectRockingCoefficient / Bullet_RockingPercentDivisor, 4.0);
 			Coord tcoord = techno->PositionCoord;
 			Coord pcoord = Payback->PositionCoord;
 			TPoint3D<float> dir((float)(pcoord.X - tcoord.X), (float)(pcoord.Y - tcoord.Y), (float)(pcoord.Z - tcoord.Z));
@@ -1044,7 +1044,7 @@ void BulletClass::Detonate(Coord const & coord)
 	}
 
 	LandType land = LAND_NONE;
-	if (HeightAGL < DAT_0089DE70 * 2) {
+	if (HeightAGL < Bullet_LevelLeptonHeight * 2) {
 		land = Map[Get_Coord()].Land_Type();
 		if (land == LAND_WATER && result == 0) {
 			ObjectClass * occupier = Map[Get_Coord()].Cell_Occupier();
@@ -1133,7 +1133,7 @@ void BulletClass::Detonate(Coord const & coord)
 	}
 }
 
-extern int DAT_007ED3D0[];
+extern int Map_CellSpreadRadiusCounts[];
 namespace Unsorted { extern Cell CellSpreadTable[]; }
 
 // FUNCTION: GAMEMD 0x0046A310
@@ -1166,8 +1166,8 @@ void BulletClass::Shrapnel(void)
 	int fired = 0;
 	TVelocity3D<double> velocity;
 	for (int radius = 1; radius <= range; radius++) {
-		int end = DAT_007ED3D0[radius];
-		for (int index = DAT_007ED3D0[radius - 1]; index < end; index++) {
+		int end = Map_CellSpreadRadiusCounts[radius];
+		for (int index = Map_CellSpreadRadiusCounts[radius - 1]; index < end; index++) {
 			CellClass * cellptr = &Map[center + Unsorted::CellSpreadTable[index]];
 			ObjectClass * object = cellptr->Cell_Occupier();
 			if (object != NULL && object != Payback && Payback != NULL &&
@@ -1327,7 +1327,7 @@ void BulletClass::Draw_Voxel(VoxelDataStruct const & voxeldata, Matrix3D const &
 	int extra = 0;
 	ShapeFlags_Type f = ShapeFlags_Type(flags & ~SHAPE_REMAP);
 	if (Class->Flat) {
-		extra = DAT_0081AF00;
+		extra = Bullet_FlatVoxelDepthAdjustment;
 		f = ShapeFlags_Type(f | 0x2000);
 	}
 

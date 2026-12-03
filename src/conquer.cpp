@@ -79,11 +79,11 @@ extern BeaconManagerClass BeaconManager;
 
 void __fastcall Audio_Update(void);
 struct CallBackObject { virtual void V0(); virtual void V1(); virtual void V2(); };
-extern CallBackObject ** DAT_00B45B5C;
-extern int DAT_00B45B68;
+extern CallBackObject ** Global_IngameMovieItems;
+extern int Global_IngameMovieCount;
 extern bool g_ConnectionLost;
 extern int g_SuspendChatPump;
-extern time_t DAT_0089E9B0;
+extern time_t Conquer_LastMessagePumpTime;
 
 // SYNTHETIC: GAMEMD 0x0048C6B0 SYMBOL
 // _$E88
@@ -124,8 +124,8 @@ namespace FPSCounter { extern unsigned TotalTimeElapsed; extern unsigned TotalFr
 extern bool UserInputLocked;
 extern int TeamEvent;
 extern int TeamNumber;
-extern unsigned char DAT_00A8F900;
-extern int DAT_00B0BDB8;
+extern bool GameStatisticsPacketSent;
+extern int Conquer_DeferredStatisticsPacket;
 extern bool ConnectionLost;
 bool __fastcall Main_Loop_End(void);
 void __fastcall Reload_Art_Set(void);
@@ -306,8 +306,8 @@ ret_addr:
 
 		if (Session.Type == GAME_INTERNET) {
 			Register_Game_Start_Time();
-			DAT_00A8F900 = 0;
-			DAT_00B0BDB8 = 0;
+			GameStatisticsPacketSent = 0;
+			Conquer_DeferredStatisticsPacket = 0;
 			ConnectionLost = false;
 		}
 
@@ -401,8 +401,8 @@ void Serial_Call_Back(void)
 void Call_Back(void)
 {
 	Audio_Update();
-	if (DAT_00B45B68 > 0 && DAT_00B45B5C[0] != NULL) {
-		DAT_00B45B5C[0]->V2();
+	if (Global_IngameMovieCount > 0 && Global_IngameMovieItems[0] != NULL) {
+		Global_IngameMovieItems[0]->V2();
 	}
 
 	if (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) {
@@ -414,14 +414,14 @@ void Call_Back(void)
 	}
 
 	if (Session.Type == GAME_INTERNET) {
-		if (!g_ConnectionLost && time(0) != DAT_0089E9B0) {
+		if (!g_ConnectionLost && time(0) != Conquer_LastMessagePumpTime) {
 			if (g_pChat != NULL && !g_SuspendChatPump) {
 				g_pChat->PumpMessages();
 			}
 			if (g_pNetUtil != NULL) {
 				g_pNetUtil->PumpMessages();
 			}
-			DAT_0089E9B0 = time(0);
+			Conquer_LastMessagePumpTime = time(0);
 		}
 	}
 }
@@ -450,7 +450,7 @@ bool Process_Global_Packet(GlobalPacketType * packet, IPXAddressClass * address)
 void __fastcall PlayTaunt(unsigned char taunt);
 
 #include "ownertalk.h"
-extern int DAT_0081D4E4;
+extern int Conquer_PortProbeInterval;
 
 static inline bool Same_Name(NodeNameType * a, NodeNameType * b)
 {
@@ -461,7 +461,7 @@ static inline bool Same_Name(NodeNameType * a, NodeNameType * b)
 // FUNCTION: GAMEMD 0x0048D1E0
 void IPX_Call_Back(void)
 {
-	static CDTimerClass<SystemTimerClass> _probe_timer(DAT_0081D4E4);
+	static CDTimerClass<SystemTimerClass> _probe_timer(Conquer_PortProbeInterval);
 
 	Windows_Message_Handler();
 	Ipx.Service();
@@ -507,7 +507,7 @@ void IPX_Call_Back(void)
 					Ipx.Service();
 				}
 
-				_probe_timer = DAT_0081D4E4;
+				_probe_timer = Conquer_PortProbeInterval;
 				Session.unknown_306C = false;
 				Ipx.Global_Channel_Set_FieldC8();
 			}

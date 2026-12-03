@@ -17,8 +17,8 @@
 // _$E2
 
 extern int WideScreenThreshold;
-extern int DAT_007F5BF4;
-extern GadgetClass * DAT_008B3E94;
+extern int Shell_WideScreenHeight;
+extern GadgetClass * GScreen_HoveredGadget;
 
 // FUNCTION: GAMEMD 0x004E12D0
 int GadgetClass::Get_Color_Scheme(void)
@@ -193,7 +193,7 @@ void GadgetClass::Draw_All(bool forced)
 GadgetClass *GadgetClass::Extract_Gadget_At(int x, int y)
 {
 	GadgetClass *gadget = this;
-	Rect best(0, 0, WideScreenThreshold, DAT_007F5BF4);
+	Rect best(0, 0, WideScreenThreshold, Shell_WideScreenHeight);
 	GadgetClass *result = NULL;
 	while (gadget) {
 		if (!gadget->IsDisabled) {
@@ -238,11 +238,11 @@ KeyNumType GadgetClass::Input(void)
 	}
 
 	GadgetClass * over = Extract_Gadget_At(mousex, mousey);
-	if (over != DAT_008B3E94) {
-		if (DAT_008B3E94) {
-			DAT_008B3E94->OnMouseLeave();
+	if (over != GScreen_HoveredGadget) {
+		if (GScreen_HoveredGadget) {
+			GScreen_HoveredGadget->OnMouseLeave();
 		}
-		DAT_008B3E94 = over;
+		GScreen_HoveredGadget = over;
 		if (over) {
 			over->OnMouseEnter();
 		}

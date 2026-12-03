@@ -788,7 +788,7 @@ bool BuildingTypeClass::Get_Rubble_Shadow(ShapeSet const ** shape, int * frame)
 	return(false);
 }
 
-extern char DAT_00889F64[];
+extern char Global_EmptyString[];
 void Apply_Theater_Naming_Convention(char * name, TheaterType theater);
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & allocated);
 
@@ -822,7 +822,7 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		}
 	}
 
-	ArtINI.Get_String(Graphic_Name(), "DeployingAnim", DAT_00889F64, buffer, sizeof(buffer));
+	ArtINI.Get_String(Graphic_Name(), "DeployingAnim", Global_EmptyString, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
@@ -835,7 +835,7 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		}
 	}
 
-	ArtINI.Get_String(Graphic_Name(), "RoofDeployingAnim", DAT_00889F64, buffer, sizeof(buffer));
+	ArtINI.Get_String(Graphic_Name(), "RoofDeployingAnim", Global_EmptyString, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
@@ -848,7 +848,7 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		}
 	}
 
-	ArtINI.Get_String(Graphic_Name(), "DoorAnim", DAT_00889F64, buffer, sizeof(buffer));
+	ArtINI.Get_String(Graphic_Name(), "DoorAnim", Global_EmptyString, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
@@ -859,7 +859,7 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		}
 	}
 
-	ArtINI.Get_String(Graphic_Name(), "UnderDoorAnim", DAT_00889F64, buffer, sizeof(buffer));
+	ArtINI.Get_String(Graphic_Name(), "UnderDoorAnim", Global_EmptyString, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
@@ -873,7 +873,7 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 	}
 
 	Free_Rubble();
-	ArtINI.Get_String(Graphic_Name(), "Rubble", DAT_00889F64, buffer, sizeof(buffer));
+	ArtINI.Get_String(Graphic_Name(), "Rubble", Global_EmptyString, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
@@ -885,7 +885,7 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		}
 	}
 
-	ArtINI.Get_String(Graphic_Name(), "UnderRoofDoorAnim", DAT_00889F64, buffer, sizeof(buffer));
+	ArtINI.Get_String(Graphic_Name(), "UnderRoofDoorAnim", Global_EmptyString, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
@@ -898,7 +898,7 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		}
 	}
 
-	ArtINI.Get_String(Graphic_Name(), "SpecialZOverlay", DAT_00889F64, buffer, sizeof(buffer));
+	ArtINI.Get_String(Graphic_Name(), "SpecialZOverlay", Global_EmptyString, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
@@ -909,7 +909,7 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		}
 	}
 
-	ArtINI.Get_String(Graphic_Name(), "BibShape", DAT_00889F64, buffer, sizeof(buffer));
+	ArtINI.Get_String(Graphic_Name(), "BibShape", Global_EmptyString, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
@@ -923,7 +923,7 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 	}
 
 	char ext[16];
-	ArtINI.Get_String(Graphic_Name(), "Image", DAT_00889F64, buffer, sizeof(buffer));
+	ArtINI.Get_String(Graphic_Name(), "Image", Global_EmptyString, buffer, sizeof(buffer));
 	if (IsTheater && theater != THEATER_NONE) {
 		strcpy(ext, Theaters[theater].Suffix);
 	} else {

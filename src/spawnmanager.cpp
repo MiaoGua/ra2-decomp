@@ -165,8 +165,8 @@ void SpawnManagerClass::KillNodes(void)
 	}
 }
 
-extern char const * DAT_00840098;
-extern int DAT_0084009C, DAT_008400A0;
+extern char const * Spawn_CruiseMissileTakeoffAnimName;
+extern int Spawn_CruiseMissileLaunchOffsetX, Spawn_CruiseMissileLaunchOffsetY;
 
 // FUNCTION: GAMEMD 0x006B7230
 void SpawnManagerClass::AI()
@@ -225,14 +225,14 @@ void SpawnManagerClass::AI()
 				}
 				coord.Z += 10;
 				if (SpawnType == Rule->CMisl.Type) {
-					coord.X -= DAT_0084009C;
-					coord.Y -= DAT_008400A0;
+					coord.X -= Spawn_CruiseMissileLaunchOffsetX;
+					coord.Y -= Spawn_CruiseMissileLaunchOffsetY;
 				}
 				unit->Unlimbo(
 					coord, Owner->PrimaryFacing.Current().As_Dir256());
 				if (SpawnType == Rule->CMisl.Type) {
 					new AnimClass(
-						AnimTypes[AnimTypeClass::From_Name(DAT_00840098)],
+						AnimTypes[AnimTypeClass::From_Name(Spawn_CruiseMissileTakeoffAnimName)],
 						unit->PositionCoord, 2, 1,
 						ShapeFlags_Type(0x600), -10, false);
 				}

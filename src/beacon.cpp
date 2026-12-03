@@ -456,9 +456,9 @@ BeaconClass * BeaconManagerClass::FindSelected(int house)
 	return 0;
 }
 
-extern Surface * DAT_00880A04;
+extern Surface * Map_RadarSurface;
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
-extern char DAT_00889F64[];
+extern char Global_EmptyString[];
 
 #pragma pack(push, 1)
 struct BeaconPacket {
@@ -497,7 +497,7 @@ void BeaconManagerClass::DeleteBeacon(int house, int id)
 		return;
 	}
 	if (beacon->IsActive && PlayerPtr->Is_Ally((HousesType)beaconhouse) && Houses[beacon->HouseID]->Is_Ally(PlayerPtr) && !Houses[beacon->HouseID]->IsDefeated) {
-		beacon->DrawRadar(DAT_00880A04, DAT_00880A04->Get_Rect(), true);
+		beacon->DrawRadar(Map_RadarSurface, Map_RadarSurface->Get_Rect(), true);
 	}
 	delete beacon;
 	for (k = 0; k < 3; k++) {
@@ -571,7 +571,7 @@ void BeaconManagerClass::EditBeaconMessage(wchar_t * message, int house, int id,
 		if (message) {
 			wcsncpy(packet.Text, message, 128);
 		} else {
-			wcscpy(packet.Text, Narrow_To_Wide(DAT_00889F64));
+			wcscpy(packet.Text, Narrow_To_Wide(Global_EmptyString));
 		}
 		packet.House = (char)PlayerPtr->HeapID;
 		packet.ID = 0xff;

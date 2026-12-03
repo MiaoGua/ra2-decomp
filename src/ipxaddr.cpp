@@ -39,33 +39,33 @@ struct PlaybackRecordHeader {
 	int Type;
 };
 
-short DAT_00AA0168[256];
+short Session_PlaybackKeyStateMap[256];
 PlaybackRecordHeader PlaybackHeader;
-int DAT_00AA0374;
-StreamerThreadData DAT_00AA0378;
-HANDLE DAT_00AA03F8;
-DWORD DAT_00AA03FC;
-CRITICAL_SECTION DAT_00AA0400;
-CRITICAL_SECTION DAT_00AA0418;
+int Session_ReplayWindowLimit;
+StreamerThreadData Session_InputReplayThreadData;
+HANDLE Session_InputReplayWorkerHandle;
+DWORD Session_ReplayIOThreadID;
+CRITICAL_SECTION Session_RecordedMouseLock;
+CRITICAL_SECTION Session_ReplayStreamLock;
 int MessageLoopCount;
-int DAT_00AA0434;
-int DAT_00AA0438;
-int DAT_00AA043C;
-int DAT_00AA0440;
-int DAT_00AA0444;
-int DAT_00AA0448;
-int * DAT_00AA044C;
-int DAT_00AA0450;
-int DAT_00AA0454;
-int DAT_00AA0458;
-STM_STREAM * DAT_00AA045C;
-STM_ACCESS * DAT_00AA0460;
-STM_ACCESS * DAT_00AA0464;
-FILE * DAT_00AA0468;
-int DAT_00AA046C;
-int DAT_00AA0470;
-int DAT_00AA0474;
-int DAT_00AA0478;
+int Session_InputReplayCursorPositionX;
+int Session_CursorYForInputReplay;
+int Session_PreviousMousePositionX;
+int Session_RecordingPreviousMouseY;
+int Session_WindowInputReplayMode;
+int Session_InputReplayStreamReady;
+int * Session_ReplayWindowHandles;
+int Session_ActiveReplayWindowCount;
+int Session_RecordingCriticalSectionsReady;
+int Session_InputReplayThreadRunning;
+STM_STREAM * Session_ReplayStream;
+STM_ACCESS * Session_PlaybackInputStreamWriter;
+STM_ACCESS * Session_PlaybackInputStreamReadAccess;
+FILE * Session_ReplayFile;
+int Session_ReplayFileReadDone;
+int Session_RecordingCachedWindow;
+int Session_LastReplayWindowIndex;
+int Session_InputPlaybackRecordHeaderPending;
 
 extern int IPXProtocol;
 namespace Unsorted { extern int CurrentFrame; }
@@ -86,7 +86,7 @@ struct MessageRecord {
 };
 
 extern void __cdecl DebugString(char const * fmt, ...);
-extern char const DAT_0081628C[];
+extern char const Session_ReplayThreadPriorityErrorFormat[];
 DWORD WINAPI Audio_File_Thread(StreamerThreadData * data);
 void __fastcall Audio_File_Shutdown(void);
 void __fastcall Register_Playback_Window(HWND window);
@@ -96,42 +96,42 @@ int __fastcall Audio_File_Init(int count, int size)
 {
 	char message[0x400];
 
-	InitializeCriticalSection(&DAT_00AA0418);
-	InitializeCriticalSection(&DAT_00AA0400);
-	DAT_00AA0454 = 1;
+	InitializeCriticalSection(&Session_ReplayStreamLock);
+	InitializeCriticalSection(&Session_RecordedMouseLock);
+	Session_RecordingCriticalSectionsReady = 1;
 	if (count > 0) {
 		if (size < 0x2800) size = 0x2800;
-		DAT_00AA044C = new int[count];
-		if (DAT_00AA044C) {
-			memset(DAT_00AA044C, 0, count * 4);
-			DAT_00AA0450 = 0;
-			DAT_00AA0374 = count;
-			DAT_00AA0378.Stop = 0;
-			DAT_00AA0378.Done = 0;
-			DAT_00AA0378.Flag = 0;
-			DAT_00AA0378.Period = 100;
-			DAT_00AA0378.Ticks = 0;
-			AudioServiceInfoInit(&DAT_00AA0378.Timer);
-			AudioServiceSetInterval(&DAT_00AA0378.Timer, DAT_00AA0378.Period);
-			AudioServiceSetMustServiceInterval(&DAT_00AA0378.Timer, DAT_00AA0378.Period * 4);
-			AudioServiceSetResetInterval(&DAT_00AA0378.Timer, DAT_00AA0378.Period * 4);
-			DAT_00AA03F8 = CreateThread(0, 0x1000, (LPTHREAD_START_ROUTINE)Audio_File_Thread, &DAT_00AA0378, 0, &DAT_00AA03FC);
-			if (DAT_00AA03F8) {
-				DAT_00AA0458 = 1;
-				if (!SetThreadPriority(DAT_00AA03F8, 2)) {
+		Session_ReplayWindowHandles = new int[count];
+		if (Session_ReplayWindowHandles) {
+			memset(Session_ReplayWindowHandles, 0, count * 4);
+			Session_ActiveReplayWindowCount = 0;
+			Session_ReplayWindowLimit = count;
+			Session_InputReplayThreadData.Stop = 0;
+			Session_InputReplayThreadData.Done = 0;
+			Session_InputReplayThreadData.Flag = 0;
+			Session_InputReplayThreadData.Period = 100;
+			Session_InputReplayThreadData.Ticks = 0;
+			AudioServiceInfoInit(&Session_InputReplayThreadData.Timer);
+			AudioServiceSetInterval(&Session_InputReplayThreadData.Timer, Session_InputReplayThreadData.Period);
+			AudioServiceSetMustServiceInterval(&Session_InputReplayThreadData.Timer, Session_InputReplayThreadData.Period * 4);
+			AudioServiceSetResetInterval(&Session_InputReplayThreadData.Timer, Session_InputReplayThreadData.Period * 4);
+			Session_InputReplayWorkerHandle = CreateThread(0, 0x1000, (LPTHREAD_START_ROUTINE)Audio_File_Thread, &Session_InputReplayThreadData, 0, &Session_ReplayIOThreadID);
+			if (Session_InputReplayWorkerHandle) {
+				Session_InputReplayThreadRunning = 1;
+				if (!SetThreadPriority(Session_InputReplayWorkerHandle, 2)) {
 					FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, 0, GetLastError(), 0, message, 0x400, 0);
-					DebugString(DAT_0081628C, message);
+					DebugString(Session_ReplayThreadPriorityErrorFormat, message);
 				} else {
-					DAT_00AA045C = STM_StreamCreate();
-					if (DAT_00AA045C) {
-						if (STM_StreamCreateSBuffers(DAT_00AA045C, 1, size, 0)) {
-							STM_StreamReset(DAT_00AA045C);
-							DAT_00AA0460 = STM_StreamAcquireAccess(DAT_00AA045C, 0);
-							DAT_00AA0464 = STM_StreamAcquireAccess(DAT_00AA045C, 1);
-							if (DAT_00AA0460 && DAT_00AA0464) {
+					Session_ReplayStream = STM_StreamCreate();
+					if (Session_ReplayStream) {
+						if (STM_StreamCreateSBuffers(Session_ReplayStream, 1, size, 0)) {
+							STM_StreamReset(Session_ReplayStream);
+							Session_PlaybackInputStreamWriter = STM_StreamAcquireAccess(Session_ReplayStream, 0);
+							Session_PlaybackInputStreamReadAccess = STM_StreamAcquireAccess(Session_ReplayStream, 1);
+							if (Session_PlaybackInputStreamWriter && Session_PlaybackInputStreamReadAccess) {
 								HWND window = MainWindow;
-								DAT_00AA0448 = 1;
-								memset(DAT_00AA0168, 0, sizeof(DAT_00AA0168));
+								Session_InputReplayStreamReady = 1;
+								memset(Session_PlaybackKeyStateMap, 0, sizeof(Session_PlaybackKeyStateMap));
 								if (window) Register_Playback_Window(window);
 								return 1;
 							}
@@ -152,23 +152,23 @@ DWORD WINAPI Audio_File_Thread(StreamerThreadData * data)
 	data->Done = 0;
 	while (!data->Stop) {
 		AudioServicePerform(&data->Timer, AudioGetTime());
-		STM_STREAM * stream = DAT_00AA045C;
-		if (DAT_00AA045C && DAT_00AA0444 && DAT_00AA0468) {
-			EnterCriticalSection(&DAT_00AA0418);
-			if (DAT_00AA0444 == 2 && STM_StreamTotalBytesIn(stream) < (unsigned int)STM_StreamTotalBytes(stream) / 2) {
-				if (DAT_00AA0460) {
+		STM_STREAM * stream = Session_ReplayStream;
+		if (Session_ReplayStream && Session_WindowInputReplayMode && Session_ReplayFile) {
+			EnterCriticalSection(&Session_ReplayStreamLock);
+			if (Session_WindowInputReplayMode == 2 && STM_StreamTotalBytesIn(stream) < (unsigned int)STM_StreamTotalBytes(stream) / 2) {
+				if (Session_PlaybackInputStreamWriter) {
 					int transferred;
-					if (STM_AccessCRTFileTransfer(DAT_00AA0460, DAT_00AA0468, STM_StreamTotalBytesTillFull(stream), &transferred) != 1) {
-						DAT_00AA046C = 1;
+					if (STM_AccessCRTFileTransfer(Session_PlaybackInputStreamWriter, Session_ReplayFile, STM_StreamTotalBytesTillFull(stream), &transferred) != 1) {
+						Session_ReplayFileReadDone = 1;
 					}
 				}
-			} else if (DAT_00AA0444 == 1 && STM_StreamTotalBytesTillFull(stream) < (unsigned int)STM_StreamTotalBytes(stream) / 2) {
-				if (DAT_00AA0464) {
-					STM_AccessCRTFileTransfer(DAT_00AA0464, DAT_00AA0468, (unsigned int)STM_StreamTotalBytes(stream) / 2, 0);
-					fflush(DAT_00AA0468);
+			} else if (Session_WindowInputReplayMode == 1 && STM_StreamTotalBytesTillFull(stream) < (unsigned int)STM_StreamTotalBytes(stream) / 2) {
+				if (Session_PlaybackInputStreamReadAccess) {
+					STM_AccessCRTFileTransfer(Session_PlaybackInputStreamReadAccess, Session_ReplayFile, (unsigned int)STM_StreamTotalBytes(stream) / 2, 0);
+					fflush(Session_ReplayFile);
 				}
 			}
-			LeaveCriticalSection(&DAT_00AA0418);
+			LeaveCriticalSection(&Session_ReplayStreamLock);
 		}
 		Sleep((DWORD)data->Period);
 		++data->Ticks;
@@ -180,49 +180,49 @@ DWORD WINAPI Audio_File_Thread(StreamerThreadData * data)
 // FUNCTION: GAMEMD 0x0053E1D0
 void __fastcall Audio_File_Shutdown(void)
 {
-	if (DAT_00AA0448) {
+	if (Session_InputReplayStreamReady) {
 		StreamerThreadFlush();
 		Audio_File_Close_Stream();
 	}
-	if (DAT_00AA044C) {
-		delete DAT_00AA044C;
-		DAT_00AA044C = 0;
+	if (Session_ReplayWindowHandles) {
+		delete Session_ReplayWindowHandles;
+		Session_ReplayWindowHandles = 0;
 	}
-	DAT_00AA0450 = 0;
-	if (DAT_00AA0458) {
-		DAT_00AA0378.Stop = 1;
-		while (!DAT_00AA0378.Done) Sleep(0);
-		WaitForSingleObject(DAT_00AA03F8, 5000);
-		CloseHandle(DAT_00AA03F8);
-		DAT_00AA0458 = 0;
+	Session_ActiveReplayWindowCount = 0;
+	if (Session_InputReplayThreadRunning) {
+		Session_InputReplayThreadData.Stop = 1;
+		while (!Session_InputReplayThreadData.Done) Sleep(0);
+		WaitForSingleObject(Session_InputReplayWorkerHandle, 5000);
+		CloseHandle(Session_InputReplayWorkerHandle);
+		Session_InputReplayThreadRunning = 0;
 	}
-	if (DAT_00AA0460) {
-		STM_AccessRelease(DAT_00AA0460);
-		DAT_00AA0460 = 0;
+	if (Session_PlaybackInputStreamWriter) {
+		STM_AccessRelease(Session_PlaybackInputStreamWriter);
+		Session_PlaybackInputStreamWriter = 0;
 	}
-	if (DAT_00AA0464) {
-		STM_AccessRelease(DAT_00AA0464);
-		DAT_00AA0464 = 0;
+	if (Session_PlaybackInputStreamReadAccess) {
+		STM_AccessRelease(Session_PlaybackInputStreamReadAccess);
+		Session_PlaybackInputStreamReadAccess = 0;
 	}
-	if (DAT_00AA045C) {
-		STM_StreamDestroy(DAT_00AA045C);
-		DAT_00AA045C = 0;
+	if (Session_ReplayStream) {
+		STM_StreamDestroy(Session_ReplayStream);
+		Session_ReplayStream = 0;
 	}
-	if (DAT_00AA0454) {
-		DeleteCriticalSection(&DAT_00AA0418);
-		DeleteCriticalSection(&DAT_00AA0400);
-		DAT_00AA0454 = 0;
+	if (Session_RecordingCriticalSectionsReady) {
+		DeleteCriticalSection(&Session_ReplayStreamLock);
+		DeleteCriticalSection(&Session_RecordedMouseLock);
+		Session_RecordingCriticalSectionsReady = 0;
 	}
-	DAT_00AA0448 = 0;
+	Session_InputReplayStreamReady = 0;
 }
 
 // FUNCTION: GAMEMD 0x0053E3C0
 void __fastcall Register_Playback_Window(HWND window)
 {
-	if (DAT_00AA0448 && window) {
-		int * slot = DAT_00AA044C;
+	if (Session_InputReplayStreamReady && window) {
+		int * slot = Session_ReplayWindowHandles;
 		int * empty = 0;
-		for (int i = 1; i < DAT_00AA0374; i++, slot++) {
+		for (int i = 1; i < Session_ReplayWindowLimit; i++, slot++) {
 			if (!*slot) {
 				if (!empty) empty = slot;
 			} else if (*slot == (int)window) {
@@ -231,7 +231,7 @@ void __fastcall Register_Playback_Window(HWND window)
 		}
 		if (empty) {
 			*empty = (int)window;
-			DAT_00AA0450++;
+			Session_ActiveReplayWindowCount++;
 		}
 	}
 }
@@ -239,13 +239,13 @@ void __fastcall Register_Playback_Window(HWND window)
 // FUNCTION: GAMEMD 0x0053E420
 void __fastcall Unregister_Playback_Window(HWND window)
 {
-	if (DAT_00AA0448 && window) {
-		int count = DAT_00AA0374;
-		int * slot = DAT_00AA044C;
+	if (Session_InputReplayStreamReady && window) {
+		int count = Session_ReplayWindowLimit;
+		int * slot = Session_ReplayWindowHandles;
 		for (int i = 1; i < count; i++, slot++) {
 			if (*slot == (int)window) {
 				*slot = 0;
-				DAT_00AA0450--;
+				Session_ActiveReplayWindowCount--;
 				return;
 			}
 		}
@@ -255,15 +255,15 @@ void __fastcall Unregister_Playback_Window(HWND window)
 // FUNCTION: GAMEMD 0x0053E470
 int __fastcall Audio_File_Find(int value)
 {
-	if (DAT_00AA0448) {
-		int cached = DAT_00AA0470;
-		int * table = DAT_00AA044C;
-		if (value == cached) return DAT_00AA0474;
-		int count = DAT_00AA0374;
+	if (Session_InputReplayStreamReady) {
+		int cached = Session_RecordingCachedWindow;
+		int * table = Session_ReplayWindowHandles;
+		if (value == cached) return Session_LastReplayWindowIndex;
+		int count = Session_ReplayWindowLimit;
 		for (int i = 0; i < count; i++) {
 			if (table[i] == value) {
-				DAT_00AA0470 = value;
-				DAT_00AA0474 = i;
+				Session_RecordingCachedWindow = value;
+				Session_LastReplayWindowIndex = i;
 				return i;
 			}
 		}
@@ -274,19 +274,19 @@ int __fastcall Audio_File_Find(int value)
 // FUNCTION: GAMEMD 0x0053E4C0
 int __fastcall Audio_File_Window(int index)
 {
-	if (DAT_00AA0448 && index >= 0 && index < DAT_00AA0374) return DAT_00AA044C[index];
+	if (Session_InputReplayStreamReady && index >= 0 && index < Session_ReplayWindowLimit) return Session_ReplayWindowHandles[index];
 	return 0;
 }
 
 // FUNCTION: GAMEMD 0x0053E4F0
 int __fastcall Audio_File_Record(char const * name)
 {
-	if (DAT_00AA0448 && !DAT_00AA0468) {
-		EnterCriticalSection(&DAT_00AA0418);
-		DAT_00AA0468 = fopen(name, "wb");
-		if (DAT_00AA0468) DAT_00AA0444 = 1;
-		LeaveCriticalSection(&DAT_00AA0418);
-		return DAT_00AA0468 != 0;
+	if (Session_InputReplayStreamReady && !Session_ReplayFile) {
+		EnterCriticalSection(&Session_ReplayStreamLock);
+		Session_ReplayFile = fopen(name, "wb");
+		if (Session_ReplayFile) Session_WindowInputReplayMode = 1;
+		LeaveCriticalSection(&Session_ReplayStreamLock);
+		return Session_ReplayFile != 0;
 	}
 	return 0;
 }
@@ -294,18 +294,18 @@ int __fastcall Audio_File_Record(char const * name)
 // FUNCTION: GAMEMD 0x0053E550
 int __fastcall Audio_File_Open_Stream(char const * name)
 {
-	if (DAT_00AA0448 && !DAT_00AA0468) {
-		EnterCriticalSection(&DAT_00AA0418);
-		DAT_00AA0468 = fopen(name, "rb");
-		DAT_00AA046C = 0;
-		if (DAT_00AA0468) {
-			DAT_00AA0444 = 2;
-			if (STM_AccessCRTFileTransfer(DAT_00AA0460, DAT_00AA0468, STM_AccessTotalBytes(DAT_00AA0460), 0) != 1) {
-				DAT_00AA046C = 1;
+	if (Session_InputReplayStreamReady && !Session_ReplayFile) {
+		EnterCriticalSection(&Session_ReplayStreamLock);
+		Session_ReplayFile = fopen(name, "rb");
+		Session_ReplayFileReadDone = 0;
+		if (Session_ReplayFile) {
+			Session_WindowInputReplayMode = 2;
+			if (STM_AccessCRTFileTransfer(Session_PlaybackInputStreamWriter, Session_ReplayFile, STM_AccessTotalBytes(Session_PlaybackInputStreamWriter), 0) != 1) {
+				Session_ReplayFileReadDone = 1;
 			}
 		}
-		LeaveCriticalSection(&DAT_00AA0418);
-		return DAT_00AA0468 != 0;
+		LeaveCriticalSection(&Session_ReplayStreamLock);
+		return Session_ReplayFile != 0;
 	}
 	return 0;
 }
@@ -313,35 +313,35 @@ int __fastcall Audio_File_Open_Stream(char const * name)
 // FUNCTION: GAMEMD 0x0053E5F0
 void __fastcall Audio_File_Close_Stream(void)
 {
-	if (DAT_00AA0448) {
-		EnterCriticalSection(&DAT_00AA0418);
+	if (Session_InputReplayStreamReady) {
+		EnterCriticalSection(&Session_ReplayStreamLock);
 		StreamerThreadFlush();
-		DAT_00AA0444 = 0;
-		if (DAT_00AA0468) {
-			fclose(DAT_00AA0468);
-			DAT_00AA0468 = 0;
+		Session_WindowInputReplayMode = 0;
+		if (Session_ReplayFile) {
+			fclose(Session_ReplayFile);
+			Session_ReplayFile = 0;
 		}
-		LeaveCriticalSection(&DAT_00AA0418);
+		LeaveCriticalSection(&Session_ReplayStreamLock);
 	}
 }
 
 // FUNCTION: GAMEMD 0x0053E6B0
 void __fastcall StreamerThreadFlush(void)
 {
-	if (DAT_00AA0448) {
-		EnterCriticalSection(&DAT_00AA0418);
-		if (DAT_00AA0468 && DAT_00AA045C && DAT_00AA0444 == 1 && DAT_00AA0464) {
-			STM_AccessCRTFileTransfer(DAT_00AA0464, DAT_00AA0468, STM_AccessTotalBytes(DAT_00AA0464), 0);
-			fflush(DAT_00AA0468);
+	if (Session_InputReplayStreamReady) {
+		EnterCriticalSection(&Session_ReplayStreamLock);
+		if (Session_ReplayFile && Session_ReplayStream && Session_WindowInputReplayMode == 1 && Session_PlaybackInputStreamReadAccess) {
+			STM_AccessCRTFileTransfer(Session_PlaybackInputStreamReadAccess, Session_ReplayFile, STM_AccessTotalBytes(Session_PlaybackInputStreamReadAccess), 0);
+			fflush(Session_ReplayFile);
 		}
-		LeaveCriticalSection(&DAT_00AA0418);
+		LeaveCriticalSection(&Session_ReplayStreamLock);
 	}
 }
 
 // FUNCTION: GAMEMD 0x0053E720
 int __fastcall Get_Message_Recording_Mode(void)
 {
-	return DAT_00AA0444;
+	return Session_WindowInputReplayMode;
 }
 
 int __fastcall Peek_Windows_Message(MSG * msg, HWND window, unsigned int filter_min, unsigned int filter_max, unsigned int remove);
@@ -367,28 +367,28 @@ int __fastcall Peek_Windows_Message(MSG * msg, HWND window, unsigned int filter_
 	} rec;
 	POINT pt;
 
-	if (DAT_00AA0444 == 1 && MouseCursor) {
+	if (Session_WindowInputReplayMode == 1 && MouseCursor) {
 		GetCursorPos(&pt);
-		DAT_00AA0434 = pt.x;
-		DAT_00AA0438 = pt.y;
-		MouseCursor->Convert_Coordinate(DAT_00AA0434, DAT_00AA0438);
-		if (DAT_00AA0434 != DAT_00AA043C || DAT_00AA0438 != DAT_00AA0440) {
+		Session_InputReplayCursorPositionX = pt.x;
+		Session_CursorYForInputReplay = pt.y;
+		MouseCursor->Convert_Coordinate(Session_InputReplayCursorPositionX, Session_CursorYForInputReplay);
+		if (Session_InputReplayCursorPositionX != Session_PreviousMousePositionX || Session_CursorYForInputReplay != Session_RecordingPreviousMouseY) {
 			rec.mouse.Type = 1;
 			rec.mouse.Counter = MessageLoopCount;
 			rec.mouse.Frame = Unsorted::CurrentFrame;
-			EnterCriticalSection(&DAT_00AA0400);
-			MouseCursor->Set_Mouse_Point(DAT_00AA0434, DAT_00AA0438);
-			rec.mouse.X = DAT_00AA0434;
-			rec.mouse.Y = DAT_00AA0438;
-			DAT_00AA043C = DAT_00AA0434;
-			DAT_00AA0440 = DAT_00AA0438;
-			LeaveCriticalSection(&DAT_00AA0400);
-			STM_AccessTransfer(DAT_00AA0460, &rec, 0x14);
+			EnterCriticalSection(&Session_RecordedMouseLock);
+			MouseCursor->Set_Mouse_Point(Session_InputReplayCursorPositionX, Session_CursorYForInputReplay);
+			rec.mouse.X = Session_InputReplayCursorPositionX;
+			rec.mouse.Y = Session_CursorYForInputReplay;
+			Session_PreviousMousePositionX = Session_InputReplayCursorPositionX;
+			Session_RecordingPreviousMouseY = Session_CursorYForInputReplay;
+			LeaveCriticalSection(&Session_RecordedMouseLock);
+			STM_AccessTransfer(Session_PlaybackInputStreamWriter, &rec, 0x14);
 		}
 	}
 
 top:
-	if (DAT_00AA0444 == 2) {
+	if (Session_WindowInputReplayMode == 2) {
 		while (PeekMessageA(msg, 0, 0, 0, 1)) {
 			if (msg->message == WM_KEYDOWN && msg->wParam == VK_ESCAPE) {
 				Audio_File_Close_Stream();
@@ -397,30 +397,30 @@ top:
 			if (msg->message == WM_PAINT) DispatchMessageA(msg);
 		}
 		for (;;) {
-			if (!DAT_00AA0478) {
-				unsigned int avail = STM_AccessTotalBytes(DAT_00AA0464);
+			if (!Session_InputPlaybackRecordHeaderPending) {
+				unsigned int avail = STM_AccessTotalBytes(Session_PlaybackInputStreamReadAccess);
 				if (avail == 0) {
-					if (DAT_00AA046C) {
+					if (Session_ReplayFileReadDone) {
 						Audio_File_Close_Stream();
 						goto top;
 					}
 					continue;
 				}
 				if (avail < 0xc) continue;
-				STM_AccessTransfer(DAT_00AA0464, &PlaybackHeader, sizeof(PlaybackHeader));
-				DAT_00AA0478 = 1;
+				STM_AccessTransfer(Session_PlaybackInputStreamReadAccess, &PlaybackHeader, sizeof(PlaybackHeader));
+				Session_InputPlaybackRecordHeaderPending = 1;
 			}
 			if (PlaybackHeader.Counter > (unsigned int)MessageLoopCount) return 0;
-			DAT_00AA0478 = 0;
+			Session_InputPlaybackRecordHeaderPending = 0;
 			if (PlaybackHeader.Type == 1) {
-				STM_AccessTransfer(DAT_00AA0464, &pt, 8);
-				EnterCriticalSection(&DAT_00AA0400);
-				DAT_00AA0434 = pt.x;
-				DAT_00AA0438 = pt.y;
+				STM_AccessTransfer(Session_PlaybackInputStreamReadAccess, &pt, 8);
+				EnterCriticalSection(&Session_RecordedMouseLock);
+				Session_InputReplayCursorPositionX = pt.x;
+				Session_CursorYForInputReplay = pt.y;
 				if (MouseCursor) MouseCursor->Set_Mouse_Point(pt.x, pt.y);
-				LeaveCriticalSection(&DAT_00AA0400);
+				LeaveCriticalSection(&Session_RecordedMouseLock);
 			} else {
-				STM_AccessTransfer(DAT_00AA0464, msg, 0x1c);
+				STM_AccessTransfer(Session_PlaybackInputStreamReadAccess, msg, 0x1c);
 				msg->hwnd = (HWND)Audio_File_Window((int)msg->hwnd);
 				if (msg->hwnd) {
 					result = 1;
@@ -432,7 +432,7 @@ top:
 		result = PeekMessageA(msg, window, filter_min, filter_max, remove);
 	}
 
-	if (DAT_00AA0444 == 1 && result) {
+	if (Session_WindowInputReplayMode == 1 && result) {
 		int index = Audio_File_Find((int)msg->hwnd);
 		if (index < 0) {
 			if (!remove) PeekMessageA(msg, window, filter_min, filter_max, 1);
@@ -443,7 +443,7 @@ top:
 		rec.message.Frame = Unsorted::CurrentFrame;
 		rec.message.Message = *msg;
 		rec.message.Message.hwnd = (HWND)index;
-		STM_AccessTransfer(DAT_00AA0460, &rec, 0x28);
+		STM_AccessTransfer(Session_PlaybackInputStreamWriter, &rec, 0x28);
 	}
 	return result;
 }
@@ -451,34 +451,34 @@ top:
 // FUNCTION: GAMEMD 0x0053EC00
 void __fastcall Audio_File_Get_Cursor(int * x, int * y)
 {
-	if (DAT_00AA0448 && DAT_00AA0444) {
-		EnterCriticalSection(&DAT_00AA0400);
-		*x = DAT_00AA0434;
-		*y = DAT_00AA0438;
-		LeaveCriticalSection(&DAT_00AA0400);
+	if (Session_InputReplayStreamReady && Session_WindowInputReplayMode) {
+		EnterCriticalSection(&Session_RecordedMouseLock);
+		*x = Session_InputReplayCursorPositionX;
+		*y = Session_CursorYForInputReplay;
+		LeaveCriticalSection(&Session_RecordedMouseLock);
 	}
 }
 
 // FUNCTION: GAMEMD 0x0053EC40
 void __fastcall Set_Key_State(int key, bool up)
 {
-	if (DAT_00AA0444) {
-		DAT_00AA0168[key & 0xff] = up ? 0 : -0x8000;
+	if (Session_WindowInputReplayMode) {
+		Session_PlaybackKeyStateMap[key & 0xff] = up ? 0 : -0x8000;
 	}
 }
 
 // FUNCTION: GAMEMD 0x0053EC70
 short __fastcall Get_Recorded_Key_State(int key)
 {
-	if (!DAT_00AA0444) return GetKeyState(key);
-	return DAT_00AA0168[key & 0xff];
+	if (!Session_WindowInputReplayMode) return GetKeyState(key);
+	return Session_PlaybackKeyStateMap[key & 0xff];
 }
 
 // FUNCTION: GAMEMD 0x0053EC90
 short __fastcall Get_Recorded_Async_Key_State(int key)
 {
-	if (!DAT_00AA0444) return GetAsyncKeyState(key);
-	return DAT_00AA0168[key & 0xff];
+	if (!Session_WindowInputReplayMode) return GetAsyncKeyState(key);
+	return Session_PlaybackKeyStateMap[key & 0xff];
 }
 
 // FUNCTION: GAMEMD 0x0053ECB0

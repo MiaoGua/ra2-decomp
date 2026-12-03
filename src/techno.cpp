@@ -133,7 +133,7 @@
 // _$E41
 
 namespace Unsorted { extern int CurrentFrame; }
-extern Coord DAT_00B0EA90;
+extern Coord Techno_CoordNone;
 
 template class TPoint3D<int>;
 template class IndexClass<int, StaticBufferClass::Entry *>;
@@ -198,7 +198,7 @@ TechnoClass::TechnoClass(HouseClass * house) :
 	CloakDelay(0),
 	WarpFactor(0),
 	unknown_bool_250(false),
-	LastSightCoords(DAT_00B0EA90),
+	LastSightCoords(Techno_CoordNone),
 	LastSightRange(0),
 	LastSightHeight(0),
 	GapSuperCharged(false),
@@ -212,7 +212,7 @@ TechnoClass::TechnoClass(HouseClass * house) :
 	IsImmobilized(false),
 	unknown_280(0),
 	ChronoLockRemaining(0),
-	ChronoDestCoords(DAT_00B0EA90),
+	ChronoDestCoords(Techno_CoordNone),
 	Airstrike(NULL),
 	Berzerk(false),
 	BerzerkDurationLeft(0),
@@ -2464,7 +2464,7 @@ void TechnoClass::DestroyGap(void)
 	}
 }
 
-extern bool DAT_00843128[];
+extern bool Techno_ActionLineDashMask[];
 
 static inline Rect Moved_Rect(Rect const & rect, Point2D const & point)
 {
@@ -2624,7 +2624,7 @@ void TechnoClass::Draw_Action_Line_Segment(Coord start, Coord end, RGBClass colo
 	if (a) {
 		int offset = (0x7FFFFFFF - Frame) % 15;
 		if (Clip_Line_To_Rect(start_point, end_point, clip)) {
-			DSurface::Composite->Draw_Masked_Dashed_Line(start_point, end_point, pixel, DAT_00843128, offset, false);
+			DSurface::Composite->Draw_Masked_Dashed_Line(start_point, end_point, pixel, Techno_ActionLineDashMask, offset, false);
 		}
 	} else {
 		if (Clip_Line_To_Rect(start_point, end_point, clip)) {

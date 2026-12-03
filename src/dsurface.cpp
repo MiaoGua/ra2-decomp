@@ -23,19 +23,19 @@ extern LPDIRECTDRAWSURFACE PaletteSurface;
 extern bool WindowedMode;
 extern bool GameInFocus;
 namespace DirectDrawWrap { extern bool DoSmth; extern LPDIRECTDRAW lpDD; }
-extern LPDIRECTDRAW2 DAT_008A0E00;
-extern LPDIRECT3D2 DAT_008A0DF4;
-extern LPDIRECT3DDEVICE2 DAT_008A0DF8;
-extern LPDIRECT3DVIEWPORT2 DAT_008A0DFC;
-extern const double DAT_007E3D90;
+extern LPDIRECTDRAW2 DDraw_DirectDraw2;
+extern LPDIRECT3D2 DSurf_Direct3D;
+extern LPDIRECT3DDEVICE2 Data_Direct3DDevice;
+extern LPDIRECT3DVIEWPORT2 DSurf_Direct3DViewport;
+extern const double DSurf_TextureFalloffScale;
 extern double __cdecl FUN_004CAC40(double);
 
 #include "texture3d.h"
 
-extern Texture3D * DAT_008A0E04;
-extern Texture3D * DAT_008A0E08;
-extern Texture3D * DAT_008A0E0C;
-extern Texture3DCache * DAT_008A0E10;
+extern Texture3D * Data_DefaultRadialTexture;
+extern Texture3D * Data_Direct3DDepthBuffer;
+extern Texture3D * DSurf_OverrideTexture;
+extern Texture3DCache * DSurf_TriangleCache;
 unsigned Get_Video_Hardware_Capabilities(void);
 void Process_DD_Result(HRESULT result, int display_ok_msg);
 void __cdecl DebugString(const char * string, ...);
@@ -2916,7 +2916,7 @@ int CheckDirectDraw3DCaps(void)
 	memset(&caps, 0, sizeof(caps));
 	caps.dwSize = sizeof(caps);
 
-	HRESULT result = DAT_008A0E00->GetCaps(&caps, NULL);
+	HRESULT result = DDraw_DirectDraw2->GetCaps(&caps, NULL);
 	if (result != DD_OK) return(result);
 
 	if (!(caps.dwCaps & DDCAPS_3D)) return(-1);
@@ -2945,7 +2945,7 @@ int CheckDirect3DDeviceCaps(void)
 	Clear_Desc(&hardware);
 	Clear_Desc(&software);
 
-	HRESULT result = DAT_008A0DF8->GetCaps(&hardware, &software);
+	HRESULT result = Data_Direct3DDevice->GetCaps(&hardware, &software);
 	if (result != D3D_OK) return(result);
 
 	if ((hardware.dwFlags & 0x1C3) != 0x1C3) return(-1);
@@ -2965,9 +2965,9 @@ int CheckDirect3DDeviceCaps(void)
 // FUNCTION: GAMEMD 0x004C1600
 int InitDirect3DInterfaces(void)
 {
-	HRESULT result = DirectDrawWrap::lpDD->QueryInterface(IID_IDirectDraw2, (void **)&DAT_008A0E00);
+	HRESULT result = DirectDrawWrap::lpDD->QueryInterface(IID_IDirectDraw2, (void **)&DDraw_DirectDraw2);
 	if (result == DD_OK) {
-		result = DAT_008A0E00->QueryInterface(IID_IDirect3D2, (void **)&DAT_008A0DF4);
+		result = DDraw_DirectDraw2->QueryInterface(IID_IDirect3D2, (void **)&DSurf_Direct3D);
 		if (result == DD_OK) {
 			if (CheckDirectDraw3DCaps() != 0) return(-1);
 			result = 0;
@@ -2994,15 +2994,15 @@ int InitDirect3DRendering(void)
 	int y;
 	int value;
 
-	result = DAT_008A0DF4->CreateDevice(IID_IDirect3DHALDevice, surface, &DAT_008A0DF8);
+	result = DSurf_Direct3D->CreateDevice(IID_IDirect3DHALDevice, surface, &Data_Direct3DDevice);
 	if (result != D3D_OK) goto done;
 
 	if (CheckDirect3DDeviceCaps() != 0) return(-1);
 
-	result = DAT_008A0DF4->CreateViewport(&DAT_008A0DFC, NULL);
+	result = DSurf_Direct3D->CreateViewport(&DSurf_Direct3DViewport, NULL);
 	if (result != D3D_OK) goto done;
 
-	result = DAT_008A0DF8->AddViewport(DAT_008A0DFC);
+	result = Data_Direct3DDevice->AddViewport(DSurf_Direct3DViewport);
 	if (result != D3D_OK) goto done;
 
 	{
@@ -3018,14 +3018,14 @@ int InitDirect3DRendering(void)
 		viewport.dvClipHeight = (float)desc.dwHeight;
 		viewport.dvMaxZ = 1.0f;
 	}
-	result = DAT_008A0DFC->SetViewport2(&viewport);
+	result = DSurf_Direct3DViewport->SetViewport2(&viewport);
 	if (result != D3D_OK) goto done;
 
-	result = DAT_008A0DF8->SetCurrentViewport(DAT_008A0DFC);
+	result = Data_Direct3DDevice->SetCurrentViewport(DSurf_Direct3DViewport);
 	if (result != D3D_OK) goto done;
 
-	DAT_008A0E04 = new Texture3D(256, 256, 0);
-	if (DAT_008A0E04 != NULL) {
+	Data_DefaultRadialTexture = new Texture3D(256, 256, 0);
+	if (Data_DefaultRadialTexture != NULL) {
 		pixels = (unsigned short *)malloc(0x20000);
 		if (pixels != NULL) {
 			out = pixels;
@@ -3033,7 +3033,7 @@ int InitDirect3DRendering(void)
 				y = j - 128;
 				for (i = 0; i < 256; i++) {
 					x = i - 128;
-					value = 400 - (int)(FUN_004CAC40((double)(x * x + y * y)) * DAT_007E3D90);
+					value = 400 - (int)(FUN_004CAC40((double)(x * x + y * y)) * DSurf_TextureFalloffScale);
 					if (value < 0) {
 						value = 0;
 					} else if (value > 255) {
@@ -3043,15 +3043,15 @@ int InitDirect3DRendering(void)
 				}
 			}
 
-			if (DAT_008A0E04->UpdateSurface(pixels) != 0) return(3);
+			if (Data_DefaultRadialTexture->UpdateSurface(pixels) != 0) return(3);
 
 			SurfaceDesc desc;
 			result = surface->GetSurfaceDesc(&desc);
 			if (result == DD_OK) {
-				DAT_008A0E08 = new Texture3D(desc.dwWidth, desc.dwHeight, 1);
-				DAT_008A0E10 = new Texture3DCache;
+				Data_Direct3DDepthBuffer = new Texture3D(desc.dwWidth, desc.dwHeight, 1);
+				DSurf_TriangleCache = new Texture3DCache;
 
-				if (DAT_008A0E08 == NULL || DAT_008A0E10 == NULL) return(-1);
+				if (Data_Direct3DDepthBuffer == NULL || DSurf_TriangleCache == NULL) return(-1);
 				return(0);
 			}
 			goto done;
@@ -3066,45 +3066,45 @@ done:
 // FUNCTION: GAMEMD 0x004C19B0
 void ShutdownDirect3DRendering(void)
 {
-	Texture3DCache * cache = DAT_008A0E10;
+	Texture3DCache * cache = DSurf_TriangleCache;
 	if (cache != NULL) {
 		cache->Clear();
 		operator delete(cache);
-		DAT_008A0E10 = NULL;
+		DSurf_TriangleCache = NULL;
 	}
-	Texture3D * texture = DAT_008A0E0C;
+	Texture3D * texture = DSurf_OverrideTexture;
 	if (texture != NULL) {
 		texture->ReleaseResources();
 		operator delete(texture);
-		DAT_008A0E0C = NULL;
+		DSurf_OverrideTexture = NULL;
 	}
-	texture = DAT_008A0E08;
+	texture = Data_Direct3DDepthBuffer;
 	if (texture != NULL) {
 		texture->ReleaseResources();
 		operator delete(texture);
-		DAT_008A0E08 = NULL;
+		Data_Direct3DDepthBuffer = NULL;
 	}
-	texture = DAT_008A0E04;
+	texture = Data_DefaultRadialTexture;
 	if (texture != NULL) {
 		texture->ReleaseResources();
 		operator delete(texture);
-		DAT_008A0E04 = NULL;
+		Data_DefaultRadialTexture = NULL;
 	}
-	if (DAT_008A0DFC != NULL) {
-		DAT_008A0DFC->Release();
-		DAT_008A0DFC = NULL;
+	if (DSurf_Direct3DViewport != NULL) {
+		DSurf_Direct3DViewport->Release();
+		DSurf_Direct3DViewport = NULL;
 	}
-	if (DAT_008A0DF8 != NULL) {
-		DAT_008A0DF8->Release();
-		DAT_008A0DF8 = NULL;
+	if (Data_Direct3DDevice != NULL) {
+		Data_Direct3DDevice->Release();
+		Data_Direct3DDevice = NULL;
 	}
-	if (DAT_008A0DF4 != NULL) {
-		DAT_008A0DF4->Release();
-		DAT_008A0DF4 = NULL;
+	if (DSurf_Direct3D != NULL) {
+		DSurf_Direct3D->Release();
+		DSurf_Direct3D = NULL;
 	}
-	if (DAT_008A0E00 != NULL) {
-		DAT_008A0E00->Release();
-		DAT_008A0E00 = NULL;
+	if (DDraw_DirectDraw2 != NULL) {
+		DDraw_DirectDraw2->Release();
+		DDraw_DirectDraw2 = NULL;
 	}
 }
 

@@ -50,10 +50,10 @@
 extern int VideoModeWidth;
 extern int VideoModeHeight;
 
-extern int DAT_007F5BE0;
-extern int DAT_007F5BE4;
-extern int DAT_007F5BEC;
-extern int DAT_007F5BF0;
+extern int Display_SmallLayoutWidth;
+extern int Display_MediumLayoutWidth;
+extern int Shell_LowResScreenHeight;
+extern int Display_MediumLayoutHeight;
 extern PKey FastKey;
 
 void __fastcall Free_Campaign_Load_Screen_Palettes(void);
@@ -112,9 +112,9 @@ void LoadProgressMgr::Compute_Rects(void)
 {
 	int render_width = VideoModeWidth;
 	bool low_res = render_width == 640;
-	int width = low_res ? DAT_007F5BE0 : DAT_007F5BE4;
+	int width = low_res ? Display_SmallLayoutWidth : Display_MediumLayoutWidth;
 	if (Session.Type == GAME_NORMAL) {
-		int height = (low_res ? DAT_007F5BEC : DAT_007F5BF0) - 80;
+		int height = (low_res ? Shell_LowResScreenHeight : Display_MediumLayoutHeight) - 80;
 		int x = (render_width - width) / 2;
 		int y = (VideoModeHeight - height - 80) / 2;
 		LoadScreenSHPRect.Width = LoadBarSHPRect.Width = TitleBarRect.Width = width;
@@ -129,7 +129,7 @@ void LoadProgressMgr::Compute_Rects(void)
 		LoadScreenSHPRect.Y = y;
 		LoadScreenSHPRect.Height = 40;
 	} else {
-		int height = low_res ? DAT_007F5BEC : DAT_007F5BF0;
+		int height = low_res ? Shell_LowResScreenHeight : Display_MediumLayoutHeight;
 		LoadBarSHPRect.Set((render_width - width) / 2, (VideoModeHeight - height) / 2, width, height);
 	}
 }
@@ -140,7 +140,7 @@ Point2D LoadProgressMgr::Text_Origin(void)
 	Point2D p;
 	if (Session.Type == GAME_NORMAL) {
 		p.X = LoadScreenSHPRect.X;
-		if (VideoModeWidth == DAT_007F5BE0) {
+		if (VideoModeWidth == Display_SmallLayoutWidth) {
 			p.X += 0x54;
 		} else {
 			p.X += 0xa4;
@@ -148,7 +148,7 @@ Point2D LoadProgressMgr::Text_Origin(void)
 		p.Y = LoadScreenSHPRect.Y + 7;
 	} else {
 		p = Get_Rect_Top_Left(&LoadBarSHPRect);
-		if (VideoModeWidth == DAT_007F5BE0) {
+		if (VideoModeWidth == Display_SmallLayoutWidth) {
 			p.X += 0xc;
 			p.Y += 0x100;
 		} else {
@@ -164,7 +164,7 @@ int LoadProgressMgr::Get_Row_Width(void)
 {
 	int result = -1;
 	if (Session.Type != GAME_NORMAL) {
-		result = 0x146 + ((VideoModeWidth != DAT_007F5BE0) ? 0x50 : 0);
+		result = 0x146 + ((VideoModeWidth != Display_SmallLayoutWidth) ? 0x50 : 0);
 	}
 	return result;
 }
@@ -208,19 +208,19 @@ void LoadProgressMgr::Load_Mixes(void)
 #include "coopcamp.h"
 #include "multiplayer.h"
 
-char const * DAT_008297A8 = "ls%sukingdom.shp";
-char const * DAT_008297AC = "ls%scuba.shp";
-char const * DAT_008297B0 = "ls%sfrance.shp";
-char const * DAT_008297B4 = "ls%sgermany.shp";
-char const * DAT_008297B8 = "ls%siraq.shp";
-char const * DAT_008297BC = "ls%skorea.shp";
-char const * DAT_008297C0 = "ls%slibya.shp";
-char const * DAT_008297C4 = "ls%srussia.shp";
-char const * DAT_008297C8 = "ls%sustates.shp";
-char const * DAT_008297CC = "ls%sobs.shp";
-char const * DAT_008297D0 = "ls%syuri.shp";
-char const * DAT_008297D4 = "640";
-char const * DAT_008297D8 = "800";
+char const * LoadProg_UnitedKingdomShapeFormat = "ls%sukingdom.shp";
+char const * LoadProg_CubaShapeFormat = "ls%scuba.shp";
+char const * LoadProg_FranceShapeFormat = "ls%sfrance.shp";
+char const * LoadProg_GermanyShapeFormat = "ls%sgermany.shp";
+char const * LoadProg_IraqShapeFormat = "ls%siraq.shp";
+char const * LoadProg_KoreaShapeFormat = "ls%skorea.shp";
+char const * LoadProg_LibyaShapeFormat = "ls%slibya.shp";
+char const * LoadProg_RussiaShapeFormat = "ls%srussia.shp";
+char const * LoadProg_UnitedStatesShapeFormat = "ls%sustates.shp";
+char const * LoadProg_ObserverShapeFormat = "ls%sobs.shp";
+char const * LoadProg_YuriShapeFormat = "ls%syuri.shp";
+char const * LoadProg_Resolution640 = "640";
+char const * LoadProg_Resolution800 = "800";
 
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & allocated);
 char const * __fastcall Get_Loading_Title_Bar_Shape_Name(int width, int height, int side);
@@ -237,9 +237,9 @@ void __fastcall Replace_Coop_Load_Background_Palette(char const * name);
 inline void __fastcall OffsetRectForCenteredLoadScreen(Rect * rect)
 {
 	int width = VideoModeWidth;
-	int box_width = DAT_007F5BE4;
+	int box_width = Display_MediumLayoutWidth;
 	if (width >= box_width) {
-		int dy = (VideoModeHeight - DAT_007F5BF0) / 2;
+		int dy = (VideoModeHeight - Display_MediumLayoutHeight) / 2;
 		int dx = (width - box_width) / 2;
 		rect->X += dx;
 		rect->Y += dy;
@@ -250,7 +250,7 @@ inline void __fastcall OffsetRectForCenteredLoadScreen(Rect * rect)
 Rect __fastcall GetLoadingLabelRect(void)
 {
 	Rect rect;
-	if (VideoModeWidth == DAT_007F5BE0) {
+	if (VideoModeWidth == Display_SmallLayoutWidth) {
 		rect = Rect(0x10, 0xeb, 200, 20);
 	} else {
 		rect = Rect(0x14, 0x12c, 200, 20);
@@ -308,29 +308,29 @@ static inline bool Is_Observer(void)
 
 static void Background_Name(char * name, int country)
 {
-	char const * res = (VideoModeWidth == DAT_007F5BE0) ? DAT_008297D4 : DAT_008297D8;
+	char const * res = (VideoModeWidth == Display_SmallLayoutWidth) ? LoadProg_Resolution640 : LoadProg_Resolution800;
 	if (Is_Observer()) {
-		sprintf(name, DAT_008297CC, res);
+		sprintf(name, LoadProg_ObserverShapeFormat, res);
 	} else if (country == 0) {
-		sprintf(name, DAT_008297C8, res);
+		sprintf(name, LoadProg_UnitedStatesShapeFormat, res);
 	} else if (country == 1) {
-		sprintf(name, DAT_008297BC, res);
+		sprintf(name, LoadProg_KoreaShapeFormat, res);
 	} else if (country == 2) {
-		sprintf(name, DAT_008297B0, res);
+		sprintf(name, LoadProg_FranceShapeFormat, res);
 	} else if (country == 3) {
-		sprintf(name, DAT_008297B4, res);
+		sprintf(name, LoadProg_GermanyShapeFormat, res);
 	} else if (country == 4) {
-		sprintf(name, DAT_008297A8, res);
+		sprintf(name, LoadProg_UnitedKingdomShapeFormat, res);
 	} else if (country == 5) {
-		sprintf(name, DAT_008297C0, res);
+		sprintf(name, LoadProg_LibyaShapeFormat, res);
 	} else if (country == 6) {
-		sprintf(name, DAT_008297B8, res);
+		sprintf(name, LoadProg_IraqShapeFormat, res);
 	} else if (country == 7) {
-		sprintf(name, DAT_008297AC, res);
+		sprintf(name, LoadProg_CubaShapeFormat, res);
 	} else if (country == 8) {
-		sprintf(name, DAT_008297C4, res);
+		sprintf(name, LoadProg_RussiaShapeFormat, res);
 	} else if (country == 9) {
-		sprintf(name, DAT_008297D0, res);
+		sprintf(name, LoadProg_YuriShapeFormat, res);
 	}
 }
 
@@ -426,7 +426,7 @@ static wchar_t const * Country_Brief(int country)
 static Rect Brief_Rect(int high_res_y)
 {
 	Rect rect;
-	if (VideoModeWidth == DAT_007F5BE0) {
+	if (VideoModeWidth == Display_SmallLayoutWidth) {
 		rect.X = 0x10;
 		rect.Y = 0x7e;
 		rect.Width = 0x13e;
@@ -444,7 +444,7 @@ static Rect Brief_Rect(int high_res_y)
 // FUNCTION: GAMEMD 0x00552D60
 void LoadProgressMgr::Draw(void)
 {
-	bool low_res = (VideoModeWidth == DAT_007F5BE0);
+	bool low_res = (VideoModeWidth == Display_SmallLayoutWidth);
 	ProgressSurface = new BSurface(VideoModeWidth, VideoModeHeight, 2);
 	if (ProgressSurface == NULL) {
 		return;
@@ -528,7 +528,7 @@ void LoadProgressMgr::Draw(void)
 		bool found = false;
 		if (Session.MPGameMode != NULL && Session.MPGameMode->UsesCampaignProgression()) {
 			CoopCampEntry * entry = NULL;
-			DAT_0089F518.Find_Campaign_By_Map_Name(Session.ScenarioFileName, &entry);
+			Coop_CampaignCatalog.Find_Campaign_By_Map_Name(Session.ScenarioFileName, &entry);
 			if (entry->Text48.length() != 0 && entry->Text44.length() != 0) {
 				Replace_Coop_Load_Background_Palette(entry->Text48.get());
 				drawer = Get_Coop_Load_Background_Convert();
@@ -562,7 +562,7 @@ void LoadProgressMgr::Draw(void)
 
 		wchar_t const * country_name = Country_Name(country);
 		Rect name_rect;
-		if (VideoModeWidth == DAT_007F5BE0) {
+		if (VideoModeWidth == Display_SmallLayoutWidth) {
 			name_rect.Set(0x181, 0x1b4, 200, 20);
 		} else {
 			name_rect.Set(0x21c, 0x136, 200, 20);
@@ -582,7 +582,7 @@ void LoadProgressMgr::Draw(void)
 				}
 			}
 			Rect unit_rect;
-			if (VideoModeWidth == DAT_007F5BE0) {
+			if (VideoModeWidth == Display_SmallLayoutWidth) {
 				unit_rect.Set(0x10, 0x48, 200, 20);
 			} else {
 				unit_rect.Set(0x14, 0x5a, 200, 20);

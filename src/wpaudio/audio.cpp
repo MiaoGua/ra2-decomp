@@ -41,7 +41,7 @@
 
 class PKey;
 extern PKey FastKey;
-extern void * DAT_00816514;
+extern void * Audio_SystemDSDHandle;
 
 struct AudioIDXData;
 struct ChronoScreenEffect { static bool Active(void); };
@@ -100,7 +100,7 @@ AudioAttribs * Audio_Global_Levels;
 AudioAttribs * AudioVoiceAttribs;
 AudioAttribs * AudioScoreAttribs;
 AudioAttribs * AudioSoundAttribs;
-AudioAttribs * DAT_0087E74C;
+AudioAttribs * Audio_CompressionAttribs;
 AudioAttribs * AudioGroupAttribs2;
 AudioAttribs * AudioFadeAttribs;
 AudioAttribs * AudioGroupAttribs1;
@@ -120,7 +120,7 @@ int __fastcall Audio_Init(int enable)
 	AudioAttribsInit(&AudioSoundData);
 	AudioSoundAttribs = &AudioSoundData;
 	AudioAttribsInit(&AudioCompData);
-	DAT_0087E74C = &AudioCompData;
+	Audio_CompressionAttribs = &AudioCompData;
 	AudioAttribsInit(&AudioFadeData);
 	AudioFadeAttribs = &AudioFadeData;
 	AudioAttribsInit(&AudioGroupData2);
@@ -130,7 +130,7 @@ int __fastcall Audio_Init(int enable)
 
 	if (enable) {
 		FUN_00402940();
-		FUN_00402AF0(DAT_00816514);
+		FUN_00402AF0(Audio_SystemDSDHandle);
 
 		AudioFormat format;
 		AudioFormatInit(&format);
@@ -204,7 +204,7 @@ int Audio_Open_Device(void)
 {
 	AudioFormat format;
 
-	FUN_00402AF0(DAT_00816514);
+	FUN_00402AF0(Audio_SystemDSDHandle);
 	AudioFormatInit(&format);
 	format.Rate = 0x5622;
 	format.Compression = AUDIO_COMPRESS_NONE;

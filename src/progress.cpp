@@ -36,7 +36,7 @@ void __fastcall OwnerDraw_GetRectangle(HWND window, Rect * rect);
 void __fastcall Inset_Rect_Uniformly(Rect * rect, int amount);
 void __fastcall FUN_004F4780(bool flag, Surface * surface, bool other);
 extern Surface * AlternateSurface;
-extern wchar_t DAT_00887734[];
+extern wchar_t MP_EmptyWideString[];
 
 #include "srfcache.h"
 
@@ -504,7 +504,7 @@ void ProgressScreenClass::Display_Progress(Point2D xpt)
 			ColorScheme * scheme;
 			if (Session.Type == 0) {
 				if (name == 0) {
-					name = DAT_00887734;
+					name = MP_EmptyWideString;
 				}
 				scheme = Side_Scheme();
 			} else {

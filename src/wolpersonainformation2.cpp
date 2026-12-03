@@ -64,7 +64,7 @@ int __fastcall WOL_Login_Kind(void)
 #include "wolopt.h"
 #include "wstring.h"
 extern Wstring g_NickName;
-extern int DAT_00B73678;
+extern int WOL_ActiveLoginKind;
 Wstring Get_Auto_Login_Persona(void);
 Wstring Get_Last_Valid_Persona(void);
 void Clear_Channel_State(void);
@@ -110,7 +110,7 @@ int __fastcall Run_WOL_Frontend(bool first_time)
 	bool done = false;
 	for (;;) {
 		int kind = WOL_Login_Kind();
-		if (DAT_00B73678 == 0 && kind != 0) {
+		if (WOL_ActiveLoginKind == 0 && kind != 0) {
 			result = Login_WOL();
 			switch (result) {
 			case 0:
@@ -125,7 +125,7 @@ int __fastcall Run_WOL_Frontend(bool first_time)
 				Session.unknown_10 = 0;
 				break;
 			case 1:
-				DAT_00B73678 = kind;
+				WOL_ActiveLoginKind = kind;
 				break;
 			default:
 				Session.Type = GAME_NORMAL;
@@ -224,15 +224,15 @@ int __fastcall Run_WOL_Frontend(bool first_time)
 			}
 			break;
 		}
-		if (result != 1 && DAT_00B73678 != 0) {
+		if (result != 1 && WOL_ActiveLoginKind != 0) {
 			bool force = false;
 			if (done) {
 				force = true;
 			}
 			int kind = WOL_Login_Kind();
-			if (DAT_00B73678 != kind || force) {
+			if (WOL_ActiveLoginKind != kind || force) {
 				Logout_WOnline();
-				DAT_00B73678 = 0;
+				WOL_ActiveLoginKind = 0;
 			}
 		}
 		if (done) {

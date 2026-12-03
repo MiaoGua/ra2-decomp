@@ -58,10 +58,10 @@ extern int Audio_Device_Available(void);
 extern AudioDevice * AudioGetDevice(void);
 extern int __fastcall FUN_004790A0(int timeout);
 extern void __cdecl DebugString(char const * format, ...);
-extern char DAT_00889F64[];
-char DAT_00B0F1F8[_MAX_FNAME + _MAX_EXT];
-extern bool DAT_00A8ED64;
-extern bool DAT_0089E3A0;
+extern char Global_EmptyString[];
+char Theme_WaveFilenameBuffer[_MAX_FNAME + _MAX_EXT];
+extern bool Debug_Quiet;
+extern bool Init_CDOverrideSwap;
 extern AudioAttribs * AudioScoreAttribs;
 extern AudioAttribs * AudioFadeAttribs;
 
@@ -84,7 +84,7 @@ bool ThemeControl::Fill_In(CCINIClass & ini)
 {
 	ini.Reset();
 	if (ini.Is_Present(Name)) {
-		ini.Get_String(Name, "Sound", DAT_00889F64, Sound, sizeof(Sound));
+		ini.Get_String(Name, "Sound", Global_EmptyString, Sound, sizeof(Sound));
 		char * ptr = Sound;
 		while (*ptr == '$' || *ptr == '#') {
 			ptr++;
@@ -109,7 +109,7 @@ void ThemeClass::Init_Themes(CCINIClass & ini)
 	int count = ini.Entry_Count("Themes");
 	for (int i = 0; i < count; i++) {
 		char name[32];
-		if (ini.Get_String("Themes", ini.Get_Entry("Themes", i), DAT_00889F64, name, sizeof(name))) {
+		if (ini.Get_String("Themes", ini.Get_Entry("Themes", i), Global_EmptyString, name, sizeof(name))) {
 
 			ThemeType theme = From_Name(name);
 			if (theme == THEME_NONE) {
@@ -155,7 +155,7 @@ void ThemeClass::Scan(void)
 {
 	char name[512];
 
-	if (ScoresPresent && Audio_Device_Available() && !DAT_00A8ED64) {
+	if (ScoresPresent && Audio_Device_Available() && !Debug_Quiet) {
 		for (ThemeType theme = THEME_FIRST; theme < Themes.Count(); theme++) {
 			_makepath(name, NULL, NULL, Themes[theme]->Sound, ".WAV");
 			CCFileClass file(name);
@@ -207,7 +207,7 @@ wchar_t const * ThemeClass::Full_Name(ThemeType theme) const
 // FUNCTION: GAMEMD 0x007209D0
 void ThemeClass::AI(void)
 {
-	if (Audio_Device_Available() && !DAT_00A8ED64) {
+	if (Audio_Device_Available() && !Debug_Quiet) {
 		if (ScoresPresent && Volume > 0 && !Still_Playing()) {
 			if (Pending != THEME_NONE && Pending != THEME_QUIET && !ScenarioInit) {
 				if (Pending == THEME_PICK_ANOTHER) {
@@ -261,7 +261,7 @@ ThemeType ThemeClass::Next_Song(ThemeType theme) const
 void ThemeClass::Queue_Song(ThemeType theme)
 {
 	if (!ScoresPresent) return;
-	if (!Audio_Device_Available() || DAT_00A8ED64) return;
+	if (!Audio_Device_Available() || Debug_Quiet) return;
 
 	Pending = theme;
 	if (theme == THEME_NONE || theme == THEME_PICK_ANOTHER || theme == Score) return;
@@ -276,14 +276,14 @@ void ThemeClass::Queue_Song(ThemeType theme)
 // FUNCTION: GAMEMD 0x00720BB0
 int ThemeClass::Play_Song(ThemeType theme)
 {
-	if (ScoresPresent && Audio_Device_Available() && !DAT_00A8ED64) {
+	if (ScoresPresent && Audio_Device_Available() && !Debug_Quiet) {
 		if (Still_Playing() && Score == theme) return(Current);
 		Stop(false);
 		IsFading = false;
 		if (theme != THEME_NONE && theme != THEME_QUIET) {
 			if (theme > THEME_NONE && Volume > 0) {
 				Score = theme;
-				int cd = DAT_0089E3A0 ? 0 : FUN_004790A0(0);
+				int cd = Init_CDOverrideSwap ? 0 : FUN_004790A0(0);
 				if (Stream && cd > -1) {
 					AudioStreamerPlayWAV(Stream, Theme_File_Name(theme), 1);
 					Current = theme;
@@ -309,10 +309,10 @@ int ThemeClass::Play_Song(ThemeType theme)
 char const * ThemeClass::Theme_File_Name(ThemeType theme)
 {
 	if ((unsigned)theme < (unsigned)Themes.Count()) {
-		_makepath(DAT_00B0F1F8, NULL, NULL, Themes[theme]->Sound, ".WAV");
-		return(DAT_00B0F1F8);
+		_makepath(Theme_WaveFilenameBuffer, NULL, NULL, Themes[theme]->Sound, ".WAV");
+		return(Theme_WaveFilenameBuffer);
 	}
-	return(DAT_00889F64);
+	return(Global_EmptyString);
 }
 
 // FUNCTION: GAMEMD 0x00720E50
@@ -334,7 +334,7 @@ void ThemeClass::Fade_Stream(void)
 // FUNCTION: GAMEMD 0x00720EA0
 void ThemeClass::Stop(bool fade)
 {
-	if (ScoresPresent && Audio_Device_Available() && !DAT_00A8ED64 && Current != -1) {
+	if (ScoresPresent && Audio_Device_Available() && !Debug_Quiet && Current != -1) {
 		if (fade && Still_Playing() == true) {
 			DebugString("Theme::Stop(%d) - Fading\n", Score);
 			if (Stream) AudioStreamerFadeOut(Stream);
@@ -352,7 +352,7 @@ void ThemeClass::Stop(bool fade)
 // FUNCTION: GAMEMD 0x00720F70
 void ThemeClass::Suspend(void)
 {
-	if (ScoresPresent && Audio_Device_Available() && !DAT_00A8ED64 && Current != -1) {
+	if (ScoresPresent && Audio_Device_Available() && !Debug_Quiet && Current != -1) {
 		DebugString("Theme::Suspend(%d)\n", Score);
 		if (Stream) AudioStreamerStop(Stream);
 		Current = -1;

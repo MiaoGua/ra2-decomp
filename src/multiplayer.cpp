@@ -54,15 +54,15 @@
 // SYNTHETIC: GAMEMD 0x005D5AA0 SYMBOL
 // _$E41
 
-static char const * DAT_007EED18 = "MultiplayerDialogSettings";
-extern char DAT_00889F64[];
+static char const * MP_DialogSettingsSection = "MultiplayerDialogSettings";
+extern char Global_EmptyString[];
 
 bool __cdecl Is_Current_Channel_Tournament(void);
 int __fastcall DeleteAllComboBoxItems(HWND hwnd);
 int __fastcall Random_Country(SessionClass * session);
 MultiplayerTeam * __fastcall Create_Battle_Team(int index);
-extern bool DAT_00ABFDD4;
-extern bool DAT_00ABFDD5;
+extern bool MP_ObserverStartAssigned;
+extern bool MP_ObserverStartShared;
 void __cdecl DebugString(char const * format, ...);
 double __cdecl FUN_004CAC40(double);
 DynamicVectorClass<Cell> __fastcall FUN_00688380(char arg);
@@ -100,11 +100,11 @@ MultiplayerGameMode::MultiplayerGameMode(WideWstring const & title, WideWstring 
 	AlliesAllowed = true;
 	MustAlly = false;
 	GetINI();
-	if (INI != NULL && INI->Is_Present(DAT_007EED18)) {
-		wolTourney = INI->Get_Bool(DAT_007EED18, "WonlineTournamentAllowed", wolTourney);
-		wolClanTourney = INI->Get_Bool(DAT_007EED18, "WonlineClanTournamentAllowed", wolClanTourney);
-		AlliesAllowed = INI->Get_Bool(DAT_007EED18, "AlliesAllowed", AlliesAllowed);
-		MustAlly = INI->Get_Bool(DAT_007EED18, "MustAlly", MustAlly);
+	if (INI != NULL && INI->Is_Present(MP_DialogSettingsSection)) {
+		wolTourney = INI->Get_Bool(MP_DialogSettingsSection, "WonlineTournamentAllowed", wolTourney);
+		wolClanTourney = INI->Get_Bool(MP_DialogSettingsSection, "WonlineClanTournamentAllowed", wolClanTourney);
+		AlliesAllowed = INI->Get_Bool(MP_DialogSettingsSection, "AlliesAllowed", AlliesAllowed);
+		MustAlly = INI->Get_Bool(MP_DialogSettingsSection, "MustAlly", MustAlly);
 		if (MustAlly && !AlliesAllowed) {
 			MustAlly = false;
 		}
@@ -199,7 +199,7 @@ void __fastcall Fill_Game_Mode_Combo(HWND combo, int id)
 }
 
 bool __fastcall Is_Current_Channel_Clan_Game(void);
-extern int DAT_008316A4;
+extern int MP_ObserverSlotIndex;
 
 // FUNCTION: GAMEMD 0x005D6130
 void __fastcall Fill_Game_Mode_List(HWND list, int id)
@@ -212,7 +212,7 @@ void __fastcall Fill_Game_Mode_List(HWND list, int id)
 			continue;
 		if (!mode->wolClanTourney && Session.Type == GAME_INTERNET && Is_Current_Channel_Clan_Game())
 			continue;
-		if (DAT_008316A4 == 0 && Session.Slots[0]->Slot.SpectatorFlag == -1 && !mode->AllowsObservers())
+		if (MP_ObserverSlotIndex == 0 && Session.Slots[0]->Slot.SpectatorFlag == -1 && !mode->AllowsObservers())
 			continue;
 		if (!listed || mode->AllowsComputerPlayers()) {
 			int item = SendMessage(list, 0x4CD, 0, (LPARAM)Game_Mode_Name(*mode).text());
@@ -446,13 +446,13 @@ Cell * MultiplayerGameMode::AssignStartingPositionsToHouse(Cell * result, int ho
 		i++;
 	}
 	if (i == coords->Count()) {
-		DAT_00ABFDD4 = false;
-		DAT_00ABFDD5 = false;
+		MP_ObserverStartAssigned = false;
+		MP_ObserverStartShared = false;
 		if (Is_Observer(Houses[house])) {
 			i = Scen->RandomNumber(0, coords->Count() - 1);
 			satisfied[i] = 1;
 			Scen->HouseIndices[i] = house;
-			DAT_00ABFDD4 = true;
+			MP_ObserverStartAssigned = true;
 			DebugString("Observer observing random cell: %d (%d,%d)\n", i, (*coords)[i].X, (*coords)[i].Y);
 			*result = (*coords)[i];
 			return(result);
@@ -464,15 +464,15 @@ Cell * MultiplayerGameMode::AssignStartingPositionsToHouse(Cell * result, int ho
 		*result = (*coords)[i];
 		return(result);
 	}
-	if (DAT_00ABFDD4 && !DAT_00ABFDD5) {
-		DAT_00ABFDD5 = true;
+	if (MP_ObserverStartAssigned && !MP_ObserverStartShared) {
+		MP_ObserverStartShared = true;
 		Scen->HouseIndices[i] = house;
 		*result = (*coords)[i];
 		return(result);
 	}
 	if (Is_Observer(Houses[house])) {
-		DAT_00ABFDD5 = true;
-		DAT_00ABFDD4 = true;
+		MP_ObserverStartShared = true;
+		MP_ObserverStartAssigned = true;
 		DebugString("Observer Observing cell: %d (%d,%d)\n", i, (*coords)[i].X, (*coords)[i].Y);
 		*result = (*coords)[i];
 		return(result);
@@ -768,7 +768,7 @@ void __fastcall Read_Game_Modes(Wstring const & section, MultiplayerGameMode::In
 				Wstring entry = ini.Get_Entry(section, i);
 				int index = entry.toInt();
 				Wstring value;
-				int length = ini.Get_String(section, entry, DAT_00889F64, value);
+				int length = ini.Get_String(section, entry, Global_EmptyString, value);
 				if (length <= 0) continue;
 
 				Wstring name;

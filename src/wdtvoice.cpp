@@ -212,7 +212,7 @@ extern bool IsSpeechPlayingOrQueued(void);
 extern int __fastcall Vox_From_Name(char const * name);
 extern void __fastcall FUN_00752480(int index, int position, int flags);
 
-extern char DAT_00889F64[];
+extern char Global_EmptyString[];
 
 // FUNCTION: GAMEMD 0x007710B0
 // WorldDominationTour::Voices::Category::Read_Voiceover
@@ -221,13 +221,13 @@ void Voices::Category::Read_Voiceover(INIClass const & ini, Wstring const & sect
 	Wstring entry = operator+(*FUN_007AF2A0(side), Name).operator+(name);
 	Wstring result;
 	{
-		Wstring none(DAT_00889F64);
+		Wstring none(Global_EmptyString);
 		ini.Get_String(section, entry, none, result);
 	}
 	Parse_Index_List(result, VoiceIndexes[outcome][0]);
 	entry += "Emphasis";
 	{
-		Wstring none(DAT_00889F64);
+		Wstring none(Global_EmptyString);
 		ini.Get_String(section, entry, none, result);
 	}
 	Parse_Index_List(result, VoiceIndexes[outcome][1]);

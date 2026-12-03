@@ -88,7 +88,7 @@ int MZonePassability[MZONE_COUNT][PASSABLE_COUNT] = {
 };
 
 int SubzoneHash(unsigned int const & key);
-extern int DAT_00ABDE88;
+extern int Map_LeptonsPerLevel;
 extern const char * _mzones[MZONE_COUNT];
 
 #define IS_TILE_IN_SET(setname, setsize) (tile >= IsometricTileTypeClass::setname && tile < IsometricTileTypeClass::setname + setsize)
@@ -97,7 +97,7 @@ void __cdecl DebugString(char const * format, ...);
 
 unsigned int Pick_Random_UInt(unsigned int minval, unsigned int maxval);
 
-extern int DAT_007ED3CC[];
+extern int Map_CellRingFirstIndex[];
 // Cumulative cell counts for rings 0 through 11 of CellSpreadTable.
 int const MapClass::RadiusCount[12] = {
 	1, 9, 21, 37, 61, 89, 121, 161, 205, 253, 309, 369
@@ -738,7 +738,7 @@ void MapClass::RevealArea0(int, int, Coord * coord, int sightrange, HouseClass *
 // FUNCTION: GAMEMD 0x005673A0
 void MapClass::RevealArea1(Coord * xcoord, int sightrange, HouseClass * house, bool incremental, bool dont_map, bool unfog, bool byheight, bool increase)
 {
-	int cell_height = xcoord->Z / DAT_00ABDE88;
+	int cell_height = xcoord->Z / Map_LeptonsPerLevel;
 
 	Coord coord = *xcoord;
 	coord.X = coord.X + (Tactical::Z_Lepton_To_Pixel(coord.Z) / -30) * CELL_LEPTON;
@@ -835,7 +835,7 @@ void MapClass::RevealArea1(Coord * xcoord, int sightrange, HouseClass * house, b
 // FUNCTION: GAMEMD 0x005678E0
 void MapClass::RevealArea2(Coord * xcoord, int sightrange, HouseClass * house, bool incremental, bool dont_map, bool unfog, bool byheight, bool increase)
 {
-	int cell_height = xcoord->Z / DAT_00ABDE88;
+	int cell_height = xcoord->Z / Map_LeptonsPerLevel;
 
 	Coord coord = *xcoord;
 	coord.X = coord.X + (Tactical::Z_Lepton_To_Pixel(coord.Z) / -30) * CELL_LEPTON;
@@ -940,7 +940,7 @@ static inline void Reveal_Radius(int & height, int & radius, int const * radius_
 base:
 		radius = radius_count[radius];
 	} else {
-		radius = radius_count[radius] - DAT_007ED3CC[height];
+		radius = radius_count[radius] - Map_CellRingFirstIndex[height];
 	}
 }
 
@@ -956,7 +956,7 @@ void MapClass::RevealArea3(Coord const & coord, int height, int radius, int skip
 		Cell center = c.As_Cell();
 		Cell const * ptr = Unsorted::CellSpreadTable;
 		if (height != 0) {
-			ptr = &Unsorted::CellSpreadTable[DAT_007ED3CC[height]];
+			ptr = &Unsorted::CellSpreadTable[Map_CellRingFirstIndex[height]];
 		}
 		while (radius--) {
 			Cell cell = *ptr++ + center;
@@ -10264,7 +10264,7 @@ bool MapClass::Is_Something_Nearby(Cell const & cell, int radius)
 // FUNCTION: GAMEMD 0x00586360
 bool MapClass::Is_Shrouded(Coord const & coord)
 {
-	int level_height = coord.Z / DAT_00ABDE88;
+	int level_height = coord.Z / Map_LeptonsPerLevel;
 	if ((level_height & 1) != 0) {
 		int offset = level_height / 2 + 1;
 		Cell cell = coord.As_Cell();
@@ -10291,7 +10291,7 @@ bool MapClass::Is_Shrouded(Coord const & coord)
 bool MapClass::Is_Under_Fog(Coord const & coord)
 {
 	CellClass * cptr;
-	int level_height = coord.Z / DAT_00ABDE88;
+	int level_height = coord.Z / Map_LeptonsPerLevel;
 	if ((level_height & 1) != 0) {
 		int offset = level_height / 2 + 1;
 		Cell cell = coord.As_Cell();

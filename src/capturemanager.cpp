@@ -375,14 +375,14 @@ bool CaptureManagerClass::Set_Civilian_Original_Owner(TechnoClass * techno)
 #include "team.h"
 #include "teamtype.h"
 void __cdecl DebugString(char const * format, ...);
-char const * DAT_0081B528[4] = {
+char const * Capture_ReasonNames[4] = {
 	"Low on Money",
 	"Low on Power",
 	"Unit is Wounded",
 	"Nothing Special",
 };
 
-char const * DAT_0081B538[6] = {
+char const * Capture_DecisionNames[6] = {
 	"<Don't care>",
 	"Add To Team",
 	"Put in Grinder",
@@ -446,13 +446,13 @@ void CaptureManagerClass::DecideUnitFate(TechnoClass * techno)
 		decision++;
 		sum += list->GetItem(i++);
 	}
-	DebugString("AICapture: I think (%s) so I roll a %d and decide (%s) with a %s.\n", DAT_0081B528[reason], roll, DAT_0081B538[decision], techno->Techno_Type_Class()->Full_Name());
+	DebugString("AICapture: I think (%s) so I roll a %d and decide (%s) with a %s.\n", Capture_ReasonNames[reason], roll, Capture_DecisionNames[decision], techno->Techno_Type_Class()->Full_Name());
 
 	if (Owner != NULL && (Owner->AbstractFlags & 4) && ((FootClass *)Owner)->Team != NULL) {
 		int forced = ((FootClass *)Owner)->Team->Class->MindControlDecision;
 		if (forced != 0) {
 			decision = forced;
-			DebugString("AICapture: Capturer's Team overrides with (%s).\n", DAT_0081B538[forced]);
+			DebugString("AICapture: Capturer's Team overrides with (%s).\n", Capture_DecisionNames[forced]);
 		}
 	}
 
