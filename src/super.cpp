@@ -571,7 +571,7 @@ char SuperClass::CanFire(void) const
 #include "cast.h"
 #include "combat.h"
 #include "ion.h"
-#include "loco.h"
+#include "ilocos.h"
 #include "parasite.h"
 #include "piggyback.h"
 #include "revent.h"
@@ -660,7 +660,7 @@ void SuperClass::Launch(Cell const & cell, bool player)
 						As_Building(foot->BunkerLinkedItem)->ClearBunker();
 					}
 					IPiggybackPtr piggy(foot->Locomotion);
-					ILocomotionPtr teleport(LocomotionClass::CLSIDs::Teleport);
+					ILocomotionPtr teleport(CLSID_TeleportLocomotion);
 					UnitClass * unit = As_Unit(foot);
 					Coord dest = Map[offset + cell].Center_Coord();
 					if (Map[dest].IsUnderBridge) {

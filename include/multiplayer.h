@@ -34,6 +34,8 @@ class MultiplayerTeam
 class MultiplayerGameMode
 {
 	public:
+		template<class T> class Initializer;
+
 		class InitializerBase
 		{
 			public:

@@ -580,7 +580,7 @@ void FUN_0077D900(void)
 	FUN_00773E90("Manage");
 }
 
-extern Channel g_CurrentChannel;
+Channel g_CurrentChannel;
 
 // FUNCTION: GAMEMD 0x0077D910
 bool __fastcall Is_Channel_Tournament(Channel * chan)
@@ -781,9 +781,9 @@ void __fastcall ViewHTML(const char * name, int no_ask)
 extern CCINIClass INI_RA2MD;
 extern int g_AllowPage;
 extern int g_AllowFind;
-extern int g_LangFilter;
+int g_LangFilter;
 extern int g_LobbyMusic;
-extern int g_ShowAllChannels;
+int g_ShowAllChannels;
 void Load_Observer_Mode(void);
 void Write_Observer_Mode(void);
 void __fastcall Update_Observer_Buttons(HWND dialog);
@@ -924,7 +924,7 @@ struct ChannelUserInfo {
 	int Accepted;
 	char Rest[0x70];
 };
-extern ChannelUserInfo g_UserInfo[16];
+ChannelUserInfo g_UserInfo[16];
 int Channel_Version(void);
 int Count_AI_Slots(void);
 bool No_Observer_Slot(void);
@@ -1166,7 +1166,7 @@ bool __fastcall Request_Channel_List(int type, unsigned char ping)
 	return true;
 }
 
-extern HANDLE g_WaitEventHandles[18];
+HANDLE g_WaitEventHandles[18];
 extern unsigned int g_ActiveWaitFlags;
 extern wchar_t g_LastErrorMessage[];
 extern char DAT_0084A584[];
@@ -1277,11 +1277,11 @@ extern Dictionary<Wstring, Ladder> * g_ActiveLadder;
 extern int g_InstalledLadderSKU;
 extern int g_SelectedLadderSKU;
 extern int g_GameSKU;
-extern Channel s_TempChannel;
-extern Server g_GameServer;
-extern Server g_WDTServer;
-extern int WDT_TERRITORY_LOBBY_INDEXES[8];
-extern char g_OwnSquadName[0x29];
+Channel s_TempChannel;
+Server g_GameServer;
+Server g_WDTServer;
+int WDT_TERRITORY_LOBBY_INDEXES[8];
+char g_OwnSquadName[0x29];
 extern int g_CurrentServerIndex;
 extern int g_TargetServerIndex;
 extern char g_IgnoreNetStatus;
@@ -1300,12 +1300,12 @@ extern int g_SquadInfoRequests;
 extern int g_RequestingOwnSquadInfo;
 extern int g_OwnSquadID;
 extern int g_ChannelCount;
-extern int g_LadderPos;
+int g_LadderPos;
 extern int g_JoinLobbyNow;
 extern int g_GameStarted;
 extern int g_UserAge;
 extern int g_UserConsent;
-extern int DAT_00B77E20;
+int DAT_00B77E20;
 
 
 void __fastcall PumpGameopts(bool force, bool now);
@@ -1555,7 +1555,7 @@ void Reset_WOL_Globals(void)
 
 int __fastcall FUN_00623F00(HWND list, int index, Wstring * text);
 int __fastcall FUN_00623E00(HWND list);
-extern int DAT_00B76C1C;
+int DAT_00B76C1C;
 extern wchar_t DAT_00887734[];
 
 // FUNCTION: GAMEMD 0x007806C0
@@ -2777,8 +2777,8 @@ Surface * __fastcall FUN_00783B80(RankedUser * user)
 void __fastcall FUN_005EA3E0(HWND dialog, bool flag);
 void __fastcall FUN_00735060(wchar_t * dest, char const * source, int limit);
 extern int DAT_00B779F4;
-extern int DAT_00B76604;
-extern int DAT_00B76438;
+int DAT_00B76604;
+int DAT_00B76438;
 extern int DAT_00B73704;
 extern int DAT_00B7619C;
 extern int DAT_00B76194;
@@ -2797,7 +2797,7 @@ extern int DAT_00B77798;
 extern int DAT_00B768F8;
 extern int DAT_00B76AC0;
 extern int DAT_00B73680;
-extern int DAT_00B77790;
+int DAT_00B77790;
 
 // FUNCTION: GAMEMD 0x00783C80
 void __fastcall Draw_Player_List(int keep_selection, bool flag)
@@ -3611,7 +3611,7 @@ extern IID const DAT_007F7560;
 extern IID const DAT_007F7550;
 extern IID const DAT_007F7590;
 extern IID const DAT_007F7570;
-extern ATL::CComObject<CChatEventSink> * g_pChatSink;
+ATL::CComObject<CChatEventSink> * g_pChatSink;
 extern ATL::CComObject<CNetUtilEventSink> * g_pNetUtilSink;
 extern ATL::CComObject<CDownloadEventSink> * g_pDownloadSink;
 
@@ -3963,7 +3963,7 @@ void Shutdown_Chat(void)
 	}
 }
 
-extern char g_WDTHost[];
+char g_WDTHost[128];
 extern int g_WDTPort;
 extern int g_LanguageCode;
 
@@ -4036,7 +4036,7 @@ int __fastcall Run_Dialog_Control(int id, DLGPROC proc, OwnerDraw::DialogControl
 BOOL CALLBACK Select_WDT_Location_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 int Select_WDT_Location(void);
 extern int g_LadderServerPort;
-extern char g_LadderServerHost[];
+char g_LadderServerHost[128];
 void __fastcall FUN_00779F10(Wstring const & value);
 bool g_PlaintextPassword = true;
 
@@ -7302,7 +7302,7 @@ void __fastcall Close_Wonline_Wait(unsigned int mask)
 
 extern int WestwoodOnline_PingTimes[];
 extern WinsockInterfaceClass * PacketTransport;
-extern User g_OwnerUser;
+User g_OwnerUser;
 NodeNameType * __fastcall FUN_005E8BF0(wchar_t const * name);
 bool __fastcall User_Is_Channel_Owner(Wstring & name);
 User * Get_Channel_Host(void);
@@ -12838,8 +12838,8 @@ extern int g_SuspendChatPump;
 extern HANDLE DAT_00B736A4;
 extern long g_OnNewNickResult;
 extern int g_UserConsent;
-extern int g_PingsSent;
-extern int g_PingsReceived;
+int g_PingsSent;
+int g_PingsReceived;
 extern int g_MatchPingsReceived;
 void Send_Pending_Ping_Report(void);
 void Service_Pending_Player_Pings(void);
@@ -13092,13 +13092,13 @@ CChatEventSink::CChatEventSink(void)
 {
 }
 
-extern char g_GameServerHost[];
-extern int g_GameServerPort;
+char g_GameServerHost[128];
+int g_GameServerPort;
 extern char DAT_00B77CE8[];
 extern int DAT_00B75F5C;
-extern char DAT_00B73E44[64][128];
-extern int DAT_00B77E1C;
-extern int DAT_00B76338[64];
+char DAT_00B73E44[64][128];
+int DAT_00B77E1C;
+int DAT_00B76338[64];
 #include "ccrand.h"
 
 // FUNCTION: GAMEMD 0x007A41C0
@@ -13753,9 +13753,9 @@ namespace Game
 namespace Network
 {
 extern int GameStockKeepingUnit;
-extern long PlanetWestwoodStartTime;
 }
 }
+int WestwoodOnline_StartTime;
 extern char WestwoodOnline_UserName[];
 
 // FUNCTION: GAMEMD 0x007A7B60
@@ -13810,7 +13810,7 @@ long __stdcall FUN_007A7B60(void *sink, long result, Channel *channel, User *use
 		g_UserList.getPointer(&first, 0);
 		if (first)
 			strcpy(WestwoodOnline_UserName, (char *)first->name);
-		Game::Network::PlanetWestwoodStartTime = time(0);
+		WestwoodOnline_StartTime = time(0);
 		FUN_004068E0("OnGameStart\n");
 		if (channel)
 			g_CurrentLobby = channel->reserved & 0xFF;

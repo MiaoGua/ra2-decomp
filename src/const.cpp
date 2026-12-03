@@ -48,3 +48,5 @@ Coord const StoppingCoordAbs[5] = {
 	Coord(CELL_LEPTON_W / 4,     3 * CELL_LEPTON_H / 4, 0),
 	Coord(3 * CELL_LEPTON_W / 4, 3 * CELL_LEPTON_H / 4, 0)
 };
+
+#include "sdkguids.inc"

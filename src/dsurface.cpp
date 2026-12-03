@@ -27,9 +27,6 @@ extern LPDIRECTDRAW2 DAT_008A0E00;
 extern LPDIRECT3D2 DAT_008A0DF4;
 extern LPDIRECT3DDEVICE2 DAT_008A0DF8;
 extern LPDIRECT3DVIEWPORT2 DAT_008A0DFC;
-extern const GUID DAT_007F7D50;
-extern const GUID DAT_007F8070;
-extern const GUID DAT_007F80B0;
 extern const double DAT_007E3D90;
 extern double __cdecl FUN_004CAC40(double);
 
@@ -2968,9 +2965,9 @@ int FUN_004C14D0(void)
 // FUNCTION: GAMEMD 0x004C1600
 int FUN_004C1600(void)
 {
-	HRESULT result = DirectDrawWrap::lpDD->QueryInterface(DAT_007F7D50, (void **)&DAT_008A0E00);
+	HRESULT result = DirectDrawWrap::lpDD->QueryInterface(IID_IDirectDraw2, (void **)&DAT_008A0E00);
 	if (result == DD_OK) {
-		result = DAT_008A0E00->QueryInterface(DAT_007F8070, (void **)&DAT_008A0DF4);
+		result = DAT_008A0E00->QueryInterface(IID_IDirect3D2, (void **)&DAT_008A0DF4);
 		if (result == DD_OK) {
 			if (FUN_004C1440() != 0) return(-1);
 			result = 0;
@@ -2997,7 +2994,7 @@ int FUN_004C16A0(void)
 	int y;
 	int value;
 
-	result = DAT_008A0DF4->CreateDevice(DAT_007F80B0, surface, &DAT_008A0DF8);
+	result = DAT_008A0DF4->CreateDevice(IID_IDirect3DHALDevice, surface, &DAT_008A0DF8);
 	if (result != D3D_OK) goto done;
 
 	if (FUN_004C14D0() != 0) return(-1);

@@ -43,6 +43,8 @@ class MPCooperative : public MultiplayerGameMode
 		virtual bool vt_entry_5C(unsigned a, unsigned b, unsigned c) override;
 		virtual bool vt_entry_60(void) override;
 		virtual bool vt_entry_64(void) override;
+		virtual int RandomHumanCountryIndex(void) override;
+		virtual int RandomAICountryIndex(void) override;
 		virtual void vt_entry_74(unsigned a, unsigned b) override;
 		virtual void vt_entry_78(HWND dialog) override;
 		virtual bool UnfixAlliances(void) override;
@@ -69,8 +71,6 @@ class MPCooperative : public MultiplayerGameMode
 		void FUN_005C21D0(HWND dialog, bool flag);
 		bool FUN_005C3EC0(void);
 		int FUN_005C2D00(int house, DynamicVectorClass<Cell> * coords, unsigned char * satisfied);
-		int FUN_005C34F0(void);
-		int FUN_005C35F0(void);
 		void FUN_005C23B0(HWND dialog, int control);
 
 		CoopCampaignClass * Current;

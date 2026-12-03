@@ -90,6 +90,11 @@ class DriveLocomotionClass : public LocomotionClass, public IPiggyback
 			F_D=0x08
 		};
 
+		struct TrackType {
+			Point2DStruct Offset;
+			Dir256	Facing;
+		};
+
 	private:
 
 		struct TurnTrackType {
@@ -97,11 +102,6 @@ class DriveLocomotionClass : public LocomotionClass, public IPiggyback
 			char					StartTrack;
 			Dir256				Facing;
 			TrackControlType	Flag;
-		};
-
-		struct TrackType {
-			Point2DStruct Offset;
-			Dir256	Facing;
 		};
 
 		struct RawTrackType {
@@ -144,8 +144,8 @@ class DriveLocomotionClass : public LocomotionClass, public IPiggyback
 		void Lay_Track(void);
 		Point2D Smooth_Turn(Point2D const & adj, Dir256 & dir);
 
-		static TurnTrackType const TrackControl[67];
-		static RawTrackType const RawTracks[13];
+		static TurnTrackType const TrackControl[72];
+		static RawTrackType const RawTracks[15];
 		static TrackType const Track13[];
 		static TrackType const Track12[];
 		static TrackType const Track11[];

@@ -1528,7 +1528,10 @@ bool RulesClass::General(CCINIClass const & ini)
 			PrerequisiteBarracks = ini.Get_BuildingType_List(ini, GENERAL, "PrerequisiteBarracks", current);
 		}
 		PrerequisiteRadar = ini.Get_BuildingType_List(ini, GENERAL, "PrerequisiteRadar", PrerequisiteRadar);
-		PrerequisiteTech = ini.Get_BuildingType_List(ini, GENERAL, "PrerequisiteTech", PrerequisiteTech);
+		{
+			TypeList<int> const & current = PrerequisiteTech;
+			PrerequisiteTech = ini.Get_BuildingType_List(ini, GENERAL, "PrerequisiteTech", current);
+		}
 		PrerequisiteProc = ini.Get_BuildingType_List(ini, GENERAL, "PrerequisiteProc", PrerequisiteProc);
 
 		ZoomInFactor = ini.Get_Float(GENERAL, "ZoomInFactor", ZoomInFactor);
