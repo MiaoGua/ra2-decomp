@@ -17,7 +17,7 @@
 
 using namespace WorldDominationTour;
 
-WideWstring __fastcall FUN_007B8170(const WideWstring & a, const WideWstring & b);
+WideWstring __fastcall Concat_Wide_Strings(const WideWstring & a, const WideWstring & b);
 
 
 // SYNTHETIC: GAMEMD 0x00765D50 SYMBOL
@@ -244,7 +244,7 @@ WideWstring ValueGameOption<T>::Get_String(const rc_ptr<WDTTerritory> & territor
 	swprintf(buffer, format.get(), value.c_str());
 	if (prefix.length() != 0) {
 		WideWstring comma(L", ");
-		FUN_007B8170(prefix, comma) + buffer;
+		Concat_Wide_Strings(prefix, comma) + buffer;
 	}
 	return(WideWstring(buffer));
 }

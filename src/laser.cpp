@@ -139,7 +139,7 @@ void LaserDrawClass::Draw_It(void)
 {
 	if (Duration > 0) {
 		if (IsHouseColor) {
-			FUN_005509F0();
+			Draw_House_Color_Laser();
 			return;
 		}
 
@@ -255,7 +255,7 @@ namespace Game { extern bool bDirect3DIsUseable; }
 extern Texture3DCache * DAT_008A0E10;
 
 // FUNCTION: GAMEMD 0x005509F0
-void LaserDrawClass::FUN_005509F0(void)
+void LaserDrawClass::Draw_House_Color_Laser(void)
 {
 	static Point2D _offsets[16] = {
 		Point2D(-1, -1),

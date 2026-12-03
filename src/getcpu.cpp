@@ -34,7 +34,7 @@ void Get_CPU_Type(int & cpu_type, bool & mmx, char * vendor_id, int vendor_id_le
 extern char DAT_0084E864;
 
 // FUNCTION: GAMEMD 0x004E6190
-int FUN_004E6190(void)
+int Get_CPU_Type_Index(void)
 {
 	char vendor[64];
 
@@ -85,7 +85,7 @@ const char * Get_CPU_Type_Name(void)
 		"486", "Pentium", "Pentium Pro", "Pentium II", "Pentium III",
 		"Celeron", "Pentium 4", "AMD", "Cyrix"
 	};
-	int type = FUN_004E6190();
+	int type = Get_CPU_Type_Index();
 	if (type > -1 && type < 9) {
 		return names[type];
 	}

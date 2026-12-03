@@ -140,7 +140,7 @@ class InfantryClass : public FootClass
 		void Doing_AI(void);
 		bool Has_Undeploy_Delay(void) const;
 		bool Is_Deploying(void) const;
-		bool FUN_005224E0(void) const;
+		bool Is_Deployer(void) const;
 		bool Has_Deploy_Fire(void) const;
 		int Deploy_Or_Stop(void);
 		void Movement_AI(void);

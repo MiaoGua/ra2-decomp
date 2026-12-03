@@ -1,7 +1,1 @@
 vtable,offset,symbol,provider
-??_7IPXInterfaceClass@@6B@,0x54,?Build_Packet_CRC@WinsockInterfaceClass@@MAEXPAUWinsockBufferType@1@@Z,?Build_Packet_CRC@@YGXPAUWinsockBufferType@@@Z
-??_7IPXInterfaceClass@@6B@,0x58,?Passes_CRC_Check@WinsockInterfaceClass@@MAE_NPAUWinsockBufferType@1@@Z,?Passes_CRC_Check@@YG_NPAUWinsockBufferType@@@Z
-??_7UDPInterfaceClass@@6B@,0x54,?Build_Packet_CRC@WinsockInterfaceClass@@MAEXPAUWinsockBufferType@1@@Z,?Build_Packet_CRC@@YGXPAUWinsockBufferType@@@Z
-??_7UDPInterfaceClass@@6B@,0x58,?Passes_CRC_Check@WinsockInterfaceClass@@MAE_NPAUWinsockBufferType@1@@Z,?Passes_CRC_Check@@YG_NPAUWinsockBufferType@@@Z
-??_7WinsockInterfaceClass@@6B@,0x54,?Build_Packet_CRC@WinsockInterfaceClass@@MAEXPAUWinsockBufferType@1@@Z,?Build_Packet_CRC@@YGXPAUWinsockBufferType@@@Z
-??_7WinsockInterfaceClass@@6B@,0x58,?Passes_CRC_Check@WinsockInterfaceClass@@MAE_NPAUWinsockBufferType@1@@Z,?Passes_CRC_Check@@YG_NPAUWinsockBufferType@@@Z

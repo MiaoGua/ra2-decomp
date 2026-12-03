@@ -17,7 +17,7 @@
 #include "tracker.h"
 #include "vector.h"
 
-void __fastcall FUN_00735060(wchar_t * dest, char const * source, int limit);
+void __fastcall CharToWideString(wchar_t * dest, char const * source, int limit);
 extern wchar_t DAT_00887734[];
 extern char DAT_00889F64[];
 
@@ -94,7 +94,7 @@ bool CampaignClass::Read_INI(CCINIClass & ini)
 			char buffer[1024];
 			ini.Get_String(IniName, "Description", NULL, buffer, sizeof(buffer));
 			strcat(buffer, " - for debug/testing");
-			FUN_00735060(Description, buffer, -1);
+			CharToWideString(Description, buffer, -1);
 		}
 		return(true);
 	}

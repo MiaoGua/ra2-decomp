@@ -11,5 +11,5 @@ class MultiplayerBattle : public MultiplayerGameMode
 	public:
 		MultiplayerBattle(WideWstring const & title, WideWstring const & tooltip, Wstring const & inifile, Wstring const & mapfilter, bool aiallowed, int modeindex);
 		virtual ~MultiplayerBattle(void);
-		virtual bool vt_entry_40(void) override;
+		virtual bool AllowsComputerPlayers(void) override;
 };

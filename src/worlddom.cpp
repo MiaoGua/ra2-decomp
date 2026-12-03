@@ -180,7 +180,7 @@ int __fastcall Run_Dialog_Control(int resource, DLGPROC proc, OwnerDraw::DialogC
 #include <stddef.h>
 #include "stringtable.h"
 
-void FUN_00607FD0(HWND dialog);
+void DrawPendingCloseAnimation(HWND dialog);
 
 // FUNCTION: GAMEMD 0x007AF6C0
 BOOL CALLBACK Faction_Select_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
@@ -209,7 +209,7 @@ BOOL CALLBACK Faction_Select_Dialog_Proc(HWND window, UINT message, WPARAM wpara
 			case WM_PAINT:
 				OwnerDraw::Draw_Dialog_Back(window);
 				control->Draw(0);
-				FUN_00607FD0(window);
+				DrawPendingCloseAnimation(window);
 				ValidateRect(window, NULL);
 				return TRUE;
 
@@ -302,7 +302,7 @@ int ODMessageBox(const wchar_t * text, int type, bool (*callback)(void), bool la
 bool WOL_Wait_Callback(void);
 bool Test_Display_Mode_Dialog(int width, int height);
 bool Request_WDT_Cycle(void);
-int FUN_0079FC40(void);
+int Run_Quick_Match(void);
 void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool stretch, bool clrscrn_before, bool fullscreen);
 extern int DAT_00B77F94;
 extern int DAT_00B77F98;
@@ -380,11 +380,11 @@ int __fastcall WDT_Setup_Game(bool first_time)
 						if (campaign.Get()->Is_Different_Cycle()) {
 							rc_ptr<Campaign> rcampaign = *WDT_Get_Resumed_Campaign();
 							if (rcampaign.Get() != NULL && !rcampaign.Get()->Is_Different_Cycle()) {
-								FUN_0076ECD0(&rcampaign, DAT_00B77F98);
+								Present_WDT_Campaign(&rcampaign, DAT_00B77F98);
 							}
 						}
 						Session.House = DAT_00B77F94 == 3;
-						if (FUN_0076ED10(&campaign, DAT_00B77F98)) {
+						if (Select_WDT_Territory(&campaign, DAT_00B77F98)) {
 							g_MaxPlayers = 0;
 							RandomMapGen.SeedData.Fixup_WDT_Settings();
 							state = 5;
@@ -395,7 +395,7 @@ int __fastcall WDT_Setup_Game(bool first_time)
 					break;
 
 				case 5:
-					if (FUN_0079FC40() == 1) {
+					if (Run_Quick_Match() == 1) {
 						state = 6;
 					} else {
 						state = 4;
@@ -454,8 +454,8 @@ rc_ptr<WorldDominationTour::Campaign> DAT_00B77F68;
 // _$E114
 rc_ptr<WorldDominationTour::Campaign> DAT_00B77F78;
 
-rc_ptr<WorldDominationTour::CampaignProperties> __fastcall FUN_0076BE90(rc_ptr<WDTState> const & state);
-rc_ptr<WorldDominationTour::Campaign> __fastcall FUN_00764B30(Wstring const & name, rc_ptr<WorldDominationTour::CampaignProperties> const & props);
+rc_ptr<WorldDominationTour::CampaignProperties> __fastcall Create_WDT_Campaign_Properties(rc_ptr<WDTState> const & state);
+rc_ptr<WorldDominationTour::Campaign> __fastcall Create_WDT_Campaign(Wstring const & name, rc_ptr<WorldDominationTour::CampaignProperties> const & props);
 
 // FUNCTION: GAMEMD 0x007B0210
 rc_ptr<WDTState> * __cdecl WDT_Get_New_State(void)
@@ -467,7 +467,7 @@ rc_ptr<WDTState> * __cdecl WDT_Get_New_State(void)
 void __fastcall WDT_Start_New_Campaign(rc_ptr<WDTState> const & state)
 {
 	DAT_00B77F58 = state;
-	DAT_00B77F68 = FUN_00764B30(g_NickName, FUN_0076BE90(state));
+	DAT_00B77F68 = Create_WDT_Campaign(g_NickName, Create_WDT_Campaign_Properties(state));
 }
 
 // FUNCTION: GAMEMD 0x007B0290
@@ -480,19 +480,19 @@ rc_ptr<WDTState> * __cdecl WDT_Get_Resumed_State(void)
 void __fastcall WDT_Resume_Campaign(rc_ptr<WDTState> const & state)
 {
 	DAT_00B77F70 = state;
-	DAT_00B77F78 = FUN_00764B30(g_NickName, FUN_0076BE90(state));
+	DAT_00B77F78 = Create_WDT_Campaign(g_NickName, Create_WDT_Campaign_Properties(state));
 }
 
 char * DAT_00B77F54;
 
 // FUNCTION: GAMEMD 0x007B0310
-char * __cdecl FUN_007B0310(void)
+char * __cdecl WDT_Get_Unused_Pointer1(void)
 {
 	return DAT_00B77F54;
 }
 
 // FUNCTION: GAMEMD 0x007B0320
-void __fastcall FUN_007B0320(char * state)
+void __fastcall WDT_Set_Unused_Pointer1(char * state)
 {
 	if (DAT_00B77F54 != NULL) {
 		delete DAT_00B77F54;
@@ -503,13 +503,13 @@ void __fastcall FUN_007B0320(char * state)
 char * DAT_00B77F60;
 
 // FUNCTION: GAMEMD 0x007B0340
-char * __cdecl FUN_007B0340(void)
+char * __cdecl WDT_Get_Unused_Pointer2(void)
 {
 	return DAT_00B77F60;
 }
 
 // FUNCTION: GAMEMD 0x007B0350
-void __fastcall FUN_007B0350(char * state)
+void __fastcall WDT_Set_Unused_Pointer2(char * state)
 {
 	if (DAT_00B77F60 != NULL) {
 		delete DAT_00B77F60;

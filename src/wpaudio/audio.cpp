@@ -269,7 +269,7 @@ void Audio_Stop_All(void)
 }
 
 // FUNCTION: GAMEMD 0x00406F00
-void FUN_00406F00(void)
+void Audio_Pause_All(void)
 {
 	if (!ChronoScreenEffect::Active()) {
 		if (AudioMainDevice) {
@@ -313,7 +313,7 @@ void Audio_Update(void)
 }
 
 // FUNCTION: GAMEMD 0x00407000
-int FUN_00407000(void)
+int Audio_Device_Available(void)
 {
 	return AudioMainDevice != NULL;
 }

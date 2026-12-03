@@ -45,7 +45,7 @@
 // _$E38
 
 namespace Randomizer { extern Random2Class Global; }
-extern int __cdecl FUN_007B2730(void);
+extern int __cdecl Get_Simulated_Packet_Loss(void);
 extern bool DAT_00B7801C;
 
 // FUNCTION: GAMEMD 0x007B0D90
@@ -291,7 +291,7 @@ int IPXInterfaceClass::Message_Handler(HWND , UINT message, UINT , LONG lParam)
 					return(0);
 				}
 
-				int loss = FUN_007B2730();
+				int loss = Get_Simulated_Packet_Loss();
 				if (loss > 0) {
 					if (Randomizer::Global(0, 99) <= loss) {
 						return(0);

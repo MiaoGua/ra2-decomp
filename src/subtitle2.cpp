@@ -13,7 +13,7 @@
 #include <string.h>
 #include <wchar.h>
 
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 wchar_t * __fastcall wcstrim(wchar_t * buffer);
 void __stdcall Dispatch_Variable(wchar_t const * name, wchar_t * value, SubTitle * subtitle);
 
@@ -47,7 +47,7 @@ SubTitleParserClass::SubTitleParserClass(Straw & input)
 	wchar_t bom = 0;
 	mInput.Get(&bom, sizeof(wchar_t));
 	if (bom != 0xFEFF) {
-		FUN_004068E0("Error: Subtitle control file is not unicode!\n");
+		DebugString("Error: Subtitle control file is not unicode!\n");
 	}
 }
 
@@ -81,7 +81,7 @@ DynamicVectorClass<SubTitle *> * SubTitleParserClass::Get_Sub_Titles(char const 
 						SubTitle * subtitle = new SubTitle();
 
 						if (subtitle == NULL) {
-							FUN_004068E0("***** Failed to create SubTitle!\n");
+							DebugString("***** Failed to create SubTitle!\n");
 							break;
 						}
 
@@ -117,7 +117,7 @@ bool SubTitleParserClass::Parse_Sub_Title(wchar_t * string, SubTitle * subtitle)
 		wchar_t * separator = wcschr(string, L'=');
 
 		if (separator == NULL) {
-			FUN_004068E0("Error on line %d: syntax error\n", mLineNumber);
+			DebugString("Error on line %d: syntax error\n", mLineNumber);
 			return false;
 		}
 
@@ -134,7 +134,7 @@ bool SubTitleParserClass::Parse_Sub_Title(wchar_t * string, SubTitle * subtitle)
 			separator = wcschr(param, L'"');
 
 			if (separator == NULL) {
-				FUN_004068E0("Error on line %d: mismatched quotes\n", mLineNumber);
+				DebugString("Error on line %d: mismatched quotes\n", mLineNumber);
 				return false;
 			}
 
@@ -157,7 +157,7 @@ bool SubTitleParserClass::Parse_Sub_Title(wchar_t * string, SubTitle * subtitle)
 		}
 
 		if (wcslen(token) == 0) {
-			FUN_004068E0("Error on line %d: missing token\n", mLineNumber);
+			DebugString("Error on line %d: missing token\n", mLineNumber);
 			return false;
 		}
 
@@ -307,7 +307,7 @@ template class DynamicVectorClass<SubTitle *>;
 template class VectorClass<SubTitle *>;
 
 // FUNCTION: GAMEMD 0x006CA940
-bool __fastcall FUN_006CA940(Straw * straw, wchar_t * buffer, int length)
+bool __fastcall Read_Subtitle_Line(Straw * straw, wchar_t * buffer, int length)
 {
 	buffer[0] = 0;
 	bool eof = false;
@@ -351,7 +351,7 @@ wchar_t * SubTitleParserClass::Get_Next_Line(void)
 {
 	bool eof = false;
 	while (!eof) {
-		eof = FUN_006CA940(&mInput, mBuffer, 1024);
+		eof = Read_Subtitle_Line(&mInput, mBuffer, 1024);
 		++mLineNumber;
 		wchar_t * line = wcstrim(mBuffer);
 		if (wcslen(line) > 0 && *line != L';') return line;
@@ -371,7 +371,7 @@ bool SubTitleParserClass::Find_Movie_Entry(char const * moviename)
 			if (name) {
 				wcstrim(name);
 				if (_wcsicmp(name, movie) == 0) {
-					FUN_004068E0("Found movie entry %s\n", moviename);
+					DebugString("Found movie entry %s\n", moviename);
 					return true;
 				}
 			}

@@ -57,7 +57,7 @@
 
 namespace Unsorted { extern int CurrentFrame; }
 
-AudioEvent * __fastcall FUN_00750D40(Coord const & coord, AudioController * controller);
+AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioController * controller);
 
 extern "C" const CLSID CLSID_BombClass;
 
@@ -85,7 +85,7 @@ BombClass::BombClass(void) :
 // FUNCTION: GAMEMD 0x00438670
 BombClass::~BombClass(void)
 {
-	Audio.FUN_00405C00();
+	Audio.Shutdown();
 	Bombs.Delete(this);
 }
 
@@ -241,7 +241,7 @@ void BombListClass::Update(void)
 				bomb->ShouldPlayTickingSound = true;
 			} else {
 				Coord coord = bomb->Target->Position;
-				FUN_00750D40(coord, &bomb->Audio);
+				UpdatePositionalSound(coord, &bomb->Audio);
 			}
 		}
 	}

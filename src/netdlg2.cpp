@@ -112,25 +112,25 @@ bool __fastcall FUN_006951F0(char const * name, unsigned int length, char const 
 bool __fastcall FUN_00693B70(char * name, int type, bool flag);
 void Clear_Map_Start_Point_Count(void);
 
-int __fastcall FUN_004E37D0(int index);
-int __fastcall FUN_004E41D0(int index);
-int __fastcall FUN_004E4E60(int index);
-int __fastcall FUN_004E5940(int index);
+int __fastcall PlayerSideComboID(int index);
+int __fastcall PlayerColorComboID(int index);
+int __fastcall PlayerStartPositionComboID(int index);
+int __fastcall PlayerTeamComboID(int index);
 int __fastcall Slot_Control_Id(int index);
-int __fastcall FUN_004E4170(HWND dialog, int id, int flag);
+int __fastcall GetPlayerSideComboValue(HWND dialog, int id, int flag);
 void __fastcall Fill_Observer_Combo(HWND dialog, int id);
-void __fastcall FUN_004E3A00(HWND dialog, int id);
-void __fastcall FUN_004E4770(HWND dialog, int id);
-void __fastcall FUN_004E45A0(HWND dialog, int id);
-void __fastcall FUN_004E49A0(HWND dialog, int id, int value);
-void __fastcall FUN_004E5260(HWND dialog, int id);
-void __fastcall FUN_004E5CB0(HWND dialog, int id);
-void __fastcall FUN_004E50C0(HWND dialog, int id);
-void __fastcall FUN_004E5B60(HWND dialog, int id);
+void __fastcall FillPlayerSideCombo(HWND dialog, int id);
+void __fastcall FillObserverColorCombo(HWND dialog, int id);
+void __fastcall FillPlayerColorCombo(HWND dialog, int id);
+void __fastcall SetPlayerColorCombo(HWND dialog, int id, int value);
+void __fastcall FillObserverStartPositionCombo(HWND dialog, int id);
+void __fastcall FillObserverTeamCombo(HWND dialog, int id);
+void __fastcall FillPlayerStartPositionCombo(HWND dialog, int id);
+void __fastcall FillPlayerTeamCombo(HWND dialog, int id);
 
 void __fastcall Enable_Local_Lobby_Options(HWND window, char flag);
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
-char * __fastcall FUN_007350C0(wchar_t const * text);
+char * __fastcall Wide_To_Narrow(wchar_t const * text);
 bool __fastcall Is_Lobby_Entry_Token(Wstring const & name);
 int __fastcall Get_Selected_Country(SessionClass * session);
 int __fastcall Get_Selected_Color(SessionClass * session);
@@ -190,9 +190,9 @@ void __fastcall Refresh_Lobby_Slot_Controls(HWND dialog, bool flag);
 extern int DAT_00AC01A0;
 extern int DAT_00AC01D0;
 extern int DAT_00AC01E0;
-Surface * __fastcall FUN_004E3560(int index);
+Surface * __fastcall GetPlayerFlagSurface(int index);
 bool __fastcall Is_Lobby_Host_Player(int index);
-int __fastcall FUN_0060D320(HWND dialog);
+int __fastcall GetDialogID(HWND dialog);
 
 // FUNCTION: GAMEMD 0x005DAFE0
 void __fastcall _Net2DisplayUsers(bool x)
@@ -208,7 +208,7 @@ void __fastcall _Net2DisplayUsers(bool x)
 	} else {
 		lower = WS_Next_Lower_Dialog(lower);
 		while (lower) {
-			int id = FUN_0060D320(lower);
+			int id = GetDialogID(lower);
 			if (id == 0xbc || id == 0xbd) {
 				found = true;
 				break;
@@ -256,7 +256,7 @@ void __fastcall _Net2DisplayUsers(bool x)
 			wchar_t hname[128];
 			swprintf(info, L"%s", Session.Players[i]->Name);
 			int country = Session.Players[i]->Get_Country();
-			Surface * surf = FUN_004E3560(country);
+			Surface * surf = GetPlayerFlagSurface(country);
 			switch (country) {
 			case 0:
 				swprintf(hname, L"%s", StringTable::LoadString("TXT_GDI", NULL, "D:\\ra2mdpost\\netdlg2.cpp", 398));
@@ -482,7 +482,7 @@ void __fastcall Net2EncodeGameopt(char *out)
 		int start = entry->Get_Start();
 		int team = entry->Get_Team();
 		wchar_t const *player_name = Session.Players[i]->Name;
-		sprintf(useroptions + strlen(useroptions), "%s,%d,%d,%d,%d,%x,%x,%x,", FUN_007350C0(player_name), country, color,
+		sprintf(useroptions + strlen(useroptions), "%s,%d,%d,%d,%d,%x,%x,%x,", Wide_To_Narrow(player_name), country, color,
 		        start, team, 0, 0, 0);
 	}
 	useroptions[strlen(useroptions) - 1] = ':';
@@ -514,7 +514,7 @@ void __fastcall Net2SetAccept(char * who, int status)
 
 	int offset = -1;
 	for (int i = 0; i < Session.Players.Count(); i++) {
-		if (strcmpi(FUN_007350C0(Session.Players[i]->Name), who) == 0) {
+		if (strcmpi(Wide_To_Narrow(Session.Players[i]->Name), who) == 0) {
 			offset = i;
 			break;
 		}
@@ -539,7 +539,7 @@ int __fastcall Net2GetAccept(char * who)
 
 	int offset = -1;
 	for (int i = 0; i < Session.Players.Count(); i++) {
-		if (strcmpi(FUN_007350C0(Session.Players[i]->Name), who) == 0) {
+		if (strcmpi(Wide_To_Narrow(Session.Players[i]->Name), who) == 0) {
 			offset = i;
 		}
 	}
@@ -555,7 +555,7 @@ int __fastcall Net2SetHouseAndColor(char * who, int house, int color, int start,
 {
 	int offset = -1;
 	for (int i = 0; i < 8; i++) {
-		char * name = FUN_007350C0(Session.Slots[i]->Name);
+		char * name = Wide_To_Narrow(Session.Slots[i]->Name);
 		if (strcmpi(name, who) == 0) {
 			offset = i;
 			break;
@@ -586,28 +586,28 @@ int __fastcall Net2SetHouseAndColor(char * who, int house, int color, int start,
 		node->Set_Team(team);
 	}
 
-	int id = FUN_004E37D0(offset);
-	bool random = FUN_004E4170(dialog, id, -1) == -3;
+	int id = PlayerSideComboID(offset);
+	bool random = GetPlayerSideComboValue(dialog, id, -1) == -3;
 	if (house == -3) {
 		if (!random) {
 			Fill_Observer_Combo(dialog, id);
-			FUN_004E5260(dialog, FUN_004E4E60(offset));
-			FUN_004E5CB0(dialog, FUN_004E5940(offset));
+			FillObserverStartPositionCombo(dialog, PlayerStartPositionComboID(offset));
+			FillObserverTeamCombo(dialog, PlayerTeamComboID(offset));
 			int box = Slot_Control_Id(offset);
 			SendMessage(GetDlgItem(dialog, box), 0x4f1, 0, 1);
-			id = FUN_004E41D0(offset);
-			FUN_004E4770(dialog, id);
-			FUN_004E49A0(dialog, id, 8);
+			id = PlayerColorComboID(offset);
+			FillObserverColorCombo(dialog, id);
+			SetPlayerColorCombo(dialog, id, 8);
 		}
 	} else if (random) {
-		FUN_004E3A00(dialog, id);
-		FUN_004E50C0(dialog, FUN_004E4E60(offset));
-		FUN_004E5B60(dialog, FUN_004E5940(offset));
+		FillPlayerSideCombo(dialog, id);
+		FillPlayerStartPositionCombo(dialog, PlayerStartPositionComboID(offset));
+		FillPlayerTeamCombo(dialog, PlayerTeamComboID(offset));
 		int box = Slot_Control_Id(offset);
 		SendMessage(GetDlgItem(dialog, box), 0x4f1, 0, 0);
-		id = FUN_004E41D0(offset);
-		FUN_004E45A0(dialog, id);
-		FUN_004E49A0(dialog, id, -2);
+		id = PlayerColorComboID(offset);
+		FillPlayerColorCombo(dialog, id);
+		SetPlayerColorCombo(dialog, id, -2);
 	}
 
 	if (Session.Slots[offset]->Get_Color() != color) {
@@ -698,12 +698,12 @@ extern int DAT_008316A4;
 extern bool DAT_00AC0269;
 extern int MessageLoopCount;
 int __fastcall Peek_Windows_Message(MSG * msg, HWND window, unsigned int filter_min, unsigned int filter_max, unsigned int remove);
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 int __fastcall Request_To_Join(int index, char flag);
 void __fastcall Unjoin_Game(int game_index);
 BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
-void FUN_0072CF40(void);
-void FUN_0072CF90(void);
+void Load_Game_Setup_Art(void);
+void Free_Game_Setup_Art(void);
 void Send_Start_Reminder(void);
 void __fastcall Seat_First_Player(int slot);
 void __fastcall Apply_All_Slot_Team_Selections(HWND dialog);
@@ -734,7 +734,7 @@ static inline bool Net2_Teams_Allowed(MultiplayerGameMode * mode)
 			}
 		}
 	}
-	return(team < 0 || mode->vt_entry_04());
+	return(team < 0 || mode->IsCooperative());
 }
 
 // FUNCTION: GAMEMD 0x005DC350
@@ -796,7 +796,7 @@ bool Net2Remote_Connect(void)
 				Net2ServiceGameList();
 
 				if (!DAT_00AC0230 && JoinState == JOIN_WAIT_CONFIRM) {
-					FUN_004068E0("Timing out LAN join request!\n");
+					DebugString("Timing out LAN join request!\n");
 					Unjoin_Game(CurGame);
 					JoinState = JOIN_NOTHING;
 					Send_Join_Queries(0, 0, 1, 0);
@@ -836,7 +836,7 @@ bool Net2Remote_Connect(void)
 				Unjoin_Game(CurGame);
 				JoinState = JOIN_NOTHING;
 				WS_Destroy_Dialog(WS_Top_Window(), 0);
-				FUN_0072CF90();
+				Free_Game_Setup_Art();
 				Reset_Slots();
 				game_list_dialog = WS_Create_Dialog(ProgramInstance, IDD_MPLAYER_GAME_LIST, MainWindow, MPlayer_Game_List_Dialog_Proc, 0);
 				UI::RegisterWindow(game_list_dialog, IDD_MPLAYER_GAME_LIST);
@@ -877,7 +877,7 @@ bool Net2Remote_Connect(void)
 				JoinState = JOIN_NOTHING;
 				WS_Destroy_Dialog(NULL, 0);
 				_netresponse = 0;
-				FUN_0072CF90();
+				Free_Game_Setup_Art();
 				CurGame = 0;
 				Clear_Vector(&Session.Players);
 				Clear_Slot_Lists();
@@ -978,7 +978,7 @@ bool Net2Remote_Connect(void)
 			}
 
 			for (i = 0; i < Session.Games.Count(); i++) {
-				if (ok && !stricmp(FUN_007350C0(Session.Games[i]->Name), Session.Handle)) {
+				if (ok && !stricmp(Wide_To_Narrow(Session.Games[i]->Name), Session.Handle)) {
 					ODMessageBox(StringTable::LoadString("TXT_GAMENAME_MUSTBE_UNIQUE", NULL, "D:\\ra2mdpost\\netdlg2.cpp", 0x68d), 0, Net2Callback);
 					ok = false;
 					break;
@@ -1040,7 +1040,7 @@ bool Net2Remote_Connect(void)
 
 				CurGame = Session.Games.Count() - 1;
 
-				FUN_0072CF40();
+				Load_Game_Setup_Art();
 				HWND host_dialog = WS_Create_Dialog(ProgramInstance, IDD_MPLAYER_HOST, MainWindow, MPlayer_Host_Dialog_Proc, 0);
 				UI::RegisterWindow(host_dialog, IDD_MPLAYER_HOST);
 				SendMessage(host_dialog, OD_SETTOP, 0, 1);
@@ -1059,7 +1059,7 @@ bool Net2Remote_Connect(void)
 
 		if (_netresponse == 1 && WS_Top_Window_ID() == IDD_MPLAYER_GUEST) {
 			while (WS_Destroy_Dialog(NULL, 0) == true) {}
-			FUN_0072CF90();
+			Free_Game_Setup_Art();
 
 			if (JoinState == 3) {
 				if (!Net2ReadyToGo(0)) {
@@ -1134,7 +1134,7 @@ bool Net2Remote_Connect(void)
 			}
 
 			WideWstring message;
-			if (!mode->vt_entry_14(&message)) {
+			if (!mode->ValidateGameOptions(&message)) {
 				PMessagePrintf(-1, message.get());
 				EnableWindow(GetDlgItem(WS_Top_Window(), 0x588), TRUE);
 				_netresponse = 0;
@@ -1215,7 +1215,7 @@ bool Net2Remote_Connect(void)
 			memset(responses, 0, sizeof(responses));
 			int num_responses = 0;
 			bool send_scenario = false;
-			FUN_004068E0("About to wait for 'GO' response.\n");
+			DebugString("About to wait for 'GO' response.\n");
 			CDTimerClass<SystemTimerClass> response_timer;
 			response_timer = TIMER_SECOND * 10;
 
@@ -1227,13 +1227,13 @@ bool Net2Remote_Connect(void)
 						if (Session.Players[i]->Address == Session.GAddress) {
 							if (!responses[i]) {
 								if (Session.GPacket.Command == NET_REQ_SCENARIO) {
-									FUN_004068E0("Received REQ_SCENARIO packet.\n");
+									DebugString("Received REQ_SCENARIO packet.\n");
 									responses[i] = Session.GPacket.Command;
 									send_scenario = true;
 									num_responses++;
 								}
 								if (Session.GPacket.Command == NET_READY_TO_GO) {
-									FUN_004068E0("Received READY_TO_GO packet.\n");
+									DebugString("Received READY_TO_GO packet.\n");
 									responses[i] = Session.GPacket.Command;
 									num_responses++;
 								}
@@ -1244,7 +1244,7 @@ bool Net2Remote_Connect(void)
 			} while (num_responses < Session.Players.Count() - 1 && response_timer);
 
 			WS_Destroy_Dialog(NULL, 0);
-			FUN_0072CF90();
+			Free_Game_Setup_Art();
 			Darken_Surface(NULL, true);
 
 			if (send_scenario) {
@@ -1346,15 +1346,15 @@ namespace OwnerDraw {
 	char const * __fastcall GetTooltipStringLabel(HWND dialog, HWND control);
 }
 namespace Game { extern int ObserverMode; extern int PlayerColor; }
-void __fastcall FUN_00607FD0(HWND window);
-void __fastcall FUN_0060AAA0(HWND window);
+void __fastcall DrawPendingCloseAnimation(HWND window);
+void __fastcall NotifyCustomTextChildrenTransitionComplete(HWND window);
 void __fastcall Update_Observer_Buttons(HWND window);
 void Write_Observer_Mode(void);
 void __fastcall Send_Chat_Message(HWND window, int printcolor, int color);
 void __fastcall FUN_00600C70(LPARAM lparam, bool flag);
 WideWstring __fastcall Limit_Name_Text(HWND edit);
 void __fastcall FUN_005C6120(DynamicVectorClass<NodeNameType *> * vec);
-char * __fastcall FUN_007350C0(wchar_t const * text);
+char * __fastcall Wide_To_Narrow(wchar_t const * text);
 extern wchar_t DAT_008304FC[];
 extern bool DAT_00AC0269;
 
@@ -1431,8 +1431,8 @@ BOOL CALLBACK MPlayer_Game_List_Dialog_Proc(HWND window, UINT message, WPARAM wp
 				edit = GetDlgItem(window, 0x541);
 				SendMessage(edit, 0x4b2, 0, (LPARAM)name);
 			}
-			if (strcmp(FUN_007350C0(name), Session.Handle) != 0) {
-				strcpy(Session.Handle, FUN_007350C0(name));
+			if (strcmp(Wide_To_Narrow(name), Session.Handle) != 0) {
+				strcpy(Session.Handle, Wide_To_Narrow(name));
 				Send_Join_Queries(0, 0, 1, 0);
 				_Net2DisplayUsers(false);
 			}
@@ -1544,7 +1544,7 @@ BOOL CALLBACK MPlayer_Game_List_Dialog_Proc(HWND window, UINT message, WPARAM wp
 		return(0);
 
 	case 0x4ec:
-		FUN_0060AAA0(window);
+		NotifyCustomTextChildrenTransitionComplete(window);
 		return(0);
 
 	case WM_DRAWITEM:
@@ -1553,7 +1553,7 @@ BOOL CALLBACK MPlayer_Game_List_Dialog_Proc(HWND window, UINT message, WPARAM wp
 
 	case WM_PAINT:
 		OwnerDraw::Paint(window);
-		FUN_00607FD0(window);
+		DrawPendingCloseAnimation(window);
 		ValidateRect(window, NULL);
 		return(0);
 
@@ -1607,33 +1607,33 @@ void __fastcall Send_Chat_Message(HWND window, int printcolor, int color)
 
 void __fastcall Fill_Side_Combos(HWND dialog);
 void Init_Color_Entries(void);
-void __fastcall FUN_004E4820(HWND dialog);
-void FUN_004E4F50(void);
-void __fastcall FUN_004E5310(HWND dialog);
-void FUN_004E5AC0(void);
-void __fastcall FUN_004E5D60(HWND dialog);
+void __fastcall FillPlayerColorCombos(HWND dialog);
+void InitStartPositionEntries(void);
+void __fastcall FillPlayerStartPositionCombos(HWND dialog);
+void InitTeamLabels(void);
+void __fastcall FillPlayerTeamCombos(HWND dialog);
 void __fastcall Apply_Default_Slot_Teams(int arg);
 void __fastcall Lock_Slots(HWND dialog, int arg);
 void __fastcall Select_Player_Side(HWND dialog, int side);
 void __fastcall Select_Player_Color(HWND dialog, int side);
 bool __fastcall FUN_005E7BF0(int slot);
-int __fastcall FUN_004E3830(int id);
-int __fastcall FUN_004E4230(int id);
-int __fastcall FUN_004E4EC0(int id);
-int __fastcall FUN_004E59A0(int id);
+int __fastcall PlayerSlotFromSideCombo(int id);
+int __fastcall PlayerSlotFromColorCombo(int id);
+int __fastcall PlayerSlotFromStartPositionCombo(int id);
+int __fastcall PlayerSlotFromTeamCombo(int id);
 void __fastcall Set_Slot_Country(HWND dialog, int combo);
 void __fastcall Apply_Slot_Color_Selection(HWND dialog, int combo);
 void __fastcall Set_Slot_Color(HWND dialog, int combo);
 void __fastcall Apply_Slot_Team_Selection(HWND dialog, int combo);
-int __fastcall FUN_004E4E20(HWND dialog, int id, int index);
-int __fastcall FUN_004E5900(HWND dialog, int id, int index);
-int __fastcall FUN_004E6030(HWND dialog, int id, int index);
+int __fastcall GetPlayerColorComboValue(HWND dialog, int id, int index);
+int __fastcall GetPlayerStartPositionComboValue(HWND dialog, int id, int index);
+int __fastcall GetPlayerTeamComboValue(HWND dialog, int id, int index);
 void __fastcall FUN_005E3850(char const * name, char const * options);
 void __fastcall FUN_005E3720(char const * options);
 int __fastcall Control_Slot(int id);
-wchar_t const * __fastcall FUN_004E42A0(int color);
+wchar_t const * __fastcall GetPlayerColorTooltip(int color);
 wchar_t const * __fastcall Side_Name(int side);
-NodeNameType * __fastcall FUN_005E9B20(HWND dialog, int id, int index);
+int __fastcall Get_Combo_Selection_Data(HWND dialog, int id, int index);
 wchar_t const * __fastcall Entry_Type_Name(NodeNameType * slot);
 extern bool DAT_00AC11C2;
 extern bool Net2GameStarted;
@@ -1649,12 +1649,12 @@ void __fastcall Display_Game_Mode_Name(HWND dialog, MultiplayerGameMode * mode);
 void __fastcall Set_Skirmish_Dialog_Text(HWND dialog);
 void __fastcall Load_Random_Map_Preview(HWND dialog);
 int __fastcall FUN_005E6520(int value);
-void __fastcall FUN_004E4FC0(int count);
+void __fastcall ResetAvailableStartPositions(int count);
 void __fastcall Clear_Observer_Slots(HWND dialog);
 bool __fastcall Reset_AI_Slots(HWND dialog);
 int __fastcall FUN_005E68A0(HWND window);
 void __fastcall FUN_005E74E0(HWND dialog);
-bool FUN_00608070(HWND dialog);
+bool RunCloseAnimationIfNeeded(HWND dialog);
 void __fastcall Save_Lobby_Options(HWND dialog, SessionOptionsClass * out);
 void __fastcall Change_Lobby_Slot_Entry(HWND dialog, int id, NodeNameType * node, int flag);
 bool Is_Host(void);
@@ -1668,7 +1668,7 @@ extern bool IsRandomMap;
 
 static inline int Net2_Spot_Limit(int count)
 {
-	if (Session.MPGameMode && Session.MPGameMode->vt_entry_04() && Scen->NumCoopHumanStartSpots <= count) {
+	if (Session.MPGameMode && Session.MPGameMode->IsCooperative() && Scen->NumCoopHumanStartSpots <= count) {
 		return(Scen->NumCoopHumanStartSpots);
 	}
 	return(count);
@@ -1716,7 +1716,7 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 		if (Progress.Has_Dialog()) {
 			Progress.Display_Progress();
 		}
-		FUN_00607FD0(window);
+		DrawPendingCloseAnimation(window);
 		ValidateRect(window, NULL);
 		break;
 
@@ -1748,7 +1748,7 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 				break;
 			}
 			if (Is_Host()) {
-				NodeNameType * node = FUN_005E9B20(window, LOWORD(wparam), -1);
+				NodeNameType * node = (NodeNameType *)Get_Combo_Selection_Data(window, LOWORD(wparam), -1);
 				Change_Lobby_Slot_Entry(window, LOWORD(wparam), node, 2);
 			}
 			break;
@@ -1791,9 +1791,9 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 				break;
 			}
 			int scenario = Session.Options.ScenarioIndex;
-			bool wasfirst = (Session.MPGameMode == NULL) || Session.MPGameMode->vt_entry_40();
+			bool wasfirst = (Session.MPGameMode == NULL) || Session.MPGameMode->AllowsComputerPlayers();
 			bool wassecond = (Session.MPGameMode == NULL) || Session.MPGameMode->AllowsObservers();
-			FUN_00608070(window);
+			RunCloseAnimationIfNeeded(window);
 			ShowWindow(window, SW_HIDE);
 			IsRandomMap = false;
 			if (FUN_005E68A0(MainWindow) == 2) {
@@ -1816,13 +1816,13 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 			ShowWindow(window, SW_SHOW);
 			Set_Skirmish_Dialog_Text(window);
 			Load_Random_Map_Preview(window);
-			FUN_004E4FC0(Net2_Spot_Limit(FUN_005E6520(Session.Options.ScenarioIndex)));
-			FUN_004E5310(window);
-			FUN_004E5D60(window);
+			ResetAvailableStartPositions(Net2_Spot_Limit(FUN_005E6520(Session.Options.ScenarioIndex)));
+			FillPlayerStartPositionCombos(window);
+			FillPlayerTeamCombos(window);
 			Apply_All_Slot_Start_Selections(window);
 			Apply_Allies_Allowed_To_Slots();
 			Apply_Default_Slot_Teams(-1);
-			bool isfirst = (Session.MPGameMode == NULL) || Session.MPGameMode->vt_entry_40();
+			bool isfirst = (Session.MPGameMode == NULL) || Session.MPGameMode->AllowsComputerPlayers();
 			bool issecond = (Session.MPGameMode == NULL) || Session.MPGameMode->AllowsObservers();
 			if (wassecond && !issecond) {
 				Clear_Observer_Slots(window);
@@ -1864,19 +1864,19 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 		UI::CenterWindow(window);
 		Fill_Side_Combos(window);
 		Init_Color_Entries();
-		FUN_004E4820(window);
+		FillPlayerColorCombos(window);
 		Select_Player_Side(window, Session.LocalSlot);
 		Select_Player_Color(window, Session.LocalSlot);
-		FUN_004E4F50();
+		InitStartPositionEntries();
 		for (int i = 0; i < 8; i++) {
 			Session.Options.AISlots.Starts[i] = -2;
 		}
-		FUN_004E5AC0();
+		InitTeamLabels();
 		for (int j = 0; j < 8; j++) {
 			Session.Options.AISlots.Allies[j] = -2;
 		}
 		Apply_Lobby_Session_Options(window, &Session.LAN);
-		FUN_004E5D60(window);
+		FillPlayerTeamCombos(window);
 		Apply_Default_Slot_Teams(-1);
 		_Net2DisplayUsers(false);
 		if (Session.MPGameMode && !Session.MPGameMode->AllowsObservers()) {
@@ -1884,11 +1884,11 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 			Game::ObserverMode = 0;
 			Update_Observer_Buttons(NULL);
 			Session.Slots[0]->Slot.SpectatorFlag = 0;
-			Session.Slots[0]->Set_Country(Session.MPGameMode->vt_entry_28());
+			Session.Slots[0]->Set_Country(Session.MPGameMode->DefaultPlayerCountry());
 			Session.Slots[0]->Set_Color(-2);
 			Session.Slots[0]->Set_Start(-2);
 			Session.Slots[0]->Set_Team(-2);
-			FUN_004E4820(window);
+			FillPlayerColorCombos(window);
 		}
 		Enable_Lobby_Slot_Options(window, 0, true);
 		Change_Scenario_Slots(window, -1, Session.Options.ScenarioIndex);
@@ -1900,8 +1900,8 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 		Display_Game_Mode_Name(window, Session.MPGameMode);
 		Set_Skirmish_Dialog_Text(window);
 		Load_Random_Map_Preview(window);
-		FUN_004E4FC0(Net2_Spot_Limit(FUN_005E6520(Session.Options.ScenarioIndex)));
-		FUN_004E5310(window);
+		ResetAvailableStartPositions(Net2_Spot_Limit(FUN_005E6520(Session.Options.ScenarioIndex)));
+		FillPlayerStartPositionCombos(window);
 		Options_Dialog_Proc(window, OD_SUBCLASSED, wparam, lparam);
 		Net2DisplayGameList();
 		break;
@@ -1933,7 +1933,7 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 		return(0);
 
 	case 0x4ec:
-		FUN_0060AAA0(window);
+		NotifyCustomTextChildrenTransitionComplete(window);
 		break;
 
 	case 0x4e9: {
@@ -1942,18 +1942,18 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 		if (request->Window && request->Index != -1) {
 			int id = GetDlgCtrlID(request->Window);
 			if (Control_Slot(id) == -1) {
-				if (FUN_004E3830(id) == -1) {
-					if (FUN_004E4230(id) != -1) {
-						request->Text = FUN_004E42A0(FUN_004E4E20(window, id, request->Index));
+				if (PlayerSlotFromSideCombo(id) == -1) {
+					if (PlayerSlotFromColorCombo(id) != -1) {
+						request->Text = GetPlayerColorTooltip(GetPlayerColorComboValue(window, id, request->Index));
 					}
 				} else {
-					int side = FUN_004E4170(window, id, request->Index);
+					int side = GetPlayerSideComboValue(window, id, request->Index);
 					if (side != -1) {
 						request->Text = Side_Name(side);
 					}
 				}
 			} else {
-				request->Text = Entry_Type_Name(FUN_005E9B20(window, id, request->Index));
+				request->Text = Entry_Type_Name((NodeNameType *)Get_Combo_Selection_Data(window, id, request->Index));
 			}
 		}
 	}
@@ -2061,13 +2061,13 @@ int __fastcall Request_To_Join(int index, char flag)
 		return(false);
 	}
 
-	if (strcmp(Session.Handle, FUN_007350C0(DAT_00AC117C)) == 0 ||
-		strcmp(Session.Handle, FUN_007350C0(DAT_00AC1180)) == 0 ||
-		strcmp(Session.Handle, FUN_007350C0(DAT_00AC1184)) == 0 ||
-		strcmp(Session.Handle, FUN_007350C0(DAT_00AC1188)) == 0 ||
-		strcmp(Session.Handle, FUN_007350C0(DAT_00AC118C)) == 0 ||
-		strcmp(Session.Handle, FUN_007350C0(DAT_00AC1190)) == 0 ||
-		strcmp(Session.Handle, FUN_007350C0(DAT_00AC1194)) == 0 ||
+	if (strcmp(Session.Handle, Wide_To_Narrow(DAT_00AC117C)) == 0 ||
+		strcmp(Session.Handle, Wide_To_Narrow(DAT_00AC1180)) == 0 ||
+		strcmp(Session.Handle, Wide_To_Narrow(DAT_00AC1184)) == 0 ||
+		strcmp(Session.Handle, Wide_To_Narrow(DAT_00AC1188)) == 0 ||
+		strcmp(Session.Handle, Wide_To_Narrow(DAT_00AC118C)) == 0 ||
+		strcmp(Session.Handle, Wide_To_Narrow(DAT_00AC1190)) == 0 ||
+		strcmp(Session.Handle, Wide_To_Narrow(DAT_00AC1194)) == 0 ||
 		Is_Lobby_Entry_Token(Session.Handle)) {
 		PMessagePrintf(ColorSystem, StringTable::LoadString("ERROR:NameIsReservedWord", NULL, "D:\\ra2mdpost\\netdlg2.cpp", 0xe9e));
 		VocClass::PlayGlobal(Rule->SystemError, 1.0f, 0x2000);
@@ -2177,7 +2177,7 @@ void Send_Join_Queries(int gamenow, int playernow, int chatnow, int init)
 		memset (&packet, 0, sizeof(GlobalPacketType));
 
 		packet.Command = NET_QUERY_PLAYER;
-		strcpy (packet.Name, FUN_007350C0(Session.Games[CurGame]->Name));
+		strcpy (packet.Name, Wide_To_Narrow(Session.Games[CurGame]->Name));
 
 		Ipx.Send_Global_Message (&packet,
 			sizeof(GlobalPacketType), 0, NULL);
@@ -2226,12 +2226,12 @@ bool Process_Global_Packet(GlobalPacketType * packet, IPXAddressClass * address)
 
 	if (packet->Command == NET_QUERY_GAME && Session.NetStealth == 0) {
 		if (wcslen(Session.GameName) > 0 &&
-			(!Session.NetOpen || !stricmp(Session.Handle, FUN_007350C0(Session.GameName)))) {
-			if (stricmp(Session.Handle, FUN_007350C0(Session.GameName)) == 0 || ScenarioActive) {
+			(!Session.NetOpen || !stricmp(Session.Handle, Wide_To_Narrow(Session.GameName)))) {
+			if (stricmp(Session.Handle, Wide_To_Narrow(Session.GameName)) == 0 || ScenarioActive) {
 				memset(&mypacket, 0, sizeof(GlobalPacketType));
 
 				mypacket.Command = NET_ANSWER_GAME;
-				strcpy(mypacket.Name, FUN_007350C0(Session.GameName));
+				strcpy(mypacket.Name, Wide_To_Narrow(Session.GameName));
 				mypacket.GameInfo.IsOpen = Session.NetOpen;
 
 				Ipx.Send_Global_Message(&mypacket, sizeof(GlobalPacketType), 1, address, 0, 0);
@@ -2241,7 +2241,7 @@ bool Process_Global_Packet(GlobalPacketType * packet, IPXAddressClass * address)
 		}
 		return true;
 	} else if (packet->Command == NET_QUERY_PLAYER &&
-		!stricmp(packet->Name, FUN_007350C0(Session.GameName)) &&
+		!stricmp(packet->Name, Wide_To_Narrow(Session.GameName)) &&
 		wcslen(Session.GameName) > 0 && Session.NetStealth == 0 && JoinState >= JOIN_CONFIRMED) {
 		memset(&mypacket, 0, sizeof(GlobalPacketType));
 
@@ -2263,7 +2263,7 @@ bool Process_Global_Packet(GlobalPacketType * packet, IPXAddressClass * address)
 
 		Ipx.Send_Global_Message(&mypacket, sizeof(GlobalPacketType), 1, address, 0, 0);
 
-		if (!stricmp(packet->Name, FUN_007350C0(Session.Players[0]->Name))) {
+		if (!stricmp(packet->Name, Wide_To_Narrow(Session.Players[0]->Name))) {
 			FUN_005E32D0(true, true);
 			if (Session.MPGameMode) {
 				Session.MPGameMode->SendCampaignOptions();
@@ -2334,7 +2334,7 @@ static void Get_Join_Responses(void)
 		if (Session.GPacket.Command == NET_ANSWER_GAME) {
 			found = 0;
 			for (i = 1; i < Session.Games.Count(); i++) {
-				if (!stricmp(FUN_007350C0(Session.Games[i]->Name), Session.GPacket.Name)) {
+				if (!stricmp(Wide_To_Narrow(Session.Games[i]->Name), Session.GPacket.Name)) {
 					found = 1;
 
 					Session.Games[i]->Game.LastTime = TickCount;
@@ -2433,7 +2433,7 @@ static void Get_Join_Responses(void)
 				Reset_Guest_Acceptance();
 				dialog = WS_Find_Dialog(IDD_MPLAYER_GUEST);
 				Enable_Local_Lobby_Options(dialog, 1);
-				FUN_004068E0("New Player");
+				DebugString("New Player");
 				display_users = true;
 
 				if (JoinState >= JOIN_CONFIRMED) {
@@ -2487,7 +2487,7 @@ static void Get_Join_Responses(void)
 				Clear_Slot_Lists();
 				Reset_Slots();
 				Seat_First_Player(Session.GPacket.PlayerInfo.Slot);
-				FUN_0072CF40();
+				Load_Game_Setup_Art();
 				dialog = WS_Create_Dialog(ProgramInstance, IDD_MPLAYER_GUEST, MainWindow, MPlayer_Guest_Dialog_Proc, FALSE);
 				UI::RegisterWindow(dialog, IDD_MPLAYER_GUEST);
 				ShowWindow(dialog, SW_SHOWNORMAL);
@@ -2582,7 +2582,7 @@ static void Get_Join_Responses(void)
 
 		if (Session.GPacket.Command == NET_PUB_GAMEOPT) {
 			for (i = 0; i < Session.Players.Count(); i++) {
-				if (!stricmp(FUN_007350C0(Session.Players[i]->Name), Session.GPacket.Name)) {
+				if (!stricmp(Wide_To_Narrow(Session.Players[i]->Name), Session.GPacket.Name)) {
 					if (i != -1 && !Net2GameStarted) {
 						DecodePubGameopt(Session.GPacket.Options.Buf, Session.GPacket.Name);
 					}
@@ -2595,7 +2595,7 @@ static void Get_Join_Responses(void)
 		if (Session.GPacket.Command == NET_PRIV_GAMEOPT) {
 			char * opts = strdup(Session.GPacket.Message.Buf);
 			for (i = 0; i < 8; i++) {
-				char * name = FUN_007350C0(Session.Slots[i]->Name);
+				char * name = Wide_To_Narrow(Session.Slots[i]->Name);
 				if (!stricmp(name, Session.GPacket.Name)) {
 					if (i != -1 && !Net2GameStarted) {
 						char * tok;
@@ -2662,7 +2662,7 @@ static void Get_Join_Responses(void)
 
 		if (Session.GPacket.Command == NET_SIGN_OFF) {
 			for (i = 1; i < Session.Games.Count(); i++) {
-				if (!stricmp(FUN_007350C0(Session.Games[i]->Name), Session.GPacket.Name) &&
+				if (!stricmp(Wide_To_Narrow(Session.Games[i]->Name), Session.GPacket.Name) &&
 					Session.Games[i]->Address == Session.GAddress) {
 					if (i == CurGame) {
 						Clear_Slot_Lists();
@@ -2820,7 +2820,7 @@ static void Get_Join_Responses(void)
 				found = 0;
 				resend = 0;
 				for (i = 1; i < Session.Players.Count(); i++) {
-					if (!stricmp(FUN_007350C0(Session.Players[i]->Name), Session.GPacket.Name)) {
+					if (!stricmp(Wide_To_Narrow(Session.Players[i]->Name), Session.GPacket.Name)) {
 						if (Session.Players[i]->Address != Session.GAddress) {
 							found = 1;
 						} else {
@@ -2829,7 +2829,7 @@ static void Get_Join_Responses(void)
 						break;
 					}
 				}
-				if (!stricmp(FUN_007350C0(Session.Players[0]->Name), Session.GPacket.Name)) {
+				if (!stricmp(Wide_To_Narrow(Session.Players[0]->Name), Session.GPacket.Name)) {
 					found = 1;
 				}
 
@@ -2915,7 +2915,7 @@ static void Get_Join_Responses(void)
 					wcscpy(who->Name, Narrow_To_Wide(Session.GPacket.Name));
 					who->Address = Session.GAddress;
 					if (Session.MPGameMode) {
-						who->Set_Country(!Session.MPGameMode->IsCountryAllowed(Session.GPacket.PlayerInfo.House) ? Session.MPGameMode->vt_entry_28() : Session.GPacket.PlayerInfo.House);
+						who->Set_Country(!Session.MPGameMode->IsCountryAllowed(Session.GPacket.PlayerInfo.House) ? Session.MPGameMode->DefaultPlayerCountry() : Session.GPacket.PlayerInfo.House);
 					}
 					strcpy(who->Player.Serial, Session.GPacket.Serial);
 
@@ -2931,7 +2931,7 @@ static void Get_Join_Responses(void)
 						who->Slot.SpectatorFlag = 0;
 						if (Session.GPacket.PlayerInfo.House == -3) {
 							if (Session.MPGameMode) {
-								who->Set_Country(Session.MPGameMode->vt_entry_28());
+								who->Set_Country(Session.MPGameMode->DefaultPlayerCountry());
 							} else {
 								who->Set_Country(-2);
 							}
@@ -2940,7 +2940,7 @@ static void Get_Join_Responses(void)
 					who->Set_Color(color);
 					who->Set_Start(-2);
 					if (Session.MPGameMode) {
-						who->Set_Team(Session.MPGameMode->vt_entry_2C());
+						who->Set_Team(Session.MPGameMode->DefaultPlayerTeam());
 					} else {
 						who->Set_Team(-2);
 					}
@@ -3013,7 +3013,7 @@ BOOL CALLBACK MPlayer_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 		if (Progress.Has_Dialog()) {
 			Progress.Display_Progress();
 		}
-		FUN_00607FD0(window);
+		DrawPendingCloseAnimation(window);
 		ValidateRect(window, NULL);
 		return(0);
 
@@ -3047,40 +3047,40 @@ BOOL CALLBACK MPlayer_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 		if (request->Window && request->Index != -1) {
 			int id = GetDlgCtrlID(request->Window);
 			if (Control_Slot(id) == -1) {
-				if (FUN_004E3830(id) == -1) {
-					if (FUN_004E4230(id) != -1) {
-						request->Text = FUN_004E42A0(FUN_004E4E20(window, id, request->Index));
+				if (PlayerSlotFromSideCombo(id) == -1) {
+					if (PlayerSlotFromColorCombo(id) != -1) {
+						request->Text = GetPlayerColorTooltip(GetPlayerColorComboValue(window, id, request->Index));
 						return(1);
 					}
 				} else {
-					int side = FUN_004E4170(window, id, request->Index);
+					int side = GetPlayerSideComboValue(window, id, request->Index);
 					if (side != -1) {
 						request->Text = Side_Name(side);
 						return(1);
 					}
 				}
 			} else {
-				request->Text = Entry_Type_Name(FUN_005E9B20(window, id, request->Index));
+				request->Text = Entry_Type_Name((NodeNameType *)Get_Combo_Selection_Data(window, id, request->Index));
 			}
 		}
 		return(1);
 	}
 
 	case 0x4ec:
-		FUN_0060AAA0(window);
+		NotifyCustomTextChildrenTransitionComplete(window);
 		return(0);
 
 	case OD_SUBCLASSED: {
 		Fill_Side_Combos(window);
 		Init_Color_Entries();
-		FUN_004E4820(window);
-		FUN_004E4F50();
-		FUN_004E5310(window);
-		FUN_004E5AC0();
+		FillPlayerColorCombos(window);
+		InitStartPositionEntries();
+		FillPlayerStartPositionCombos(window);
+		InitTeamLabels();
 		for (int i = 0; i < 8; i++) {
 			Session.Options.AISlots.Allies[i] = -2;
 		}
-		FUN_004E5D60(window);
+		FillPlayerTeamCombos(window);
 		Apply_Default_Slot_Teams(-1);
 		Lock_Slots(window, Session.LocalSlot);
 		Select_Player_Side(window, Session.LocalSlot);
@@ -3140,17 +3140,17 @@ BOOL CALLBACK MPlayer_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 				return(0);
 			}
 			int id = LOWORD(wparam);
-			int a = FUN_004E3830(id);
-			int b = FUN_004E4230(id);
-			int c = FUN_004E4EC0(id);
-			int d = FUN_004E59A0(id);
+			int a = PlayerSlotFromSideCombo(id);
+			int b = PlayerSlotFromColorCombo(id);
+			int c = PlayerSlotFromStartPositionCombo(id);
+			int d = PlayerSlotFromTeamCombo(id);
 			int m = (a > b) ? a : b;
 			m = (m > c) ? m : c;
 			m = (m > d) ? m : d;
-			int sa = FUN_004E37D0(m);
-			int sb = FUN_004E41D0(m);
-			int sc = FUN_004E4E60(m);
-			int sd = FUN_004E5940(m);
+			int sa = PlayerSideComboID(m);
+			int sb = PlayerColorComboID(m);
+			int sc = PlayerStartPositionComboID(m);
+			int sd = PlayerTeamComboID(m);
 			if (m == a) {
 				Set_Slot_Country(window, sa);
 			} else if (m == b) {
@@ -3160,13 +3160,13 @@ BOOL CALLBACK MPlayer_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 			} else {
 				Apply_Slot_Team_Selection(window, sd);
 			}
-			int x = FUN_004E4170(window, sa, -1);
-			int y = FUN_004E4E20(window, sb, -1);
-			int z = FUN_004E5900(window, sc, -1);
-			int w = FUN_004E6030(window, sd, -1);
+			int x = GetPlayerSideComboValue(window, sa, -1);
+			int y = GetPlayerColorComboValue(window, sb, -1);
+			int z = GetPlayerStartPositionComboValue(window, sc, -1);
+			int w = GetPlayerTeamComboValue(window, sd, -1);
 			char buffer[64];
 			sprintf(buffer, "R%d,%d,%d,%d", x, y, z, w);
-			FUN_005E3850(FUN_007350C0(Session.GameName), buffer);
+			FUN_005E3850(Wide_To_Narrow(Session.GameName), buffer);
 			return(0);
 		}
 		}

@@ -68,7 +68,7 @@
 void __fastcall FUN_00489280(Coord const & coord, int damage, TechnoClass * source, WarheadTypeClass const * warhead, bool affecttiberium, HouseClass * house);
 void __fastcall FUN_0048A620(Coord coord, int damage, WarheadTypeClass const * warhead, bool forced, int flags);
 char const * __fastcall Voc_Name(int index);
-int __fastcall FUN_00753250(char const * name);
+int __fastcall Vox_From_Name(char const * name);
 void __fastcall FUN_0070F120(FootClass * unit, TalkType bubble);
 void __fastcall Hold_Scenario(int seconds);
 
@@ -94,7 +94,7 @@ void __fastcall FUN_006842F0(bool enable);
 void __fastcall FUN_005BF260(VQType movie, ThemeType theme, bool a, bool b, bool c);
 void __fastcall FUN_00752480(int index, int a, int b);
 void __fastcall Apply_Pending_Shroud(MapClass * map);
-void __fastcall FUN_00750F40(Coord const * coord, int mask);
+void __fastcall EndStaticSoundsAt(Coord const * coord, int mask);
 void __fastcall FUN_005BF390(VQType movie, bool pause);
 
 extern Cell DAT_00B0E680;
@@ -108,7 +108,7 @@ extern DynamicVectorClass<TriggerClass *> DAT_00A8EAE8;
 extern DynamicVectorClass<TagClass *> DAT_00B0E720;
 #define Tags DAT_00B0E720
 extern bool UserInputLocked;
-void __fastcall FUN_007315A0(void);
+void __fastcall CenterOnPlayerBase(void);
 extern wchar_t DAT_00887734[];
 extern char DAT_00889F64[];
 
@@ -349,7 +349,7 @@ void TActionClass::Read_INI(void)
 			break;
 
 		case 6:
-			Data.Value = FUN_00753250(text);
+			Data.Value = Vox_From_Name(text);
 			break;
 
 		case 7:
@@ -1203,7 +1203,7 @@ bool TActionClass::TAction_STOP_SOUND_AT(HouseClass * , ObjectClass * , TriggerC
 	if (object != NULL) {
 		object->Set_Ambient_Sound(-1);
 	} else {
-		FUN_00750F40(&coord, 1);
+		EndStaticSoundsAt(&coord, 1);
 	}
 	return(true);
 }
@@ -1567,7 +1567,7 @@ bool TActionClass::TAction_JUMP_VIEWPOINT(HouseClass * , ObjectClass * , Trigger
 // FUNCTION: GAMEMD 0x006E2850
 bool TActionClass::TAction_CENTER_ON_BASE(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	FUN_007315A0();
+	CenterOnPlayerBase();
 	return(true);
 }
 
@@ -2332,7 +2332,7 @@ bool TActionClass::TAction_SWITCH_TAB(HouseClass * , ObjectClass * , TriggerClas
 	if (tab >= 4 || tab < 0) {
 		return(false);
 	}
-	if (!Map.Column[tab].FUN_006ABAC0()) {
+	if (!Map.Column[tab].HasBuildables()) {
 		return(false);
 	}
 	Map.SetTab(tab);
@@ -2350,7 +2350,7 @@ bool TActionClass::TAction_FlashCameo(HouseClass * , ObjectClass * , TriggerClas
 		}
 	}
 	if (found < TechnoTypes.Count() && found >= 0) {
-		Map.FUN_006AC5F0(TechnoTypes[found], Data.Value);
+		Map.FlashCameoForType(TechnoTypes[found], Data.Value);
 		return(true);
 	}
 	return(false);

@@ -967,7 +967,7 @@ void BulletClass::Detonate(Coord const & coord)
 			if (!Is_Foot_Object(Payback) || !As_Foot(Payback)->IsAttackedByLocomotor) {
 				bool infactory = false;
 				if (TarCom != NULL && TarCom->Fetch_RTTI() == RTTI_UNIT) {
-					TechnoClass * contact = As_Unit(TarCom)->FUN_0065AD30(0);
+					TechnoClass * contact = As_Unit(TarCom)->GetNthLink(0);
 					if (contact != NULL && contact->Fetch_RTTI() == RTTI_BUILDING && ((BuildingClass *)contact)->Class->IsWeaponsFactory) {
 						if (Map[As_Unit(TarCom)->Get_Coord()].Cell_Building() == contact) {
 							infactory = true;

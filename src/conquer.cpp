@@ -166,7 +166,7 @@ void Ingame_Menu_Dialog(void)
 					break;
 
 				case 8:
-					Map.FUN_006586D0();
+					Map.Show_Diplomacy_Dialog();
 					if (SpecialDialog == 8) {
 						SpecialDialog = SDLG_NONE;
 					}
@@ -439,7 +439,7 @@ bool MapGen_Call_Back(void)
 namespace OwnerDraw {
 	char * __fastcall WideToCharString(char * dest, wchar_t const * src, int count);
 }
-char * __fastcall FUN_007350C0(wchar_t const * text);
+char * __fastcall Wide_To_Narrow(wchar_t const * text);
 wchar_t * __fastcall Narrow_To_Wide(char const * narrow);
 void Windows_Message_Handler(void);
 void Queue_Ipx_Clear(void);
@@ -447,15 +447,15 @@ void __fastcall Stamp_Their_Timing(int index);
 unsigned int Compute_Name_CRC_W(wchar_t * name);
 void Destroy_Connection(int id, int error);
 bool Process_Global_Packet(GlobalPacketType * packet, IPXAddressClass * address);
-void __fastcall FUN_00752B70(unsigned char taunt);
+void __fastcall PlayTaunt(unsigned char taunt);
 
 #include "ownertalk.h"
 extern int DAT_0081D4E4;
 
 static inline bool Same_Name(NodeNameType * a, NodeNameType * b)
 {
-	char * name = FUN_007350C0(a->Name);
-	return stricmp(name, FUN_007350C0(b->Name)) == 0;
+	char * name = Wide_To_Narrow(a->Name);
+	return stricmp(name, Wide_To_Narrow(b->Name)) == 0;
 }
 
 // FUNCTION: GAMEMD 0x0048D1E0
@@ -481,7 +481,7 @@ void IPX_Call_Back(void)
 				for (int i = 1; i < Session.Players.Count(); i++) {
 					unsigned short port = Session.PlayerPorts[i];
 					if (port) {
-						DebugString("Sending to %s\n", FUN_007350C0(Session.Players[i]->Name));
+						DebugString("Sending to %s\n", Wide_To_Narrow(Session.Players[i]->Name));
 						Ipx.Send_Global_Message(&packet, 0x5b, 0, &Session.Players[i]->Address, port, 0);
 						Windows_Message_Handler();
 						Ipx.Service();
@@ -489,9 +489,9 @@ void IPX_Call_Back(void)
 						for (int index = 0; index < 8; index++) {
 							if (Same_Name(Session.Slots[index], Session.Players[i])) {
 								if (TickCount() - Session.LastPortProbeTime[index] > 2400) {
-									DebugString("No PORT_PROBE from %s in the last 40 seconds\n", FUN_007350C0(Session.Players[i]->Name));
+									DebugString("No PORT_PROBE from %s in the last 40 seconds\n", Wide_To_Narrow(Session.Players[i]->Name));
 									if (Session.Players[i]->Slot.Port != port && Session.Players[i]->Slot.Port >= 0x400) {
-										DebugString("Sending to %s on mangled port from pserver\n", FUN_007350C0(Session.Players[i]->Name));
+										DebugString("Sending to %s on mangled port from pserver\n", Wide_To_Narrow(Session.Players[i]->Name));
 										Ipx.Send_Global_Message(&packet, 0x5b, 0, &Session.Players[i]->Address, Session.Players[i]->Slot.Port, 0);
 									}
 								}
@@ -532,7 +532,7 @@ void IPX_Call_Back(void)
 						if (Session.Type == GAME_INTERNET && Session.ViaPacketRouter) {
 							for (int i = 0; i < Ipx.Num_Connections(); i++) {
 								if (Ipx.Connection_ID(i) == Session.GPacket.Chat.ID) {
-									DebugString("Got NET_IM_STILL_HERE packet from %s.\n", FUN_007350C0(Ipx.Connection_Name(Session.GPacket.Chat.ID)));
+									DebugString("Got NET_IM_STILL_HERE packet from %s.\n", Wide_To_Narrow(Ipx.Connection_Name(Session.GPacket.Chat.ID)));
 									Stamp_Their_Timing(i);
 									break;
 								}
@@ -545,7 +545,7 @@ void IPX_Call_Back(void)
 					{
 						DebugString("Got NET_PORT_PROBE packet from %s - port = %d\n", Session.GPacket.Name, Session.GAddress.Get_Port());
 						for (int i = 0; i < Session.Players.Count(); i++) {
-							if (Session.Players[i]->Address.Is_Same_Node(Session.GAddress) && stricmp(FUN_007350C0(Session.Players[i]->Name), Session.GPacket.Name) == 0) {
+							if (Session.Players[i]->Address.Is_Same_Node(Session.GAddress) && stricmp(Wide_To_Narrow(Session.Players[i]->Name), Session.GPacket.Name) == 0) {
 								for (int index = 0; index < 8; index++) {
 									if (Same_Name(Session.Slots[index], Session.Players[i])) {
 										Session.LastPortProbeTime[index] = TickCount();
@@ -662,7 +662,7 @@ void IPX_Call_Back(void)
 						}
 						if (msg_ok) {
 							if ((Session.LANTaunts && Session.Type == GAME_IPX) || (Session.WOLTaunts && Session.Type == GAME_INTERNET)) {
-								FUN_00752B70(Session.GPacket.Taunt.ID);
+								PlayTaunt(Session.GPacket.Taunt.ID);
 							}
 						}
 						break;
@@ -672,7 +672,7 @@ void IPX_Call_Back(void)
 					{
 						DebugString("Processing NET_PROGRESS_REPORT\n");
 						for (int i = 0; i < Session.Players.Count(); i++) {
-							if (Session.Players[i]->Address.Is_Same_Node(Session.GAddress) && stricmp(FUN_007350C0(Session.Players[i]->Name), Session.GPacket.Name) == 0) {
+							if (Session.Players[i]->Address.Is_Same_Node(Session.GAddress) && stricmp(Wide_To_Narrow(Session.Players[i]->Name), Session.GPacket.Name) == 0) {
 								Progress.Set_Progress_Percent(i, Session.GPacket.Progress.Percent);
 								break;
 							}

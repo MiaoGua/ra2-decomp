@@ -23,7 +23,7 @@
 
 namespace fastmath { double __cdecl sqrt(double x); double __cdecl tan(double x); double __cdecl atan(double x); }
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
-char * __fastcall FUN_007350C0(wchar_t const * text);
+char * __fastcall Wide_To_Narrow(wchar_t const * text);
 extern "C" wchar_t * __cdecl wcsstr(wchar_t const *, wchar_t const *);
 void __fastcall Localize_Profile_Date(Wstring * from, WideWstring * to);
 
@@ -69,7 +69,7 @@ char __fastcall Set_Profile_Wide_String(Wstring const * from, WideWstring * to)
 // FUNCTION: GAMEMD 0x00779670
 char __fastcall Set_Profile_Narrow_String(WideWstring const * from, Wstring * to)
 {
-	return to->set(FUN_007350C0(from->text()));
+	return to->set(Wide_To_Narrow(from->text()));
 }
 
 // FUNCTION: GAMEMD 0x00778710
@@ -109,7 +109,7 @@ rc_ptr<PlayerProfile> __fastcall Load_Default_WOL_Profile(void)
 }
 
 // FUNCTION: GAMEMD 0x00778A20
-rc_ptr<PlayerProfile> __fastcall FUN_00778A20(Wstring const & name)
+rc_ptr<PlayerProfile> __fastcall Load_WOL_Player_Profile(Wstring const & name)
 {
 	CDFileClass file("wolinfoMD.ini");
 	if (!file.Is_Available()) {
@@ -247,7 +247,7 @@ void __fastcall Encode_Profile_Date(WideWstring const * from, Wstring * to)
 	if (wcsstr(text.get(), StringTable::LoadString("TXT_DECEMBER", 0, "D:\\ra2mdpost\\WOLPersonaInformation.cpp", 224))) {
 		text.replace(StringTable::LoadString("TXT_DECEMBER", 0, "D:\\ra2mdpost\\WOLPersonaInformation.cpp", 225), L"Dec");
 	}
-	to->set(FUN_007350C0(text.get()));
+	to->set(Wide_To_Narrow(text.get()));
 }
 
 // FUNCTION: GAMEMD 0x00779690
@@ -459,7 +459,7 @@ void PlayerProfile::Save(Wstring const * name)
 			Encode_Profile_Date(&UpdateTime, &text);
 			{ Wstring k("UpdateTime"); ini.Put_String(section, k, text); }
 			text.clear();
-			text.set(FUN_007350C0(UpdateDate.text()));
+			text.set(Wide_To_Narrow(UpdateDate.text()));
 			{ Wstring k("UpdateDate"); ini.Put_String(section, k, text); }
 			ini.Save(file);
 			file.Close();
@@ -701,7 +701,7 @@ static inline void Profile_Text(HWND dialog, int id, wchar_t const * text)
 	SendMessageA(item, 0x4B2, 0, (LPARAM)text);
 }
 // FUNCTION: GAMEMD 0x0077A9F0
-void PlayerProfile::FUN_0077A9F0(HWND dialog, Wstring const * name, bool update)
+void PlayerProfile::Display_Player_Profile(HWND dialog, Wstring const * name, bool update)
 {
 	if (update) {
 		HWND item = GetDlgItem(dialog, 0x628);

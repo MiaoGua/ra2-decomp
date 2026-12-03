@@ -80,7 +80,7 @@ class CoopCampSource_0049E4F0
 		CoopCampSource_0049E4F0(void);
 		~CoopCampSource_0049E4F0(void);
 		bool Get_Campaign_By_Index(int index, CoopCampEntry ** out);
-		bool FUN_0049E400(char const * name, CoopCampEntry ** out);
+		bool Find_Campaign_By_Map_Name(char const * name, CoopCampEntry ** out);
 		bool Get_Campaign_Count(int * count);
 		bool Copy_Description_Names(DynamicVectorClass<wchar_t *> * list);
 		void Load_Campaigns(void);

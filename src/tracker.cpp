@@ -195,7 +195,7 @@ void Detach_This_From_All(AbstractClass const * target, bool all)
 			DiskLasers[index]->PointerGotInvalid((AbstractClass *)target);
 		}
 		if (rtti == RTTI_INFANTRY || rtti == RTTI_UNIT || rtti == RTTI_AIRCRAFT) {
-			AircraftTracker.FUN_00413490((AbstractClass *)target);
+			AircraftTracker.PointerGotInvalid((AbstractClass *)target);
 		}
 		Detach_From_Command_List((AbstractClass *)target);
 		if (TacticalMap != NULL) {

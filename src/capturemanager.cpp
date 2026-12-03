@@ -374,7 +374,7 @@ bool CaptureManagerClass::Set_Civilian_Original_Owner(TechnoClass * techno)
 #include "foot.h"
 #include "team.h"
 #include "teamtype.h"
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 char const * DAT_0081B528[4] = {
 	"Low on Money",
 	"Low on Power",
@@ -446,13 +446,13 @@ void CaptureManagerClass::DecideUnitFate(TechnoClass * techno)
 		decision++;
 		sum += list->GetItem(i++);
 	}
-	FUN_004068E0("AICapture: I think (%s) so I roll a %d and decide (%s) with a %s.\n", DAT_0081B528[reason], roll, DAT_0081B538[decision], techno->Techno_Type_Class()->Full_Name());
+	DebugString("AICapture: I think (%s) so I roll a %d and decide (%s) with a %s.\n", DAT_0081B528[reason], roll, DAT_0081B538[decision], techno->Techno_Type_Class()->Full_Name());
 
 	if (Owner != NULL && (Owner->AbstractFlags & 4) && ((FootClass *)Owner)->Team != NULL) {
 		int forced = ((FootClass *)Owner)->Team->Class->MindControlDecision;
 		if (forced != 0) {
 			decision = forced;
-			FUN_004068E0("AICapture: Capturer's Team overrides with (%s).\n", DAT_0081B538[forced]);
+			DebugString("AICapture: Capturer's Team overrides with (%s).\n", DAT_0081B538[forced]);
 		}
 	}
 
@@ -472,7 +472,7 @@ void CaptureManagerClass::DecideUnitFate(TechnoClass * techno)
 	if (result) {
 		return;
 	}
-	FUN_004068E0("AICapture: Naw, let's put him in hunt.\n");
+	DebugString("AICapture: Naw, let's put him in hunt.\n");
 	techno->QueueMission(MISSION_HUNT, false);
 }
 

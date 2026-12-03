@@ -49,7 +49,7 @@ extern int Audio_Static_Sound_Count;
 extern int Audio_Static_Sound_Maximum;
 
 float __fastcall Volume_At(Coord const & coord, int * panning, AudioEventClass * voc);
-AudioEvent * __fastcall FUN_00750D40(Coord const & coord, AudioController * controller);
+AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioController * controller);
 SoundPool * __fastcall FUN_004074D0(int a, int b);
 int __fastcall Audio_Priority_From_Name(char const * name, int * priority);
 int __fastcall Audio_Control_Apply_Keyword(int * control, char const * name);
@@ -239,7 +239,7 @@ void * VocClass::PlayGlobal(int voc, float volume, int panning, AudioController 
 	AudioEvent * event = NULL;
 	if (controller != NULL) {
 		event = controller->GetEvent();
-		if (event != NULL && AudioController::FUN_00406310(event) != type) {
+		if (event != NULL && AudioController::GetTypeForEvent(event) != type) {
 			event->FUN_004052F0();
 			event = NULL;
 		}
@@ -280,7 +280,7 @@ void * VocClass::PlayAt(int voc, Coord const & coord, AudioController * controll
 
 	if (controller != NULL) {
 		event = controller->GetEvent();
-		if (event != NULL && AudioController::FUN_00406310(event) != type) {
+		if (event != NULL && AudioController::GetTypeForEvent(event) != type) {
 			event->FUN_004052F0();
 			event = NULL;
 		}
@@ -376,7 +376,7 @@ float __fastcall Volume_At(Coord const & coord, int * panning, AudioEventClass *
 }
 
 // FUNCTION: GAMEMD 0x00750D40
-AudioEvent * __fastcall FUN_00750D40(Coord const & coord, AudioController * controller)
+AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioController * controller)
 {
 	AudioEvent * event = NULL;
 	if (controller != NULL) {
@@ -443,7 +443,7 @@ void Sound_Service(void)
 	while (node != NULL) {
 		SoundNode * next = (SoundNode *)node->FUN_004073E0();
 		if (node->Retired == 0) {
-			FUN_00750D40(node->Position, &node->Controller);
+			UpdatePositionalSound(node->Position, &node->Controller);
 		}
 		if (node->Controller.GetEvent() == NULL) {
 			AudioEventClass * type = node->Controller.GetEventType();
@@ -458,7 +458,7 @@ void Sound_Service(void)
 }
 
 // FUNCTION: GAMEMD 0x00750F40
-void __fastcall FUN_00750F40(Coord const * coord, int mask)
+void __fastcall EndStaticSoundsAt(Coord const * coord, int mask)
 {
 	SoundNode * node = (SoundNode *)DAT_00B1D320.FUN_004073C0();
 	while (node != NULL) {
@@ -649,7 +649,7 @@ char const * __fastcall Voc_Name(int index)
 }
 
 // FUNCTION: GAMEMD 0x007515C0
-int __fastcall FUN_007515C0(VocClass * entry)
+int __fastcall GetVocIndex(VocClass * entry)
 {
 	for (int i = 0; i < VocArray.Count(); i++) {
 		if (VocArray[i] == entry) {
@@ -736,7 +736,7 @@ void __fastcall Controller_Set_Voc(AudioController * controller, int voc)
 }
 
 // FUNCTION: GAMEMD 0x007518C0
-void __fastcall FUN_007518C0(bool enabled)
+void __fastcall SetVoicesEnabled(bool enabled)
 {
 	DAT_008464AC = enabled;
 }

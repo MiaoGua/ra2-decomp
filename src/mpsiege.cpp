@@ -48,7 +48,7 @@
 // SYNTHETIC: GAMEMD 0x005CA610 SYMBOL
 // _$E41
 
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 DynamicVectorClass<Cell> __fastcall FUN_00688380(char arg);
 int __fastcall FUN_00688ED0(ObjectClass * object, Cell const & cell, int flag);
 
@@ -64,9 +64,9 @@ MultiplayerSiege::~MultiplayerSiege(void)
 }
 
 // FUNCTION: GAMEMD 0x005CA680
-bool MultiplayerSiege::vt_entry_10(void)
+bool MultiplayerSiege::InitializeLobbyOptions(void)
 {
-	if (!MultiplayerGameMode::vt_entry_10()) {
+	if (!MultiplayerGameMode::InitializeLobbyOptions()) {
 		return(false);
 	}
 	if (Session.Players.Count() > 0) {
@@ -79,9 +79,9 @@ bool MultiplayerSiege::vt_entry_10(void)
 }
 
 // FUNCTION: GAMEMD 0x005CA6D0
-bool MultiplayerSiege::vt_entry_14(WideWstring * message)
+bool MultiplayerSiege::ValidateGameOptions(WideWstring * message)
 {
-	if (!MultiplayerGameMode::vt_entry_14(message)) {
+	if (!MultiplayerGameMode::ValidateGameOptions(message)) {
 		return(false);
 	}
 	bool defender = false;
@@ -117,9 +117,9 @@ bool MultiplayerSiege::vt_entry_14(WideWstring * message)
 }
 
 // FUNCTION: GAMEMD 0x005CA7D0
-bool MultiplayerSiege::vt_entry_18(void)
+bool MultiplayerSiege::ApplyScenarioSelection(void)
 {
-	return(MultiplayerGameMode::vt_entry_18());
+	return(MultiplayerGameMode::ApplyScenarioSelection());
 }
 
 // FUNCTION: GAMEMD 0x005CA7E0
@@ -158,14 +158,14 @@ bool MultiplayerSiege::StartingPositionsToHouseBaseCells2(bool arg)
 	if (base->Class->IsMultiplayPassive) {
 		return(false);
 	}
-	FUN_004068E0("Assigning Starting Points for Defending house %d (%s)\n", index, base->Class->Name());
+	DebugString("Assigning Starting Points for Defending house %d (%s)\n", index, base->Class->Name());
 	Cell first = cells[0];
 	used[0] = 1;
 	base->Set_Base_Spawn_Cell(first);
 	for (int i = 0; i < Houses.Count(); i++) {
 		HouseClass * house = Houses[i];
 		if (!house->Class->IsMultiplayPassive && house != base) {
-			FUN_004068E0("Assigning Starting Points for Attacking house %d (%s)\n", i, house->Class->Name());
+			DebugString("Assigning Starting Points for Attacking house %d (%s)\n", i, house->Class->Name());
 			Cell cell;
 			Cell chosen = *AssignStartingPositionsToHouse(&cell, i, &cells, used);
 			house->Set_Base_Spawn_Cell(chosen);
@@ -203,7 +203,7 @@ bool MultiplayerSiege::SpawnBaseUnits(HouseClass * house, unsigned unused)
 	if (type != NULL) {
 		BuildingClass * building = new BuildingClass(type, house);
 		if (building != NULL) {
-			if (building->Unlimbo(house->FUN_0050DF30()) || FUN_00688ED0(building, house->Get_Base_Center(), 1)) {
+			if (building->Unlimbo(house->Base_Center_Coord()) || FUN_00688ED0(building, house->Get_Base_Center(), 1)) {
 				return(true);
 			}
 			delete building;

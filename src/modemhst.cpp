@@ -45,13 +45,13 @@
 // SYNTHETIC: GAMEMD 0x005B75D0 SYMBOL
 // _$E54
 
-char * __fastcall FUN_007350C0(wchar_t const * text);
+char * __fastcall Wide_To_Narrow(wchar_t const * text);
 wchar_t * __fastcall Narrow_To_Wide(char const * narrow);
 void __fastcall FUN_00694760(char * name, int type, bool a, bool b);
 wchar_t * __fastcall wcstrim(wchar_t * buffer);
 extern char ModemRXString[];
 namespace Randomizer { extern Random2Class Global; }
-void __fastcall FUN_00735060(wchar_t * dest, char const * source, int limit);
+void __fastcall CharToWideString(wchar_t * dest, char const * source, int limit);
 
 namespace OwnerDraw {
 char * __fastcall WideToCharString(char * dest, wchar_t const * src, int count);
@@ -491,7 +491,7 @@ void ModemHost::InitDialog(void)
 	}
 
 	if (strlen(ModemRXString) > 0) {
-		FUN_00735060(rxstring, ModemRXString, -1);
+		CharToWideString(rxstring, ModemRXString, -1);
 		DrawMessage(rxstring, -1, L"");
 	}
 
@@ -708,7 +708,7 @@ void ModemHost::SetName(bool update)
 		if (!update) {
 			SendMessage(handle, 0x4b2, 0, (LPARAM)namebuf);
 		}
-		strcpy(Session.Handle, FUN_007350C0(namebuf));
+		strcpy(Session.Handle, Wide_To_Narrow(namebuf));
 		Transmit = true;
 		Changed = true;
 	}

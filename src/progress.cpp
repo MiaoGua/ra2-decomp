@@ -28,12 +28,12 @@ struct FileSystem {
 	static void * __fastcall LoadWholeFileEx(char const * name, bool & allocated);
 };
 void __fastcall Load_Title_Page(char const * name, bool visible);
-Surface * __fastcall FUN_004E3560(int index);
+Surface * __fastcall GetPlayerFlagSurface(int index);
 Rect __fastcall Get_Title_Screen_Area(void);
 BitFont * __fastcall FUN_004A60D0(int flags);
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
 void __fastcall OwnerDraw_GetRectangle(HWND window, Rect * rect);
-void __fastcall FUN_0072A9E0(Rect * rect, int amount);
+void __fastcall Inset_Rect_Uniformly(Rect * rect, int amount);
 void __fastcall FUN_004F4780(bool flag, Surface * surface, bool other);
 extern Surface * AlternateSurface;
 extern wchar_t DAT_00887734[];
@@ -261,7 +261,7 @@ void ProgressScreenClass::Bar_Size(int * width, int * height)
 // ProgressScreenClass::Dialog_Size
 void ProgressScreenClass::Dialog_Size(int * width, int * height)
 {
-	Surface * surface = FUN_004E3560(0);
+	Surface * surface = GetPlayerFlagSurface(0);
 	if (surface == 0) {
 		*width = 0;
 		*height = 0;
@@ -378,7 +378,7 @@ void ProgressScreenClass::Draw_Bar(Point2D pos, double ratio, Surface * surface,
 	shape.X = pos.X + 3;
 	shape.Y = pos.Y + 3;
 	Rect fill = shape;
-	FUN_0072A9E0(&fill, -3);
+	Inset_Rect_Uniformly(&fill, -3);
 	ConvertClass * drawer;
 	if (scheme == 0) {
 		scheme = Fetch_Scheme_By_Name("DarkRed");
@@ -473,7 +473,7 @@ void ProgressScreenClass::Draw_Player(ColorScheme * scheme, wchar_t const * name
 		if (Is_Spectator(index)) {
 			country = -3;
 		}
-		Surface * flag = FUN_004E3560(country);
+		Surface * flag = GetPlayerFlagSurface(country);
 		if (flag != 0) {
 			Draw_Flag(flagpos.X, flagpos.Y, flag);
 		}

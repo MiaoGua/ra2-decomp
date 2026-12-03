@@ -58,12 +58,12 @@ static char const * DAT_007EED18 = "MultiplayerDialogSettings";
 extern char DAT_00889F64[];
 
 bool __cdecl Is_Current_Channel_Tournament(void);
-int __fastcall FUN_00623840(HWND hwnd);
+int __fastcall DeleteAllComboBoxItems(HWND hwnd);
 int __fastcall Random_Country(SessionClass * session);
 MultiplayerTeam * __fastcall Create_Battle_Team(int index);
 extern bool DAT_00ABFDD4;
 extern bool DAT_00ABFDD5;
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 double __cdecl FUN_004CAC40(double);
 DynamicVectorClass<Cell> __fastcall FUN_00688380(char arg);
 
@@ -119,13 +119,13 @@ MultiplayerGameMode::~MultiplayerGameMode(void)
 }
 
 // FUNCTION: GAMEMD 0x005D5DB0
-int MultiplayerGameMode::vt_entry_28(void)
+int MultiplayerGameMode::DefaultPlayerCountry(void)
 {
 	return(-2);
 }
 
 // FUNCTION: GAMEMD 0x005D5DC0
-int MultiplayerGameMode::vt_entry_2C(void)
+int MultiplayerGameMode::DefaultPlayerTeam(void)
 {
 	return(MustAlly ? 0 : -2);
 }
@@ -185,11 +185,11 @@ static inline int Game_Mode_ID(MultiplayerGameMode const & mode)
 // FUNCTION: GAMEMD 0x005D6000
 void __fastcall Fill_Game_Mode_Combo(HWND combo, int id)
 {
-	FUN_00623840(combo);
+	DeleteAllComboBoxItems(combo);
 	bool listed = Session.Type == 5;
 	for (int i = 0; i < Game_Mode_Count(); i++) {
 		MultiplayerGameMode *mode = Game_Modes()[i];
-		if (!listed || mode->vt_entry_40()) {
+		if (!listed || mode->AllowsComputerPlayers()) {
 			int item = SendMessage(combo, CB_ADDSTRING, 0, (LPARAM)Game_Mode_Name(*mode).text());
 			if (Game_Mode_ID(*mode) == id)
 				SendMessage(combo, CB_SETCURSEL, item, 0);
@@ -198,7 +198,7 @@ void __fastcall Fill_Game_Mode_Combo(HWND combo, int id)
 	}
 }
 
-bool __cdecl FUN_0077D970(void);
+bool __fastcall Is_Current_Channel_Clan_Game(void);
 extern int DAT_008316A4;
 
 // FUNCTION: GAMEMD 0x005D6130
@@ -210,11 +210,11 @@ void __fastcall Fill_Game_Mode_List(HWND list, int id)
 		MultiplayerGameMode *mode = Game_Modes()[i];
 		if (!mode->wolTourney && Session.Type == GAME_INTERNET && Is_Current_Channel_Tournament())
 			continue;
-		if (!mode->wolClanTourney && Session.Type == GAME_INTERNET && FUN_0077D970())
+		if (!mode->wolClanTourney && Session.Type == GAME_INTERNET && Is_Current_Channel_Clan_Game())
 			continue;
 		if (DAT_008316A4 == 0 && Session.Slots[0]->Slot.SpectatorFlag == -1 && !mode->AllowsObservers())
 			continue;
-		if (!listed || mode->vt_entry_40()) {
+		if (!listed || mode->AllowsComputerPlayers()) {
 			int item = SendMessage(list, 0x4CD, 0, (LPARAM)Game_Mode_Name(*mode).text());
 			if (Game_Mode_ID(*mode) == id)
 				SendMessage(list, LB_SETCURSEL, item, 0);
@@ -224,7 +224,7 @@ void __fastcall Fill_Game_Mode_List(HWND list, int id)
 }
 
 // FUNCTION: GAMEMD 0x005D62C0
-bool MultiplayerGameMode::vt_entry_10(void)
+bool MultiplayerGameMode::InitializeLobbyOptions(void)
 {
 	for (int i = 0; i < Session.Players.Count(); i++) {
 		if (Session.Players[i]->Get_Country() == -3) {
@@ -237,7 +237,7 @@ bool MultiplayerGameMode::vt_entry_10(void)
 }
 
 // FUNCTION: GAMEMD 0x005D6310
-bool MultiplayerGameMode::vt_entry_14(WideWstring * message)
+bool MultiplayerGameMode::ValidateGameOptions(WideWstring * message)
 {
 	return(true);
 }
@@ -255,7 +255,7 @@ bool MultiplayerGameMode::SendCampaignPlayerAssignments(void)
 }
 
 // FUNCTION: GAMEMD 0x005D6340
-bool MultiplayerGameMode::vt_entry_18(void)
+bool MultiplayerGameMode::ApplyScenarioSelection(void)
 {
 	return(true);
 }
@@ -267,7 +267,7 @@ bool MultiplayerGameMode::AllowsRandomMaps(void)
 }
 
 // FUNCTION: GAMEMD 0x005D6360
-bool MultiplayerGameMode::vt_entry_40(void)
+bool MultiplayerGameMode::AllowsComputerPlayers(void)
 {
 	return(false);
 }
@@ -321,7 +321,7 @@ int MultiplayerGameMode::RandomAICountryIndex(void)
 // FUNCTION: GAMEMD 0x005D6450
 void MultiplayerGameMode::PopulateTeamDropdown(HWND hwnd, DynamicVectorClass<MultiplayerTeam *> * teams, MultiplayerTeam * team)
 {
-	FUN_00623840(hwnd);
+	DeleteAllComboBoxItems(hwnd);
 	for (int i = 0; i < teams->Count(); i++) {
 		MultiplayerTeam * entry = (*teams)[i];
 		int item = SendMessage(hwnd, CB_ADDSTRING, 0, (LPARAM)entry);
@@ -349,7 +349,7 @@ void MultiplayerGameMode::PopulateScenarioList(HWND hwnd, DynamicVectorClass<Mul
 // FUNCTION: GAMEMD 0x005D6540
 void MultiplayerGameMode::PopulateTeamDropdownForPlayer(HWND hwnd, int index)
 {
-	FUN_00623840(hwnd);
+	DeleteAllComboBoxItems(hwnd);
 	ClearMPTeams();
 	CreateMPTeams(&MPTeams);
 	if (index >= 0 && index < Session.Players.Count()) {
@@ -430,7 +430,7 @@ static inline bool Is_Observer(HouseClass * house)
 {
 	if (house != NULL) {
 		for (int k = 0; k < Session.Players.Count(); k++) {
-			if (house->FUN_0050B730() && wcscmp(house->UIName, Session.Players[k]->Name) == 0) {
+			if (house->Is_Human_Player() && wcscmp(house->UIName, Session.Players[k]->Name) == 0) {
 				return(Session.Players[k]->Slot.SpectatorFlag == -1);
 			}
 		}
@@ -453,12 +453,12 @@ Cell * MultiplayerGameMode::AssignStartingPositionsToHouse(Cell * result, int ho
 			satisfied[i] = 1;
 			Scen->HouseIndices[i] = house;
 			DAT_00ABFDD4 = true;
-			FUN_004068E0("Observer observing random cell: %d (%d,%d)\n", i, (*coords)[i].X, (*coords)[i].Y);
+			DebugString("Observer observing random cell: %d (%d,%d)\n", i, (*coords)[i].X, (*coords)[i].Y);
 			*result = (*coords)[i];
 			return(result);
 		}
 		i = Scen->RandomNumber(0, coords->Count() - 1);
-		FUN_004068E0("First cell taken: %d (%d,%d)\n", i, (*coords)[i].X, (*coords)[i].Y);
+		DebugString("First cell taken: %d (%d,%d)\n", i, (*coords)[i].X, (*coords)[i].Y);
 		satisfied[i] = 1;
 		Scen->HouseIndices[i] = house;
 		*result = (*coords)[i];
@@ -473,7 +473,7 @@ Cell * MultiplayerGameMode::AssignStartingPositionsToHouse(Cell * result, int ho
 	if (Is_Observer(Houses[house])) {
 		DAT_00ABFDD5 = true;
 		DAT_00ABFDD4 = true;
-		FUN_004068E0("Observer Observing cell: %d (%d,%d)\n", i, (*coords)[i].X, (*coords)[i].Y);
+		DebugString("Observer Observing cell: %d (%d,%d)\n", i, (*coords)[i].X, (*coords)[i].Y);
 		*result = (*coords)[i];
 		return(result);
 	}
@@ -495,7 +495,7 @@ Cell * MultiplayerGameMode::AssignStartingPositionsToHouse(Cell * result, int ho
 	}
 	satisfied[best] = 1;
 	Scen->HouseIndices[best] = house;
-	FUN_004068E0("Starting cell taken: %d (%d,%d)\n", best, (*coords)[best].X, (*coords)[best].Y);
+	DebugString("Starting cell taken: %d (%d,%d)\n", best, (*coords)[best].X, (*coords)[best].Y);
 	*result = (*coords)[best];
 	return(result);
 }
@@ -542,7 +542,7 @@ bool MultiplayerGameMode::StartingPositionsToHouseBaseCells2(bool arg)
 				}
 			}
 			if (!found) {
-				FUN_004068E0("Assigning Starting Points for house %d (%s)\n", i, type->Name());
+				DebugString("Assigning Starting Points for house %d (%s)\n", i, type->Name());
 				Cell cell;
 				Cell chosen = *AssignStartingPositionsToHouse(&cell, i, &cells, used);
 				house->Set_Base_Spawn_Cell(chosen);
@@ -623,7 +623,7 @@ bool MultiplayerGameMode::Create_Starting_Objects(void)
 			}
 		}
 	}
-	FUN_004068E0("Finished unit generation. Random number is %d\n", Scen->RandomNumber(0, 0xFFFF));
+	DebugString("Finished unit generation. Random number is %d\n", Scen->RandomNumber(0, 0xFFFF));
 	return(true);
 }
 
@@ -639,7 +639,7 @@ bool MultiplayerGameMode::SpawnBaseUnits(HouseClass * house, unsigned unused)
 	if (type != NULL) {
 		UnitClass * unit = new UnitClass(type, house);
 		if (unit != NULL) {
-			if (unit->Unlimbo(house->FUN_0050DF30())) {
+			if (unit->Unlimbo(house->Base_Center_Coord())) {
 				return(true);
 			}
 			if (FUN_00688ED0(unit, house->Get_Base_Center(), 1)) {
@@ -701,7 +701,7 @@ bool MultiplayerGameMode::GenerateStartingUnits(HouseClass * house, int & amount
 				if (Scen->Special.IsInitialVeteran) {
 					techno->Veterancy.Set_Elite(true);
 				}
-				if (house->FUN_0050B730()) {
+				if (house->Is_Human_Player()) {
 					techno->Set_Mission(MISSION_GUARD);
 				} else {
 					techno->Set_Mission(MISSION_GUARD_AREA);
@@ -741,7 +741,7 @@ int __stdcall House_Team(int index)
 }
 
 // FUNCTION: GAMEMD 0x005D7570
-bool MultiplayerGameMode::vt_entry_8C(void)
+bool MultiplayerGameMode::FinalizeScenarioSetup(void)
 {
 	return(true);
 }

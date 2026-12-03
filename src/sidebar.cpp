@@ -320,7 +320,7 @@ inline ColorScheme * Color_Of(HouseClass * house)
 	return(ColorSchemes[house->Scheme]);
 }
 
-Ladder * __fastcall FUN_0077DA50(wchar_t const * name);
+Ladder * __fastcall Copy_Player_Ladder_Record(wchar_t const * name);
 
 // FUNCTION: GAMEMD 0x006A5310
 void SidebarClass::Init_IO(void)
@@ -421,7 +421,7 @@ void SidebarClass::Init_IO(void)
 				DiplomacyWinStreak[DiplomacyNumHouses] = 0;
 
 				if (Session.Type == GAME_INTERNET) {
-					Ladder * stats = FUN_0077DA50(house->UIName);
+					Ladder * stats = Copy_Player_Ladder_Record(house->UIName);
 					if (stats) {
 						DiplomacyRung[DiplomacyNumHouses] = stats->rung;
 						DiplomacyPoints[DiplomacyNumHouses] = stats->points;
@@ -482,15 +482,15 @@ bool DAT_00B0B48B;
 bool DAT_00B0B48F;
 extern ConvertClass * DAT_0087F6D0;
 
-PaletteClass * __fastcall FUN_0072F4A0(void);
-PaletteClass * __fastcall FUN_0072F4E0(void);
+PaletteClass * __fastcall Get_Side_Button_Palette(void);
+PaletteClass * __fastcall Get_Observer_Palette(void);
 
 // FUNCTION: GAMEMD 0x006A5840
 void SidebarClass::Init_For_House(void)
 {
 	BASECLASS::Init_For_House();
 
-	PaletteClass palette = *FUN_0072F4A0();
+	PaletteClass palette = *Get_Side_Button_Palette();
 	if (SidebarDrawer) {
 		delete SidebarDrawer;
 		SidebarDrawer = NULL;
@@ -529,7 +529,7 @@ void SidebarClass::Init_For_House(void)
 	SidebarBottomShape = (ShapeSet const *)FileSystem::LoadWholeFileEx("SIDE3.SHP", DAT_00B0B48A);
 	SidebarAddonShape = (ShapeSet const *)FileSystem::LoadWholeFileEx("ADDON.SHP", DAT_00B0B48B);
 
-	PaletteClass observer = *FUN_0072F4E0();
+	PaletteClass observer = *Get_Observer_Palette();
 	if (DAT_0087F6D0) {
 		delete DAT_0087F6D0;
 		DAT_0087F6D0 = NULL;
@@ -620,7 +620,7 @@ void SidebarClass::OnTechnoDestroyed(TechnoClass * techno)
 			RTTIType rtti = techno->Fetch_RTTI();
 			int tab = GetObjectTabIdx(rtti, techno->Fetch_Heap_ID(), false);
 			if (tab == ActiveTabIndex) {
-				if (PlayerPtr->FUN_0050B370(type)) {
+				if (PlayerPtr->Has_Reached_Build_Limit(type)) {
 					FlagActiveStripForRedraw();
 				}
 			} else if (rtti == RTTI_BUILDING) {
@@ -643,7 +643,7 @@ void SidebarClass::RepaintSidebar(int tab)
 }
 
 // FUNCTION: GAMEMD 0x006A60E0
-void SidebarClass::FUN_006A60E0(int tab)
+void SidebarClass::FlagStripForRedrawIfActive(int tab)
 {
 	if (tab == ActiveTabIndex) {
 		FlagActiveStripForRedraw();
@@ -1628,7 +1628,7 @@ building:
 			HouseClass * house = Map.DiplomacyHouses[index];
 			if (house) {
 				if (Map.unknown_550C && Session.Type == GAME_INTERNET) {
-					Ladder * stats = FUN_0077DA50(house->UIName);
+					Ladder * stats = Copy_Player_Ladder_Record(house->UIName);
 					if (stats) {
 						Map.DiplomacyRung[index] = stats->rung;
 						Map.DiplomacyPoints[index] = stats->points;
@@ -1728,7 +1728,7 @@ int SidebarClass::StripClass::GetCameoProgress(int index)
 
 extern RGBClass DAT_00B0FA1C;
 extern wchar_t DAT_00B078B0[];
-ConvertClass * FUN_0072F4D0(void);
+ConvertClass * Get_Yuri_Flag_Convert(void);
 void __fastcall Print_Cameo_Text(wchar_t const * text, Point2D const & point, Rect const & window, int width);
 void __fastcall ODFillRectTrans(Rect * rect, Surface * surface, unsigned short color, int alpha);
 
@@ -1803,7 +1803,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 								} else {
 									TechnoTypeClass const * type = Fetch_Techno_Type(Buildables[index].BuildableType, Buildables[index].BuildableID);
 									production = PlayerPtr->Can_Build(type, false, false) == -1;
-									bool limited = PlayerPtr->FUN_0050B370(type);
+									bool limited = PlayerPtr->Has_Reached_Build_Limit(type);
 									if (production || limited) {
 										isbusy = true;
 									}
@@ -2003,7 +2003,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 						}
 						if (flag != NULL) {
 							if (country == 9) {
-								ConvertClass * drawer = FUN_0072F4D0();
+								ConvertClass * drawer = Get_Yuri_Flag_Convert();
 								Rect rect(0, 0, x + flag->Get_Width() + 70, y + flag->Get_Height() + 70);
 								Draw_Shape(*SidebarSurface, *drawer, flag, 0, Point2D(x + 70, y + 70), rect, SHAPE_WIN_REL);
 							} else {
@@ -2361,7 +2361,7 @@ int SidebarClass::StripClass::SelectClass::Action(
 						Strip->Buildables[index].BuildableType,
 						Strip->Buildables[index].BuildableID);
 					bool naval = type && type->Naval;
-					PlayerPtr->FUN_005005B0(kind, choice->Naval, arg);
+					PlayerPtr->Mark_Production_Advance(kind, choice->Naval, arg);
 					OutList.Add(EventClass(
 						PlayerPtr->HeapID, EventClass::PRODUCE,
 						Strip->Buildables[index].BuildableType,
@@ -2381,7 +2381,7 @@ int SidebarClass::StripClass::SelectClass::Action(
 					Strip->Buildables[index].BuildableType,
 					Strip->Buildables[index].BuildableID);
 				bool naval = type && type->Naval;
-				bool limited = PlayerPtr->FUN_0050B370(type);
+				bool limited = PlayerPtr->Has_Reached_Build_Limit(type);
 				bool busy;
 				bool produce = false;
 				if (factory != 0
@@ -2409,13 +2409,13 @@ int SidebarClass::StripClass::SelectClass::Action(
 
 				if (produce) {
 					unsigned char queued =
-						PlayerPtr->FUN_00500700(kind, choice->Naval, arg);
+						PlayerPtr->Get_Production_Advance(kind, choice->Naval, arg);
 					bool started = false;
 					if (!limited) {
 						VocClass::PlayGlobal(
 							Rule->GUIBuildSound, 1.0f, 0x2000, NULL);
 						if (factory == 0 && !queued) {
-							PlayerPtr->FUN_005005B0(kind, choice->Naval, arg);
+							PlayerPtr->Mark_Production_Advance(kind, choice->Naval, arg);
 							started = true;
 						}
 						OutList.Add(EventClass(
@@ -2524,7 +2524,7 @@ bool SidebarClass::StripClass::Factory_Link(FactoryClass * factory, RTTIType typ
 }
 
 // FUNCTION: GAMEMD 0x006ABAC0
-bool SidebarClass::StripClass::FUN_006ABAC0(void)
+bool SidebarClass::StripClass::HasBuildables(void)
 {
 	return BuildableCount > 0;
 }
@@ -2797,7 +2797,7 @@ HRESULT SidebarClass::Save(IStream * stream)
 }
 
 // FUNCTION: GAMEMD 0x006AC5F0
-void SidebarClass::FUN_006AC5F0(TechnoTypeClass const * type, int frames)
+void SidebarClass::FlashCameoForType(TechnoTypeClass const * type, int frames)
 {
 	int id;
 	for (id = 0; id < InfantryTypes.Count(); id++) {
@@ -2951,7 +2951,7 @@ void SidebarClass::StripClass::InsertBuildableInOrder(RTTIType type, int id)
 	}
 }
 
-extern Rect __fastcall FUN_0072AD90(void);
+extern Rect __fastcall Get_Tactical_Viewport_Rect(void);
 extern int SidebarWidth;
 extern int DAT_007F5BFC;
 
@@ -2966,7 +2966,7 @@ void SidebarClass::UpdateSidebarLayout(bool full)
 			SidebarRect.Height = TacticalRect.Y + TacticalRect.Height + DAT_007F5BFC - 158;
 		}
 	} else {
-		Rect bounds = FUN_0072AD90();
+		Rect bounds = Get_Tactical_Viewport_Rect();
 		SidebarRect.X = bounds.X + bounds.Width;
 		SidebarRect.Y = 158;
 		SidebarRect.Width = SidebarWidth;

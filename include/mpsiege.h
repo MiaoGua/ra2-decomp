@@ -34,9 +34,9 @@ class MultiplayerSiege : public MultiplayerGameMode
 		MultiplayerSiege(NoInitClass const & x) : MultiplayerGameMode(x) {}
 		MultiplayerSiege(WideWstring const & title, WideWstring const & tooltip, Wstring const & inifile, Wstring const & mapfilter, bool aiallowed, int modeindex);
 		virtual ~MultiplayerSiege(void);
-		virtual bool vt_entry_10(void) override;
-		virtual bool vt_entry_14(WideWstring * message) override;
-		virtual bool vt_entry_18(void) override;
+		virtual bool InitializeLobbyOptions(void) override;
+		virtual bool ValidateGameOptions(WideWstring * message) override;
+		virtual bool ApplyScenarioSelection(void) override;
 		virtual bool AllowsRandomMaps(void) override;
 		virtual bool UnfixAlliances(void) override;
 		virtual bool StartingPositionsToHouseBaseCells2(bool arg) override;

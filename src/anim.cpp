@@ -68,7 +68,7 @@ void __fastcall FUN_004A3C30(void * palette, int rate, void (* callback)(void));
 extern const double DAT_007E3570;
 
 class AudioEvent;
-AudioEvent * __fastcall FUN_00750D40(Coord const & coord, AudioController * controller);
+AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioController * controller);
 bool __fastcall Psychic_Detector_Covers_Cell(HouseClass * house, CellClass * cell);
 SideType FUN_006A46D0(char const * name);
 
@@ -334,8 +334,8 @@ AnimClass::~AnimClass(void)
 
 	StartSoundAudioController.EndLooping();
 	StopSoundAudioController.EndLooping();
-	StartSoundAudioController.FUN_00405C00();
-	StopSoundAudioController.FUN_00405C00();
+	StartSoundAudioController.Shutdown();
+	StopSoundAudioController.Shutdown();
 
 	OwnerObject = NULL;
 	Type = NULL;
@@ -465,7 +465,7 @@ BounceResultType AnimClass::Bounce_AI(void)
 void AnimClass::AI(void)
 {
 	if (!IsInert && Type->Report != -1) {
-		FUN_00750D40(Center_Coord(), &StartSoundAudioController);
+		UpdatePositionalSound(Center_Coord(), &StartSoundAudioController);
 	}
 
 	if (Type->IsFlamingGuy) {

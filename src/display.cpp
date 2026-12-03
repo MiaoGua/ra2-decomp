@@ -323,7 +323,7 @@ void DisplayClass::Set_Cursor_Shape(Cell const * list)
 // SYNTHETIC: GAMEMD 0x004A8D40 SYMBOL
 // _$E250
 // FUNCTION: GAMEMD 0x004A8D50
-void DisplayClass::FUN_004A8D50(Cell const * list)
+void DisplayClass::Set_Foundation_Copy(Cell const * list)
 {
 	if (CurrentFoundationCopy_Data) {
 		Mark_Foundation_Copy(CurrentFoundationCopy_CenterCell+CurrentFoundationCopy_TopLeftOffset, false);
@@ -1687,7 +1687,7 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 				CurrentFoundationCopy_Data = CursorSize;
 				CurrentBuildingOwnerArrayIndexCopy = PendingHouse;
 				if (CurrentBuildingTypeCopy) {
-					Map.FUN_004A8D50(CurrentBuildingTypeCopy->Occupy_List(true));
+					Map.Set_Foundation_Copy(CurrentBuildingTypeCopy->Occupy_List(true));
 				}
 				Map.Set_Cursor_Shape(NULL);
 				Map.PendingObjectPtr = NULL;
@@ -1895,8 +1895,8 @@ void DisplayClass::Compute_Start_Pos(void)
 	if (num != 0) {
 		coord /= num;
 	} else {
-		coord.X = PlayerPtr->FUN_0050DF30().X;
-		coord.Y = PlayerPtr->FUN_0050DF30().Y;
+		coord.X = PlayerPtr->Base_Center_Coord().X;
+		coord.Y = PlayerPtr->Base_Center_Coord().Y;
 	}
 
 	Scen->Views[0] = Scen->Views[1] = Scen->Views[2] = Scen->Views[3] = Cell(coord);
@@ -2640,13 +2640,13 @@ void DisplayClass::Update_Technos_Visibility(bool units_only, bool is_fog)
 
 			if (tech->House->Is_Player_Control()) {
 				if (tech->IsDiscoveredByPlayer) {
-					tech->vt_entry_48C(false, false, false, NULL);
+					tech->RemoveSight(false, false, false, NULL);
 					if (tech->Techno_Type_Class()->GapGenerator) {
 						tech->DestroyGap();
 					}
 				}
 			} else if (tech->Fetch_RTTI() == RTTI_BUILDING && Rule->IsAllyReveal && tech->House->Is_Ally(PlayerPtr)) {
-				tech->vt_entry_48C(false, is_fog, false, NULL);
+				tech->RemoveSight(false, is_fog, false, NULL);
 			} else if (tech->Techno_Type_Class()->GapGenerator) {
 				tech->DestroyGap();
 			}

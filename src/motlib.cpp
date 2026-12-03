@@ -64,8 +64,8 @@ extern HGDIOBJ DAT_00ABF244;
 TEXTMETRIC DAT_00ABF1C8;
 extern void Mono_Window_Create(void);
 extern void Mono_Window_Show(void);
-extern void __fastcall FUN_0053E420(HWND);
-extern void __fastcall FUN_0053E3C0(HWND);
+extern void __fastcall Unregister_Playback_Window(HWND);
+extern void __fastcall Register_Playback_Window(HWND);
 extern int DAT_00ABF128;
 extern int DAT_00ABF110;
 extern BOOL CALLBACK MonoWindowDialogProc(HWND, UINT, WPARAM, LPARAM);
@@ -110,7 +110,7 @@ void Mono_Window_Shutdown(void)
 	}
 	if (DAT_00ABF240 != NULL) {
 		DeleteObject(DAT_00ABF244);
-		FUN_0053E420(DAT_00ABF240);
+		Unregister_Playback_Window(DAT_00ABF240);
 		DestroyWindow(DAT_00ABF240);
 		DAT_00ABF244 = NULL;
 		DAT_00ABF240 = NULL;
@@ -166,7 +166,7 @@ DebugPage * GetCurrentDebugPage(void)
 }
 
 // FUNCTION: GAMEMD 0x005BC450
-DebugPage * __fastcall FUN_005BC450(int index)
+DebugPage * __fastcall GetDebugPage(int index)
 {
 	return MonoPages[index];
 }
@@ -192,7 +192,7 @@ void Debug_Window_Reset_Pages(void)
 void Mono_Window_Create(void)
 {
 	DAT_00ABF240 = CreateDialogParamA(MonoInstance, MAKEINTRESOURCE(248), MonoParent, (DLGPROC)MonoWindowDialogProc, 0);
-	FUN_0053E3C0(DAT_00ABF240);
+	Register_Playback_Window(DAT_00ABF240);
 	HDC dc = GetDC(DAT_00ABF240);
 
 	LOGFONT lf;
@@ -594,7 +594,7 @@ void DebugPage::Print_Raw(char const * text)
 }
 
 // FUNCTION: GAMEMD 0x005BD1F0
-void __cdecl FUN_005BD1F0(DebugPage * page, char const * format, ...)
+void __cdecl Printf(DebugPage * page, char const * format, ...)
 {
 	char buffer[256];
 	if (DAT_00ABF23A) {

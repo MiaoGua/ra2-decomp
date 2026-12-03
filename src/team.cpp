@@ -87,8 +87,8 @@
 // SYNTHETIC: GAMEMD 0x006E8A70 SYMBOL
 // _$E47
 
-ThreatType __fastcall FUN_00645BB0(QuarryType quarry);
-bool __fastcall FUN_005224E0(FootClass * infantry);
+ThreatType __fastcall Threat_From_Quarry(QuarryType quarry);
+bool __fastcall Is_Deployer(FootClass * infantry);
 void __fastcall LightningStorm_Start(int duration, int deferment, int center, bool flag);
 extern int DAT_00B0E948;
 void __fastcall FUN_005BF260(VQType movie, ThemeType theme, bool a, bool b, bool c);
@@ -315,7 +315,7 @@ void TeamClass::Assign_Mission_Target(AbstractClass * new_target)
 	}
 }
 
-void __cdecl FUN_004068E0(char const * text, ...);
+void __cdecl DebugString(char const * text, ...);
 
 // FUNCTION: GAMEMD 0x006E9140
 void TeamClass::AI(void)
@@ -345,7 +345,7 @@ void TeamClass::AI(void)
 		Calc_Center(Zone, ClosestMember);
 	}
 
-	if ((!IsMoving || (!IsFullStrength && Class->IsReinforcable)) && (!House->FUN_0050B730() || !IsHasBeen)) {
+	if ((!IsMoving || (!IsFullStrength && Class->IsReinforcable)) && (!House->Is_Human_Player() || !IsHasBeen)) {
 		for (int index = 0; index < Class->TaskForce->ClassCount; index++) {
 			if (Quantity[index] < Class->TaskForce->Members[index].Quantity) {
 				Recruit(index);
@@ -379,7 +379,7 @@ void TeamClass::AI(void)
 			while (techno) {
 				if (Class->TransportsReturnOnUnload && techno->Techno_Type_Class()->MaxPassengers > 0) {
 					if (techno->ArchiveTarget != NULL) {
-						FUN_004068E0("A Transport just recieved orders to go home after unloading\n");
+						DebugString("A Transport just recieved orders to go home after unloading\n");
 					}
 				} else {
 					techno->ArchiveTarget = NULL;
@@ -1688,7 +1688,7 @@ void TeamClass::TMission_ATTACK(TeamMissionClass * mission, bool)
 	if (MissionTarget == NULL && Member != NULL) {
 		FootClass const * candidate = Fetch_A_Leader();
 
-		ThreatType threat = FUN_00645BB0(mission->Data.Quarry);
+		ThreatType threat = Threat_From_Quarry(mission->Data.Quarry);
 		AbstractClass * found = candidate->Greatest_Threat(threat, candidate->PositionCoord, Class->OnlyTargetHouseEnemy);
 		Assign_Mission_Target(found);
 		if (MissionTarget == NULL || !Ammo_Check()) IsNextMission = true;
@@ -1775,7 +1775,7 @@ void TeamClass::TMission_DEPLOY(TeamMissionClass * mission, bool)
 		if (_Is_It_Playing(obj)) {
 			bool deploys = obj->RTTI == RTTI_UNIT && ((UnitClass *)obj)->Class->DeploysInto != NULL;
 			bool simple = obj->RTTI == RTTI_UNIT && ((UnitClass *)obj)->Class->IsSimpleDeployer;
-			bool infdeploy = obj->RTTI == RTTI_INFANTRY && FUN_005224E0(obj);
+			bool infdeploy = obj->RTTI == RTTI_INFANTRY && Is_Deployer(obj);
 
 			if (deploys) {
 				UnitClass * unit = (UnitClass *)obj;
@@ -2586,7 +2586,7 @@ void TeamClass::TMission_TALK_BUBBLE(TeamMissionClass * mission, bool first_time
 	}
 }
 
-void __cdecl FUN_004068E0(char const * text, ...);
+void __cdecl DebugString(char const * text, ...);
 
 static inline void Find_Gathering_Cell(
 	Coord const & base, DirType dir, FootClass const * leader, Cell & cell)
@@ -2615,12 +2615,12 @@ void TeamClass::TMission_MOVE_TO_ENEMY_APPROACH(
 			IsNextMission = true;
 			return;
 		}
-		Coord there = enemy->FUN_0050DF30();
+		Coord there = enemy->Base_Center_Coord();
 		if (there == COORD_NONE) {
 			IsNextMission = true;
 			return;
 		}
-		Coord center = leader->House->FUN_0050DF30();
+		Coord center = leader->House->Base_Center_Coord();
 		if (center == COORD_NONE) {
 			center = leader->Center_Coord();
 		}
@@ -2632,7 +2632,7 @@ void TeamClass::TMission_MOVE_TO_ENEMY_APPROACH(
 		Cell cell;
 		Find_Gathering_Cell(there, dir, leader, cell);
 		Assign_Mission_Target(&Map[cell]);
-		FUN_004068E0(
+		DebugString(
 			"A %s Team has chosen ( %d, %d) for its GatherAtEnemy cell.\n",
 			Class->Full_Name(), cell.X, cell.Y);
 	}
@@ -2701,7 +2701,7 @@ void TeamClass::TMission_CHRONO_ATTACK(TeamMissionClass * mission, bool)
 		}
 		if (sphere != NULL && warp != NULL) {
 			if (sphere->IsReady && house->Power_Fraction() >= 1.0) {
-				ThreatType threat = FUN_00645BB0(mission->Data.Quarry);
+				ThreatType threat = Threat_From_Quarry(mission->Data.Quarry);
 				AbstractClass * target = leader->Greatest_Threat(threat, leader->PositionCoord, Class->OnlyTargetHouseEnemy);
 				if (target != NULL) {
 					_Fire_Super(house, sphere, Zone->Center_Coord().As_Cell());
@@ -2815,12 +2815,12 @@ void TeamClass::TMission_MOVE_TO_BASE_FRONT(TeamMissionClass * mission, bool fir
 		if (leader != NULL && leader->House->Enemy != HOUSE_NONE) {
 			enemy = Houses[leader->House->Enemy];
 		}
-		Coord base = leader->House->FUN_0050DF30();
+		Coord base = leader->House->Base_Center_Coord();
 		DirType dir;
 		if (enemy == NULL) {
 			dir = DirType((Dir256)Random_Pick(0, 255));
 		} else {
-			Coord target = enemy->FUN_0050DF30();
+			Coord target = enemy->Base_Center_Coord();
 			target = target - base;
 			dir = DirType(fastmath::atan2((double)-target.Y, (double)target.X));
 		}

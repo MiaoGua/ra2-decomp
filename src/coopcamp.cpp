@@ -17,8 +17,8 @@
 
 char EncodedBuffer[1024];
 char DecodedBuffer[1024];
-char * __fastcall FUN_007350C0(wchar_t const * text);
-void __cdecl FUN_004068E0(char const * format, ...);
+char * __fastcall Wide_To_Narrow(wchar_t const * text);
+void __cdecl DebugString(char const * format, ...);
 void __fastcall FUN_005E3720(char const * text);
 char DAT_0089F5D8[128];
 
@@ -209,12 +209,12 @@ void CoopCampaignClass::Free_Map_List(void)
 void CoopCampaignClass::Set_Players(wchar_t const * name, wchar_t const * map)
 {
 	if (name) {
-		strcpy(Name, FUN_007350C0(name));
+		strcpy(Name, Wide_To_Narrow(name));
 	} else {
 		Name[0] = 0;
 	}
 	if (map) {
-		strcpy(Map, FUN_007350C0(map));
+		strcpy(Map, Wide_To_Narrow(map));
 	} else {
 		Map[0] = 0;
 	}
@@ -259,8 +259,8 @@ void __fastcall Collect_Coop_Player_Score(MPlayerScoreType * stats, bool second)
 				if (stats->Wins <= 0) {
 					result = "Loser";
 				}
-				char * name = FUN_007350C0(stats->Name);
-				FUN_004068E0("@@@@ %s: %s\n Scheme: %d\n Lost = %d\n Kills = %d\n Built = %d\n Score = %d\n",
+				char * name = Wide_To_Narrow(stats->Name);
+				DebugString("@@@@ %s: %s\n Scheme: %d\n Lost = %d\n Kills = %d\n Built = %d\n Score = %d\n",
 					name, result, stats->Scheme, stats->Lost[0], stats->Kills[0], stats->Built[0], stats->Score[0]);
 				return;
 			}
@@ -289,11 +289,11 @@ bool CoopCampaignClass::Next_Map(void)
 	MPlayerScoreType second;
 	char gameTime[256];
 	char totalTime[256];
-	FUN_004068E0("@@@@ NextMap\n");
+	DebugString("@@@@ NextMap\n");
 	Collect_Coop_Player_Score(&first, false);
 	Collect_Coop_Player_Score(&second, true);
-	if (!strcmp(Name, FUN_007350C0(first.Name))) {
-		FUN_004068E0("@@@@ %s is local\n", FUN_007350C0(first.Name));
+	if (!strcmp(Name, Wide_To_Narrow(first.Name))) {
+		DebugString("@@@@ %s is local\n", Wide_To_Narrow(first.Name));
 		Kills1 += first.Kills[0];
 		Kills2 += second.Kills[0];
 		Built1 += first.Built[0];
@@ -303,7 +303,7 @@ bool CoopCampaignClass::Next_Map(void)
 		Score1 += first.Score[0];
 		Score2 += second.Score[0];
 	} else {
-		FUN_004068E0("@@@@ Assuming %s is local\n", FUN_007350C0(second.Name));
+		DebugString("@@@@ Assuming %s is local\n", Wide_To_Narrow(second.Name));
 		Kills2 += first.Kills[0];
 		Kills1 += second.Kills[0];
 		Built2 += first.Built[0];
@@ -316,7 +316,7 @@ bool CoopCampaignClass::Next_Map(void)
 	Coop_Format_Time(gameTime, Scen->ElapsedTimer / 60);
 	Time += Scen->ElapsedTimer;
 	Coop_Format_Time(totalTime, Time);
-	FUN_004068E0("@@@@ Game Time: %s, Total Time: %s\n", gameTime, totalTime);
+	DebugString("@@@@ Game Time: %s, Total Time: %s\n", gameTime, totalTime);
 	CurrentMap++;
 	return true;
 }
@@ -365,7 +365,7 @@ bool CoopCampaignClass::Get_Scores(DynamicVectorClass<MPlayerScoreType *> * list
 	Collect_Coop_Player_Score(a, false);
 	MPlayerScoreType * b = (MPlayerScoreType *)operator new(0x70);
 	Collect_Coop_Player_Score(b, true);
-	if (strcmp(Name, FUN_007350C0(a->Name)) != 0) {
+	if (strcmp(Name, Wide_To_Narrow(a->Name)) != 0) {
 		MPlayerScoreType * t = a;
 		a = b;
 		b = t;
@@ -637,7 +637,7 @@ bool CoopCampaignClass::Set_Campaign_Info(int index, DynamicVectorClass<int> pic
 			strcpy(Map, DecodedBuffer);
 		}
 		else Map[0] = 0;
-		FUN_004068E0("@@@@ SetCampaignInfo saw campaign_type %d\n", CampaignType);
+		DebugString("@@@@ SetCampaignInfo saw campaign_type %d\n", CampaignType);
 	}
 	return Field6C;
 }
@@ -758,9 +758,9 @@ bool CoopCampaignClass::Send_Campaign_Options(void)
 	strcat(line, Quoted_Printable_Encode(Name));
 	strcat(line, ",");
 	strcat(line, Quoted_Printable_Encode(Map));
-	FUN_004068E0("@@@@ Sending campaign game option string: %s\n", line);
+	DebugString("@@@@ Sending campaign game option string: %s\n", line);
 	FUN_005E3720(line);
-	FUN_004068E0("@@@@ Sent\n");
+	DebugString("@@@@ Sent\n");
 	return true;
 }
 
@@ -907,7 +907,7 @@ bool CoopCampSource_0049E4F0::Get_Campaign_By_Index(int index, CoopCampEntry ** 
 }
 
 // FUNCTION: GAMEMD 0x0049E400
-bool CoopCampSource_0049E4F0::FUN_0049E400(char const * name, CoopCampEntry ** out)
+bool CoopCampSource_0049E4F0::Find_Campaign_By_Map_Name(char const * name, CoopCampEntry ** out)
 {
 	if (!Loaded) {
 		Load_Campaigns();

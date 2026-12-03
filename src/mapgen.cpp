@@ -134,7 +134,7 @@ bool (*RMGCallback)() = MapGen_Call_Back;
 BOOL CALLBACK Map_Seed_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 char * CalcRandomMapDigest(void);
 void __fastcall Send_Preview_To_Guests(MapPreviewClass * preview);
-extern int FUN_00734FD0(void);
+extern int IsStringTableLoaded(void);
 int DAT_00ABED0C;
 int DAT_00ABDFD0;
 int DAT_00ABDFD4;
@@ -2463,7 +2463,7 @@ MapSeedClass::MapSeedClass(void) :
 	Extension = "SED";
 	MapDescription[0] = L'\0';
 	Description = MapDescription;
-	if (FUN_00734FD0()) {
+	if (IsStringTableLoaded()) {
 		Reload_Description();
 	}
 }
@@ -2709,7 +2709,7 @@ void Do_Random_Map(HWND dialog, bool (*callback)())
 namespace UI {
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 }
-char FUN_006067A0(HWND dialog);
+char GetControlSkipDraw(HWND dialog);
 bool DAT_0082B030 = true;
 
 // FUNCTION: GAMEMD 0x00596300
@@ -2957,7 +2957,7 @@ BOOL CALLBACK Map_Seed_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPA
 
 		case WM_PAINT:
 			if (RandomMapGen.MapPreview != NULL) {
-				if (!FUN_006067A0(GetDlgItem(window, 0x468))) {
+				if (!GetControlSkipDraw(GetDlgItem(window, 0x468))) {
 					RandomMapGen.MapPreview->Blit_Preview(window);
 				}
 			}

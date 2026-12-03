@@ -36,10 +36,10 @@ namespace UI {
 	bool Updated(void);
 }
 bool On_WM_MOVING(HWND window, WPARAM wparam, LPARAM lparam);
-void FUN_00607FD0(HWND dialog);
-void FUN_00606740(HWND dialog, bool value);
-void FUN_006083E0(HWND dialog);
-void FUN_00608380(HWND dialog);
+void DrawPendingCloseAnimation(HWND dialog);
+void SetControlSkipDraw(HWND dialog, bool value);
+void DisableDialogOpenAnimation(HWND dialog);
+void EnableDialogOpenAnimation(HWND dialog);
 wchar_t * __fastcall wcstrim(wchar_t * buffer);
 
 // SYNTHETIC: GAMEMD 0x00558530 SYMBOL
@@ -215,7 +215,7 @@ LRESULT CALLBACK LoadOptionsClass::Load_Dialog_Proc(HWND window, UINT message, W
 
 		switch (message) {
 			case WM_PAINT:
-				FUN_00607FD0(window);
+				DrawPendingCloseAnimation(window);
 				return(TRUE);
 
 			case WM_MOVING:
@@ -245,7 +245,7 @@ LRESULT CALLBACK LoadOptionsClass::Save_Dialog_Proc(HWND window, UINT message, W
 
 		switch (message) {
 			case WM_PAINT:
-				FUN_00607FD0(window);
+				DrawPendingCloseAnimation(window);
 				return(TRUE);
 
 			case WM_MOVING:
@@ -280,7 +280,7 @@ LRESULT CALLBACK LoadOptionsClass::Delete_Dialog_Proc(HWND window, UINT message,
 
 		switch (message) {
 			case WM_PAINT:
-				FUN_00607FD0(window);
+				DrawPendingCloseAnimation(window);
 				return(TRUE);
 
 			case WM_MOVING:
@@ -317,7 +317,7 @@ bool LoadOptionsClass::Dialog(void)
 				button = GetDlgItem(dialog, 0x40F);
 				HWND title = GetDlgItem(dialog, 0x694);
 				SendMessage(title, 0x4B2, 0, (LPARAM)GetUIString_Load());
-				if (!Session.FUN_0069BBE0()) {
+				if (!Session.Is_In_Game()) {
 					HWND hide = GetDlgItem(dialog, 0x40C);
 					ShowWindow(hide, SW_HIDE);
 				}
@@ -337,7 +337,7 @@ bool LoadOptionsClass::Dialog(void)
 				button = GetDlgItem(dialog, 0x6C7);
 				HWND title = GetDlgItem(dialog, 0x694);
 				SendMessage(title, 0x4B2, 0, (LPARAM)GetUIString_Save());
-				if (!Session.FUN_0069BBE0()) {
+				if (!Session.Is_In_Game()) {
 					HWND hide = GetDlgItem(dialog, 0x40C);
 					ShowWindow(hide, SW_HIDE);
 				}
@@ -350,7 +350,7 @@ bool LoadOptionsClass::Dialog(void)
 				button = GetDlgItem(dialog, 0x6C8);
 				HWND title = GetDlgItem(dialog, 0x694);
 				SendMessage(title, 0x4B2, 0, (LPARAM)GetUIString_Delete());
-				if (!Session.FUN_0069BBE0()) {
+				if (!Session.Is_In_Game()) {
 					HWND hide = GetDlgItem(dialog, 0x40C);
 					ShowWindow(hide, SW_HIDE);
 				}
@@ -422,7 +422,7 @@ bool LoadOptionsClass::Dialog(void)
 							if (savelist != 0) {
 								frame = (HWND)SendMessage(savelist, 0x4EF, 0, 0);
 								if (frame != 0) {
-									FUN_00606740(frame, true);
+									SetControlSkipDraw(frame, true);
 								}
 							}
 
@@ -468,10 +468,10 @@ bool LoadOptionsClass::Dialog(void)
 										State = STATE_PENDING;
 									} else {
 										ShowWindow(dialog, SW_SHOW);
-										FUN_006083E0(dialog);
+										DisableDialogOpenAnimation(dialog);
 										wchar_t const * saved = GetUIString_GameSaved();
 										WWMessageBox().Process(saved, StringTable::LoadString("TXT_OK", NULL, "D:\\ra2mdpost\\LoadDlg.CPP", 0x269), NULL, NULL);
-										FUN_00608380(dialog);
+										EnableDialogOpenAnimation(dialog);
 										ShowWindow(dialog, SW_HIDE);
 										if (Description) {
 											wcscpy(buffer, Description);
@@ -481,7 +481,7 @@ bool LoadOptionsClass::Dialog(void)
 							}
 
 							if (frame != 0) {
-								FUN_00606740(frame, false);
+								SetControlSkipDraw(frame, false);
 							}
 							break;
 						}
@@ -494,7 +494,7 @@ bool LoadOptionsClass::Dialog(void)
 							if (deletelist != 0) {
 								frame = (HWND)SendMessage(deletelist, 0x4EF, 0, 0);
 								if (frame != 0) {
-									FUN_00606740(frame, true);
+									SetControlSkipDraw(frame, true);
 								}
 							}
 
@@ -510,7 +510,7 @@ bool LoadOptionsClass::Dialog(void)
 							}
 
 							if (frame != 0) {
-								FUN_00606740(frame, false);
+								SetControlSkipDraw(frame, false);
 							}
 							break;
 						}

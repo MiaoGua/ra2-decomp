@@ -50,7 +50,7 @@
 // _$E41
 
 namespace Randomizer { extern Random2Class Global; }
-extern int __cdecl FUN_007B2730(void);
+extern int __cdecl Get_Simulated_Packet_Loss(void);
 extern int DAT_00841F34;
 extern int DAT_00841F38;
 extern int DAT_00841F3C;
@@ -472,7 +472,7 @@ int UDPInterfaceClass::Message_Handler(HWND, UINT message, UINT wParam, LONG lPa
 					}
 				}
 
-				int loss = FUN_007B2730();
+				int loss = Get_Simulated_Packet_Loss();
 				if (loss > 0) {
 					if (Randomizer::Global(0, 99) <= loss) {
 						return(0);

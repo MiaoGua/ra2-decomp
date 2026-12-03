@@ -121,7 +121,7 @@ void __fastcall FUN_00408E70(StmBlock * access);
 int __fastcall FUN_00408F80(StmBlock * access, FileClass * file, int bytes, int * transfered);
 void __fastcall FUN_004091C0(StmBlock * access, int bytes);
 void __fastcall FUN_00409310(StmBlock * access);
-void __cdecl FUN_004068E0(const char * format, ...);
+void __cdecl DebugString(const char * format, ...);
 
 static DWORD WINAPI streamerThread(void * data);
 static int __fastcall streamNextFrame(AudioChannel * channel);
@@ -214,7 +214,7 @@ int AudioStreamerInit(void)
 	}
 	if (!SetThreadPriority(threadHandle, THREAD_PRIORITY_HIGHEST)) {
 		FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM, NULL, GetLastError(), 0, buffer, sizeof(buffer), NULL);
-		FUN_004068E0("Unable to change the priority of the Streamer Thread - %s\n", buffer);
+		DebugString("Unable to change the priority of the Streamer Thread - %s\n", buffer);
 	}
 	threadCreated = 1;
 	initialized = 1;

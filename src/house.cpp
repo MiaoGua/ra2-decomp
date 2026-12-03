@@ -92,7 +92,7 @@ namespace Unsorted { extern int CurrentFrame; extern int MuteSWLaunches; extern 
 #define Factories DAT_00A83E30
 extern HouseClass * DAT_00AC1198;
 extern int DAT_007ED3FC;
-ThreatType __fastcall FUN_00645BB0(QuarryType quarry);
+ThreatType __fastcall Threat_From_Quarry(QuarryType quarry);
 
 // IHouse interface identifier from the MIDL-generated ihouse_i.c.
 extern "C" const IID IID_IHouse = {
@@ -914,7 +914,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 
 		if (ttype->Level > level) return(0);
 
-		if (!Is_Human_Player()) return(1);
+		if (!Is_Human_Player_Inline()) return(1);
 
 		for (int i = 0; i < pre.Count(); i++) {
 			switch (pre[i]) {
@@ -1128,7 +1128,7 @@ FactoryClass * HouseClass::Factory_Producing_This(ObjectTypeClass const * object
 	return(fptr);
 }
 
-extern bool FUN_007529E0(void);
+extern bool IsSpeechPlayingOrQueued(void);
 extern int DAT_00A8F040;
 
 // FUNCTION: GAMEMD 0x004F8440
@@ -1161,21 +1161,21 @@ void HouseClass::AI()
 		long frame_delay = 0;
 		static_cast<IAIHouse *>(AIGeneral)->AI(&frame_delay);
 	}
-	if (!Is_Human_Player() && (IsBaseBuilding || IQ >= Rule->IQProduction)) {
+	if (!Is_Human_Player_Inline() && (IsBaseBuilding || IQ >= Rule->IQProduction)) {
 		IsBaseBuilding = true;
 		IsStarted = true;
 		IsAlerted = true;
 	}
 	if (IsToWin && BorrowedTime.Value() == 0 && (Session.Type != 0 || Blockage <= 0)) {
 		CDTimerClass<SystemTimerClass> speech_wait(120);
-		while (FUN_007529E0() && speech_wait.Value() != 0)
+		while (IsSpeechPlayingOrQueued() && speech_wait.Value() != 0)
 			Call_Back();
 		IsToWin = false;
 		if (Is_Player_Control())
 			PlayerWins = true;
-		else if ((Session.Type == 3 || Session.Type == 4) && Session.MPGameMode && Session.MPGameMode->vt_entry_04() &&
-		         Session.MPGameMode->vt_entry_08()) {
-			if (Is_Human_Player())
+		else if ((Session.Type == 3 || Session.Type == 4) && Session.MPGameMode && Session.MPGameMode->IsCooperative() &&
+		         Session.MPGameMode->UsesCampaignProgression()) {
+			if (Is_Human_Player_Inline())
 				PlayerWins = true;
 			else
 				PlayerLoses = true;
@@ -1184,7 +1184,7 @@ void HouseClass::AI()
 	}
 	if (IsToLose && BorrowedTime.Value() == 0) {
 		CDTimerClass<SystemTimerClass> speech_wait(120);
-		while (FUN_007529E0() && speech_wait.Value() != 0)
+		while (IsSpeechPlayingOrQueued() && speech_wait.Value() != 0)
 			Call_Back();
 		if (Session.Type == 0) {
 			if (Is_Player_Control())
@@ -1203,7 +1203,7 @@ void HouseClass::AI()
 	Power = MAX(Power, 0);
 	Drain = MAX(Drain, 0);
 	if (PlayerPtr->HeapID == HeapID && (Session.Type == 3 || Session.Type == 4) && Session.MPGameMode &&
-	    !Session.MPGameMode->vt_entry_04()) {
+	    !Session.MPGameMode->IsCooperative()) {
 		static int random_side = NonCriticalRandomNumber(0, 1);
 		if (NonCriticalRandomNumber(0, 2) == 0) {
 			CellClass *const &cell =
@@ -1234,7 +1234,7 @@ void HouseClass::AI()
 			}
 		}
 	}
-	if (TeamTime.Value() == 0 && !Is_Human_Player() && !Class->IsMultiplayPassive) {
+	if (TeamTime.Value() == 0 && !Is_Human_Player_Inline() && !Class->IsMultiplayPassive) {
 		TypeList<TeamTypeClass const *> teams = Suggested_New_Team(false);
 		if (teams.Count() > 0) {
 			for (int index = 0; index < teams.Count(); ++index) {
@@ -1318,10 +1318,10 @@ void HouseClass::AI()
 			HouseTags[tag_index]->Spring(TEVENT_ANY, 0, CELL_NONE, false, 0);
 		}
 	}
-	if (AITimer.Value() == 0 && !Is_Human_Player() && !Class->IsMultiplayPassive) {
+	if (AITimer.Value() == 0 && !Is_Human_Player_Inline() && !Class->IsMultiplayPassive) {
 		AITimer = CDTimerClass<FrameTimerClass>(Expert_AI());
 	}
-	if (!Is_Human_Player() && !Class->IsMultiplayPassive && Frame % 8 == 0) {
+	if (!Is_Human_Player_Inline() && !Class->IsMultiplayPassive && Frame % 8 == 0) {
 		int mode = ProductionMode;
 		if (mode == 0 || Session.Type == 0) {
 			AI_Building();
@@ -1597,7 +1597,7 @@ void HouseClass::Make_Ally(HousesType house, bool announce)
 	Make_Ally(Houses[house], announce);
 }
 
-inline bool HouseClass::Is_Human_Player(void) const
+inline bool HouseClass::Is_Human_Player_Inline(void) const
 {
 	if (Session.Type == GAME_NORMAL) {
 		return(Is_Player_Control());
@@ -1626,7 +1626,7 @@ void HouseClass::Make_Ally(HouseClass * house, bool announce)
 
 		if (Session.Type == GAME_INTERNET || !ScenarioInit) {
 
-			if (Is_Human_Player() && Rule->IsComputerParanoid && !house->Class->IsMultiplayPassive && Session.Type != GAME_NORMAL) {
+			if (Is_Human_Player_Inline() && Rule->IsComputerParanoid && !house->Class->IsMultiplayPassive && Session.Type != GAME_NORMAL) {
 				Computer_Paranoid();
 			}
 
@@ -1645,7 +1645,7 @@ void HouseClass::Make_Ally(HouseClass * house, bool announce)
 				}
 			}
 
-			if (Is_Human_Player() && Session.Type != GAME_NORMAL && !house->Class->IsMultiplayPassive) {
+			if (Is_Human_Player_Inline() && Session.Type != GAME_NORMAL && !house->Class->IsMultiplayPassive) {
 				swprintf(buffer, StringTable::LoadString("TXT_HAS_ALLIED", NULL, "D:\\ra2mdpost\\House.CPP", 3357), UIName, house->UIName);
 				Session.Messages.Add_Message(NULL, 0, buffer, Class->Scheme, TextPrintType(TPF_6PT_GRAD|TPF_USE_GRAD_PAL|TPF_FULLSHADOW), int(TICKS_PER_MINUTE * Rule->MessageDelay), false);
 
@@ -2138,7 +2138,7 @@ void HouseClass::Select_Superweapon_Defense_Cell(SuperClass * super, Cell const 
 {
 	if (!Class->IsMultiplayPassive && !IsHuman && super != NULL && super->Class->AIDefendAgainst) {
 		CellClass * target = &Map[*cell];
-		if (FUN_0050DF30().Distance_To(target->Center_Coord()) > Rule->AISuperDefenseDistance) return;
+		if (Base_Center_Coord().Distance_To(target->Center_Coord()) > Rule->AISuperDefenseDistance) return;
 		int probability = Rule->AISuperDefenseProbability[Difficulty];
 		if (Random_Pick(0, 99) > probability) return;
 
@@ -2231,7 +2231,7 @@ bool HouseClass::Place_Object(RTTIType type, int id, bool naval, Cell const & ce
 							}
 							VocClass::PlayGlobal(Rule->BuildingSlam, 1.0f, 0x2000);
 							if (!Unsorted::ArmageddonMode) {
-								Map.FUN_004A8D50(0);
+								Map.Set_Foundation_Copy(0);
 								Map.CurrentBuildingCopy = 0;
 								Map.CurrentBuildingTypeCopy = 0;
 							}
@@ -2265,7 +2265,7 @@ bool HouseClass::Place_Object(RTTIType type, int id, bool naval, Cell const & ce
 								Map.Resolve_Point(client, hit, hitcoord, target, fog, shadow);
 								Map.Set_Cursor_Pos(hit);
 							}
-							Map.FUN_004A8D50(0);
+							Map.Set_Foundation_Copy(0);
 							Map.CurrentBuildingCopy = 0;
 							Map.CurrentBuildingTypeCopy = 0;
 						}
@@ -2572,7 +2572,7 @@ extern BeaconManagerClass BeaconManager;
 extern bool DAT_00884D2C;
 extern bool DAT_00824410;
 void __fastcall Planning_End(void);
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 
 // FUNCTION: GAMEMD 0x004FC0B0
 void HouseClass::MPlayer_Defeated(void)
@@ -2587,7 +2587,7 @@ void HouseClass::MPlayer_Defeated(void)
 
 	IsDefeated = true;
 
-	if (IQ == Rule->MaxIQ && !Is_Human_Player() && Rule->IsComputerParanoid && Session.Type != GAME_NORMAL) {
+	if (IQ == Rule->MaxIQ && !Is_Human_Player_Inline() && Rule->IsComputerParanoid && Session.Type != GAME_NORMAL) {
 		Computer_Paranoid();
 	}
 
@@ -2633,11 +2633,11 @@ void HouseClass::MPlayer_Defeated(void)
 			VoxClass::Play("EVA_YouHaveLost", -1, -1);
 		}
 		Map.Flag_To_Redraw();
-		FUN_004068E0("MPlayer_Defeated() - Player %s has been defeated (OBIWAN MODE)\n", (char const *)IniName);
+		DebugString("MPlayer_Defeated() - Player %s has been defeated (OBIWAN MODE)\n", (char const *)IniName);
 	} else {
 		if (!Class->IsMultiplayPassive) {
 			Houses[HeapID]->MapIsClear = true;
-			FUN_004068E0("MPlayer_Defeated: frame %d, house id %d, MapIsClear set to true\n", Frame, HeapID);
+			DebugString("MPlayer_Defeated: frame %d, house id %d, MapIsClear set to true\n", Frame, HeapID);
 			if (this != DAT_00AC1198) {
 				swprintf(txt, StringTable::LoadString("TXT_PLAYER_DEFEATED", NULL, "D:\\ra2mdpost\\House.CPP", 5017), UIName);
 				Session.Messages.Add_Message(NULL, 0, txt, Scheme, TextPrintType(0x4046), int(Rule->MessageDelay * TICKS_PER_MINUTE), false);
@@ -2645,7 +2645,7 @@ void HouseClass::MPlayer_Defeated(void)
 			}
 			Map.Flag_To_Redraw();
 		}
-		FUN_004068E0("MPlayer_Defeated() - Opponent %s has been defeated\n", (char const *)IniName);
+		DebugString("MPlayer_Defeated() - Opponent %s has been defeated\n", (char const *)IniName);
 	}
 
 	num_alive = 0;
@@ -2653,13 +2653,13 @@ void HouseClass::MPlayer_Defeated(void)
 	for (i = 0; i < Houses.Count(); i++) {
 		hptr = Houses[i];
 		if (hptr && !hptr->IsDefeated && !hptr->Class->IsMultiplayPassive) {
-			if (hptr->Is_Human_Player()) {
+			if (hptr->Is_Human_Player_Inline()) {
 				num_humans++;
 			}
 			num_alive++;
 		}
 	}
-	FUN_004068E0("MPlayer_Defeated() - Alive = %d, Humans = %d\n", num_alive, num_humans);
+	DebugString("MPlayer_Defeated() - Alive = %d, Humans = %d\n", num_alive, num_humans);
 
 	all_allies = true;
 	for (i = 0; i < Houses.Count(); i++) {
@@ -2684,9 +2684,9 @@ void HouseClass::MPlayer_Defeated(void)
 
 	if (all_allies) {
 		Session.SawGameCompletion = true;
-		FUN_004068E0("Saw game completion due to player defeat\n");
+		DebugString("Saw game completion due to player defeat\n");
 		num_alive = 1;
-		FUN_004068E0("MPlayer_Defeated() - All remaining players are allied\n");
+		DebugString("MPlayer_Defeated() - All remaining players are allied\n");
 	}
 
 	if (num_alive == 1 || num_humans == 0) {
@@ -2696,28 +2696,28 @@ void HouseClass::MPlayer_Defeated(void)
 		if (PlayerPtr->IsDefeated) {
 			MultiplayerGameMode * mode = Session.MPGameMode;
 			bool has_mode = mode != NULL;
-			bool net = (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && has_mode && mode->vt_entry_04() && mode->vt_entry_08();
+			bool net = (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && has_mode && mode->IsCooperative() && mode->UsesCampaignProgression();
 			if (num_alive == 1 && net) {
 				bool humans_left = false;
 				for (i = 0; i < Houses.Count(); i++) {
 					hptr = Houses[i];
-					if (hptr && !hptr->IsDefeated && hptr->Is_Human_Player()) {
+					if (hptr && !hptr->IsDefeated && hptr->Is_Human_Player_Inline()) {
 						humans_left = true;
 					}
 				}
 				if (humans_left) {
-					FUN_004068E0("MPlayer_Defeated() - Allies win, Flag_To_Win\n");
+					DebugString("MPlayer_Defeated() - Allies win, Flag_To_Win\n");
 					PlayerPtr->Flag_To_Win(false);
 					return;
 				}
-				FUN_004068E0("MPlayer_Defeated() - Allies lost, Flag_To_Lose\n");
+				DebugString("MPlayer_Defeated() - Allies lost, Flag_To_Lose\n");
 				PlayerPtr->Flag_To_Lose(false);
 			} else {
-				FUN_004068E0("MPlayer_Defeated() - Flag_To_Lose\n");
+				DebugString("MPlayer_Defeated() - Flag_To_Lose\n");
 				PlayerPtr->Flag_To_Lose(false);
 			}
 		} else {
-			FUN_004068E0("MPlayer_Defeated() - Flag_To_Win\n");
+			DebugString("MPlayer_Defeated() - Flag_To_Win\n");
 			PlayerPtr->Flag_To_Win(false);
 		}
 	}
@@ -2911,7 +2911,7 @@ void HouseClass::Sell_Wall(Cell const & cell, bool quiet)
 		if (overlay != OVERLAY_NONE) {
 			HousesType owner = cptr.Owner;
 
-			if (owner != HOUSE_NONE && Houses[owner]->Is_Human_Player()) {
+			if (owner != HOUSE_NONE && Houses[owner]->Is_Human_Player_Inline()) {
 				OverlayTypeClass const * optr = OverlayTypes[overlay];
 
 				if (optr->IsWall) {
@@ -2983,7 +2983,7 @@ int HouseClass::Expert_AI(void)
 {
 	if (PickEnemyTimer == 0) {
 		if (Enemy == HOUSE_NONE && Session.Type != GAME_NORMAL && !Class->IsMultiplayPassive) {
-			Coord center = FUN_0050DF30();
+			Coord center = Base_Center_Coord();
 			if (center != COORD_NONE) {
 				int close = INT_MAX;
 				HouseClass * enemy = NULL;
@@ -2991,7 +2991,7 @@ int HouseClass::Expert_AI(void)
 				for (HousesType house = HOUSE_FIRST; house < Houses.Count(); house++) {
 					HouseClass * h = Houses[house];
 					if (h != this && !h->Class->IsMultiplayPassive && !h->IsDefeated) {
-						int value = (FUN_0050DF30() - center).Length();
+						int value = (Base_Center_Coord() - center).Length();
 						if (value < close) {
 							enemy = h;
 							close = value;
@@ -3108,7 +3108,7 @@ UrgencyType HouseClass::Check_Raise_Money(void)
 
 	UrgencyType urgency = URGENCY_NONE;
 
-	if (Is_Human_Player()) {
+	if (Is_Human_Player_Inline()) {
 		return(URGENCY_NONE);
 	}
 
@@ -3399,7 +3399,7 @@ int HouseClass::AI_Unit(void)
 		if (FirstBuildableFromArray(Rule->BuildRefinery) == NULL) {
 			wanted = Rule->AISlaveMinerNumber[Difficulty];
 		}
-		if (IQ >= Rule->IQHarvester && !IsTiberiumShort && !Is_Human_Player() && wanted > gatherers) {
+		if (IQ >= Rule->IQHarvester && !IsTiberiumShort && !Is_Human_Player_Inline() && wanted > gatherers) {
 			if ((unsigned int)harvtype->Level <= (unsigned int)Control.TechLevel) {
 				BuildUnit = harvtype->HeapID;
 				return(TICKS_PER_SECOND);
@@ -3801,11 +3801,11 @@ ZoneType HouseClass::Which_Zone(Coord const & coord) const
 {
 	if (coord == COORD_NONE) return(ZONE_NONE);
 
-	int distance = Distance(FUN_0050DF30(), coord);
+	int distance = Distance(Base_Center_Coord(), coord);
 	if (distance <= Radius) return(ZONE_CORE);
 	if (distance > Radius*4) return(ZONE_NONE);
 
-	Dir256 facing = Direction(FUN_0050DF30(), coord).As_Dir256();
+	Dir256 facing = Direction(Base_Center_Coord(), coord).As_Dir256();
 	if (facing > DIR_NE && facing < DIR_NW) return(ZONE_NORTH);
 	if (facing > DIR_SW && facing < DIR_SE) return(ZONE_SOUTH);
 	if (facing > DIR_NE || facing >= DIR_SE) return(ZONE_WEST);
@@ -3833,16 +3833,16 @@ Cell HouseClass::Zone_Cell(ZoneType zone) const
 			return(Get_Base_Center());
 
 		case ZONE_NORTH:
-			return(Coord(Move_Coord(FUN_0050DF30(), DIR_N, Radius * 3)).As_Cell());
+			return(Coord(Move_Coord(Base_Center_Coord(), DIR_N, Radius * 3)).As_Cell());
 
 		case ZONE_EAST:
-			return(Coord(Move_Coord(FUN_0050DF30(), DIR_E, Radius * 3)).As_Cell());
+			return(Coord(Move_Coord(Base_Center_Coord(), DIR_E, Radius * 3)).As_Cell());
 
 		case ZONE_WEST:
-			return(Coord(Move_Coord(FUN_0050DF30(), DIR_W, Radius * 3)).As_Cell());
+			return(Coord(Move_Coord(Base_Center_Coord(), DIR_W, Radius * 3)).As_Cell());
 
 		case ZONE_SOUTH:
-			return(Coord(Move_Coord(FUN_0050DF30(), DIR_S, Radius * 3)).As_Cell());
+			return(Coord(Move_Coord(Base_Center_Coord(), DIR_S, Radius * 3)).As_Cell());
 
 		default:
 			break;
@@ -3917,7 +3917,7 @@ FactoryClass * HouseClass::Fetch_Factory(RTTIType rtti, bool naval, int buildcat
 }
 
 // FUNCTION: GAMEMD 0x005005B0
-void HouseClass::FUN_005005B0(RTTIType rtti, bool naval, int buildcat)
+void HouseClass::Mark_Production_Advance(RTTIType rtti, bool naval, int buildcat)
 {
 	Set_Production_Advance(rtti, naval, buildcat, true);
 }
@@ -3929,7 +3929,7 @@ void HouseClass::Clear_Production_Advance(RTTIType rtti, bool naval, int buildca
 }
 
 // FUNCTION: GAMEMD 0x00500700
-unsigned char HouseClass::FUN_00500700(RTTIType rtti, bool naval, int buildcat) const
+unsigned char HouseClass::Get_Production_Advance(RTTIType rtti, bool naval, int buildcat) const
 {
 	return(Production_Flag(this, rtti, naval, buildcat));
 }
@@ -4031,7 +4031,7 @@ void HouseClass::Read_All(CCINIClass const & ini)
 		HouseClass * p = Houses[j];
 		p->Read_INI(ini);
 		if (Session.Type == GAME_NORMAL) {
-			if (p->Is_Human_Player()) {
+			if (p->Is_Human_Player_Inline()) {
 				p->Assign_Handicap(Scen->Difficulty);
 			} else {
 				p->Assign_Handicap(Scen->CDifficulty);
@@ -4264,7 +4264,7 @@ bool HouseClass::Is_Allowed_To_Ally(HouseClass * house) const
 void HouseClass::Computer_Paranoid(void)
 {
 	bool paranoid = Rule->AlliesAllowed;
-	if (!((Session.MPGameMode && Session.MPGameMode->vt_entry_04()) || paranoid)) {
+	if (!((Session.MPGameMode && Session.MPGameMode->IsCooperative()) || paranoid)) {
 		return;
 	}
 	if (Scen->TeamsPresent) {
@@ -4273,13 +4273,13 @@ void HouseClass::Computer_Paranoid(void)
 
 	for (HousesType house = HOUSE_FIRST; house < Houses.Count(); house++) {
 		HouseClass * hptr = Houses[house];
-		if (hptr != NULL && !hptr->IsDefeated && !hptr->Is_Human_Player()) {
+		if (hptr != NULL && !hptr->IsDefeated && !hptr->Is_Human_Player_Inline()) {
 			hptr->IsParanoid = true;
 
 			for (HousesType house2 = HOUSE_FIRST; house2 < Houses.Count(); house2++) {
 				HouseClass * hptr2 = Houses[house2];
 				if (hptr2 != NULL && !hptr2->IsDefeated) {
-					if (hptr2->Is_Human_Player()) {
+					if (hptr2->Is_Human_Player_Inline()) {
 						hptr->Make_Enemy(hptr2, false);
 					} else {
 						hptr->Make_Ally(hptr2, false);
@@ -4439,34 +4439,34 @@ Cell HouseClass::Random_Cell_In_Zone(ZoneType zone) const
 
 	switch (zone) {
 		case ZONE_CORE:
-			coord = Coord_Scatter(FUN_0050DF30(), Random_Pick(0, radius), true);
+			coord = Coord_Scatter(Base_Center_Coord(), Random_Pick(0, radius), true);
 			break;
 
 		case ZONE_NORTH: {
 			int distance = Random_Pick(radius, maxdist);
 			DirType dir(Scen->RandomNumber);
-			coord = Move_Coord(FUN_0050DF30(), Rotate_Back(dir, DIR_W << 8, 0), distance);
+			coord = Move_Coord(Base_Center_Coord(), Rotate_Back(dir, DIR_W << 8, 0), distance);
 			break;
 		}
 
 		case ZONE_EAST: {
 			int distance = Random_Pick(radius, maxdist);
 			DirType dir(Scen->RandomNumber);
-			coord = Move_Coord(FUN_0050DF30(), Rotate_Back(dir, DIR_S << 8, DIR_E << 8), distance);
+			coord = Move_Coord(Base_Center_Coord(), Rotate_Back(dir, DIR_S << 8, DIR_E << 8), distance);
 			break;
 		}
 
 		case ZONE_SOUTH: {
 			int distance = Random_Pick(radius, maxdist);
 			DirType dir(Scen->RandomNumber);
-			coord = Move_Coord(FUN_0050DF30(), Rotate_Back(dir, DIR_E << 8, DIR_S << 8), distance);
+			coord = Move_Coord(Base_Center_Coord(), Rotate_Back(dir, DIR_E << 8, DIR_S << 8), distance);
 			break;
 		}
 
 		case ZONE_WEST: {
 			int distance = Random_Pick(radius, maxdist);
 			DirType dir(Scen->RandomNumber);
-			coord = Move_Coord(FUN_0050DF30(), Rotate_Back(dir, 0, DIR_W << 8), distance);
+			coord = Move_Coord(Base_Center_Coord(), Rotate_Back(dir, 0, DIR_W << 8), distance);
 			break;
 		}
 	}
@@ -5624,7 +5624,7 @@ void HouseClass::Plan_Naval_Yard_Node(int index)
 // FUNCTION: GAMEMD 0x00505180
 void HouseClass::Begin_Construction(void)
 {
-	if (!Is_Human_Player() && Session.Type != GAME_NORMAL) {
+	if (!Is_Human_Player_Inline() && Session.Type != GAME_NORMAL) {
 		Computer_Paranoid();
 	}
 	if (Base.Nodes.Count() == 0) {
@@ -5945,7 +5945,7 @@ Cell HouseClass::Where_To_Place_Building(BuildingTypeClass *buildingtype, int (*
 		if (!buildingtype->IsCloakGenerator) {
 			score = func(*this, cell, i, context);
 		} else {
-			score = i + 1000 * (FUN_0050DF30() - Coord(cell)).Length();
+			score = i + 1000 * (Base_Center_Coord() - Coord(cell)).Length();
 		}
 		ranking.Add_Index(score, cell);
 	}
@@ -6815,7 +6815,7 @@ void HouseClass::Recalc_Threat_Regions(void)
 				FootClass * foot = (FootClass *)techno;
 				if (foot->LastAdjacencyCell != CELL_NONE) {
 					int region = Map.Cell_Region(foot->LastAdjacencyCell);
-					if (foot->House != this && (!Is_Human_Player() || !Is_Ally(foot->House))) {
+					if (foot->House != this && (!Is_Human_Player_Inline() || !Is_Ally(foot->House))) {
 						Adjust_Threat(region, risk);
 					}
 				}
@@ -6867,7 +6867,7 @@ bool HouseClass::Can_Create_Team(TeamTypeClass const * teamtype)
 // FUNCTION: GAMEMD 0x00509700
 void HouseClass::Update_Production_Mode(RTTIType type)
 {
-	if (Is_Human_Player() || Session.Type == GAME_NORMAL) return;
+	if (Is_Human_Player_Inline() || Session.Type == GAME_NORMAL) return;
 
 	switch (ProductionMode) {
 		case BUILDINGS:
@@ -6928,7 +6928,7 @@ void HouseClass::Update_Production_Mode(RTTIType type)
 // FUNCTION: GAMEMD 0x005098F0
 void HouseClass::AI_Super_Weapons(void)
 {
-	if (!Is_Human_Player()) {
+	if (!Is_Human_Player_Inline()) {
 		for (int i = 0; i < SuperWeapon.Count(); i++) {
 			SuperClass * super = SuperWeapon[i];
 
@@ -7226,7 +7226,7 @@ void HouseClass::Invalidate_Base_Node_Position(BuildingClass * building)
 // FUNCTION: GAMEMD 0x0050A5C0
 void HouseClass::AI_Takeover(void)
 {
-	if (!Is_Human_Player()) {
+	if (!Is_Human_Player_Inline()) {
 		return;
 	}
 
@@ -7524,7 +7524,7 @@ void HouseClass::AISupers(void)
 }
 
 // FUNCTION: GAMEMD 0x0050B370
-bool HouseClass::FUN_0050B370(TechnoTypeClass const * type)
+bool HouseClass::Has_Reached_Build_Limit(TechnoTypeClass const * type)
 {
 	if (type == NULL) {
 		return(true);
@@ -7632,7 +7632,7 @@ bool HouseClass::Is_Player_Control(void) const
 }
 
 // FUNCTION: GAMEMD 0x0050B730
-bool HouseClass::FUN_0050B730(void) const
+bool HouseClass::Is_Human_Player(void) const
 {
 	if (Session.Type != GAME_NORMAL) {
 		return(IsHuman);
@@ -8144,7 +8144,7 @@ Cell HouseClass::PickIonCannonTarget(void)
 // FUNCTION: GAMEMD 0x0050D170
 Cell HouseClass::PickTargetByType(QuarryType quarry)
 {
-	ThreatType threat = FUN_00645BB0(quarry);
+	ThreatType threat = Threat_From_Quarry(quarry);
 	int index;
 	TeamClass * team = NULL;
 	for (index = 0; index < Teams.Count(); index++) {
@@ -8168,7 +8168,7 @@ Cell HouseClass::PickTargetByType(QuarryType quarry)
 void HouseClass::Offset_Base_Nodes(Cell offset)
 {
 	for (int index = Base.Nodes.Count() - 1; index >= 0; index--) {
-		Base.Nodes[index].FUN_0042E6D0(offset);
+		Base.Nodes[index].Offset_Cell(offset);
 	}
 }
 
@@ -8479,7 +8479,7 @@ Cell HouseClass::Get_Base_Center(void) const
 }
 
 // FUNCTION: GAMEMD 0x0050DF30
-Coord HouseClass::FUN_0050DF30(void) const
+Coord HouseClass::Base_Center_Coord(void) const
 {
 	Cell base;
 	base = Get_Base_Center();
@@ -8996,7 +8996,7 @@ void HouseClass::Recalc_Center(void)
 			for (index = 0; index < bcount; index++) {
 				BuildingClass const * b = Buildings[index];
 				if (b != NULL && !b->IsInLimbo && b->Strength > 0) {
-					radius += FUN_0050DF30().Distance_To(b->Center_Coord());
+					radius += Base_Center_Coord().Distance_To(b->Center_Coord());
 				}
 			}
 			Radius = MAX(radius / count, 2 * CELL_LEPTON_W);

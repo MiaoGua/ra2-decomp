@@ -15,7 +15,7 @@
 using namespace WorldDominationTour;
 
 
-WideWstring __fastcall FUN_007B8170(const WideWstring & a, const WideWstring & b);
+WideWstring __fastcall Concat_Wide_Strings(const WideWstring & a, const WideWstring & b);
 Wstring __fastcall operator+(Wstring const & a, Wstring const & b);
 // SYNTHETIC: GAMEMD 0x007670F0 SYMBOL
 // _$E2
@@ -67,7 +67,7 @@ WideWstring RangedGameOption::Get_String(const rc_ptr<WDTTerritory> & territory,
 	Wstring key = operator+(StringID, Wstring_FromInt(range));
 	if (prefix.length() != 0) {
 		WideWstring comma(L", ");
-		return(FUN_007B8170(prefix, comma) + StringTable::LoadString(key.get(), 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 22));
+		return(Concat_Wide_Strings(prefix, comma) + StringTable::LoadString(key.get(), 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 22));
 	}
 	return(WideWstring(StringTable::LoadString(key.get(), 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 25)));
 }
@@ -127,7 +127,7 @@ WideWstring FlagGameOption::Get_String(const rc_ptr<WDTTerritory> & territory, c
 	}
 	if (prefix.length() > 0) {
 		WideWstring comma(L", ");
-		return(FUN_007B8170(prefix, comma) + StringTable::LoadString(key.get(), 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 78));
+		return(Concat_Wide_Strings(prefix, comma) + StringTable::LoadString(key.get(), 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 78));
 	}
 	return(WideWstring(StringTable::LoadString(key.get(), 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 81)));
 }
@@ -146,7 +146,7 @@ WideWstring NumberOfPlayersGameOption::Get_String(const rc_ptr<WDTTerritory> & t
 	Wstring key = (territory.Get()->NumPlayers == 4) ? "WDT:FourPlayerOnly" : "WDT:TwoPlayerOnly";
 	if (prefix.length() > 0) {
 		WideWstring comma(L", ");
-		return(FUN_007B8170(prefix, comma) + StringTable::LoadString(key.get(), 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 104));
+		return(Concat_Wide_Strings(prefix, comma) + StringTable::LoadString(key.get(), 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 104));
 	}
 	return(WideWstring(StringTable::LoadString(key.get(), 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 107)));
 }
@@ -166,7 +166,7 @@ extern char const * const DAT_007F7088[4] = {
 WideWstring MapSizeGameOption::Get_String(const rc_ptr<WDTTerritory> &territory, const WideWstring &prefix)
 {
 	if (prefix.length() > 0) {
-		return FUN_007B8170(prefix, L", ") +
+		return Concat_Wide_Strings(prefix, L", ") +
 		       StringTable::LoadString(DAT_007F7088[territory.Get()->Width], 0, "D:\\ra2mdpost\\WDTGameOptions.cpp", 129);
 	}
 	return WideWstring(

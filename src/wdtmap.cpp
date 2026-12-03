@@ -27,7 +27,7 @@ extern char DAT_00889F64[];
 
 extern bool DAT_008487BC;
 extern bool DAT_008487BD;
-void __fastcall FUN_0072E450(Surface * surface, Rect * rect, int flag);
+void __fastcall Draw_Interface_Frame(Surface * surface, Rect const * rect, bool flag);
 
 class MSFrameAnim : public MSAnim
 {
@@ -84,7 +84,7 @@ MSFrameAnim::~MSFrameAnim(void)
 bool MSFrameAnim::Advance(Surface * surface, Rect & rect)
 {
 	if (DAT_008487BC) {
-		FUN_0072E450(surface, &rect, 1);
+		Draw_Interface_Frame(surface, &rect, 1);
 	}
 	return false;
 }
@@ -97,10 +97,10 @@ void MSFrameAnim::Redraw(Surface * surface, Rect const * rect)
 		int h = surface->Get_Height();
 		if (rect) {
 			Rect r = *rect;
-			FUN_0072E450(surface, &r, 1);
+			Draw_Interface_Frame(surface, &r, 1);
 		} else {
 			Rect r(0, 0, w, h);
-			FUN_0072E450(surface, &r, 1);
+			Draw_Interface_Frame(surface, &r, 1);
 		}
 	}
 }

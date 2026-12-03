@@ -722,7 +722,7 @@ int BuildingTypeClass::Flush_For_Placement(Cell const & cell, HouseClass * house
 	}
 }
 
-void FUN_005F9710(char * name);
+void Apply_Generic_Theater_Letter(char * name);
 
 // FUNCTION: GAMEMD 0x0045F040
 void const * BuildingTypeClass::Get_Image_Data(void) const
@@ -737,7 +737,7 @@ void const * BuildingTypeClass::Get_Image_Data(void) const
 			} else {
 				char fallback[260];
 				strncpy(fallback, TheaterImageFile, 19);
-				FUN_005F9710(fallback);
+				Apply_Generic_Theater_Letter(fallback);
 				CCFileClass file2(fallback);
 				(void *&)ImageData = Load_Alloc_Data(file2);
 				if (ImageData != NULL) {
@@ -751,7 +751,7 @@ void const * BuildingTypeClass::Get_Image_Data(void) const
 }
 
 // FUNCTION: GAMEMD 0x0045F160
-bool BuildingTypeClass::FUN_0045F160(ShapeSet const ** shape, int * frame)
+bool BuildingTypeClass::Get_Rubble_Image(ShapeSet const ** shape, int * frame)
 {
 	if (LeaveRubble && shape != NULL) {
 		if (Rubble == NULL) {
@@ -770,7 +770,7 @@ bool BuildingTypeClass::FUN_0045F160(ShapeSet const ** shape, int * frame)
 }
 
 // FUNCTION: GAMEMD 0x0045F1D0
-bool BuildingTypeClass::FUN_0045F1D0(ShapeSet const ** shape, int * frame)
+bool BuildingTypeClass::Get_Rubble_Shadow(ShapeSet const ** shape, int * frame)
 {
 	if (LeaveRubble && shape != NULL) {
 		ShapeSet const * rubble = Rubble;
@@ -789,7 +789,7 @@ bool BuildingTypeClass::FUN_0045F1D0(ShapeSet const ** shape, int * frame)
 }
 
 extern char DAT_00889F64[];
-void FUN_005F96B0(char * name, TheaterType theater);
+void Apply_Theater_Naming_Convention(char * name, TheaterType theater);
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & allocated);
 
 // FUNCTION: GAMEMD 0x0045F230
@@ -801,10 +801,10 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 	if (!IsDemandLoadBuildup) {
 		if (strlen(BuildupFilename) != 0) {
 			_makepath(fullname, NULL, NULL, BuildupFilename, ".SHP");
-			FUN_005F96B0(fullname, theater);
+			Apply_Theater_Naming_Convention(fullname, theater);
 			void const * data = FileSystem::LoadFile(fullname, false);
 			if (data == NULL) {
-				FUN_005F9710(fullname);
+				Apply_Generic_Theater_Letter(fullname);
 				data = FileSystem::LoadFile(fullname, false);
 			}
 			BuildupData = data;
@@ -825,11 +825,11 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 	ArtINI.Get_String(Graphic_Name(), "DeployingAnim", DAT_00889F64, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
-		FUN_005F96B0(fullname, theater);
+		Apply_Theater_Naming_Convention(fullname, theater);
 		Free_Deploying_Anim();
 		DeployingAnim = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, DeployingAnimLoaded);
 		if (DeployingAnim == NULL) {
-			FUN_005F9710(fullname);
+			Apply_Generic_Theater_Letter(fullname);
 			Free_Deploying_Anim();
 			DeployingAnim = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, DeployingAnimLoaded);
 		}
@@ -838,11 +838,11 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 	ArtINI.Get_String(Graphic_Name(), "RoofDeployingAnim", DAT_00889F64, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
-		FUN_005F96B0(fullname, theater);
+		Apply_Theater_Naming_Convention(fullname, theater);
 		Free_Roof_Deploying_Anim();
 		RoofDeployingAnim = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, RoofDeployingAnimLoaded);
 		if (RoofDeployingAnim == NULL) {
-			FUN_005F9710(fullname);
+			Apply_Generic_Theater_Letter(fullname);
 			Free_Roof_Deploying_Anim();
 			RoofDeployingAnim = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, DeployingAnimLoaded);
 		}
@@ -851,10 +851,10 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 	ArtINI.Get_String(Graphic_Name(), "DoorAnim", DAT_00889F64, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
-		FUN_005F96B0(fullname, theater);
+		Apply_Theater_Naming_Convention(fullname, theater);
 		DoorAnim = (ShapeSet const *)FileSystem::LoadFile(fullname, false);
 		if (DoorAnim == NULL) {
-			FUN_005F9710(fullname);
+			Apply_Generic_Theater_Letter(fullname);
 			DoorAnim = (ShapeSet const *)FileSystem::LoadFile(fullname, false);
 		}
 	}
@@ -862,11 +862,11 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 	ArtINI.Get_String(Graphic_Name(), "UnderDoorAnim", DAT_00889F64, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
-		FUN_005F96B0(fullname, theater);
+		Apply_Theater_Naming_Convention(fullname, theater);
 		Free_Under_Door_Anim();
 		UnderDoorAnim = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, UnderDoorAnimLoaded);
 		if (UnderDoorAnim == NULL) {
-			FUN_005F9710(fullname);
+			Apply_Generic_Theater_Letter(fullname);
 			Free_Under_Door_Anim();
 			UnderDoorAnim = (ShapeSet const *)FileSystem::LoadFile(fullname, false);
 		}
@@ -876,10 +876,10 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 	ArtINI.Get_String(Graphic_Name(), "Rubble", DAT_00889F64, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
-		FUN_005F96B0(fullname, theater);
+		Apply_Theater_Naming_Convention(fullname, theater);
 		Rubble = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, RubbleLoaded);
 		if (Rubble == NULL) {
-			FUN_005F9710(fullname);
+			Apply_Generic_Theater_Letter(fullname);
 			Free_Rubble();
 			Rubble = (ShapeSet const *)FileSystem::LoadFile(fullname, false);
 		}
@@ -888,11 +888,11 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 	ArtINI.Get_String(Graphic_Name(), "UnderRoofDoorAnim", DAT_00889F64, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
-		FUN_005F96B0(fullname, theater);
+		Apply_Theater_Naming_Convention(fullname, theater);
 		Free_Under_Roof_Door_Anim();
 		UnderRoofDoorAnim = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, UnderRoofDoorAnimLoaded);
 		if (UnderRoofDoorAnim == NULL) {
-			FUN_005F9710(fullname);
+			Apply_Generic_Theater_Letter(fullname);
 			Free_Under_Roof_Door_Anim();
 			UnderRoofDoorAnim = (ShapeSet const *)FileSystem::LoadFile(fullname, false);
 		}
@@ -901,10 +901,10 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 	ArtINI.Get_String(Graphic_Name(), "SpecialZOverlay", DAT_00889F64, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
-		FUN_005F96B0(fullname, theater);
+		Apply_Theater_Naming_Convention(fullname, theater);
 		SpecialZOverlay = (ShapeSet const *)FileSystem::LoadFile(fullname, false);
 		if (SpecialZOverlay == NULL) {
-			FUN_005F9710(fullname);
+			Apply_Generic_Theater_Letter(fullname);
 			SpecialZOverlay = (ShapeSet const *)FileSystem::LoadFile(fullname, false);
 		}
 	}
@@ -912,11 +912,11 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 	ArtINI.Get_String(Graphic_Name(), "BibShape", DAT_00889F64, buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
-		FUN_005F96B0(fullname, theater);
+		Apply_Theater_Naming_Convention(fullname, theater);
 		Free_Bib_Shape();
 		BibShape = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, BibShapeLoaded);
 		if (BibShape == NULL) {
-			FUN_005F9710(fullname);
+			Apply_Generic_Theater_Letter(fullname);
 			Free_Bib_Shape();
 			BibShape = (ShapeSet const *)FileSystem::LoadFile(fullname, false);
 		}
@@ -936,18 +936,18 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		_makepath(fullname, NULL, NULL, Graphic_Name(), ext);
 	}
 
-	FUN_005F96B0(fullname, theater);
+	Apply_Theater_Naming_Convention(fullname, theater);
 	strncpy(TheaterImageFile, fullname, sizeof(TheaterImageFile));
 
 	if (!IsDemandLoad) {
 		ImageData = FileSystem::LoadFile(fullname, false);
 		if (ImageData == NULL) {
-			FUN_005F9710(fullname);
+			Apply_Generic_Theater_Letter(fullname);
 			strncpy(TheaterImageFile, fullname, sizeof(TheaterImageFile));
 			ImageData = FileSystem::LoadFile(fullname, false);
 		}
 		if (ImageData == NULL) {
-			FUN_005F9710(fullname);
+			Apply_Generic_Theater_Letter(fullname);
 			strncpy(TheaterImageFile, fullname, sizeof(TheaterImageFile));
 			ImageData = FileSystem::LoadFile(fullname, false);
 		}
@@ -1747,7 +1747,7 @@ int BuildingTypeClass::Get_Max_Drain(DynamicVectorClass<BuildingTypeClass *> con
 	return(maxdrain);
 }
 
-void FUN_005F96B0(char * name, TheaterType theater);
+void Apply_Theater_Naming_Convention(char * name, TheaterType theater);
 
 // FUNCTION: GAMEMD 0x00465960
 void const * BuildingTypeClass::Get_Buildup_Data(void) const
@@ -1757,11 +1757,11 @@ void const * BuildingTypeClass::Get_Buildup_Data(void) const
 	if (BuildupData == NULL && IsDemandLoadBuildup) {
 		if (strlen(BuildupFilename) != 0) {
 			_makepath(fullname, NULL, NULL, BuildupFilename, ".SHP");
-			FUN_005F96B0(fullname, Scen->Theater);
+			Apply_Theater_Naming_Convention(fullname, Scen->Theater);
 			CCFileClass file(fullname);
 			ShapeSet * data = (ShapeSet *)Load_Alloc_Data(file);
 			if (data == NULL) {
-				FUN_005F9710(fullname);
+				Apply_Generic_Theater_Letter(fullname);
 				CCFileClass file2(fullname);
 				data = (ShapeSet *)Load_Alloc_Data(file2);
 			}
@@ -1876,7 +1876,7 @@ void BuildingTypeClass::Post_Read_Tile_Fixup(void)
 }
 
 // FUNCTION: GAMEMD 0x00465D30
-bool BuildingTypeClass::FUN_00465D30(void) const
+bool BuildingTypeClass::Can_Deploy(void) const
 {
 	return(false);
 }

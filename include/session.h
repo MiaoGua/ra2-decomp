@@ -598,7 +598,7 @@ class SessionClass
 		int Find_Slot_By_Name(char const * name);
 		int Slot_To_Player(int slot);
 		void Assign_Player_Ports(void);
-		bool FUN_0069BBE0(void) const;
+		bool Is_In_Game(void) const;
 
 		bool Log_To_File(FILE *out);
 

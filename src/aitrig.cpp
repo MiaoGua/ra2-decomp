@@ -315,10 +315,10 @@ bool AITriggerTypeClass::ConditionMet(HouseClass *house, HouseClass *enemy, bool
 		return(false);
 	}
 
-	if (!FUN_0041FEE0(TeamTypeOne, house, enemy)) {
+	if (!Check_Team_Movement_Zones(TeamTypeOne, house, enemy)) {
 		return(false);
 	}
-	if (TeamTypeTwo != NULL && !FUN_0041FEE0(TeamTypeTwo, house, enemy)) {
+	if (TeamTypeTwo != NULL && !Check_Team_Movement_Zones(TeamTypeTwo, house, enemy)) {
 		return(false);
 	}
 
@@ -1066,7 +1066,7 @@ void AITriggerTypeClass::Record_Failure(void)
 }
 
 // FUNCTION: GAMEMD 0x0041FEE0
-bool AITriggerTypeClass::FUN_0041FEE0(TeamTypeClass *team, HouseClass *house, HouseClass *enemy) const
+bool AITriggerTypeClass::Check_Team_Movement_Zones(TeamTypeClass *team, HouseClass *house, HouseClass *enemy) const
 {
 	if (!team->field_F0 || enemy == NULL) {
 		return(true);

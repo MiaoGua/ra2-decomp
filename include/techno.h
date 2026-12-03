@@ -757,6 +757,3 @@ inline TechnoClass const * AbstractClass::As_TechnoClass(void) const
 {
 	return(dynamic_cast<TechnoClass const *>(this));
 }
-
-// Display uses the previous name for the sight-removal slot.
-#define vt_entry_48C RemoveSight

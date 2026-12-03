@@ -33,7 +33,7 @@ FirewallHelperClass FirewallHelper;
 extern CCINIClass INI_RA2MD;
 extern WinsockInterfaceClass * PacketTransport;
 extern IPXManagerClass Ipx;
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 hostent * __stdcall FUN_007C8980(char const * name);
 int __stdcall FUN_007C897A(void);
 extern int DAT_00B77E1C;
@@ -131,7 +131,7 @@ bool FirewallHelperClass::Send_Probe(IPXAddressClass * address, unsigned short p
 	packet.ManglerData.OriginalPortNumber = port;
 	packet.ManglerData.BlitzMe = (flag == 1);
 	int pending = Ipx.Global_Num_Send();
-	FUN_004068E0("Sending from port %d to %s\n", (unsigned short)port, address->As_String(NULL));
+	DebugString("Sending from port %d to %s\n", (unsigned short)port, address->As_String(NULL));
 	Ipx.Send_Global_Message(&packet, 0x38, 0, address, address->Get_Port(), packet_id);
 	CDTimerClass<SystemTimerClass> timer(180);
 	while (Ipx.Global_Num_Send() > pending || PacketTransport->OutBuffers.Count()) {
@@ -170,7 +170,7 @@ unsigned short FirewallHelperClass::Find_Mangled_Port(int packet_id, int time)
 				int original_port = packet.ManglerData.OriginalPortNumber;
 				if (packet_id == id) {
 					unsigned short mangled_port = packet.ManglerData.MangledPortNumber;
-					FUN_004068E0("Mangler is seeing packets from port %d as coming from port %d\n", original_port, (unsigned int)mangled_port);
+					DebugString("Mangler is seeing packets from port %d as coming from port %d\n", original_port, (unsigned int)mangled_port);
 					Ipx.Global_Channel_Op_3C(peek_packet);
 					return(mangled_port);
 				}
@@ -225,16 +225,16 @@ int FirewallHelperClass::Detect(bool * detected)
 
 	if (Session.PortNumberOverride) {
 		behavior = 1;
-		FUN_004068E0("Source port %d specified by user\n", Session.PortNumberOverride);
+		DebugString("Source port %d specified by user\n", Session.PortNumberOverride);
 		if (Session.SendDelay) {
 			behavior |= 8;
-			FUN_004068E0("Netgear bug specified by command line or SendDelay flag\n");
+			DebugString("Netgear bug specified by command line or SendDelay flag\n");
 		}
 		return(behavior);
 	}
 
 	timeout = 300;
-	FUN_004068E0("About to call gethostbyname for the mangler address\n");
+	DebugString("About to call gethostbyname for the mangler address\n");
 	int namenum = 0;
 
 	do {
@@ -242,7 +242,7 @@ int FirewallHelperClass::Detect(bool * detected)
 		if (DAT_00B77E1C > namenum) {
 			mangler_name_ptr = DAT_00B73E44[namenum];
 			mangler_port = DAT_00B76338[namenum];
-			FUN_004068E0("Using mangler from servserv\n");
+			DebugString("Using mangler from servserv\n");
 		}
 		namenum++;
 
@@ -255,7 +255,7 @@ int FirewallHelperClass::Detect(bool * detected)
 		hostent * host_info = FUN_007C8980(temp_name);
 
 		if (!host_info) {
-			FUN_004068E0("gethostbyname failed! Error code %d\n", FUN_007C897A());
+			DebugString("gethostbyname failed! Error code %d\n", FUN_007C897A());
 			break;
 		}
 
@@ -269,7 +269,7 @@ int FirewallHelperClass::Detect(bool * detected)
 		if (!found) {
 			int m = num_mangler_addresses++;
 			memcpy(&mangler_addresses[m][0], &host_info->h_addr_list[0][0], 4);
-			FUN_004068E0("Found mangler address at %d.%d.%d.%d\n", mangler_addresses[m][0], mangler_addresses[m][1], mangler_addresses[m][2], mangler_addresses[m][3]);
+			DebugString("Found mangler address at %d.%d.%d.%d\n", mangler_addresses[m][0], mangler_addresses[m][1], mangler_addresses[m][2], mangler_addresses[m][3]);
 		}
 	} while (num_mangler_addresses < 4 && timeout());
 
@@ -399,7 +399,7 @@ int FirewallHelperClass::Detect(bool * detected)
 
 	if ((behavior & 4) != 0) {
 		if ((behavior & 0x10) != 0) {
-			FUN_004068E0("Testing to see if the NAT mangles differently per destination port at the same IP\n");
+			DebugString("Testing to see if the NAT mangles differently per destination port at the same IP\n");
 
 			unsigned short port1 = Next_Port(0);
 			if (!((UDPInterfaceClass *)PacketTransport)->Open_Port_Socket(port1)) {
@@ -443,10 +443,10 @@ int FirewallHelperClass::Detect(bool * detected)
 
 			if (new_mangled_port != 0) {
 				if (new_mangled_port != mangled_port + Delta) {
-					FUN_004068E0("NAT uses different source ports for different destination ports\n");
+					DebugString("NAT uses different source ports for different destination ports\n");
 					behavior |= 0x40;
 				} else {
-					FUN_004068E0("NAT uses the same source port for different destination ports\n");
+					DebugString("NAT uses the same source port for different destination ports\n");
 				}
 			}
 		} else {
@@ -454,10 +454,10 @@ int FirewallHelperClass::Detect(bool * detected)
 		}
 	}
 
-	FUN_004068E0("Testing for Netgear bug\n");
+	DebugString("Testing for Netgear bug\n");
 	if (DAT_00B77E18 == 2 || Session.SendDelay) {
 		behavior |= 8;
-		FUN_004068E0("Netgear bug specified by command line or SendDelay flag\n");
+		DebugString("Netgear bug specified by command line or SendDelay flag\n");
 	}
 	return(behavior);
 }
@@ -465,7 +465,7 @@ int FirewallHelperClass::Detect(bool * detected)
 // FUNCTION: GAMEMD 0x005D9DB0
 int FirewallHelperClass::Analyse_Ports(int num_ports, unsigned short * original_ports, unsigned short * mangled_ports, bool & relative_delta, bool & looks_good)
 {
-	FUN_004068E0("Looking for port allocation pattern in original_ports %d, %d, %d, %d\n", original_ports[0], original_ports[1], original_ports[2], original_ports[3]);
+	DebugString("Looking for port allocation pattern in original_ports %d, %d, %d, %d\n", original_ports[0], original_ports[1], original_ports[2], original_ports[3]);
 
 	for (int x = 0; x < num_ports; x++) {
 		for (int y = 0; y < num_ports - 1; y++) {
@@ -483,7 +483,7 @@ int FirewallHelperClass::Analyse_Ports(int num_ports, unsigned short * original_
 	if (mangled_ports[1] - mangled_ports[0] == 1) {
 		if (mangled_ports[2] - mangled_ports[1] == 1) {
 			if (mangled_ports[3] - mangled_ports[2] == 1) {
-				FUN_004068E0("Incremental port allocation detected\n");
+				DebugString("Incremental port allocation detected\n");
 				relative_delta = false;
 				looks_good = true;
 				return(1);
@@ -494,7 +494,7 @@ int FirewallHelperClass::Analyse_Ports(int num_ports, unsigned short * original_
 	if (mangled_ports[1] - mangled_ports[0] == 2) {
 		if (mangled_ports[2] - mangled_ports[1] == 2) {
 			if (mangled_ports[3] - mangled_ports[2] == 2) {
-				FUN_004068E0("Semi-incremental port allocation detected\n");
+				DebugString("Semi-incremental port allocation detected\n");
 				relative_delta = false;
 				looks_good = true;
 				return(2);
@@ -507,21 +507,21 @@ int FirewallHelperClass::Analyse_Ports(int num_ports, unsigned short * original_
 	int diff3 = mangled_ports[3] - mangled_ports[2];
 
 	if (diff1 == diff2 && diff2 == diff3) {
-		FUN_004068E0("Looks good for absolute allocation sequence delta of %d\n", diff1);
+		DebugString("Looks good for absolute allocation sequence delta of %d\n", diff1);
 		relative_delta = false;
 		looks_good = true;
 		return(diff1);
 	}
 
 	if (diff1 == diff2) {
-		FUN_004068E0("Probable absolute allocation sequence delta of %d\n", diff1);
+		DebugString("Probable absolute allocation sequence delta of %d\n", diff1);
 		relative_delta = false;
 		looks_good = false;
 		return(diff1);
 	}
 
 	if (diff2 == diff3) {
-		FUN_004068E0("Probable absolute allocation sequence delta of %d\n", diff2);
+		DebugString("Probable absolute allocation sequence delta of %d\n", diff2);
 		relative_delta = false;
 		looks_good = false;
 		return(diff2);
@@ -536,21 +536,21 @@ int FirewallHelperClass::Analyse_Ports(int num_ports, unsigned short * original_
 	diff3 = mangled_ports[3] - mangled_ports[2];
 
 	if (diff1 == diff2 && diff2 == diff3) {
-		FUN_004068E0("Looks good for a relative port range delta of %d\n", diff1);
+		DebugString("Looks good for a relative port range delta of %d\n", diff1);
 		relative_delta = true;
 		looks_good = true;
 		return(diff1);
 	}
 
 	if (diff1 == diff2 || diff1 == diff3) {
-		FUN_004068E0("Detected probable broken relative port range delta of %d\n", diff1);
+		DebugString("Detected probable broken relative port range delta of %d\n", diff1);
 		relative_delta = true;
 		looks_good = false;
 		return(diff1);
 	}
 
 	if (diff2 == diff3) {
-		FUN_004068E0("Detected probable broken relative port range delta of %d\n", diff2);
+		DebugString("Detected probable broken relative port range delta of %d\n", diff2);
 		relative_delta = true;
 		looks_good = false;
 		return(diff2);
@@ -628,24 +628,24 @@ unsigned short FirewallHelperClass::Get_Next_Mangled_Source_Port(unsigned short 
 	if (DAT_00B77E1C > 0) {
 		strcpy(mangler_name, DAT_00B73E44[DAT_00B77E20]);
 		mangler_port = DAT_00B76338[DAT_00B77E20];
-		FUN_004068E0("Using mangler from servserv\n");
+		DebugString("Using mangler from servserv\n");
 	}
 
-	FUN_004068E0("Firewall helper - About to call gethostbyname for %s\n", mangler_name);
+	DebugString("Firewall helper - About to call gethostbyname for %s\n", mangler_name);
 	hostent * host_info = FUN_007C8980(mangler_name);
 	if (!host_info) {
-		FUN_004068E0("gethostbyname failed! Error code %d\n", FUN_007C897A());
+		DebugString("gethostbyname failed! Error code %d\n", FUN_007C897A());
 		return(source_port);
 	}
 	memcpy(maddress, &host_info->h_addr_list[0][0], 4);
-	FUN_004068E0("Mangler address is %d.%d.%d.%d ; %d\n", maddress[0], maddress[1], maddress[2], maddress[3], (int)mangler_port);
+	DebugString("Mangler address is %d.%d.%d.%d ; %d\n", maddress[0], maddress[1], maddress[2], maddress[3], (int)mangler_port);
 	IPXAddressClass mangler_address;
 	mangler_address.Set_Node(maddress);
 	mangler_address.Set_Port(mangler_port);
-	FUN_004068E0("Mangler address is %s\n", mangler_address.As_String(NULL));
+	DebugString("Mangler address is %s\n", mangler_address.As_String(NULL));
 	unsigned short port = 0;
 	unsigned short open_port = 0;
-	FUN_004068E0("fw = %08x\n", fw);
+	DebugString("fw = %08x\n", fw);
 
 	int use_temp = fw & 4;
 	if (use_temp) {
@@ -657,14 +657,14 @@ unsigned short FirewallHelperClass::Get_Next_Mangled_Source_Port(unsigned short 
 		PacketTransport->Start_Listening();
 	}
 
-	FUN_004068E0("FirewallHelper - Getting mangling for port %d\n", (int)port);
+	DebugString("FirewallHelper - Getting mangling for port %d\n", (int)port);
 
 	timeout = 180;
 	unsigned short mangled_port = 0;
 	while (timeout() && mangled_port == 0) {
 		Send_Probe(&mangler_address, port, _packet_id, 0);
 		mangled_port = Find_Mangled_Port(_packet_id, 30);
-		FUN_004068E0("FirewallHelper - Mangled port = %d\n", (int)mangled_port);
+		DebugString("FirewallHelper - Mangled port = %d\n", (int)mangled_port);
 	}
 
 	_packet_id++;
@@ -674,12 +674,12 @@ unsigned short FirewallHelperClass::Get_Next_Mangled_Source_Port(unsigned short 
 	}
 
 	if (mangled_port == 0) {
-		FUN_004068E0("Couldn't find mangled port, returning source port\n");
+		DebugString("Couldn't find mangled port, returning source port\n");
 		return(source_port);
 	}
 
 	if (!use_temp) {
-		FUN_004068E0("FirewallHelper - Returning next mangled port as %d\n", (int)mangled_port);
+		DebugString("FirewallHelper - Returning next mangled port as %d\n", (int)mangled_port);
 		return(mangled_port);
 	}
 
@@ -702,6 +702,6 @@ unsigned short FirewallHelperClass::Get_Next_Mangled_Source_Port(unsigned short 
 		return_port += 1024;
 	}
 
-	FUN_004068E0("FirewallHelper - Returning next mangled port as %d\n", return_port);
+	DebugString("FirewallHelper - Returning next mangled port as %d\n", return_port);
 	return((unsigned short)return_port);
 }

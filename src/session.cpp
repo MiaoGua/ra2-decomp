@@ -42,9 +42,9 @@ MultiplayerGameMode * First_Game_Mode(void);
 extern CCINIClass INI_RA2MD;
 extern signed char PlayerColorToColorSchemeLUT[9];
 extern char DAT_00889F64[];
-void __fastcall FUN_00735060(wchar_t * dest, char const * source, int length);
-char * __fastcall FUN_007350C0(wchar_t const * text);
-void __cdecl FUN_004068E0(char const * format, ...);
+void __fastcall CharToWideString(wchar_t * dest, char const * source, int length);
+char * __fastcall Wide_To_Narrow(wchar_t const * text);
+void __cdecl DebugString(char const * format, ...);
 void __fastcall FUN_00684240(void);
 void __fastcall FUN_00407150(void * p, int value);
 extern char DAT_00B73E44[64][128];
@@ -57,7 +57,7 @@ void FUN_005BF450(void);
 void Audio_Stop_Events(void);
 void Sound_Clear_Static(void);
 void Speech_Reset(void);
-void FUN_00752CA0(void);
+void StopTaunt(void);
 int DAT_00B07784;
 namespace Unsorted { extern int CurrentFrame; }
 
@@ -757,7 +757,7 @@ void __fastcall Read_Map_Header(char const *filename, wchar_t *description, char
 		}
 	} while (true);
 	end[1] = '\0';
-	FUN_004068E0("Read first %d%% of file looking for [Basic] section\n", percent);
+	DebugString("Read first %d%% of file looking for [Basic] section\n", percent);
 
 	percent = 0;
 	char *tail = 0;
@@ -784,7 +784,7 @@ void __fastcall Read_Map_Header(char const *filename, wchar_t *description, char
 			return;
 		}
 	} while (true);
-	FUN_004068E0("Read last  %d%% of file looking for [Digest] section\n", percent);
+	DebugString("Read last  %d%% of file looking for [Digest] section\n", percent);
 
 	CCINIClass ini;
 	BufferStraw straw(head, end - head);
@@ -800,11 +800,11 @@ void __fastcall Read_Map_Header(char const *filename, wchar_t *description, char
 	ini.Get_String("Basic", "GameMode", "", modes, 0x100);
 	char name[0x40];
 	ini.Get_String("Basic", "Name", "No Name", name, 0x40);
-	FUN_00735060(description, name, -1);
+	CharToWideString(description, name, -1);
 	digest_ini.Get_String("Digest", "1", "No Digest", digest, 0x20);
 	*official = ini.Get_Bool("Basic", "Official", false);
-	FUN_004068E0("MPR %s (%d/%d): official: %d, desc: %s\n", filename, *min_players, *max_players, *official, name);
-	FUN_004068E0("\t\tGameModes: %s\n", modes);
+	DebugString("MPR %s (%d/%d): official: %d, desc: %s\n", filename, *min_players, *max_players, *official, name);
+	DebugString("\t\tGameModes: %s\n", modes);
 	delete[] head;
 	delete[] tail;
 }
@@ -906,7 +906,7 @@ void SessionClass::Read_Scenario_Descriptions(void)
 						}
 						ini.Clear();
 					} else {
-						FUN_004068E0("Can't see .pkt inside .yro!\n");
+						DebugString("Can't see .pkt inside .yro!\n");
 					}
 				}
 			}
@@ -943,7 +943,7 @@ void SessionClass::Read_Scenario_Descriptions(void)
 
 			ini.Get_String("Basic", "Name", "No Name", name_buffer, sizeof(name_buffer));
 			ini.Get_String("Digest", "1", "No Digest", digest_buffer, sizeof(digest_buffer));
-			FUN_00735060(description, name_buffer, -1);
+			CharToWideString(description, name_buffer, -1);
 			official = ini.Get_Bool("Basic", "Official", false);
 			min_players = 2;
 			max_players = 4;
@@ -1047,7 +1047,7 @@ MultiMission::MultiMission(INIClass const & ini, char const * name)
 		if (ini.Is_Present(name, "DescriptionText")) {
 			char text[ARRAY_SIZE(ScenarioDescription)];
 			ini.Get_String(name, "DescriptionText", DAT_00889F64, text, sizeof(text));
-			FUN_00735060(ScenarioDescription, text, -1);
+			CharToWideString(ScenarioDescription, text, -1);
 		} else {
 			ini.ReadStringtableEntry(name, "Description", ScenarioDescription, ARRAY_SIZE(ScenarioDescription));
 		}
@@ -1219,7 +1219,7 @@ extern char WestwoodOnline_Clan2_Players[];
 
 static inline void Copy_Player_Name(char * destination, wchar_t const * name)
 {
-	strcpy(destination, FUN_007350C0(name));
+	strcpy(destination, Wide_To_Narrow(name));
 }
 
 // FUNCTION: GAMEMD 0x0069AE90
@@ -1253,7 +1253,7 @@ void SessionClass::Update_Progress(int percent)
 				prog_packet.Command = NET_PROGRESS_REPORT;
 				prog_packet.Progress.Percent = int(100.0 * Progress.Get_Current_Progress(0));
 
-				strcpy(prog_packet.Name, FUN_007350C0(Session.Players[0]->Name));
+				strcpy(prog_packet.Name, Wide_To_Narrow(Session.Players[0]->Name));
 
 				if (prog_packet.Progress.Percent < 99.95) {
 					Ipx.Send_Global_Message(&prog_packet, 0x33, 0, NULL);
@@ -1531,7 +1531,7 @@ void __stdcall FUN_0069B8B0(int, int)
 // FUNCTION: GAMEMD 0x0069B8C0
 void SessionClass::Process_Random_Assignments(void)
 {
-	FUN_004068E0("Processing Random Assignments...\n");
+	DebugString("Processing Random Assignments...\n");
 	int count = Session.Players.Count();
 	for (int i = 0; i < count; i++) {
 		NodeNameType * player = Session.Players[i];
@@ -1556,7 +1556,7 @@ void SessionClass::Process_Random_Assignments(void)
 		if (i == 0) {
 			Session.PrefColor = player->Slot.ColorIdx;
 		}
-		FUN_004068E0("Player %i, %s: Side = %i, Color = %i\n", i, FUN_007350C0(player->Name), player->Get_Country(), player->Get_Color());
+		DebugString("Player %i, %s: Side = %i, Color = %i\n", i, Wide_To_Narrow(player->Name), player->Get_Country(), player->Get_Color());
 	}
 	for (int k = 0; k < 8; k++) {
 		if (Session.Options.AISlots.Countries[k] == -2) {
@@ -1569,7 +1569,7 @@ void SessionClass::Process_Random_Assignments(void)
 		if (Session.Options.AISlots.Colors[k] == -2) {
 			Session.Options.AISlots.Colors[k] = Session.Random_Color();
 		}
-		FUN_004068E0("AI %i: Side = %i, Color = %i\n", k, Session.Options.AISlots.Countries[k], Session.Options.AISlots.Colors[k]);
+		DebugString("AI %i: Side = %i, Color = %i\n", k, Session.Options.AISlots.Countries[k], Session.Options.AISlots.Colors[k]);
 	}
 }
 
@@ -1609,7 +1609,7 @@ void SessionClass::Pause(void)
 		Audio_Stop_Events();
 		Sound_Clear_Static();
 		Speech_Reset();
-		FUN_00752CA0();
+		StopTaunt();
 		FUN_00407150(AudioGroupAttribs1, 0x4000);
 		if (ToolTips) {
 			ToolTips->Activate(false);
@@ -1623,7 +1623,7 @@ void SessionClass::Pause(void)
 }
 
 // FUNCTION: GAMEMD 0x0069BBE0
-bool SessionClass::FUN_0069BBE0(void) const
+bool SessionClass::Is_In_Game(void) const
 {
 	return CurrentlyInGame;
 }
@@ -1660,8 +1660,8 @@ int SessionClass::Player_To_Slot(int index)
 		 (int)slot < (int)&Session.Slots[8];
 		 i++, slot++) {
 		node = *slot;
-		a = FUN_007350C0(Session.Players[index]->Name);
-		b = FUN_007350C0(node->Name);
+		a = Wide_To_Narrow(Session.Players[index]->Name);
+		b = Wide_To_Narrow(node->Name);
 		if (stricmp(a, b) == 0) {
 			return i;
 		}
@@ -1674,7 +1674,7 @@ int SessionClass::Find_Slot_By_Name(char const * name)
 {
 	int i = 0;
 	for (NodeNameType ** slot = Session.Slots; (int)slot < (int)&Session.Slots[8]; slot++, i++) {
-		if (stricmp(name, FUN_007350C0((*slot)->Name)) == 0) {
+		if (stricmp(name, Wide_To_Narrow((*slot)->Name)) == 0) {
 			return i;
 		}
 	}
@@ -1702,7 +1702,7 @@ void SessionClass::Assign_Player_Ports(void)
 	unsigned short port_offset = 1;
 	DynamicVectorClass<NodeNameType *> ordered;
 
-	FUN_004068E0("Allocating port numbers and local addresses\n");
+	DebugString("Allocating port numbers and local addresses\n");
 	if (Players.Count() < 2) {
 		return;
 	}
@@ -1715,7 +1715,7 @@ void SessionClass::Assign_Player_Ports(void)
 		int slot = Player_To_Slot(player);
 		if (slot >= 0 && slot < MAX_PLAYERS) {
 			Players[player]->Address.Set_Port(PlayerPortBase[slot]);
-			FUN_004068E0("Allocated port for player %s - %s\n", Narrow_Text(Players[player]->Name), Players[player]->Address.As_String(NULL));
+			DebugString("Allocated port for player %s - %s\n", Narrow_Text(Players[player]->Name), Players[player]->Address.As_String(NULL));
 		}
 	}
 
@@ -1755,20 +1755,20 @@ void SessionClass::Assign_Player_Ports(void)
 				if (j != i && !used[j] &&
 					address.Is_Same_Node(ordered[j]->Address)) {
 					int peer_slot =
-						Find_Slot_By_Name(FUN_007350C0(ordered[j]->Name));
+						Find_Slot_By_Name(Wide_To_Narrow(ordered[j]->Name));
 					int local_slot =
-						Find_Slot_By_Name(FUN_007350C0(ordered[i]->Name));
+						Find_Slot_By_Name(Wide_To_Narrow(ordered[i]->Name));
 
 					if (PlayerPortBase[peer_slot] == PlayerPortBase[local_slot]) {
 						ordered[j]->Address.Set_Port(
 							PlayerPortBase[peer_slot] + port_offset++);
 						used[j] = true;
-						FUN_004068E0(
+						DebugString(
 							"Adjusted port number to %d for player %s\n",
 							port_offset - 1,
-							FUN_007350C0(ordered[j]->Name));
+							Wide_To_Narrow(ordered[j]->Name));
 					} else {
-						FUN_004068E0(
+						DebugString(
 							"Two player behand the same NAT but they are using different port bases anyway\n");
 					}
 
@@ -1787,7 +1787,7 @@ void SessionClass::Assign_Player_Ports(void)
 	}
 
 	if (PortNumberOverride) {
-		FUN_004068E0("Using %d for local port\n", PortNumberOverride);
+		DebugString("Using %d for local port\n", PortNumberOverride);
 		Players[0]->Address.Set_Port(PortNumberOverride);
 		Slots[Player_To_Slot(0)]->Address.Set_Port(PortNumberOverride);
 	}
@@ -1805,9 +1805,9 @@ void SessionClass::Assign_Player_Ports(void)
 
 	for (i = 1; i < Players.Count(); i++) {
 		if (own_address.Is_Same_Node(Players[i]->Address)) {
-			FUN_004068E0(
+			DebugString(
 				"%s has the same IP address as me\n",
-				FUN_007350C0(Players[i]->Name));
+				Wide_To_Narrow(Players[i]->Name));
 
 			for (int j = 0; j < MAX_PLAYERS; j++) {
 				if (stricmp(Narrow_Text(Players[i]->Name), Narrow_Text(Slots[j]->Name)) == 0) {
@@ -1816,7 +1816,7 @@ void SessionClass::Assign_Player_Ports(void)
 					Players[i]->Address.Set_Address(
 						NULL, local_node, Players[i]->Address.Get_Port());
 
-					FUN_004068E0(
+					DebugString(
 						"Talking to NAT player %s on IP address %s\n",
 						Narrow_Text(Players[i]->Name),
 						Players[i]->Address.As_String(NULL));
@@ -2104,7 +2104,7 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 
 		tokenptr = strtok(buf, "|");
 		if (tokenptr) {
-			FUN_00735060(phone->Name, tokenptr, -1);
+			CharToWideString(phone->Name, tokenptr, -1);
 			_wcsupr(phone->Name);
 		} else {
 			phone->Name[0] = 0;

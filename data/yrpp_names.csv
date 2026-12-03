@@ -14,6 +14,7 @@ address,name,source
 0x00406170,AudioController::GetEventType,symbols.csv
 0x004061D0,AudioController::AdjustAudioEventVolume,symbols.csv
 0x00406270,AudioController::AdjustAudioEventPanning,symbols.csv
+0x00406310,AudioController::GetTypeForEvent,names.csv
 0x00410800,AbstractTypeClass::AbstractTypeClass,symbols.csv
 0x00410CE0,ABuffer::ABuffer,symbols.csv
 0x00412AC0,AircraftTrackerClass::GetVectorIndex,symbols.csv
@@ -173,6 +174,7 @@ address,name,source
 0x004B6690,LocomotionClass::Get_Speed_Accum,symbols.csv
 0x004C1E10,EBolt::EBolt,symbols.csv
 0x004C1E50,EBolt::ClearOwner,symbols.csv
+0x004C2830,EBolt::DrawAll,names.csv
 0x004C2A60,EBolt::Fire,symbols.csv
 0x004C2B40,EBolt::GetSourceCoords,symbols.csv
 0x004C2BD0,EBolt::SetOwner,symbols.csv
@@ -323,6 +325,11 @@ address,name,source
 0x005FC380,OverlayClass::OverlayClass,symbols.csv
 0x005FE020,XSurface::XSurface,symbols.csv
 0x005FE250,OverlayTypeClass::OverlayTypeClass,symbols.csv
+0x00602490,IsTypewriterTextControl,names.csv
+0x00603D30,SetStaticControlImage,names.csv
+0x00603DB0,EnableCheckBoxExtendedArt,names.csv
+0x00603DD0,SetCheckBoxArtVariant,names.csv
+0x00603E10,QueryControlTooltipHit,names.csv
 0x006040B0,OwnerDraw::GetTooltipStringLabel,symbols.csv
 0x006071E0,OwnerDraw::DrawCampaignMenuTransition,symbols.csv
 0x0060A330,OwnerDraw::ClassifyLayoutBand,symbols.csv
@@ -332,8 +339,18 @@ address,name,source
 0x0060C4A0,OwnerDraw::UpdateControlPosition,symbols.csv
 0x0060C540,OwnerDraw::TrySetDialogLayoutBand1,symbols.csv
 0x0060C7D0,OwnerDraw::TrySetDialogLayoutBand2,symbols.csv
+0x0060C930,UpdateButtonAnimationFlag,names.csv
+0x0060CAF0,UpdateTopPanelAnimationFlag,names.csv
+0x0060CCC0,UpdateMainScreenAnimationFlag,names.csv
+0x0060CD50,GetDialogFlagD8,names.csv
+0x0060CDB0,UpdateFlagD8FromDialogID,names.csv
+0x0060CF00,LoadNotInGameResources,names.csv
+0x0060D2C0,SetDialogID,names.csv
+0x0060D320,GetDialogID,names.csv
 0x0060D450,UI::RegisterComboDropAndNewEditClasses,symbols.csv
+0x0060D520,NewEditDefaultHandler,names.csv
 0x0060D540,OwnerDraw::ComboDropWindowHandler,symbols.csv
+0x0060F320,ReplaceEditWithListboxProc,names.csv
 0x0060F4B0,OwnerDraw::PrepareDialogChildControls,symbols.csv
 0x0060F9A0,OwnerDraw::RegisterChildControlProc,names.csv
 0x00610950,OwnerDraw::DrawTooltip,symbols.csv
@@ -382,6 +399,8 @@ address,name,source
 0x00644BE0,ParticleTypeClass::ParticleTypeClass,symbols.csv
 0x00659110,RadBeam::Allocate,symbols.csv
 0x0065A750,RadioClass::RadioClass,symbols.csv
+0x0065AD30,RadioClass::GetNthLink,names.csv
+0x0065AD40,RadioClass::GetNthLinkConst,names.csv
 0x0065AD50,RadioClass::ContainsLink,symbols.csv
 0x0065AD90,RadioClass::FindLinkIndex,symbols.csv
 0x0065ADC0,RadioClass::HasFreeLink,symbols.csv
@@ -435,6 +454,7 @@ address,name,source
 0x0069E900,SHPStruct::HasCompression,symbols.csv
 0x0069EC50,ShipLocomotionClass::ShipLocomotionClass,symbols.csv
 0x006A4550,SideClass::SideClass,symbols.csv
+0x006A5090,SidebarClass::SetControlSpacing,names.csv
 0x006A5F20,SidebarClass::OnTechnoDestroyed,symbols.csv
 0x006A60A0,SidebarClass::RepaintSidebar,symbols.csv
 0x006A6610,SidebarClass::UpdateScrollButtons,symbols.csv
@@ -485,6 +505,7 @@ address,name,source
 0x006CE1A0,SuperClass::ShouldFlashTab,symbols.csv
 0x006CE5B0,SuperWeaponTypeClass::SuperWeaponTypeClass,symbols.csv
 0x006CF180,SwizzleManagerClass::SwizzleManagerClass,symbols.csv
+0x006CFCC0,Find_Command_Button_Index,names.csv
 0x006D1810,ToolTip::ToolTip,symbols.csv
 0x006D6070,Tactical::Set_Tactical_Position(Coord const &),names.csv
 0x006DD000,TActionClass::TActionClass,symbols.csv
@@ -561,6 +582,9 @@ address,name,source
 0x00726C80,TriggerTypeClass::TriggerTypeClass,symbols.csv
 0x00727FD0,TubeClass::TubeClass,symbols.csv
 0x0072A440,TextLabelClass::TextLabelClass,symbols.csv
+0x0072ADE0,Create_Palette_Convert_From_File,names.csv
+0x0072B040,Get_Close_Button_Palette,names.csv
+0x0072B050,Get_Close_Button_Convert,names.csv
 0x0072E2C0,OwnerDraw::GetSmallButtonAnimConvert,symbols.csv
 0x0072F4B0,OwnerDraw::GetSideButtonConvert,symbols.csv
 0x007327D0,Game::UICommands_TypeSelect_7327D0,symbols.csv
@@ -587,12 +611,14 @@ address,name,source
 0x007509E0,VocClass::PlayAt,symbols.csv
 0x00750E20,VocClass::PlayIndexAtPos,symbols.csv
 0x007514D0,VocClass::FindIndex,symbols.csv
+0x007518C0,SetVoicesEnabled,names.csv
 0x00752480,VoxClass::PlayIndex,symbols.csv
 0x00752700,VoxClass::Play,symbols.csv
 0x00752A40,VoxClass::SilenceIndex,symbols.csv
 0x00752CB0,VoxClass::VoxClass,symbols.csv
 0x00752D60,VoxClass::~VoxClass,symbols.csv
 0x00752DB0,VoxClass::LoadFromINI,symbols.csv
+0x007532D0,VoxClass_From_Name,names.csv
 0x00753380,VoxClass::GetFilename,symbols.csv
 0x0075AA90,WalkLocomotionClass::WalkLocomotionClass,symbols.csv
 0x0075CEC0,WarheadTypeClass::WarheadTypeClass,symbols.csv

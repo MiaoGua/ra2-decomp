@@ -26,15 +26,15 @@ class MPCooperative : public MultiplayerGameMode
 		MPCooperative(NoInitClass const & x) : MultiplayerGameMode(x) {}
 		MPCooperative(WideWstring const & title, WideWstring const & tooltip, Wstring const & inifile, Wstring const & mapfilter, bool aiallowed, int modeindex);
 		virtual ~MPCooperative(void);
-		virtual bool vt_entry_04(void) override;
-		virtual bool vt_entry_08(void) override;
-		virtual bool vt_entry_10(void) override;
-		virtual bool vt_entry_14(WideWstring * message) override;
-		virtual bool vt_entry_18(void) override;
+		virtual bool IsCooperative(void) override;
+		virtual bool UsesCampaignProgression(void) override;
+		virtual bool InitializeLobbyOptions(void) override;
+		virtual bool ValidateGameOptions(WideWstring * message) override;
+		virtual bool ApplyScenarioSelection(void) override;
 		virtual bool IsCountryAllowed(unsigned a) override;
 		virtual void OnGameModeActivated(void) override;
 		virtual void OnLobbyOptionsChanged(void) override;
-		virtual int vt_entry_28(void) override;
+		virtual int DefaultPlayerCountry(void) override;
 		virtual int FirstValidMapIndex(void) override;
 		virtual bool SetCampaignInfo(int index, DynamicVectorClass<int> picks, char const * map, char const * name) override;
 		virtual void RefreshPlayerOptionControls(HWND dialog) override;
@@ -52,18 +52,18 @@ class MPCooperative : public MultiplayerGameMode
 		virtual bool ConfigureAIPlayers(void) override;
 		virtual bool StartingPositionsToHouseBaseCells2(bool arg) override;
 		virtual bool AllyTeams(void) override;
-		virtual bool vt_entry_8C(void) override;
+		virtual bool FinalizeScenarioSetup(void) override;
 		virtual void OnLobbyPlayerLeft(void) override;
 		virtual void OnLobbyPlayerJoined(void) override;
 		virtual int MaxHumanPlayers(void) override;
 		virtual void OnGameModeDeactivated(void) override;
-		virtual void vt_entry_A0(bool playerWon) override;
-		virtual void vt_entry_A4(unsigned a) override;
-		virtual bool vt_entry_A8(void) override;
-		virtual void vt_entry_AC(void) override;
+		virtual void OnGameEnd(bool playerWon) override;
+		virtual void ReportCampaignCompletion(unsigned a) override;
+		virtual bool ShowCampaignScore(void) override;
+		virtual void SetupRematch(void) override;
 		virtual void RestoreRematchPlayers(void) override;
 		virtual bool HasCurrentCampaign(DynamicVectorClass<int> list, int * out) override;
-		virtual int vt_entry_B8(void) override;
+		virtual int GetCampaignAccomplishmentMask(void) override;
 		virtual bool AllowsObservers(void) override;
 		virtual Cell * AssignStartingPositionsToHouse(Cell * result, int house, DynamicVectorClass<Cell> * coords, unsigned char * satisfied) override;
 

@@ -24,14 +24,6 @@ extern void Add_CRC(unsigned int *crc, unsigned int val);
 extern "C" int __stdcall EnumProtocolsA(int *protocols, void *buffer, unsigned long *len);
 struct PROTOCOL_INFOA { DWORD dwServiceFlags; int iAddressFamily; int iMaxSockAddr; int iMinSockAddr; int iSocketType; int iProtocol; int dwMessageSize; char *lpProtocol; };
 static int WS_Protocol_List[] = { 17, 1000, 0 };
-struct WinsockBufferType {
-	unsigned char Address[16];
-	int BufferLen;
-	bool IsBroadcast, InUse, IsAllocated, Bool1, Bool2;
-	unsigned short SrcPort;
-	unsigned int CRC;
-	unsigned char Buffer[WS_INTERNET_BUFFER_LEN];
-};
 
 // SYNTHETIC: GAMEMD 0x007B17D0 SYMBOL
 // _$E5
@@ -275,7 +267,7 @@ bool WinsockInterfaceClass::Init(void)
 }
 
 // FUNCTION: GAMEMD 0x007B1FD0
-void __stdcall Build_Packet_CRC(WinsockBufferType *packet)
+void WinsockInterfaceClass::Build_Packet_CRC(WinsockBufferType *packet)
 {
 	packet->CRC = 0;
 
@@ -295,7 +287,7 @@ void __stdcall Build_Packet_CRC(WinsockBufferType *packet)
 }
 
 // FUNCTION: GAMEMD 0x007B2050
-bool __stdcall Passes_CRC_Check(WinsockBufferType *packet)
+bool WinsockInterfaceClass::Passes_CRC_Check(WinsockBufferType *packet)
 {
 	if (packet->BufferLen >= WS_INTERNET_BUFFER_LEN) {
 		return(false);
@@ -551,13 +543,13 @@ bool WinsockInterfaceClass::Get_Host_Name(char *name, int len)
 
 
 // FUNCTION: GAMEMD 0x007B2720
-void __fastcall FUN_007B2720(int value)
+void __fastcall Set_Simulated_Packet_Loss(int value)
 {
 	DAT_00B780A0 = value;
 }
 
 // FUNCTION: GAMEMD 0x007B2730
-int __cdecl FUN_007B2730(void)
+int __cdecl Get_Simulated_Packet_Loss(void)
 {
 	return DAT_00B780A0;
 }

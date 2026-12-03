@@ -37,9 +37,9 @@ __declspec(dllimport) int __stdcall BinkCopyToBuffer(BinkInfo *, void *, int, un
 }
 
 
-void __cdecl FUN_004068E0(char const *, ...);
+void __cdecl DebugString(char const *, ...);
 extern int MessageLoopCount;
-int FUN_00407000(void);
+int Audio_Device_Available(void);
 unsigned int FUN_0040A7A0(void);
 extern float BinkVolume;
 
@@ -97,7 +97,7 @@ bool BinkHandle::Open(char const * name)
 {
 	Close();
 	StartFrame = 0;
-	if (FUN_00407000()) {
+	if (Audio_Device_Available()) {
 		BinkSetSoundSystem(BinkOpenDirectSound, FUN_0040A7A0());
 	}
 	bool exists = (RawFileClass(name).Is_Available(0) == 1);
@@ -115,7 +115,7 @@ bool BinkHandle::Open(char const * name)
 		}
 	}
 	if (Bink == NULL) {
-		FUN_004068E0("Bink Error: %s\n", BinkGetError());
+		DebugString("Bink Error: %s\n", BinkGetError());
 		return false;
 	}
 	memcpy(&BinkVolume, &Options.VoiceVolume, sizeof(BinkVolume));
@@ -165,7 +165,7 @@ void BinkHandle::Set_Position(int x, int y)
 }
 
 // FUNCTION: GAMEMD 0x00432BD0
-void BinkHandle::FUN_00432BD0(int frame)
+void BinkHandle::Seek_To_Frame(int frame)
 {
 	BinkGoto(Bink, frame, 1);
 	StartFrame = 0;
@@ -192,23 +192,23 @@ void BinkHandle::Pause(bool pause)
 }
 
 // FUNCTION: GAMEMD 0x00432C50
-bool BinkHandle::FUN_00432C50(void)
+bool BinkHandle::Is_Complete(void)
 {
 	return (Bink->FrameNum >= Bink->Frames || Bink->FrameNum < StartFrame);
 }
 
 // FUNCTION: GAMEMD 0x00432C70
-void BinkHandle::FUN_00432C70(void)
+void BinkHandle::Play(void)
 {
 	if (Bink == NULL) {
-		FUN_004068E0("Bink Error: %s\n", BinkGetError());
+		DebugString("Bink Error: %s\n", BinkGetError());
 		return;
 	}
 	Keyboard->Clear();
 	Playing = true;
 	Finished = false;
 	for (;;) {
-		if (FUN_00432C50()) {
+		if (Is_Complete()) {
 			break;
 		}
 		MessageLoopCount++;
@@ -258,12 +258,12 @@ bool BinkHandle::Draw_Frame(Surface * surface, int x, int y)
 	}
 	if (!GameInFocus) {
 		if (Playing == true) {
-			FUN_004068E0("Pause bink movie\n");
+			DebugString("Pause bink movie\n");
 			Playing = false;
 			BinkPause(Bink, 1);
 		}
 	} else if (!Playing) {
-		FUN_004068E0("Resume bink movie\n");
+		DebugString("Resume bink movie\n");
 		Playing = true;
 		BinkPause(Bink, 0);
 		if (DrawSurface == VisibleSurface) {
@@ -426,12 +426,12 @@ void BinkHandle::Update_Focus(void)
 {
 	if (!GameInFocus) {
 		if (Playing == true) {
-			FUN_004068E0("Pause bink movie\n");
+			DebugString("Pause bink movie\n");
 			Playing = false;
 			BinkPause(Bink, 1);
 		}
 	} else if (!Playing) {
-		FUN_004068E0("Resume bink movie\n");
+		DebugString("Resume bink movie\n");
 		Playing = true;
 		BinkPause(Bink, 0);
 		Redraw();

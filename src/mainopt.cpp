@@ -283,7 +283,7 @@ char const * DAT_0082A260[7] = {
 	"TXT_FASTEST",
 };
 
-extern int FUN_00407000(void);
+extern int Audio_Device_Available(void);
 
 // FUNCTION: GAMEMD 0x0055FDB0
 BOOL CALLBACK Main_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
@@ -418,7 +418,7 @@ BOOL CALLBACK Main_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 					Slider_SetRange(handle, 0, 6);
 					Slider_SetPos(handle, 6 - Options.ScrollRate);
 				}
-				int available = FUN_00407000();
+				int available = Audio_Device_Available();
 				handle = GetDlgItem(window, 0x52F);
 				if (handle) {
 					SendMessage(handle, 0x4AE, 0, 0);

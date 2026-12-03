@@ -55,7 +55,7 @@ int MovieInt1 = 0;
 extern MovieHandle * CurrentMovieHandle;
 namespace Game { bool __fastcall IsMoviePlaying(void); void __fastcall BlitMovie(void); }
 
-extern int FUN_00407000(void);
+extern int Audio_Device_Available(void);
 
 // SYNTHETIC: GAMEMD 0x005BF7D0 SYMBOL
 // _$E108
@@ -152,7 +152,7 @@ VQHandle * Movie_Create(char const * name, Surface * surface, Rect rect1, Rect r
 		}
 		int flags = 0;
 
-		if (!FUN_00407000()) {
+		if (!Audio_Device_Available()) {
 			Set_Option(OPTION_NO_AUDIO);
 		}
 
@@ -494,14 +494,14 @@ void BinkMovieHandle::Pause(bool pause)
 void BinkMovieHandle::Stop(void)
 {
 	CurrentMovieHandle = this;
-	((BinkHandle *)Player)->FUN_00432C70();
+	((BinkHandle *)Player)->Play();
 	CurrentMovieHandle = NULL;
 }
 
 // FUNCTION: GAMEMD 0x005C0570
 bool BinkMovieHandle::FramesLeft(void)
 {
-	return(((BinkHandle *)Player)->FUN_00432C50());
+	return(((BinkHandle *)Player)->Is_Complete());
 }
 
 // FUNCTION: GAMEMD 0x005C0580
@@ -531,7 +531,7 @@ void BinkMovieHandle::InitSubtitles(void (__fastcall * callback)(void *))
 // FUNCTION: GAMEMD 0x005C05D0
 void BinkMovieHandle::SeekToFrame(int frame)
 {
-	((BinkHandle *)Player)->FUN_00432BD0(frame);
+	((BinkHandle *)Player)->Seek_To_Frame(frame);
 }
 
 // FUNCTION: GAMEMD 0x005C05E0
@@ -590,7 +590,7 @@ bool __fastcall Movie_Find_Movie_File(char const * name, char * out, bool unused
 	return(false);
 }
 
-void __cdecl FUN_004068E0(char const *, ...);
+void __cdecl DebugString(char const *, ...);
 
 // FUNCTION: GAMEMD 0x005C07D0
 MovieHandle * __fastcall OwnerDraw_InitMovieHandle(char const * name, Surface * surface, Rect * bounds)
@@ -607,7 +607,7 @@ MovieHandle * __fastcall OwnerDraw_InitMovieHandle(char const * name, Surface * 
 	}
 	char * ext = strrchr(buffer, '.');
 	if (ext != NULL && strcmpi(ext, ".bik") == 0) {
-		FUN_004068E0("Play_Movie() as Bink!\n");
+		DebugString("Play_Movie() as Bink!\n");
 		BinkHandle * bink = new BinkHandle(buffer, surface);
 		return(new BinkMovieHandle(bink));
 	}
@@ -685,19 +685,19 @@ MultiplayerBattle::~MultiplayerBattle(void)
 }
 
 // FUNCTION: GAMEMD 0x005C0E20
-bool MultiplayerBattle::vt_entry_40(void)
+bool MultiplayerBattle::AllowsComputerPlayers(void)
 {
 	return(true);
 }
 
 // FUNCTION: GAMEMD 0x005C0E30
-bool MultiplayerGameMode::vt_entry_04(void)
+bool MultiplayerGameMode::IsCooperative(void)
 {
 	return(false);
 }
 
 // FUNCTION: GAMEMD 0x005C0E40
-bool MultiplayerGameMode::vt_entry_08(void)
+bool MultiplayerGameMode::UsesCampaignProgression(void)
 {
 	return(false);
 }
@@ -730,7 +730,7 @@ bool MultiplayerGameMode::SetCampaignInfo(int index, DynamicVectorClass<int> pic
 }
 
 // FUNCTION: GAMEMD 0x005C0EB0
-bool MultiplayerGameMode::vt_entry_54(int index, DynamicVectorClass<int> picks)
+bool MultiplayerGameMode::AlwaysFalse(int index, DynamicVectorClass<int> picks)
 {
 	return(false);
 }
@@ -779,23 +779,23 @@ void MultiplayerGameMode::OnGameModeDeactivated(void)
 }
 
 // FUNCTION: GAMEMD 0x005C0F50
-void MultiplayerGameMode::vt_entry_A0(bool playerWon)
+void MultiplayerGameMode::OnGameEnd(bool playerWon)
 {
 }
 
 // FUNCTION: GAMEMD 0x005C0F60
-void MultiplayerGameMode::vt_entry_A4(unsigned a)
+void MultiplayerGameMode::ReportCampaignCompletion(unsigned a)
 {
 }
 
 // FUNCTION: GAMEMD 0x005C0F70
-bool MultiplayerGameMode::vt_entry_A8(void)
+bool MultiplayerGameMode::ShowCampaignScore(void)
 {
 	return(false);
 }
 
 // FUNCTION: GAMEMD 0x005C0F80
-void MultiplayerGameMode::vt_entry_AC(void)
+void MultiplayerGameMode::SetupRematch(void)
 {
 }
 
@@ -811,7 +811,7 @@ bool MultiplayerGameMode::HasCurrentCampaign(DynamicVectorClass<int> list, int *
 }
 
 // FUNCTION: GAMEMD 0x005C0FC0
-int MultiplayerGameMode::vt_entry_B8(void)
+int MultiplayerGameMode::GetCampaignAccomplishmentMask(void)
 {
 	return(0);
 }

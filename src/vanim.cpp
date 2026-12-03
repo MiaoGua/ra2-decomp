@@ -159,8 +159,8 @@ VoxelAnimClass::~VoxelAnimClass(void)
 	}
 	Audio3.EndLooping();
 	Audio4.EndLooping();
-	Audio3.FUN_00405C00();
-	Audio4.FUN_00405C00();
+	Audio3.Shutdown();
+	Audio4.Shutdown();
 	PointerExpiredNotification::NotifyInvalidType.Delete(this);
 	Class = NULL;
 }
@@ -264,13 +264,13 @@ void VoxelAnimClass::Init_Clear(void)
 	}
 }
 
-AudioEvent * __fastcall FUN_00750D40(Coord const & coord, AudioController * controller);
+AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioController * controller);
 
 // FUNCTION: GAMEMD 0x00749F30
 void VoxelAnimClass::AI(void)
 {
 	if (Class->StartSound != -1) {
-		FUN_00750D40(Center_Coord(), &Audio3);
+		UpdatePositionalSound(Center_Coord(), &Audio3);
 	}
 	if (IsToDie) {
 		Delete_Me();

@@ -245,8 +245,8 @@ void GScreenClass::Render(void)
 void GScreenClass::Blit_Display(void)
 {
 	if (DAT_008A0DF0 && DAT_008A0E08 != NULL && DAT_008A0DF8->BeginScene() == 0) {
-		if (DAT_008A0E08->FUN_004A33A0(NULL) == 0) {
-			if (DAT_008A0E0C == NULL || DAT_008A0E0C->FUN_004A33A0(NULL) == 0) {
+		if (DAT_008A0E08->UpdateSurface(NULL) == 0) {
+			if (DAT_008A0E0C == NULL || DAT_008A0E0C->UpdateSurface(NULL) == 0) {
 				if (DAT_008A0E10 != NULL) {
 					if (DAT_008A0E0C != NULL) {
 						Triangle3D a;

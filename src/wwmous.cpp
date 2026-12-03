@@ -19,7 +19,7 @@
 // SYNTHETIC: GAMEMD 0x007B84B0 SYMBOL
 // _$E2
 
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 
 // The final Running dword ends immediately before the mouse thread handle.
 #pragma pack(push, 4)
@@ -56,7 +56,7 @@ extern ConvertClass * FileSystem_MOUSE_PAL;
 static inline void Block_Mouse(void)
 {
 	if (WaitForSingleObject(DAT_00B78168, 10000) == WAIT_TIMEOUT) {
-		FUN_004068E0("Warning: Probable deadlock occurred on MouseMutex. %s, line %d\n", __FILE__, __LINE__);
+		DebugString("Warning: Probable deadlock occurred on MouseMutex. %s, line %d\n", __FILE__, __LINE__);
 	}
 }
 
@@ -95,7 +95,7 @@ void __cdecl Start_Mouse_Thread(void)
 			MouseThreadActive = 1;
 			if (SetThreadPriority(MouseThread, 15) == 0) {
 				FormatMessageA(0x1000, 0, GetLastError(), 0, message, 0x400, 0);
-				FUN_004068E0("Unable to change the priority of the mouse thread - %s\n", message);
+				DebugString("Unable to change the priority of the mouse thread - %s\n", message);
 				while (DAT_00B78138.Done == 0) {
 					Sleep(0);
 				}
@@ -129,7 +129,7 @@ DWORD WINAPI Mouse_Thread(void * param)
 }
 
 // FUNCTION: GAMEMD 0x007B86B0
-void __cdecl FUN_007B86B0(void)
+void __cdecl Stop_Mouse_Thread(void)
 {
 	if (MouseThreadActive != 0) {
 		DAT_00B78138.Stop = 1;
@@ -217,7 +217,7 @@ void WWMouseClass::Calc_Confining_Rect(void)
 	ClientToScreen(hWnd, &bottomright);
 	Rect rect(topleft.x, topleft.y, bottomright.x - topleft.x, bottomright.y - topleft.y);
 	Rect0 = rect;
-	FUN_004068E0("Calc_Confining_Rect(%d,%d,%d,%d)\n", topleft.x, topleft.y, bottomright.x - topleft.x, bottomright.y - topleft.y);
+	DebugString("Calc_Confining_Rect(%d,%d,%d,%d)\n", topleft.x, topleft.y, bottomright.x - topleft.x, bottomright.y - topleft.y);
 }
 
 // FUNCTION: GAMEMD 0x007B89F0
@@ -472,7 +472,7 @@ void WWMouseClass::Hide_Mouse(void)
 void WWMouseClass::Capture_Mouse(void)
 {
 	if (this != 0 && !Is_Captured()) {
-		FUN_004068E0("Capture_Mouse()\n");
+		DebugString("Capture_Mouse()\n");
 		Block_Mouse();
 		field_10 = true;
 		if (!Is_Hidden()) {
@@ -487,7 +487,7 @@ void WWMouseClass::Capture_Mouse(void)
 void WWMouseClass::Release_Mouse(void)
 {
 	if (this != 0 && Is_Captured()) {
-		FUN_004068E0("Release_Mouse()\n");
+		DebugString("Release_Mouse()\n");
 		Block_Mouse();
 		field_10 = false;
 		if (!Is_Hidden()) {
@@ -506,7 +506,7 @@ void WWMouseClass::Conditional_Hide_Mouse(Rect region)
 
 extern bool AllowNegativeY;
 bool DAT_00B78170;
-int __fastcall FUN_0053E720(void);
+int __fastcall Get_Message_Recording_Mode(void);
 
 // FUNCTION: GAMEMD 0x007B9D80
 // WWMouseClass::Conditional_Show_Mouse
@@ -560,7 +560,7 @@ void WWMouseClass::Process_Mouse(void)
 		Block_Mouse();
 		int x;
 		int y;
-		if (FUN_0053E720()) {
+		if (Get_Message_Recording_Mode()) {
 			x = field_1C;
 			y = field_20;
 		} else {
@@ -584,7 +584,7 @@ void WWMouseClass::Process_Mouse(void)
 // ?Block_Mouse@@YIXXZ
 
 // FUNCTION: GAMEMD 0x007BA2F0
-void __cdecl FUN_007BA2F0(void)
+void __cdecl Release_Mouse_Mutex(void)
 {
 	Unblock_Mouse();
 }

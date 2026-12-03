@@ -50,7 +50,7 @@
 // _$E41
 
 
-char * __fastcall FUN_007350C0(wchar_t const * text);
+char * __fastcall Wide_To_Narrow(wchar_t const * text);
 
 #pragma pack(push, 1)
 struct TalkPacketType {
@@ -144,10 +144,10 @@ void OwnerTalkClass::Build_Connection_List(void)
 	}
 	for (int i = 0; i < Houses.Count(); i++) {
 		HouseClass * house = Houses[i];
-		if (house->FUN_0050B730() && !house->IsToDie) {
+		if (house->Is_Human_Player() && !house->IsToDie) {
 			ConnectionListStruct * entry = new ConnectionListStruct;
 			entry->ID = i;
-			strncpy(entry->Name, FUN_007350C0(house->UIName), 20);
+			strncpy(entry->Name, Wide_To_Narrow(house->UIName), 20);
 			for (int j = 0; j < Session.Players.Count(); j++) {
 				if (Session.Players[j]->Player.ID == i) {
 					NetNumType net;

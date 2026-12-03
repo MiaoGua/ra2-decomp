@@ -85,11 +85,11 @@ struct MessageRecord {
 	MSG Message;
 };
 
-extern void __cdecl FUN_004068E0(char const * fmt, ...);
+extern void __cdecl DebugString(char const * fmt, ...);
 extern char const DAT_0081628C[];
 DWORD WINAPI Audio_File_Thread(StreamerThreadData * data);
 void __fastcall Audio_File_Shutdown(void);
-void __fastcall FUN_0053E3C0(HWND window);
+void __fastcall Register_Playback_Window(HWND window);
 
 // FUNCTION: GAMEMD 0x0053DE00
 int __fastcall Audio_File_Init(int count, int size)
@@ -120,7 +120,7 @@ int __fastcall Audio_File_Init(int count, int size)
 				DAT_00AA0458 = 1;
 				if (!SetThreadPriority(DAT_00AA03F8, 2)) {
 					FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, 0, GetLastError(), 0, message, 0x400, 0);
-					FUN_004068E0(DAT_0081628C, message);
+					DebugString(DAT_0081628C, message);
 				} else {
 					DAT_00AA045C = STM_StreamCreate();
 					if (DAT_00AA045C) {
@@ -132,7 +132,7 @@ int __fastcall Audio_File_Init(int count, int size)
 								HWND window = MainWindow;
 								DAT_00AA0448 = 1;
 								memset(DAT_00AA0168, 0, sizeof(DAT_00AA0168));
-								if (window) FUN_0053E3C0(window);
+								if (window) Register_Playback_Window(window);
 								return 1;
 							}
 						}
@@ -217,7 +217,7 @@ void __fastcall Audio_File_Shutdown(void)
 }
 
 // FUNCTION: GAMEMD 0x0053E3C0
-void __fastcall FUN_0053E3C0(HWND window)
+void __fastcall Register_Playback_Window(HWND window)
 {
 	if (DAT_00AA0448 && window) {
 		int * slot = DAT_00AA044C;
@@ -237,7 +237,7 @@ void __fastcall FUN_0053E3C0(HWND window)
 }
 
 // FUNCTION: GAMEMD 0x0053E420
-void __fastcall FUN_0053E420(HWND window)
+void __fastcall Unregister_Playback_Window(HWND window)
 {
 	if (DAT_00AA0448 && window) {
 		int count = DAT_00AA0374;
@@ -339,7 +339,7 @@ void __fastcall StreamerThreadFlush(void)
 }
 
 // FUNCTION: GAMEMD 0x0053E720
-int __fastcall FUN_0053E720(void)
+int __fastcall Get_Message_Recording_Mode(void)
 {
 	return DAT_00AA0444;
 }
@@ -468,14 +468,14 @@ void __fastcall Set_Key_State(int key, bool up)
 }
 
 // FUNCTION: GAMEMD 0x0053EC70
-short __fastcall FUN_0053EC70(int key)
+short __fastcall Get_Recorded_Key_State(int key)
 {
 	if (!DAT_00AA0444) return GetKeyState(key);
 	return DAT_00AA0168[key & 0xff];
 }
 
 // FUNCTION: GAMEMD 0x0053EC90
-short __fastcall FUN_0053EC90(int key)
+short __fastcall Get_Recorded_Async_Key_State(int key)
 {
 	if (!DAT_00AA0444) return GetAsyncKeyState(key);
 	return DAT_00AA0168[key & 0xff];
@@ -664,7 +664,7 @@ const char * IPXAddressClass::As_String(IPXAddressClass * address)
 }
 
 // FUNCTION: GAMEMD 0x0053F1F0
-void __fastcall FUN_0053F1F0(int value)
+void __fastcall Set_IPX_Protocol(int value)
 {
 	IPXProtocol = value;
 }

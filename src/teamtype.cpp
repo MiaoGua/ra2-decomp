@@ -142,7 +142,7 @@ TeamTypeClass::~TeamTypeClass(void)
 	PointerExpiredNotification::NotifyInvalidType.Delete(this);
 }
 
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 bool Index_IsMP(int index);
 HouseClass * FindByPlayerAt(int index);
 int __fastcall Find_Compatible_Passability_Row(int zone, int other);
@@ -150,7 +150,7 @@ int __fastcall Find_Compatible_Passability_Row(int zone, int other);
 // FUNCTION: GAMEMD 0x006F09C0
 TeamClass * TeamTypeClass::Create_One_Of(HouseClass * house) const
 {
-	FUN_004068E0("Create_One_Of...\n");
+	DebugString("Create_One_Of...\n");
 	if (house == NULL) {
 		house = House;
 		if (house == NULL) {
@@ -163,7 +163,7 @@ TeamClass * TeamTypeClass::Create_One_Of(HouseClass * house) const
 		((Session.Type == GAME_NORMAL && Number < MaxAllowed) ||
 		 (Session.Type != GAME_NORMAL && house->Owned_Team_Count(this) < MaxAllowed))) {
 
-		FUN_004068E0("Creating a new team named '%s'.\n", (char const *)GivenName);
+		DebugString("Creating a new team named '%s'.\n", (char const *)GivenName);
 		return(new TeamClass(this, house));
 	}
 	return(NULL);

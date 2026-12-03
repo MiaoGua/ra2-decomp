@@ -242,7 +242,7 @@ bool BeaconClass::VisibleToPlayer(void) const
 #include "filesystem.h"
 void * Load_Alloc_Data(FileClass & file);
 extern double __cdecl FUN_004CAC40(double);
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 void __fastcall Unselect_All(void);
 
 // FUNCTION: GAMEMD 0x004309D0
@@ -258,7 +258,7 @@ void BeaconManagerClass::LoadArt(void)
 		BeaconSize.Y = BeaconArt->Get_Height();
 		BeaconFrameCount = BeaconArt->Get_Count();
 	} else {
-		FUN_004068E0("Failed to load BeaconArt");
+		DebugString("Failed to load BeaconArt");
 	}
 
 	RawFileClass radarfile("RDRBEACN.SHP");
@@ -272,7 +272,7 @@ void BeaconManagerClass::LoadArt(void)
 		RadarBeaconFrameCount = RadarBeaconArt->Get_Count();
 		RadarBeaconAnimPeriod = RadarBeaconFrameCount * 4;
 	} else {
-		FUN_004068E0("Failed to load RadarBeaconArt");
+		DebugString("Failed to load RadarBeaconArt");
 	}
 }
 
@@ -297,7 +297,7 @@ void BeaconManagerClass::Draw(Surface * surface, Rect bounds)
 #include "stringtable.h"
 #include "voc.h"
 #include "vox.h"
-char * __fastcall FUN_007350C0(wchar_t const * text);
+char * __fastcall Wide_To_Narrow(wchar_t const * text);
 extern IPXManagerClass Ipx;
 
 // FUNCTION: GAMEMD 0x00430BA0
@@ -344,14 +344,14 @@ void BeaconManagerClass::PlaceBeacon(int house, Coord coord, int id)
 
 			GlobalPacketType packet;
 			packet.Command = (NetCommandType)0x20;
-			strcpy(packet.Name, FUN_007350C0(Session.Players[0]->Name));
+			strcpy(packet.Name, Wide_To_Narrow(Session.Players[0]->Name));
 			packet.Beacon.X = coord.X;
 			packet.Beacon.Y = coord.Y;
 			packet.Beacon.Z = coord.Z;
 			packet.Beacon.ID = id;
 			packet.Beacon.House = house;
 			for (int p = 1; p < Session.Players.Count(); p++) {
-				FUN_004068E0("Sending beacon placement to %s\n", Session.Players[p]);
+				DebugString("Sending beacon placement to %s\n", Session.Players[p]);
 				Ipx.Send_Global_Message(&packet, 0x3d, 1, &Session.Players[p]->Address, 0, 0);
 			}
 		} else if (beacon->VisibleToPlayer()) {
@@ -509,11 +509,11 @@ void BeaconManagerClass::DeleteBeacon(int house, int id)
 			}
 			if (beaconhouse == PlayerPtr->HeapID && selected) {
 				packet.Command = 0x21;
-				strcpy(packet.Name, FUN_007350C0(Session.Players[0]->Name));
+				strcpy(packet.Name, Wide_To_Narrow(Session.Players[0]->Name));
 				packet.House = (unsigned char)beaconhouse;
 				packet.ID = (unsigned char)k;
 				for (int p = 1; p < Session.Players.Count(); p++) {
-					FUN_004068E0("Sending beacon delete to %s\n", Session.Players[p]);
+					DebugString("Sending beacon delete to %s\n", Session.Players[p]);
 					Ipx.Send_Global_Message(&packet, 0x3d, 1, &Session.Players[p]->Address, 0, 0);
 				}
 			}
@@ -567,7 +567,7 @@ void BeaconManagerClass::EditBeaconMessage(wchar_t * message, int house, int id,
 	}
 	if (selected && beacon->HouseID == PlayerPtr->HeapID && broadcast) {
 		packet.Command = 0x22;
-		strcpy(packet.Name, FUN_007350C0(Session.Players[0]->Name));
+		strcpy(packet.Name, Wide_To_Narrow(Session.Players[0]->Name));
 		if (message) {
 			wcsncpy(packet.Text, message, 128);
 		} else {
@@ -584,7 +584,7 @@ void BeaconManagerClass::EditBeaconMessage(wchar_t * message, int house, int id,
 			return;
 		}
 		for (int p = 1; p < Session.Players.Count(); p++) {
-			FUN_004068E0("Sending beacon text to %s\n", Session.Players[p]);
+			DebugString("Sending beacon text to %s\n", Session.Players[p]);
 			Ipx.Send_Global_Message(&packet, 0x1c7, 1, &Session.Players[p]->Address, 0, 0);
 		}
 	} else if (beacon->HouseID != PlayerPtr->HeapID) {

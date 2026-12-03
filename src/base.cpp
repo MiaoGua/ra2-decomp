@@ -70,7 +70,7 @@ bool BaseNodeClass::operator > (BaseNodeClass const &)
 }
 
 // FUNCTION: GAMEMD 0x0042E6D0
-void BaseNodeClass::FUN_0042E6D0(Cell offset)
+void BaseNodeClass::Offset_Cell(Cell offset)
 {
 	CellID.X += offset.X;
 	CellID.Y += offset.Y;
@@ -445,7 +445,7 @@ void BaseClass::Mark_Node_Placed(BuildingClass const * obj)
 }
 
 // FUNCTION: GAMEMD 0x0042F340
-BaseNodeClass * BaseClass::FUN_0042F340(BuildingTypeClass const * type)
+BaseNodeClass * BaseClass::Find_Unplaced_Node(BuildingTypeClass const * type)
 {
 	int id = type->HeapID;
 	for (int i = 0; i < Nodes.Count(); i++) {

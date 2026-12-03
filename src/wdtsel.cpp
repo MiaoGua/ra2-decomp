@@ -319,7 +319,7 @@ void Selection::Update_Hovered_Territory(Point2D const & point)
 	}
 }
 
-WideWstring __fastcall FUN_007B8090(wchar_t const * prefix, WideWstring const & text);
+WideWstring __fastcall Prepend_Wide_String(wchar_t const * prefix, WideWstring const & text);
 
 // FUNCTION: GAMEMD 0x0076D4D0
 // WorldDominationTour::Selection::Do_Target_Anim
@@ -466,7 +466,7 @@ bool Selection::Select_Territory(rc_ptr<Territory> const & territory)
 			}
 		}
 	}
-	WideWstring dest = FUN_007B8090(StringTable::LoadString("WDT:TerritoryPrefix", NULL, "D:\\ra2mdpost\\WDTSel.cpp", 0x2d7), MousedTerritory->Name)
+	WideWstring dest = Prepend_Wide_String(StringTable::LoadString("WDT:TerritoryPrefix", NULL, "D:\\ra2mdpost\\WDTSel.cpp", 0x2d7), MousedTerritory->Name)
 		+ StringTable::LoadString("WDT:TerritorySuffix", NULL, "D:\\ra2mdpost\\WDTSel.cpp", 0x2d7);
 	if (description.length() > 0) {
 		dest += buffer;
@@ -776,7 +776,7 @@ void Selection::Set_Long_Description(void)
 }
 
 // FUNCTION: GAMEMD 0x0076ECD0
-void __fastcall FUN_0076ECD0(rc_ptr<Campaign> * campaign, int theater)
+void __fastcall Present_WDT_Campaign(rc_ptr<Campaign> * campaign, int theater)
 {
 	Keyboard->Clear();
 	Selection sel(*campaign, theater);
@@ -784,7 +784,7 @@ void __fastcall FUN_0076ECD0(rc_ptr<Campaign> * campaign, int theater)
 }
 
 // FUNCTION: GAMEMD 0x0076ED10
-bool __fastcall FUN_0076ED10(rc_ptr<Campaign> * campaign, int theater)
+bool __fastcall Select_WDT_Territory(rc_ptr<Campaign> * campaign, int theater)
 {
 	if (campaign->Get() == NULL) {
 		return(false);

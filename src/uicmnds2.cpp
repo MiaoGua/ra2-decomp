@@ -49,7 +49,7 @@ CSFLabel * StringTable::Labels;
 wchar_t ** StringTable::Values;
 char ** StringTable::ExtraValues;
 
-char * __fastcall FUN_007350C0(wchar_t const * text);
+char * __fastcall Wide_To_Narrow(wchar_t const * text);
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
 
 // SYNTHETIC: GAMEMD 0x00734430 SYMBOL
@@ -121,7 +121,7 @@ char const * __fastcall StringTable::GetLanguageName(CSFLanguages language)
 #include "mapgen.h"
 
 extern char DAT_00B13EB0[];
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 
 static inline int _Read_Header(char const * name)
 {
@@ -182,8 +182,8 @@ int __fastcall StringTable::LoadFile(char const * filename)
 
 	ReadFile(DAT_00B13EB0);
 	qsort(Labels, LabelCount, sizeof(CSFLabel), (int (__cdecl *)(const void *, const void *))stricmp);
-	FUN_004068E0("MaxLabelLen = %d\n", MaxLabelLen);
-	FUN_004068E0("Language: %s\n", GetLanguageName(Language));
+	DebugString("MaxLabelLen = %d\n", MaxLabelLen);
+	DebugString("Language: %s\n", GetLanguageName(Language));
 	Session.Load_Call_Wait_Strings();
 	RandomMapGen.SeedData.Reload_Description();
 	return 1;
@@ -368,7 +368,7 @@ wchar_t const * StringTable::LoadString(char const * label, char ** extra, char 
 	}
 	CSFString * string = new CSFString;
 	swprintf(string->Text, L"MISSING:\'%hs\'", label, file, line);
-	FUN_004068E0("***NO_STRING*** '%s' -> file:%s line:%d\n", label, file, line);
+	DebugString("***NO_STRING*** '%s' -> file:%s line:%d\n", label, file, line);
 	string->PreviousEntry = LastLoadedString;
 	LastLoadedString = string;
 	return string->Text;
@@ -420,7 +420,7 @@ int GetStrFileMode(void)
 }
 
 // FUNCTION: GAMEMD 0x00734FD0
-int FUN_00734FD0(void)
+int IsStringTableLoaded(void)
 {
 	return StringTable::IsLoaded;
 }
@@ -436,7 +436,7 @@ int __fastcall Wide_Message_Box(HWND window, wchar_t const * text, wchar_t const
 }
 
 // FUNCTION: GAMEMD 0x00735060
-void __fastcall FUN_00735060(wchar_t * dest, char const * src, int max)
+void __fastcall CharToWideString(wchar_t * dest, char const * src, int max)
 {
 	while (*src && max) {
 		*dest++ = (unsigned char)*src++;
@@ -465,7 +465,7 @@ int DAT_00B1CF90;
 int DAT_00B1CF94;
 
 // FUNCTION: GAMEMD 0x007350C0
-char * __fastcall FUN_007350C0(wchar_t const * text)
+char * __fastcall Wide_To_Narrow(wchar_t const * text)
 {
 	if (!text) {
 		return NULL;
@@ -484,7 +484,7 @@ wchar_t * __fastcall Narrow_To_Wide(char const * text)
 		return NULL;
 	}
 	wchar_t * buffer = DAT_00B13F24[DAT_00B1CF94];
-	FUN_00735060(buffer, text, 0x400);
+	CharToWideString(buffer, text, 0x400);
 	buffer[0x3FF] = 0;
 	DAT_00B1CF94 = (DAT_00B1CF94 + 1) & 7;
 	return buffer;

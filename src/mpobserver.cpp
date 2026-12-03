@@ -65,7 +65,7 @@ Megawealth::~Megawealth(void)
 }
 
 // FUNCTION: GAMEMD 0x005C9430
-bool Megawealth::vt_entry_8C(void)
+bool Megawealth::FinalizeScenarioSetup(void)
 {
 	DAT_0087F7E8.FUN_00577F30(NULL);
 	return(true);

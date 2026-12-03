@@ -97,7 +97,7 @@ void __fastcall Free_Button_Shape(int index)
 }
 
 // FUNCTION: GAMEMD 0x006CFCC0
-int __fastcall FUN_006CFCC0(char const * name)
+int __fastcall Find_Command_Button_Index(char const * name)
 {
 	for (int i = 0; i < 11; i++) {
 		if (strcmp(DAT_008427D0[i], name) == 0) {
@@ -108,7 +108,7 @@ int __fastcall FUN_006CFCC0(char const * name)
 }
 
 // FUNCTION: GAMEMD 0x006CFD20
-void __fastcall FUN_006CFD20(int button, int slot)
+void __fastcall Set_Command_Position(int button, int slot)
 {
 	DAT_00B0CB78[button] = slot;
 }
@@ -148,7 +148,7 @@ struct FileSystem {
 
 namespace Unsorted { extern bool ArmageddonMode; }
 
-bool __fastcall FUN_0072F430(void);
+bool __fastcall Is_Sidebar_Art_Loaded(void);
 
 // FUNCTION: GAMEMD 0x006CFD60
 Rect TabClass::Get_Button_Rect(int button)
@@ -158,7 +158,7 @@ Rect TabClass::Get_Button_Rect(int button)
 }
 
 // FUNCTION: GAMEMD 0x006CFDB0
-void __fastcall FUN_006CFDB0(int count)
+void __fastcall Set_Command_Button_Count(int count)
 {
 	DAT_00B0CB54 = count;
 	int x = DAT_00B0FC6C->X - DAT_00B0FC68->Width * count;
@@ -192,7 +192,7 @@ int DAT_00B0CB6C;
 int DAT_00B0CC28;
 int DAT_00B0CB38;
 
-void __fastcall FUN_00637060(INoticeSink * sink);
+void __fastcall Planning_Set_Notice_Sink(INoticeSink * sink);
 
 // FUNCTION: GAMEMD 0x006CFE20
 TabClass::TabClass(void) :
@@ -202,18 +202,18 @@ TabClass::TabClass(void) :
 	IsToRedraw(true),
 	unknown_byte_5546(true)
 {
-	DAT_00B0CD24 = FUN_006CFCC0("AttackMove");
-	DAT_00B0CB3C = FUN_006CFCC0("Beacon");
-	DAT_00B0C1B8 = FUN_006CFCC0("Cheer");
-	DAT_00B0CB20 = FUN_006CFCC0("Deploy");
-	DAT_00B0CB68 = FUN_006CFCC0("Guard");
-	DAT_00B0CC1C = FUN_006CFCC0("PlanningMode");
-	DAT_00B0CB6C = FUN_006CFCC0("Stop");
-	DAT_00B0CC20 = FUN_006CFCC0("Team01");
-	DAT_00B0CC28 = FUN_006CFCC0("Team02");
-	DAT_00B0CD28 = FUN_006CFCC0("Team03");
-	DAT_00B0CB38 = FUN_006CFCC0("TypeSelect");
-	FUN_00637060(this);
+	DAT_00B0CD24 = Find_Command_Button_Index("AttackMove");
+	DAT_00B0CB3C = Find_Command_Button_Index("Beacon");
+	DAT_00B0C1B8 = Find_Command_Button_Index("Cheer");
+	DAT_00B0CB20 = Find_Command_Button_Index("Deploy");
+	DAT_00B0CB68 = Find_Command_Button_Index("Guard");
+	DAT_00B0CC1C = Find_Command_Button_Index("PlanningMode");
+	DAT_00B0CB6C = Find_Command_Button_Index("Stop");
+	DAT_00B0CC20 = Find_Command_Button_Index("Team01");
+	DAT_00B0CC28 = Find_Command_Button_Index("Team02");
+	DAT_00B0CD28 = Find_Command_Button_Index("Team03");
+	DAT_00B0CB38 = Find_Command_Button_Index("TypeSelect");
+	Planning_Set_Notice_Sink(this);
 }
 
 // FUNCTION: GAMEMD 0x006D0260
@@ -270,7 +270,7 @@ void TabClass::Init_IO(void)
 {
 	BASECLASS::Init_IO();
 
-	if (!Unsorted::ArmageddonMode && FUN_0072F430()) {
+	if (!Unsorted::ArmageddonMode && Is_Sidebar_Art_Loaded()) {
 		Setup_Command_Buttons();
 		Setup_Thumb_Buttons();
 	}

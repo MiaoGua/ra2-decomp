@@ -79,13 +79,13 @@ class SidebarClass : public PowerClass
 		bool Abandon_Production(RTTIType type, int id, FactoryClass * factory);
 		virtual bool Activate(int control);
 		bool Add(RTTIType type, int ID);
-		void FUN_006AC5F0(TechnoTypeClass const * type, int frames);
+		void FlashCameoForType(TechnoTypeClass const * type, int frames);
 		bool Sidebar_Click(KeyNumType & input, int x, int y);
 		void Recalc(void);
 		void SetControlSpacing(void);
 		void FlagActiveStripForRedraw(void);
 		void OnTechnoDestroyed(TechnoClass * techno);
-		void FUN_006A60E0(int tab);
+		void FlagStripForRedrawIfActive(int tab);
 		bool FUN_006A6220(int control);
 		bool SetRepairButtonActive(int control);
 		bool AddCameo(RTTIType type, int id);
@@ -151,7 +151,7 @@ class SidebarClass : public PowerClass
 				void InsertBuildableInOrder(RTTIType type, int id);
 				bool SortsBefore(RTTIType type, int id, RTTIType otherType, int otherId);
 				bool Factory_Link(FactoryClass * factory, RTTIType type, int id);
-				bool FUN_006ABAC0(void);
+				bool HasBuildables(void);
 				void FlashBuildable(int id, int frames);
 				ShapeSet const * Get_Special_Cameo(SuperWeaponType type);
 

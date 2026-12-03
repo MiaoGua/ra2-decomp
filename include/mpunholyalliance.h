@@ -12,8 +12,8 @@ class UnholyAlliance : public MultiplayerGameMode
 		UnholyAlliance(NoInitClass const & x) : MultiplayerGameMode(x) {}
 		UnholyAlliance(WideWstring const & title, WideWstring const & tooltip, Wstring const & inifile, Wstring const & mapfilter, bool aiallowed, int modeindex);
 		virtual ~UnholyAlliance(void);
-		virtual bool vt_entry_10(void) override;
-		virtual bool vt_entry_14(WideWstring * message) override;
-		virtual bool vt_entry_18(void) override;
+		virtual bool InitializeLobbyOptions(void) override;
+		virtual bool ValidateGameOptions(WideWstring * message) override;
+		virtual bool ApplyScenarioSelection(void) override;
 		virtual bool SpawnBaseUnits(HouseClass * house, unsigned unused) override;
 };

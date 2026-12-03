@@ -165,8 +165,8 @@ extern unsigned char DAT_00A8F900;
 extern char DAT_00B77CE8[];
 extern int DAT_00B75F5C;
 namespace DirectDrawWrap { extern LPDIRECTDRAW lpDD; }
-void __cdecl FUN_004068E0(char const * format, ...);
-rc_ptr<PlayerProfile> __fastcall FUN_00778A20(Wstring const & name);
+void __cdecl DebugString(char const * format, ...);
+rc_ptr<PlayerProfile> __fastcall Load_WOL_Player_Profile(Wstring const & name);
 
 enum {
 	COMPLETION_DISCONNECT = 1,
@@ -228,7 +228,7 @@ void __fastcall Send_Statistics_Packet(bool wdt)
 		return;
 	}
 
-	FUN_004068E0("Sending game results.  SawCompletion=%d\n", Session.SawGameCompletion);
+	DebugString("Sending game results.  SawCompletion=%d\n", Session.SawGameCompletion);
 
 	stats.Add_Field("IDNO", (unsigned int)WestwoodOnline_GameID);
 
@@ -312,7 +312,7 @@ void __fastcall Send_Statistics_Packet(bool wdt)
 	stats.Add_Field("SPID", (unsigned int)statsid);
 
 	if (WestwoodOnline_Tournament == 1) {
-		rc_ptr<PlayerProfile> profile = FUN_00778A20(g_NickName);
+		rc_ptr<PlayerProfile> profile = Load_WOL_Player_Profile(g_NickName);
 		if (!wdt) {
 			if (Session.SawGameCompletion && !PlayerPtr->LostConnection) {
 				if (!PlayerPtr->IsDefeated && !PlayerPtr->IsGiverUpper && !PlayerPtr->IsResigner) {
@@ -386,7 +386,7 @@ void __fastcall Send_Statistics_Packet(bool wdt)
 	}
 
 	if (Session.MPGameMode != NULL) {
-		stats.Add_Field("ACCO", (unsigned int)Session.MPGameMode->vt_entry_B8());
+		stats.Add_Field("ACCO", (unsigned int)Session.MPGameMode->GetCampaignAccomplishmentMask());
 	}
 
 	for (unsigned house = 0; house < playercount; house++) {

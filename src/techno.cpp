@@ -808,12 +808,12 @@ TechnoClass::~TechnoClass(void)
 	}
 
 	TurretRotateSoundController.End();
-	TurretRotateSoundController.FUN_00405C00();
+	TurretRotateSoundController.Shutdown();
 	GattlingSoundController.End();
-	GattlingSoundController.FUN_00405C00();
+	GattlingSoundController.Shutdown();
 	UnusedGattlingSoundController.End();
-	UnusedGattlingSoundController.FUN_00405C00();
-	QueuedVoiceSoundController.FUN_00405C00();
+	UnusedGattlingSoundController.Shutdown();
+	QueuedVoiceSoundController.Shutdown();
 
 	House = NULL;
 	IsOwnedByPlayer = false;
@@ -1668,7 +1668,7 @@ static inline bool Can_Capture_Passive_Target(
 	TechnoClass const * attacker,
 	TechnoClass const * object)
 {
-	if (attacker->House->FUN_0050B730()
+	if (attacker->House->Is_Human_Player()
 		|| object->RTTI != RTTI_BUILDING
 		|| attacker->RTTI != RTTI_INFANTRY) return(false);
 
@@ -1877,7 +1877,7 @@ bool TechnoClass::CanAutoTargetObject(
 
 	if (object->IsDisguisedAs(House) && !TClass->DetectDisguise) {
 		if (object->DisguiseBlinkTimer == 0
-			|| House->FUN_0050B730()
+			|| House->Is_Human_Player()
 			|| Random_Pick(0, 99)
 				> Rule->DisabledDisguiseDetectionPercent[House->Difficulty]) {
 			return(false);
@@ -1895,7 +1895,7 @@ bool TechnoClass::CanAutoTargetObject(
 	}
 
 	if ((!Is_Foot() || ((FootClass *)this)->Team == NULL)
-		&& House->FUN_0050B730() && !object->IsStrange()
+		&& House->Is_Human_Player() && !object->IsStrange()
 		&& otype == RTTI_BUILDING) {
 		WeaponDataStruct const * turret = object->GetTurretWeapon();
 		if (turret == NULL || turret->Weapon == NULL || object->Risk() == 0) {
@@ -2005,7 +2005,7 @@ bool TechnoClass::Is_Voxel_Loaded(void) const
 	return(true);
 }
 
-AudioEvent * __fastcall FUN_00750D40(Coord const & coord, AudioController * controller);
+AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioController * controller);
 
 // FUNCTION: GAMEMD 0x006F9E50
 void TechnoClass::AI(void)
@@ -2014,7 +2014,7 @@ void TechnoClass::AI(void)
 		IsMouseHovering = false;
 	}
 	if (Techno_Type_Class()->IsGattling) {
-		FUN_00750D40(PositionCoord, &GattlingSoundController);
+		UpdatePositionalSound(PositionCoord, &GattlingSoundController);
 	}
 	Update_Iron_Curtain_Tint();
 	Update_Airstrike_Tint();
@@ -2058,7 +2058,7 @@ void TechnoClass::AI(void)
 			TurretRotateSoundController.EndLooping();
 			IsTurretRotateSoundPlaying = true;
 		}
-		FUN_00750D40(PositionCoord, &TurretRotateSoundController);
+		UpdatePositionalSound(PositionCoord, &TurretRotateSoundController);
 	}
 	if (CurrentRanking != Veterancy.Remaining_Levels()) {
 		if (CurrentRanking != -1) {
@@ -2124,7 +2124,7 @@ void TechnoClass::AI(void)
 		controller = Transporter->MindControlledBy->House;
 		use_controller = true;
 	}
-	if (((!use_controller && !House->FUN_0050B730()) || (use_controller && !controller->FUN_0050B730())) &&
+	if (((!use_controller && !House->Is_Human_Player()) || (use_controller && !controller->Is_Human_Player())) &&
 		TarCom &&
 		((!use_controller && House->CanOverpower(TarCom)) ||
 		 (use_controller && controller->CanOverpower(TarCom)))) {
@@ -2494,7 +2494,7 @@ int TechnoClass::Get_Z_Adjust(void) const
 	if (RTTI == RTTI_UNIT) {
 		UnitClass const *unit = static_cast<UnitClass const *>(this);
 		if (unit->IsTethered) {
-			BuildingClass *building = (BuildingClass *)unit->FUN_0065AD40(0);
+			BuildingClass *building = (BuildingClass *)unit->GetNthLinkConst(0);
 			if (building->RTTI == RTTI_BUILDING && building->Get_Mission() == MISSION_UNLOAD) {
 				return zadjust2 - 3;
 			}
@@ -2653,7 +2653,7 @@ void TechnoClass::Cloaking_AI(bool)
 {
 	if (Cloak == UNCLOAKED) {
 		if ((Is_Allowed_To_Recloak() && !Is_Immobilized()) || Has_Ability(ABILITY_CLOAK)) {
-			RadioClass * radio = FUN_0065AD30(0);
+			RadioClass * radio = GetNthLink(0);
 			if (radio == NULL || !(radio->Fetch_RTTI() == RTTI_BUILDING && ((BuildingClass *)radio)->Class->IsWeaponsFactory)) {
 				CloakingDevice.Graphic_Logic();
 				if (Is_Ready_To_Cloak()) {
@@ -2727,7 +2727,7 @@ void TechnoClass::Cloaking_AI(bool)
 								targeting_me[i]->Assign_Target(this);
 							}
 						}
-						if (RTTI == RTTI_UNIT && !House->FUN_0050B730()) {
+						if (RTTI == RTTI_UNIT && !House->Is_Human_Player()) {
 							Scatter(COORD_NONE, true);
 						}
 						break;
@@ -3989,14 +3989,14 @@ void TechnoClass::Draw_Target_Laser(void) const
 	}
 }
 
-bool FUN_00731BF0(void);
+bool IsAttackMoveActive(void);
 bool Planning_Active(void);
 void Planning_Send_Event(EventClass event);
 
 // FUNCTION: GAMEMD 0x006FFBE0
 bool TechnoClass::Player_Assign_Mission(MissionType order, AbstractClass * target, AbstractClass * destination, AbstractClass * nearby)
 {
-	bool attack_move = FUN_00731BF0() && CanAttackOnTheMove();
+	bool attack_move = IsAttackMoveActive() && CanAttackOnTheMove();
 	if ((order == MISSION_MOVE || order == MISSION_ATTACK) && attack_move) {
 		order = MISSION_ATTACK_MOVE;
 	}
@@ -4103,7 +4103,7 @@ bool TechnoClass::Can_Deploy_Now(void) const
 
 	switch (Fetch_RTTI()) {
 		case RTTI_BUILDING:
-			return(((BuildingClass const *)this)->Class->FUN_00465D30());
+			return(((BuildingClass const *)this)->Class->Can_Deploy());
 		case RTTI_UNIT: {
 			UnitClass const * unit = (UnitClass const *)this;
 			if (IsUnderEMP() || unit->CurrentTube >= TUBE_FIRST) return(false);
@@ -4134,7 +4134,7 @@ bool TechnoClass::Can_Deploy_Now(void) const
 			InfantryClass const * infantry = (InfantryClass const *)this;
 			if (infantry->Has_Undeploy_Delay() && (infantry->Is_Deploying() || infantry->Doing == 0x1f)) return(false);
 			if (infantry->Has_Undeploy_Delay() && infantry->Arm) return(false);
-			return(infantry->FUN_005224E0());
+			return(infantry->Is_Deployer());
 		}
 		default:
 			if (IsUnderEMP() || TClass->Max_Passengers() == 0) return(false);
@@ -4345,7 +4345,7 @@ bool TechnoClass::Captured(HouseClass * newowner, bool announce)
 		if (!IsInLimbo) {
 			if (!(Fetch_RTTI() == RTTI_BUILDING && CurrentMission == MISSION_UNLOAD && ((BuildingClass *)this)->Class->IsWeaponsFactory)) {
 				TechnoClass * radio;
-				if (FUN_0065AD30(0) == NULL || (radio = FUN_0065AD30(0))->Fetch_RTTI() != RTTI_BUILDING || !((BuildingClass *)radio)->Class->IsWeaponsFactory) {
+				if (GetNthLink(0) == NULL || (radio = GetNthLink(0))->Fetch_RTTI() != RTTI_BUILDING || !((BuildingClass *)radio)->Class->IsWeaponsFactory) {
 					Assign_Destination(NULL, true);
 					Assign_Target(NULL);
 					Enter_Idle_Mode(false, true);
@@ -4604,7 +4604,7 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 			if (Techno_Type_Class()->DamageSound != -1) {
 				VocClass::PlayIndexAtPos(Techno_Type_Class()->DamageSound, PositionCoord, 0);
 			}
-			if ((Techno_Type_Class()->IsToProtect || IsNeedingRescue) && !House->FUN_0050B730()) {
+			if ((Techno_Type_Class()->IsToProtect || IsNeedingRescue) && !House->Is_Human_Player()) {
 				if (source != NULL) {
 					Base_Is_Attacked(source);
 				}
@@ -4643,7 +4643,7 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 			if (Is_Allowed_To_Retaliate(source, (WarheadTypeClass *)warhead)) {
 				if (source != NULL) {
 					int which = What_Weapon_Should_I_Use(source);
-					if (In_Range(source, which) || !House->FUN_0050B730() || (double)Distance_To(source) <= ((double)Techno_Type_Class()->SightRange + 0.5) * CELL_LEPTON) {
+					if (In_Range(source, which) || !House->Is_Human_Player() || (double)Distance_To(source) <= ((double)Techno_Type_Class()->SightRange + 0.5) * CELL_LEPTON) {
 						Override_Mission(MISSION_ATTACK, source, NULL);
 					}
 				}
@@ -4659,7 +4659,7 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 			} else if (this != NULL && (AbstractFlags & 4)) {
 				FootClass * foot = (FootClass *)this;
 				if (Current_Mission_Control().IsScatter && !IsTethered && !foot->Locomotion->Is_Moving() && TarCom == NULL && foot->NavCom == NULL && Fetch_RTTI() != RTTI_AIRCRAFT) {
-					if (!House->FUN_0050B730() || Rule->IsScatter || Has_Ability(ABILITY_SCATTER)) {
+					if (!House->Is_Human_Player() || Rule->IsScatter || Has_Ability(ABILITY_SCATTER)) {
 						Scatter(COORD_NONE, true, false);
 					}
 				}
@@ -7222,7 +7222,7 @@ bool TechnoClass::CanPassiveAcquireTargets(void) const
 		return(false);
 	}
 	bool cannotControl = (CaptureManager != NULL && CaptureManager->CannotControlAnyMore());
-	if (Is_Renovator() && House->FUN_0050B730()) {
+	if (Is_Renovator() && House->Is_Human_Player()) {
 		return(false);
 	}
 	if (!cannotControl) {
@@ -7236,7 +7236,7 @@ bool TechnoClass::CanPassiveAcquireTargets(void) const
 // FUNCTION: GAMEMD 0x00709290
 bool TechnoClass::CanOpportunityFire(void) const
 {
-	if (TarCom == NULL && !House->FUN_0050B730() && Is_Foot() && ((FootClass const *)this)->Team != NULL
+	if (TarCom == NULL && !House->Is_Human_Player() && Is_Foot() && ((FootClass const *)this)->Team != NULL
 		&& !((FootClass const *)this)->Team->Class->IsSuicide && ((FootClass const *)this)->Team->Class->IsAggressive
 		&& CurrentMission == MISSION_MOVE) {
 		return(true);
@@ -9415,7 +9415,7 @@ bool TechnoClass::RefreshMegaMission(void)
 // FUNCTION: GAMEMD 0x0070F0B0
 int __fastcall Attack_Move_Action(int action, Cell const & cell, ObjectClass * object)
 {
-	bool held = FUN_00731BF0();
+	bool held = IsAttackMoveActive();
 	if (action == 1) {
 		if (held) {
 			return(62);
@@ -9670,8 +9670,8 @@ void TechnoClass::Reactivate()
 // FUNCTION: GAMEMD 0x0070FC90
 void TechnoClass::Deactivate(void)
 {
-	if (IsTethered && FUN_0065AD30(0) != NULL) {
-		if (Get_Cell_Ptr()->Cell_Building() == FUN_0065AD30(0)) {
+	if (IsTethered && GetNthLink(0) != NULL) {
+		if (Get_Cell_Ptr()->Cell_Building() == GetNthLink(0)) {
 			return;
 		}
 	}
@@ -9819,7 +9819,7 @@ void TechnoClass::ImbueLocomotor(FootClass * target, CLSID clsid)
 					target->Team->Remove(target, -1, false);
 				}
 				target->IsAttackedByLocomotor = true;
-				TechnoClass * contact = target->FUN_0065AD30(0);
+				TechnoClass * contact = target->GetNthLink(0);
 				if (contact != NULL && contact->Fetch_RTTI() == RTTI_BUILDING) {
 					target->SendToEachLink(RADIO_OVER_OUT);
 				}

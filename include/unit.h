@@ -136,7 +136,7 @@ class UnitClass : public FootClass
 		bool Has_Deploy_Fire(void) const;
 		bool Can_Simple_Deploy(void) const;
 		bool Is_Deployed(void) const;
-		bool FUN_00746D90(void) const;
+		bool Is_Deployed_Or_Deploying(void) const;
 		bool Is_Changing_Deployment(void) const;
 		void Disguise_As_Type(ObjectTypeClass * type);
 		void UpdateDisguise(void);

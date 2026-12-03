@@ -18,9 +18,9 @@
 // _$E2
 
 
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 extern bool DAT_00B0B800;
-extern int FUN_00407000(void);
+extern int Audio_Device_Available(void);
 
 namespace UI {
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
@@ -33,7 +33,7 @@ namespace UI {
 void SoundControlsClass::Dialog(void)
 {
 	int rc = -1;
-	FUN_004068E0("SoundControls: GameSpeed = %d, ScrollRate = %d, Detail = %d\n", Options.GameSpeed, Options.ScrollRate, Options.DetailLevel);
+	DebugString("SoundControls: GameSpeed = %d, ScrollRate = %d, Detail = %d\n", Options.GameSpeed, Options.ScrollRate, Options.DetailLevel);
 	DAT_00B0B800 = false;
 
 	HWND dialog;
@@ -57,7 +57,7 @@ void SoundControlsClass::Dialog(void)
 		UI::EndDialog(dialog);
 	}
 
-	FUN_004068E0("SoundControls: GameSpeed = %d, ScrollRate = %d, Detail = %d\n", Options.GameSpeed, Options.ScrollRate, Options.DetailLevel);
+	DebugString("SoundControls: GameSpeed = %d, ScrollRate = %d, Detail = %d\n", Options.GameSpeed, Options.ScrollRate, Options.DetailLevel);
 }
 
 // FUNCTION: GAMEMD 0x006B6300
@@ -69,7 +69,7 @@ BOOL CALLBACK SoundControlsClass::Sound_Option_Dialog_Func(HWND window, UINT mes
 		switch (message) {
 			case 0x497: {
 					DAT_00B0B800 = false;
-					int enabled = FUN_00407000();
+					int enabled = Audio_Device_Available();
 
 					HWND track = GetDlgItem(window, 0x52F);
 					if (track) {

@@ -56,13 +56,13 @@ extern int DAT_007F5BEC;
 extern int DAT_007F5BF0;
 extern PKey FastKey;
 
-void __cdecl FUN_0072B460(void);
-void __cdecl FUN_0072B870(void);
+void __fastcall Free_Campaign_Load_Screen_Palettes(void);
+void __fastcall Free_Multiplayer_Load_Screen_Palettes(void);
 void __cdecl FUN_004A4AC0(const char * text);
-Point2D __fastcall FUN_0072A9C0(Rect const * rect);
-void __fastcall FUN_0072A9E0(Rect * rect, int amount);
-void __fastcall FUN_0072B3E0(int side);
-void __fastcall FUN_0072B530(int country);
+Point2D __fastcall Get_Rect_Top_Left(Rect const * rect);
+void __fastcall Inset_Rect_Uniformly(Rect * rect, int amount);
+void __fastcall Load_Campaign_Load_Screen_Palettes(int side);
+void __fastcall Load_Multiplayer_Load_Background_Palette(int country);
 void __fastcall ODFillRectTrans(Rect * rect, Surface * surface, unsigned short color, int alpha);
 
 LoadProgressMgr * LoadProgressMgr::Instance;
@@ -81,7 +81,7 @@ LoadProgressMgr * LoadProgressMgr::Create(void)
 void LoadProgressMgr::Destroy(void)
 {
 	if (Instance != NULL) {
-		Instance->FUN_00554370();
+		Instance->ReleaseLoadScreenResources();
 		operator delete(Instance);
 	}
 	Instance = NULL;
@@ -147,7 +147,7 @@ Point2D LoadProgressMgr::Text_Origin(void)
 		}
 		p.Y = LoadScreenSHPRect.Y + 7;
 	} else {
-		p = FUN_0072A9C0(&LoadBarSHPRect);
+		p = Get_Rect_Top_Left(&LoadBarSHPRect);
 		if (VideoModeWidth == DAT_007F5BE0) {
 			p.X += 0xc;
 			p.Y += 0x100;
@@ -186,9 +186,9 @@ void LoadProgressMgr::Load_Mixes(void)
 		}
 	}
 	if (Session.Type == GAME_NORMAL) {
-		FUN_0072B3E0(Scen->PlayerSideIndex);
+		Load_Campaign_Load_Screen_Palettes(Scen->PlayerSideIndex);
 	} else {
-		FUN_0072B530(Session.Players[0]->Get_Country());
+		Load_Multiplayer_Load_Background_Palette(Session.Players[0]->Get_Country());
 	}
 }
 
@@ -223,15 +223,15 @@ char const * DAT_008297D4 = "640";
 char const * DAT_008297D8 = "800";
 
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & allocated);
-char const * __fastcall FUN_0072B2F0(int width, int height, int side);
-char const * __fastcall FUN_0072B310(int width, int height, int side);
-ConvertClass * FUN_0072B340(void);
-ConvertClass * FUN_0072B360(void);
-ConvertClass * FUN_0072B380(void);
-void __fastcall FUN_0072B390(char const * name);
-ConvertClass * FUN_0072B500(void);
-ConvertClass * FUN_0072B520(void);
-void __fastcall FUN_0072B820(char const * name);
+char const * __fastcall Get_Loading_Title_Bar_Shape_Name(int width, int height, int side);
+char const * __fastcall Get_Singleplayer_Load_Bar_Shape_Name(int width, int height, int side);
+ConvertClass * Get_Loading_Title_Bar_Convert(void);
+ConvertClass * Get_Campaign_Load_Background_Convert(void);
+ConvertClass * Get_Singleplayer_Load_Bar_Convert(void);
+void __fastcall Replace_Campaign_Load_Background_Palette(char const * name);
+ConvertClass * Get_Multiplayer_Load_Background_Convert(void);
+ConvertClass * Get_Coop_Load_Background_Convert(void);
+void __fastcall Replace_Coop_Load_Background_Palette(char const * name);
 
 // FUNCTION: GAMEMD 0x00554100
 inline void __fastcall OffsetRectForCenteredLoadScreen(Rect * rect)
@@ -275,7 +275,7 @@ inline void __fastcall DrawLoadScreenTextBackground(wchar_t const * text, Surfac
 	} else if (align & 2) {
 		rect.X = point.X - width + max_width;
 	}
-	FUN_0072A9E0(&rect, -4);
+	Inset_Rect_Uniformly(&rect, -4);
 	ODFillRectTrans(&rect, surface, 0, 0x9f);
 }
 
@@ -460,7 +460,7 @@ void LoadProgressMgr::Draw(void)
 		if (*background == '\0') {
 			return;
 		}
-		FUN_0072B390(Scen->LS800BkgdPal);
+		Replace_Campaign_Load_Background_Palette(Scen->LS800BkgdPal);
 		LoadMessage = NULL;
 		if (*Scen->LSLoadMessage != '\0') {
 			LoadMessage = StringTable::LoadString(Scen->LSLoadMessage, NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x297);
@@ -470,14 +470,14 @@ void LoadProgressMgr::Draw(void)
 			LoadBriefing = StringTable::LoadString(Scen->LSBrief, NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x29b);
 		}
 		int side = Progress.Get_Side();
-		char const * titlebar = FUN_0072B2F0(VideoModeWidth, VideoModeHeight, side);
-		char const * loadbar = FUN_0072B310(VideoModeWidth, VideoModeHeight, side);
+		char const * titlebar = Get_Loading_Title_Bar_Shape_Name(VideoModeWidth, VideoModeHeight, side);
+		char const * loadbar = Get_Singleplayer_Load_Bar_Shape_Name(VideoModeWidth, VideoModeHeight, side);
 		TitleBarSHP = (SHPStruct *)FileSystem_LoadWholeFileEx(titlebar, TitleBarSHP_loaded);
 		LoadBarSHP = (SHPStruct *)FileSystem_LoadWholeFileEx(loadbar, LoadBarSHP_loaded);
 		LoadScreenSHP = (SHPStruct *)FileSystem_LoadWholeFileEx(background, LoadScreenSHP_loaded);
-		ConvertClass * titlebar_drawer = FUN_0072B340();
-		ConvertClass * screen_drawer = FUN_0072B360();
-		ConvertClass * loadbar_drawer = FUN_0072B380();
+		ConvertClass * titlebar_drawer = Get_Loading_Title_Bar_Convert();
+		ConvertClass * screen_drawer = Get_Campaign_Load_Background_Convert();
+		ConvertClass * loadbar_drawer = Get_Singleplayer_Load_Bar_Convert();
 
 		Point2D pt(TitleBarRect.X, TitleBarRect.Y);
 		if (TitleBarSHP != NULL) {
@@ -526,19 +526,19 @@ void LoadProgressMgr::Draw(void)
 		char name[32];
 		ConvertClass * drawer;
 		bool found = false;
-		if (Session.MPGameMode != NULL && Session.MPGameMode->vt_entry_08()) {
+		if (Session.MPGameMode != NULL && Session.MPGameMode->UsesCampaignProgression()) {
 			CoopCampEntry * entry = NULL;
-			DAT_0089F518.FUN_0049E400(Session.ScenarioFileName, &entry);
+			DAT_0089F518.Find_Campaign_By_Map_Name(Session.ScenarioFileName, &entry);
 			if (entry->Text48.length() != 0 && entry->Text44.length() != 0) {
-				FUN_0072B820(entry->Text48.get());
-				drawer = FUN_0072B520();
+				Replace_Coop_Load_Background_Palette(entry->Text48.get());
+				drawer = Get_Coop_Load_Background_Convert();
 				strcpy(name, entry->Text44.get());
 				found = true;
 			}
 		}
 		if (found == false) {
 			Background_Name(name, country);
-			drawer = FUN_0072B500();
+			drawer = Get_Multiplayer_Load_Background_Convert();
 		}
 		LoadScreenSHP = (SHPStruct *)FileSystem_LoadWholeFileEx(name, LoadScreenSHP_loaded);
 		CCINIClass ini;
@@ -550,7 +550,7 @@ void LoadProgressMgr::Draw(void)
 		} else {
 			preview->Read_INI_Preview(Session.ScenarioFileName);
 		}
-		Point2D origin = FUN_0072A9C0(&LoadBarSHPRect);
+		Point2D origin = Get_Rect_Top_Left(&LoadBarSHPRect);
 		if (drawer != NULL && LoadScreenSHP != NULL) {
 			Draw_Shape(*ProgressSurface, *drawer, (ShapeSet *)LoadScreenSHP, 0, origin, rect, SHAPE_WIN_REL);
 		}
@@ -569,7 +569,7 @@ void LoadProgressMgr::Draw(void)
 		}
 		OffsetRectForCenteredLoadScreen(&name_rect);
 		Rect box(name_rect);
-		origin = FUN_0072A9C0(&box);
+		origin = Get_Rect_Top_Left(&box);
 		DrawLoadScreenTextBackground(country_name, ProgressSurface, origin, box.Width, 2, false);
 		DrawLoadScreenText(country_name, ProgressSurface, &box, text_color, 2);
 
@@ -593,19 +593,19 @@ void LoadProgressMgr::Draw(void)
 			DrawLoadScreenText(unit_name, ProgressSurface, &box, black, 0);
 
 			wchar_t const * brief = Country_Brief(country);
-			if (Session.MPGameMode != NULL && Session.MPGameMode->vt_entry_08()) {
+			if (Session.MPGameMode != NULL && Session.MPGameMode->UsesCampaignProgression()) {
 				box = Brief_Rect(0x17c);
 			} else {
 				box = Brief_Rect(0x9e);
 			}
-			origin = FUN_0072A9C0(&box);
+			origin = Get_Rect_Top_Left(&box);
 			DrawLoadScreenTextBackground(brief, ProgressSurface, origin, box.Width, 0, true);
 			DrawLoadScreenText(brief, ProgressSurface, &box, text_color, 0);
 		}
 
 		wchar_t const * loading = StringTable::LoadString("GUI:LoadingEx", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x365);
 		box = GetLoadingLabelRect();
-		origin = FUN_0072A9C0(&box);
+		origin = Get_Rect_Top_Left(&box);
 		DrawLoadScreenTextBackground(loading, ProgressSurface, origin, box.Width, 0, false);
 		DrawLoadScreenText(loading, ProgressSurface, &box, text_color, 0);
 	}
@@ -621,7 +621,7 @@ void LoadProgressMgr::BlitProgressSurface(Surface * target)
 }
 
 // FUNCTION: GAMEMD 0x00554370
-void LoadProgressMgr::FUN_00554370(void)
+void LoadProgressMgr::ReleaseLoadScreenResources(void)
 {
 	if (TitleBarSHP_loaded && TitleBarSHP != NULL) {
 		operator delete(TitleBarSHP);
@@ -635,8 +635,8 @@ void LoadProgressMgr::FUN_00554370(void)
 		operator delete(LoadBarSHP);
 	}
 	LoadBarSHP = NULL;
-	FUN_0072B460();
-	FUN_0072B870();
+	Free_Campaign_Load_Screen_Palettes();
+	Free_Multiplayer_Load_Screen_Palettes();
 	if (LoadMix != NULL) {
 		delete LoadMix;
 		LoadMix = NULL;

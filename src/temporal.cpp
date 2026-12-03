@@ -395,7 +395,7 @@ bool TemporalClass::CanWarpTarget(TechnoClass * target)
 		return(false);
 	}
 	if (target->Fetch_RTTI() == RTTI_UNIT) {
-		RadioClass * contact = target->FUN_0065AD30(0);
+		RadioClass * contact = target->GetNthLink(0);
 		if (contact != NULL && contact->Fetch_RTTI() == RTTI_BUILDING && ((BuildingClass *)contact)->Class->IsWeaponsFactory) {
 			if (Map[target->Get_Coord()].Cell_Building() == contact) {
 				return(false);

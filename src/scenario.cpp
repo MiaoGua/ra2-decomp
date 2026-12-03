@@ -147,15 +147,15 @@ int __fastcall FUN_004790A0(int timeout);
 void __fastcall FUN_005BF260(int movie, int theme, bool a, bool b, bool c);
 void __fastcall FUN_004B6C30(void);
 void __fastcall Free_Interface_Art(void);
-void __fastcall FUN_007781A0(void);
-void __fastcall FUN_0078ABF0(bool a, wchar_t const * text);
+void __fastcall Disassociate_Main_Window_IME_Context(void);
+void __fastcall Set_WOL_Away_Message(bool a, wchar_t const * text);
 extern bool ScenarioStarted;
 extern void * AudioGroupAttribs1;
 extern int DAT_0083D834;
 extern bool DAT_00B054CC;
 extern int DAT_00B07784;
 extern bool UserInputLocked;
-void __fastcall FUN_00406F00(void);
+void __fastcall Audio_Pause_All(void);
 void __fastcall Audio_Resume_All(void);
 int __fastcall FUN_004072B0(void * p);
 void __fastcall FUN_00407150(void * p, int value);
@@ -376,7 +376,7 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 
 	if (!CD::Force_Available()) {
 		if (Session.Type == GAME_INTERNET) {
-			FUN_0078ABF0(false, L"");
+			Set_WOL_Away_Message(false, L"");
 		}
 		return(false);
 	}
@@ -406,7 +406,7 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 	if (!Read_Scenario(name)) {
 		Show_Mouse();
 		if (Session.Type == GAME_INTERNET) {
-			FUN_0078ABF0(false, L"");
+			Set_WOL_Away_Message(false, L"");
 		}
 		return(false);
 	}
@@ -444,13 +444,13 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 		Theme.Stop(true);
 	}
 
-	FUN_007781A0();
+	Disassociate_Main_Window_IME_Context();
 
 	ScenarioStarted = true;
 	TacticalActive = true;
 
 	if (Session.Type == GAME_INTERNET) {
-		FUN_0078ABF0(false, L"");
+		Set_WOL_Away_Message(false, L"");
 	}
 	return(true);
 }
@@ -458,7 +458,7 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 // FUNCTION: GAMEMD 0x00683EB0
 void Pause_Scenario(void)
 {
-	FUN_00406F00();
+	Audio_Pause_All();
 	DAT_0083D834 = FUN_004072B0(AudioGroupAttribs1);
 	FUN_00407150(AudioGroupAttribs1, 0x4000);
 
@@ -511,7 +511,7 @@ void __fastcall Hold_Scenario(int seconds)
 	}
 
 	if (Scen->HoldCount == 0) {
-		FUN_00406F00();
+		Audio_Pause_All();
 
 		if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
 			Scen->ElapsedTimer.Stop();
@@ -654,18 +654,18 @@ bool Wait_For_Players_To_Load(void)
 
 void __fastcall FUN_0071DCA0(TheaterType theater);
 void __fastcall FUN_00660C50(void);
-void __fastcall FUN_00734210(void);
+void __fastcall ResetCommandTimers(void);
 void __fastcall FUN_0074D450(TheaterType theater);
 void __fastcall FUN_006B5490(TheaterType theater);
 
 void __fastcall Set_Frame_Rate_Limit(int value);
-void __fastcall FUN_0055AF50(int value);
+void __fastcall Set_Detail_Buffer_Zone_Width(int value);
 
 void __fastcall FUN_004A3C30(void * palette, int rate, void (* callback)(void));
 bool Wait_For_Players_To_Load(void);
 namespace Game { namespace Network { extern int Tournament; extern int WOLGameID; } }
 #include "ownertalk.h"
-int __fastcall FUN_0072B380(void);
+ConvertClass * __fastcall Get_Singleplayer_Load_Bar_Convert(void);
 void __fastcall Multiplayer_Last_Minute_Fixups(bool official);
 
 // FUNCTION: GAMEMD 0x00684620
@@ -732,7 +732,7 @@ bool Read_Scenario(char const * fname)
 		LoadProgressMgr::Create()->Load_Mixes();
 
 		if (Session.Type == GAME_NORMAL) {
-			Progress.Set_Graphic_Data("SPLDBR.SHP", NULL, FUN_0072B380());
+			Progress.Set_Graphic_Data("SPLDBR.SHP", NULL, (int)Get_Singleplayer_Load_Bar_Convert());
 		} else {
 			Progress.Set_Graphic_Data("PROGBARM.SHP", NULL, 0);
 		}
@@ -841,7 +841,7 @@ bool Read_Scenario(char const * fname)
 
 	if (manager != NULL) {
 		Progress.Set_Callback(NULL);
-		manager->FUN_00554370();
+		manager->ReleaseLoadScreenResources();
 	}
 
 	for (int house = Houses.Count() - 1; house >= 0; house--) {
@@ -957,7 +957,7 @@ void Fill_In_Data(void)
 	}
 
 	Set_Frame_Rate_Limit(Rule->DetailMinFrameRateNormal);
-	FUN_0055AF50(Rule->DetailBufferZoneWidth);
+	Set_Detail_Buffer_Zone_Width(Rule->DetailBufferZoneWidth);
 }
 
 // FUNCTION: GAMEMD 0x00685120
@@ -979,7 +979,7 @@ void Post_Load_Game(void)
 	AnimClass::Post_Load_Game();
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);
 	InvalidateRect(MainWindow, NULL, FALSE);
-	FUN_00734210();
+	ResetCommandTimers();
 	((TechnoClass *)NULL)->ClearSidebarTabObject();
 	FUN_00660C50();
 }
@@ -1089,7 +1089,7 @@ void Clear_Scenario(void)
 	}
 
 	Scen->RandomNumber.unknown_00 = false;
-	FUN_00734210();
+	ResetCommandTimers();
 	((TechnoClass *)NULL)->ClearSidebarTabObject();
 	FUN_00660C50();
 	Scen->UniqueID = 1000 * 1000;
@@ -1099,10 +1099,10 @@ void __fastcall Load_Interface_Art(void);
 void __fastcall FUN_005BF450(void);
 void __fastcall Audio_Stop_Events(void);
 void __fastcall Speech_Stop(bool a);
-void __fastcall FUN_00752CA0(void);
+void __fastcall StopTaunt(void);
 void __fastcall Audio_Level_Fade_To_Zero(void * p);
 void __fastcall AudioLevelWaitFade(void * p);
-bool __fastcall FUN_007529E0(void);
+bool __fastcall IsSpeechPlayingOrQueued(void);
 void __fastcall Darken_Surface(Surface * surface, bool flag);
 bool Net2Init_Network(void);
 namespace CopyProtection { bool CheckProtectedData(void); }
@@ -1136,12 +1136,12 @@ void Do_Win(void)
 
 	int timeout = TickCount + 300;
 
-	while (FUN_007529E0() && timeout > TickCount) {
+	while (IsSpeechPlayingOrQueued() && timeout > TickCount) {
 		Call_Back();
 	}
 
 	Speech_Stop(true);
-	FUN_00752CA0();
+	StopTaunt();
 	Audio_Stop_Events();
 	Sound_Clear_Static();
 	FUN_00407150(AudioGroupAttribs1, 0x4000);
@@ -1154,11 +1154,11 @@ void Do_Win(void)
 			Session.GamesPlayed++;
 
 			if (Session.Type == GAME_INTERNET) {
-				FUN_0078ABF0(true, StringTable::LoadString("TXT_AWAY_SCORESCREEN", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x7e8));
+				Set_WOL_Away_Message(true, StringTable::LoadString("TXT_AWAY_SCORESCREEN", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x7e8));
 			}
 
 			if (Session.MPGameMode != NULL) {
-				if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode->vt_entry_08()) {
+				if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode->UsesCampaignProgression()) {
 					Darken_Surface(NULL, true);
 				} else {
 					Session.GameName[0] = 0;
@@ -1170,7 +1170,7 @@ void Do_Win(void)
 			}
 
 			if (Session.MPGameMode != NULL) {
-				finished = Session.MPGameMode->vt_entry_A8();
+				finished = Session.MPGameMode->ShowCampaignScore();
 			}
 
 			Session.CurGame++;
@@ -1182,15 +1182,15 @@ void Do_Win(void)
 		if (!finished) {
 			Session.GameName[0] = 0;
 			if (Session.MPGameMode != NULL) {
-				Session.MPGameMode->vt_entry_A4(true);
+				Session.MPGameMode->ReportCampaignCompletion(true);
 			}
 			GameActive = false;
-			FUN_0078ABF0(false, L"");
+			Set_WOL_Away_Message(false, L"");
 			return;
 		}
 
-		Session.MPGameMode->vt_entry_AC();
-		FUN_0078ABF0(false, L"");
+		Session.MPGameMode->SetupRematch();
+		Set_WOL_Away_Message(false, L"");
 	}
 
 	FUN_005BF260(Scen->WinMovie, -1, true, true, true);
@@ -1227,7 +1227,7 @@ void Do_Win(void)
 
 		bool skip = false;
 		if (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) {
-			if (Session.MPGameMode != NULL && Session.MPGameMode->vt_entry_08()) {
+			if (Session.MPGameMode != NULL && Session.MPGameMode->UsesCampaignProgression()) {
 				skip = true;
 			}
 		}
@@ -1261,7 +1261,7 @@ void Do_Win(void)
 	int saved_colors[8];
 	NodeNameType * saved_slots[8];
 
-	if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && Session.MPGameMode->vt_entry_08()) {
+	if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && Session.MPGameMode->UsesCampaignProgression()) {
 		if (Session.Type == GAME_IPX) {
 			PacketTransport->Close_Socket();
 			if (PacketTransport != NULL) {
@@ -1307,7 +1307,7 @@ void Do_Win(void)
 	while (!Start_Scenario(Scen->ScenarioName, true, Scen->Campaign)) {
 	}
 
-	if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && Session.MPGameMode->vt_entry_08()) {
+	if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && Session.MPGameMode->UsesCampaignProgression()) {
 		Session.Create_Connections();
 
 		if (Session.Type == GAME_IPX) {
@@ -1355,12 +1355,12 @@ void Do_Lose(void)
 
 	int timeout = TickCount + 300;
 
-	while (FUN_007529E0() && timeout > TickCount) {
+	while (IsSpeechPlayingOrQueued() && timeout > TickCount) {
 		Call_Back();
 	}
 
 	Speech_Stop(true);
-	FUN_00752CA0();
+	StopTaunt();
 	Audio_Stop_Events();
 	Sound_Clear_Static();
 	FUN_00407150(AudioGroupAttribs1, 0x4000);
@@ -1372,11 +1372,11 @@ void Do_Lose(void)
 			Session.GamesPlayed++;
 
 			if (Session.Type == GAME_INTERNET) {
-				FUN_0078ABF0(true, StringTable::LoadString("TXT_AWAY_SCORESCREEN", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x9bc));
+				Set_WOL_Away_Message(true, StringTable::LoadString("TXT_AWAY_SCORESCREEN", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x9bc));
 			}
 
 			if (Session.MPGameMode != NULL) {
-				if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode->vt_entry_08()) {
+				if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode->UsesCampaignProgression()) {
 					Darken_Surface(NULL, true);
 				} else {
 					Session.GameName[0] = 0;
@@ -1388,7 +1388,7 @@ void Do_Lose(void)
 			}
 
 			if (Session.MPGameMode != NULL) {
-				finished = Session.MPGameMode->vt_entry_A8();
+				finished = Session.MPGameMode->ShowCampaignScore();
 			}
 
 			Session.CurGame++;
@@ -1400,15 +1400,15 @@ void Do_Lose(void)
 		if (!finished) {
 			Session.GameName[0] = 0;
 			if (Session.MPGameMode != NULL) {
-				Session.MPGameMode->vt_entry_A4(false);
+				Session.MPGameMode->ReportCampaignCompletion(false);
 			}
 			GameActive = false;
-			FUN_0078ABF0(false, L"");
+			Set_WOL_Away_Message(false, L"");
 			return;
 		}
 
-		Session.MPGameMode->vt_entry_AC();
-		FUN_0078ABF0(false, L"");
+		Session.MPGameMode->SetupRematch();
+		Set_WOL_Away_Message(false, L"");
 	}
 
 	FUN_005BF260(Scen->LoseMovie, -1, true, true, true);
@@ -1416,7 +1416,7 @@ void Do_Lose(void)
 
 	if ((Session.Type == GAME_NORMAL && !Session.Play && WWMessageBox().Process(StringTable::LoadString("TXT_TO_REPLAY", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x9ff), StringTable::LoadString("TXT_YES", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x9ff), StringTable::LoadString("TXT_NO", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x9ff), NULL, false) == 0) || finished) {
 		if (Session.Type == GAME_INTERNET) {
-			FUN_0078ABF0(true, StringTable::LoadString("TXT_AWAY_LOADING", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0xa06));
+			Set_WOL_Away_Message(true, StringTable::LoadString("TXT_AWAY_LOADING", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0xa06));
 		}
 
 		int saved_ai_players;
@@ -1425,7 +1425,7 @@ void Do_Lose(void)
 		int saved_colors[8];
 		NodeNameType * saved_slots[8];
 
-		if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && Session.MPGameMode->vt_entry_08()) {
+		if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && Session.MPGameMode->UsesCampaignProgression()) {
 			if (Session.Type == GAME_IPX) {
 				PacketTransport->Close_Socket();
 				if (PacketTransport != NULL) {
@@ -1450,7 +1450,7 @@ void Do_Lose(void)
 				}
 				GameActive = false;
 				if (Session.Type == GAME_INTERNET) {
-					FUN_0078ABF0(false, L"");
+					Set_WOL_Away_Message(false, L"");
 				}
 				return;
 			}
@@ -1467,7 +1467,7 @@ void Do_Lose(void)
 
 		Start_Scenario(Scen->ScenarioName, false, Scen->Campaign);
 
-		if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && Session.MPGameMode->vt_entry_08()) {
+		if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && Session.MPGameMode->UsesCampaignProgression()) {
 			Session.Create_Connections();
 
 			if (Session.Type == GAME_IPX) {
@@ -1487,7 +1487,7 @@ void Do_Lose(void)
 		Map.Render();
 
 		if (Session.Type == GAME_INTERNET) {
-			FUN_0078ABF0(false, L"");
+			Set_WOL_Away_Message(false, L"");
 		}
 	} else {
 		GameActive = false;
@@ -1516,7 +1516,7 @@ void Do_Restart(void)
 	Audio_Stop_Events();
 	Sound_Clear_Static();
 	Speech_Stop(true);
-	FUN_00752CA0();
+	StopTaunt();
 	Map.Set_Default_Mouse(MOUSE_NORMAL, false);
 	Keyboard->Clear();
 
@@ -1557,12 +1557,12 @@ void Do_Abort(void)
 
 	int timeout = TickCount + 300;
 
-	while (FUN_007529E0() && timeout > TickCount) {
+	while (IsSpeechPlayingOrQueued() && timeout > TickCount) {
 		Call_Back();
 	}
 
 	Speech_Stop(true);
-	FUN_00752CA0();
+	StopTaunt();
 	Audio_Stop_Events();
 	Sound_Clear_Static();
 	FUN_00407150(AudioGroupAttribs1, 0x4000);
@@ -1681,7 +1681,7 @@ void Multiplayer_Last_Minute_Fixups(bool official)
 
 	if (Session.MPGameMode != NULL) {
 		Session.MPGameMode->AllyTeams();
-		Session.MPGameMode->vt_entry_8C();
+		Session.MPGameMode->FinalizeScenarioSetup();
 	}
 	Scen->Assign_Secret_Lab_Production();
 	memset(Session.PlayerChatEnabled, true, sizeof(Session.PlayerChatEnabled));
@@ -1691,7 +1691,7 @@ void Multiplayer_Last_Minute_Fixups(bool official)
 extern wchar_t DAT_00887734[];
 extern char DAT_00889F64[];
 bool __fastcall Prep_For_Side(int side);
-void __fastcall FUN_005EE9D0(bool official);
+void __fastcall Assign_House_Starting_Points(bool official);
 void Clear_Radar_Events(void);
 extern BeaconManagerClass BeaconManager;
 extern CCINIClass UIMDINI;
@@ -1852,7 +1852,7 @@ again:
 
 		Session.MPGameMode->StartingPositionsToHouseBaseCells(official);
 		if (Session.WOLWelcomeChoice == 2) {
-			FUN_005EE9D0(official);
+			Assign_House_Starting_Points(official);
 		} else {
 			Session.MPGameMode->StartingPositionsToHouseBaseCells2(official);
 		}
@@ -2473,7 +2473,7 @@ void Create_Units(bool official)
 					tobj->Veterancy.Set_Elite(true);
 				}
 
-				if (!hptr->FUN_0050B730()) {
+				if (!hptr->Is_Human_Player()) {
 					tobj->Set_Mission(MISSION_GUARD_AREA);
 				} else {
 					tobj->Set_Mission(MISSION_GUARD);

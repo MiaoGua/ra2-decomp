@@ -106,7 +106,7 @@ void Enter_Main_Loop(void)
 }
 
 // FUNCTION: GAMEMD 0x0055CC10
-void FUN_0055CC10(void)
+void Leave_Main_Loop(void)
 {
 	DAT_00ABCD58 = false;
 }
@@ -194,13 +194,13 @@ void Motion_Capture(void)
 
 #include "ownertalk.h"
 extern int DAT_00A8EA0C;
-extern void __cdecl FUN_004068E0(char const * format, ...);
+extern void __cdecl DebugString(char const * format, ...);
 void Send_Port_Unreachable(void);
 
 // FUNCTION: GAMEMD 0x0055CF10
 void Disconnect_Gracefully(void)
 {
-	FUN_004068E0("Disconnect_Gracefully\n");
+	DebugString("Disconnect_Gracefully\n");
 	if (Session.Type == GAME_INTERNET && PacketTransport && Session.ViaPacketRouter) {
 		if (DAT_00A8EA0C) {
 			OwnerTalk.Send_Shutdown();
@@ -212,7 +212,7 @@ void Disconnect_Gracefully(void)
 				}
 			}
 		}
-		if (Session.MPGameMode == NULL || !Session.MPGameMode->vt_entry_08()) {
+		if (Session.MPGameMode == NULL || !Session.MPGameMode->UsesCampaignProgression()) {
 			Send_Port_Unreachable();
 		}
 	}
@@ -251,7 +251,7 @@ bool __fastcall Main_Loop_End(void)
 
 			if (PlayerWins || PlayerLoses) {
 				if (Session.MPGameMode != NULL && (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET)) {
-					Session.MPGameMode->vt_entry_A0(PlayerWins);
+					Session.MPGameMode->OnGameEnd(PlayerWins);
 				}
 
 				if (PlayerWins) {
@@ -335,7 +335,7 @@ extern int TeamEvent;
 extern int TeamNumber;
 extern bool Debug_Trap_Check_Heap;
 void Release_Scenario(void);
-int FUN_00407000(void);
+int Audio_Device_Available(void);
 void Update_Chrono_Screen_Effect(void);
 void Planning_Free_Nodes(void);
 void Planning_Update(void);
@@ -453,7 +453,7 @@ bool Main_Loop(void)
 		Debug_Trap_Check_Heap = true;
 	}
 
-	if (TacticalActive == true && FUN_00407000()) {
+	if (TacticalActive == true && Audio_Device_Available()) {
 		ThemeType theme = Theme.What_Is_Playing();
 		if (Options.InGameMusic) {
 			if (theme == THEME_NONE) {
@@ -589,7 +589,7 @@ bool Main_Loop(void)
 	Session.Messages.Manage();
 
 	if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET)
-		&& Session.MPGameMode != NULL && !Session.MPGameMode->vt_entry_04()) {
+		&& Session.MPGameMode != NULL && !Session.MPGameMode->IsCooperative()) {
 		CellClass *const &cell = Map.Array[(Map.PlayRect.Width + 5) * MAP_CELL_W + 7];
 		if (cell && (cell->ShroudCounter != 1 || cell->IsMapped || cell->IsVisible)) {
 			Scen->RandomNumber(0, 2);
@@ -737,7 +737,7 @@ extern BeaconManagerClass BeaconManager;
 extern wchar_t IMEResultString[];
 extern int DAT_00ABCE18;
 extern char DAT_00B77E30[];
-char * __fastcall FUN_007350C0(wchar_t const * text);
+char * __fastcall Wide_To_Narrow(wchar_t const * text);
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
 int __fastcall Parse_Page_Command(wchar_t * text);
 int __fastcall Parse_Online_Command(wchar_t * text);
@@ -977,7 +977,7 @@ void Message_Input(KeyNumType &input)
 				if (rc == 3 || rc == 4) {
 					Session.GPacket.Command = NET_MESSAGE;
 				}
-				strcpy(Session.GPacket.Name, FUN_007350C0(Session.Players[0]->Name));
+				strcpy(Session.GPacket.Name, Wide_To_Narrow(Session.Players[0]->Name));
 				Session.GPacket.Message.Color = Session.PrefColor;
 				Session.GPacket.Message.NameCRC = Compute_Name_CRC_W(Session.GameName);
 				Session.GPacket.Message.Recipients = 0;

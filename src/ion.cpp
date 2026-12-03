@@ -799,7 +799,7 @@ void Fire_Psychic_Dominator(void)
 			techno = As_Techno(techno->Next);
 		}
 	}
-	if (!PsyDom::Owner->FUN_0050B730()) {
+	if (!PsyDom::Owner->Is_Human_Player()) {
 		for (int i = victims.Count() - 1; i >= 0; i--) {
 			victims[i]->QueueMission(MISSION_HUNT, false);
 		}
@@ -824,7 +824,7 @@ extern bool DAT_00A9FAD1;
 extern AudioController DAT_00A9F9B8;
 void __fastcall Hold_Scenario(int seconds);
 void Release_Scenario(void);
-void __fastcall FUN_007518C0(bool enabled);
+void __fastcall SetVoicesEnabled(bool enabled);
 void __fastcall Remove_Speech_Hold(void);
 void __fastcall Draw_Chrono_Swirl(bool forward);
 void Capture_Chrono_Screen(void);
@@ -847,7 +847,7 @@ void __fastcall Start_Chrono_Screen_Effect(int duration)
 		Speech_Stop(true);
 		DAT_00A9F9B8.Init();
 		VocClass::PlayGlobal(Rule->LetsDoTheTimeWarpOutAgain, 1.0f, 0x2000, &DAT_00A9F9B8);
-		FUN_007518C0(false);
+		SetVoicesEnabled(false);
 		DAT_00A9FAD1 = Scen->IsInputLocked;
 		FUN_00684240();
 		Add_Speech_Hold();
@@ -885,10 +885,10 @@ void Update_Chrono_Screen_Effect(void)
 			DSurface::Composite = DAT_00A9FAAC;
 			DAT_00A9FA98 = DAT_00A9FAA8;
 			DAT_00A9FAB0 = 3;
-			FUN_007518C0(true);
+			SetVoicesEnabled(true);
 			DAT_00A9F9B8.EndLooping();
 			VocClass::PlayGlobal(Rule->LetsDoTheTimeWarpInAgain, 1.0f, 0x2000, &DAT_00A9F9B8);
-			FUN_007518C0(false);
+			SetVoicesEnabled(false);
 		}
 		break;
 	case 3:
@@ -897,8 +897,8 @@ void Update_Chrono_Screen_Effect(void)
 			Release_Scenario();
 			DAT_00A9F9B8.EndLooping();
 			DAT_00A9F9B8.SetEvent(NULL, NULL);
-			DAT_00A9F9B8.FUN_00405C00();
-			FUN_007518C0(true);
+			DAT_00A9F9B8.Shutdown();
+			SetVoicesEnabled(true);
 			Remove_Speech_Hold();
 			if (!DAT_00A9FAD1) {
 				Unlock_Scenario_Input();

@@ -76,14 +76,14 @@ int Login_WOL(void);
 void Logout_WOnline(void);
 void Shutdown_Chat(void);
 int Show_WOL_Welcome(void);
-int FUN_0079FC40(void);
+int Run_Quick_Match(void);
 int Run_Buddy_Game_Lobby(bool first_time);
 int WDT_Setup_Game(bool first_time);
 void Open_Buddy_Dialog(void);
 int FUN_00787770(HWND window, bool first_time);
 
 // FUNCTION: GAMEMD 0x0077B2A0
-int __fastcall FUN_0077B2A0(bool first_time)
+int __fastcall Run_WOL_Frontend(bool first_time)
 {
 	while (MouseCursor->Get_Mouse_State() < 0) {
 		MouseCursor->Show_Mouse();
@@ -149,7 +149,7 @@ int __fastcall FUN_0077B2A0(bool first_time)
 				Open_Buddy_Dialog();
 				Session.WOLWelcomeChoice = 0;
 			} else {
-				result = FUN_0079FC40();
+				result = Run_Quick_Match();
 				first_time = false;
 				if (result == 0) {
 					Session.WOLWelcomeChoice = 0;
@@ -163,7 +163,7 @@ int __fastcall FUN_0077B2A0(bool first_time)
 				Open_Buddy_Dialog();
 				Session.WOLWelcomeChoice = 0;
 			} else {
-				result = FUN_0079FC40();
+				result = Run_Quick_Match();
 				first_time = false;
 				if (result == 0) {
 					Session.WOLWelcomeChoice = 0;

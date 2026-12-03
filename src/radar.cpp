@@ -71,7 +71,7 @@ extern int DAT_00B04A30;
 extern HouseClass * PlayerPtr;
 namespace Unsorted { extern int MuteSWLaunches; }
 inline bool RadarTrackingStruct::Use_Head(void) const { return(Object->House == PlayerPtr); }
-int __fastcall FUN_00753250(char const * name);
+int __fastcall Vox_From_Name(char const * name);
 void __fastcall Set_Frame_Rate_Limit(int value);
 
 // SYNTHETIC: GAMEMD 0x00652680 SYMBOL
@@ -202,7 +202,7 @@ RadarClass::RadarClass(void) :
 // FUNCTION: GAMEMD 0x00652C00
 RadarClass::~RadarClass(void)
 {
-	unknown_14C0.FUN_00405C00();
+	unknown_14C0.Shutdown();
 	Clear_Radar();
 }
 
@@ -236,7 +236,7 @@ extern int DAT_00B45B68;
 bool __fastcall Chrono_Effect_Overrides_Display(void);
 void __fastcall Remove_Speech_Hold(void);
 
-ConvertClass * __fastcall FUN_0072F510(void);
+ConvertClass * __fastcall Get_Radar_Animation_Convert(void);
 
 struct ShpHeader {
 	short Zero;
@@ -273,7 +273,7 @@ void RadarClass::One_Time(void)
 	DAT_00B04A20.Y = RadIHeight;
 	DAT_00B04A20.Width = RadPWidth;
 	DAT_00B04A30 = 223;
-	TransmissionVox = FUN_00753250("EVA_IncomingTransmission");
+	TransmissionVox = Vox_From_Name("EVA_IncomingTransmission");
 }
 
 // FUNCTION: GAMEMD 0x00652D90
@@ -439,7 +439,7 @@ void RadarClass::Draw_It(bool forced)
 		if (RadarState != RSTATE_ACTIVE) {
 			if (IsToRedraw == true || timer_fired) {
 				if (RadarAnimFrame >= 0 && RadarAnimFrame < ((ShpHeader *)DAT_00B04A38)->Count) {
-					ConvertClass * drawer = FUN_0072F510();
+					ConvertClass * drawer = Get_Radar_Animation_Convert();
 					Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)DAT_00B04A38, RadarAnimFrame, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
 					LastDrawRect = Rect(RadX, RadWidth, SidebarWidth, 110);
 				}
@@ -460,7 +460,7 @@ void RadarClass::Draw_It(bool forced)
 					bool full = FullRedraw;
 					IsToRedraw = false;
 					if (full) {
-						ConvertClass * drawer = FUN_0072F510();
+						ConvertClass * drawer = Get_Radar_Animation_Convert();
 						Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)DAT_00B04A38, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
 						Draw_Names();
 						LastDrawRect = Rect(RadX, RadWidth, SidebarWidth, 110);
@@ -481,7 +481,7 @@ void RadarClass::Draw_It(bool forced)
 			default:
 				if (IsToRedraw) {
 					IsToRedraw = false;
-					ConvertClass * drawer = FUN_0072F510();
+					ConvertClass * drawer = Get_Radar_Animation_Convert();
 					Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)DAT_00B04A38, 0, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
 					LastDrawRect = Rect(RadX, RadWidth, SidebarWidth, 110);
 				}
@@ -566,7 +566,7 @@ void RadarClass::AI(KeyNumType & input, Point2D const & xy)
 	}
 
 	if (input == 0x80F2) {
-		if (Session.Type != GAME_NORMAL && !((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode && Session.MPGameMode->vt_entry_08() && Session.MPGameMode->vt_entry_04())) {
+		if (Session.Type != GAME_NORMAL && !((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode && Session.MPGameMode->UsesCampaignProgression() && Session.MPGameMode->IsCooperative())) {
 			SpecialDialog = SDLG_SPECIAL;
 		} else {
 			SpecialDialog = SpecialDialogType(9);
@@ -779,7 +779,7 @@ void RadarClass::Draw_Names(void)
 		return;
 	}
 
-	ConvertClass * drawer = FUN_0072F510();
+	ConvertClass * drawer = Get_Radar_Animation_Convert();
 	Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)DAT_00B04A38, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
 
 	y = RadOffX + 2;
@@ -1940,7 +1940,7 @@ void RadarClass::Render_Radar(void)
 
 		if (is_tactical) {
 			if (FullRedraw) {
-				ConvertClass * drawer = FUN_0072F510();
+				ConvertClass * drawer = Get_Radar_Animation_Convert();
 				LastDrawRect = RadarRect;
 				Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)RadarAnim, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
 			}
@@ -2006,7 +2006,7 @@ void RadarClass::Update_Transmission(void)
 	}
 }
 
-void FUN_007529E0(void);
+int IsSpeechPlayingOrQueued(void);
 void FUN_005BF530(void);
 void __fastcall Hold_Scenario(int seconds);
 void Release_Scenario(void);
@@ -2020,11 +2020,11 @@ void RadarClass::Play_Movie(void)
 	bool finished;
 
 	if (!unknown_bool_14BD && has) {
-		FUN_007529E0();
+		IsSpeechPlayingOrQueued();
 	}
 
 	if (FullRedraw == true && !unknown_bool_14BD) {
-		ConvertClass * drawer = FUN_0072F510();
+		ConvertClass * drawer = Get_Radar_Animation_Convert();
 		Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)DAT_00B04A38, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
 		LastDrawRect = Rect(RadX, RadWidth, SidebarWidth, 110);
 		DebugString("Radar: Movie full redrawn\n");
@@ -2103,14 +2103,14 @@ void RadarClass::Complete_Radar_Refresh(void)
 }
 
 extern HouseClass * DAT_00AC1198;
-int FUN_004E3320(int side);
-LRESULT FUN_00603DD0(HWND window, bool allied);
+int PlayerFlagControlID(int side);
+LRESULT SetCheckBoxArtVariant(HWND window, bool allied);
 namespace UI
 {
 int StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 }
-void FUN_00731840(int);
-LRESULT FUN_00603DB0(HWND window, bool enabled);
+void QueueAllianceChange(int);
+LRESULT EnableCheckBoxExtendedArt(HWND window, bool enabled);
 extern wchar_t DAT_00887734[];
 static const int DiplomacyNameIDs[8] = {1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048};
 static const int DiplomacyKillsIDs[8] = {1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056};
@@ -2176,16 +2176,16 @@ LRESULT CALLBACK Diplomacy_Dialog_Proc(HWND dialog, UINT message, WPARAM wparam,
 				if (!Rule->AlliesAllowed || DAT_00AC1198 == PlayerPtr || Session.WOLWelcomeChoice == 2) {
 					ShowWindow(allianceControl, SW_HIDE);
 				} else {
-					FUN_00603DB0(allianceControl, true);
+					EnableCheckBoxExtendedArt(allianceControl, true);
 					bool ally = PlayerPtr->Is_Ally(house);
 					SendMessage(allianceControl, BM_SETCHECK, ally, 0);
-					FUN_00603DD0(allianceControl, house->Is_Ally(PlayerPtr));
+					SetCheckBoxArtVariant(allianceControl, house->Is_Ally(PlayerPtr));
 					hasAllianceControls = true;
-					if (Unsorted::MuteSWLaunches || !house->FUN_0050B730()) {
+					if (Unsorted::MuteSWLaunches || !house->Is_Human_Player()) {
 						EnableWindow(allianceControl, FALSE);
 					}
 				}
-				if (!house->FUN_0050B730()) {
+				if (!house->Is_Human_Player()) {
 					ShowWindow(chatControl, SW_HIDE);
 				} else {
 					if (!Unsorted::MuteSWLaunches) {
@@ -2197,7 +2197,7 @@ LRESULT CALLBACK Diplomacy_Dialog_Proc(HWND dialog, UINT message, WPARAM wparam,
 					hasChatControls = true;
 				}
 			} else {
-				Hide_Diplomacy_Control(dialog, FUN_004E3320(slot));
+				Hide_Diplomacy_Control(dialog, PlayerFlagControlID(slot));
 				Hide_Diplomacy_Control(dialog, DiplomacyNameIDs[slot]);
 				EnableWindow(allianceControl, 0);
 				ShowWindow(allianceControl, SW_HIDE);
@@ -2261,7 +2261,7 @@ LRESULT CALLBACK Diplomacy_Dialog_Proc(HWND dialog, UINT message, WPARAM wparam,
 				} else if (code == 1) {
 					SendMessage(control, BM_SETCHECK, 0, 0);
 				}
-				FUN_00731840(houseIndex);
+				QueueAllianceChange(houseIndex);
 			}
 		} else if (Is_Diplomacy_Control(DiplomacyChatIDs, id)) {
 			int code = HIWORD(wparam);
@@ -2289,12 +2289,12 @@ LRESULT CALLBACK Diplomacy_Dialog_Proc(HWND dialog, UINT message, WPARAM wparam,
 	return 0;
 }
 
-Surface * FUN_004E3560(int index);
-void FUN_00603D30(HWND window, Surface * surface);
+Surface * GetPlayerFlagSurface(int index);
+void SetStaticControlImage(HWND window, Surface * surface);
 extern wchar_t const DAT_0081B3D0[];
 
 // FUNCTION: GAMEMD 0x00658330
-void RadarClass::FUN_00658330(HWND dialog, int index, HouseClass * house)
+void RadarClass::Update_Diplomacy_Row(HWND dialog, int index, HouseClass * house)
 {
 	int kills_id = DiplomacyKillsIDs[index];
 	int name_id = DiplomacyNameIDs[index];
@@ -2319,12 +2319,12 @@ void RadarClass::FUN_00658330(HWND dialog, int index, HouseClass * house)
 		SendMessage(name, 0x498, 0, color);
 		SendMessage(name, 0x4B2, 0, (LPARAM)buffer);
 
-		HWND flag = GetDlgItem(dialog, FUN_004E3320(index));
-		Surface * surface = FUN_004E3560(house->Class->HeapID);
+		HWND flag = GetDlgItem(dialog, PlayerFlagControlID(index));
+		Surface * surface = GetPlayerFlagSurface(house->Class->HeapID);
 		if (house == DAT_00AC1198) {
-			surface = FUN_004E3560(-3);
+			surface = GetPlayerFlagSurface(-3);
 		}
-		FUN_00603D30(flag, surface);
+		SetStaticControlImage(flag, surface);
 
 		if (DiplomacyAllianceIDs[index] != -1) {
 			HWND alliance = GetDlgItem(dialog, DiplomacyAllianceIDs[index]);
@@ -2338,7 +2338,7 @@ void RadarClass::FUN_00658330(HWND dialog, int index, HouseClass * house)
 				SendMessage(alliance, BM_SETCHECK, ally, 0);
 			}
 			bool allied = house->Is_Ally(PlayerPtr);
-			FUN_00603DD0(alliance, allied);
+			SetCheckBoxArtVariant(alliance, allied);
 		}
 
 		if (house->IsGiverUpper) {
@@ -2382,13 +2382,13 @@ void RadarClass::Update_Diplomacy_Rows(HWND dialog)
 			} else if (house->Class->IsMultiplayPassive) {
 				continue;
 			}
-			FUN_00658330(dialog, i, house);
+			Update_Diplomacy_Row(dialog, i, house);
 		}
 	}
 	HouseClass * player = Houses[local];
 	HouseClass * first = Houses[0];
-	FUN_00658330(dialog, 0, player);
-	FUN_00658330(dialog, local, first);
+	Update_Diplomacy_Row(dialog, 0, player);
+	Update_Diplomacy_Row(dialog, local, first);
 }
 
 namespace UI {
@@ -2401,7 +2401,7 @@ extern bool UserInputLocked;
 #include "scenario.h"
 
 // FUNCTION: GAMEMD 0x006586D0
-void RadarClass::FUN_006586D0(void)
+void RadarClass::Show_Diplomacy_Dialog(void)
 {
 	int result;
 

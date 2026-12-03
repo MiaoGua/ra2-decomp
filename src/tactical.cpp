@@ -928,7 +928,7 @@ void Tactical::Render(Surface * surface, bool fullredraw, int drawpass)
 		Draw_Objects(true);
 		SpotLightClass::Draw_All();
 		LaserDrawClass::Draw_All();
-		EBolt::FUN_004C2830();
+		EBolt::DrawAll();
 		LineTrail::Process_All();
 		RadBeam::Update_All();
 		Draw_Radial_Indicators();
@@ -2672,7 +2672,7 @@ void Tactical::Detach(AbstractClass const * target, bool all)
 	}
 
 	if (target == DAT_00880978) {
-		Map.FUN_004A8D50(NULL);
+		Map.Set_Foundation_Copy(NULL);
 		DAT_00880978 = NULL;
 		DAT_0088097C = 0;
 		DAT_00880980 = -1;
@@ -2735,7 +2735,7 @@ void Tactical::Select_These(Rect const & rect, void (*select_callback)(ObjectCla
 }
 
 // FUNCTION: GAMEMD 0x006DA740
-void __fastcall FUN_006DA740(Tactical * tactical)
+void __fastcall Clear_Tactical_Selection(Tactical * tactical)
 {
 	while (CurrentObject.Count()) {
 		CurrentObject[0]->Unselect();
@@ -3255,7 +3255,7 @@ Rect TacticalDimensions(0,0,0,0);
 
 
 // FUNCTION: GAMEMD 0x006DA770
-bool __fastcall FUN_006DA770(void)
+bool __fastcall Unselect_Nonplayer_Object(void)
 {
 	if (CurrentObject.Count() == 1) {
 		ObjectClass * object = CurrentObject[0];

@@ -31,7 +31,7 @@ class WWKeyboardClass
 		bool Put(unsigned short key);
 		void Clear(void);
 		char To_ASCII(unsigned short num);
-		char FUN_0054F530(unsigned short key);
+		char Get_Text_Input_Character(unsigned short key);
 		bool Down(unsigned short key);
 
 		int Message_Handler(HWND hwnd, UINT message, UINT wParam, LONG lParam);

@@ -208,8 +208,8 @@ bool Voices::Category::Pick_Emphasis_Sound(int side, int outcome, Wstring & out)
 	return(WDT_Random_Pick_Sound_Filename(side, VoiceIndexes[outcome][1], out));
 }
 
-extern bool FUN_007529E0(void);
-extern int __fastcall FUN_00753250(char const * name);
+extern bool IsSpeechPlayingOrQueued(void);
+extern int __fastcall Vox_From_Name(char const * name);
 extern void __fastcall FUN_00752480(int index, int position, int flags);
 
 extern char DAT_00889F64[];
@@ -240,7 +240,7 @@ void Voices::Queue(int category, int outcome, bool emphasis, bool count_queued, 
 	Discard();
 	Wstring name;
 	if (Pick_Standard_Voice(category, outcome, name)) {
-		if (!FUN_007529E0()) {
+		if (!IsSpeechPlayingOrQueued()) {
 			Timer = delay;
 		}
 		QueuedSamples.Add(name);
@@ -265,7 +265,7 @@ void Voices::Queue(int voice, bool count_queued, int delay)
 	Discard();
 	Wstring name;
 	if (Pick_Standalone_Voice(voice, name)) {
-		if (!FUN_007529E0()) {
+		if (!IsSpeechPlayingOrQueued()) {
 			Timer = delay;
 		}
 		QueuedSamples.Add(name);
@@ -279,7 +279,7 @@ void Voices::Queue(int voice, bool count_queued, int delay)
 // WorldDominationTour::Voices::Advance
 void Voices::Advance(void)
 {
-	if (Timer == 0 && QueuedSamples.Count() > 0 && !FUN_007529E0()) {
+	if (Timer == 0 && QueuedSamples.Count() > 0 && !IsSpeechPlayingOrQueued()) {
 		if (!IsIdle) {
 			QueuedSamples.Delete_Index(0);
 			if (QueuedSampleCount > 0) {
@@ -287,7 +287,7 @@ void Voices::Advance(void)
 			}
 		}
 		if (QueuedSamples.Count() > 0) {
-			FUN_00752480(FUN_00753250(QueuedSamples[0].get()), -1, -1);
+			FUN_00752480(Vox_From_Name(QueuedSamples[0].get()), -1, -1);
 			IsIdle = false;
 		} else {
 			QueuedSampleCount = 0;
@@ -334,7 +334,7 @@ void Voices::Cleanup(void)
 // WorldDominationTour::Voices::Playing
 bool Voices::Playing(void)
 {
-	return(FUN_007529E0());
+	return(IsSpeechPlayingOrQueued());
 }
 
 // FUNCTION: GAMEMD 0x00771800

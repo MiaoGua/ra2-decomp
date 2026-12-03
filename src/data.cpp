@@ -73,7 +73,7 @@ Texture3D::Texture3D(int width, int height, int type)
 }
 
 // FUNCTION: GAMEMD 0x004A3370
-void Texture3D::FUN_004A3370(void)
+void Texture3D::ReleaseResources(void)
 {
 	if (Texture != NULL) {
 		Texture->Release();
@@ -86,7 +86,7 @@ void Texture3D::FUN_004A3370(void)
 }
 
 // FUNCTION: GAMEMD 0x004A33A0
-int Texture3D::FUN_004A33A0(unsigned short * pixels)
+int Texture3D::UpdateSurface(unsigned short * pixels)
 {
 	if (Surface == NULL) return(-1);
 
@@ -175,7 +175,7 @@ Texture3DCache::Texture3DCache(void)
 }
 
 // FUNCTION: GAMEMD 0x004A3640
-void Texture3DCache::FUN_004A3640(void)
+void Texture3DCache::Clear(void)
 {
 	Count = 0;
 }

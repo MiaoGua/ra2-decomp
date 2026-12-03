@@ -55,10 +55,10 @@ extern int VideoModeHeight;
 
 extern Surface * HiddenSurface;
 void __fastcall FUN_004F4780(bool flag, Surface * surface, bool other);
-void __fastcall FUN_0072D300(int side);
-void FUN_0072D350(void);
-void __fastcall FUN_0072E9F0(Surface * surface, Rect * rect);
-int __fastcall FUN_0060D380(int resource, DLGPROC proc, bool focus);
+void __fastcall Load_Mission_Score_Art(int side);
+void Free_Mission_Score_Art(void);
+void __fastcall Draw_Mission_Score_Screen(Surface * surface, Rect const * rect);
+int __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus);
 int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 int __fastcall FUN_00622B50(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
@@ -80,18 +80,18 @@ STLScoreScreen::STLScoreScreen(void)
 // FUNCTION: GAMEMD 0x006C8E80
 void STLScoreScreen::Present(void)
 {
-	FUN_0072D300(Scen->PlayerSideIndex);
+	Load_Mission_Score_Art(Scen->PlayerSideIndex);
 	Rect rect(0, 0, VideoModeWidth, VideoModeHeight);
-	FUN_0072E9F0(HiddenSurface, &rect);
+	Draw_Mission_Score_Screen(HiddenSurface, &rect);
 	FUN_004F4780(true, HiddenSurface, false);
-	FUN_0060D380(0x103, Score_Dialog_Proc, false);
-	FUN_0072E9F0(HiddenSurface, &rect);
+	RunModalGameDialog(0x103, Score_Dialog_Proc, false);
+	Draw_Mission_Score_Screen(HiddenSurface, &rect);
 	FUN_004F4780(true, HiddenSurface, false);
-	FUN_0072D350();
+	Free_Mission_Score_Art();
 }
 
 // FUNCTION: GAMEMD 0x006C8F10
-void __fastcall FUN_006C8F10(HWND dialog, int id, int seconds)
+void __fastcall Set_Score_Time_Text(HWND dialog, int id, int seconds)
 {
 	wchar_t text[32];
 	int minutes = seconds / 60;
@@ -102,7 +102,7 @@ void __fastcall FUN_006C8F10(HWND dialog, int id, int seconds)
 }
 
 // FUNCTION: GAMEMD 0x006C8FA0
-void __fastcall FUN_006C8FA0(HWND dialog, int id, int value)
+void __fastcall Set_Score_Number_Text(HWND dialog, int id, int value)
 {
 	wchar_t text[32];
 	swprintf(text, L"%d", value);
@@ -134,7 +134,7 @@ int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM 
 	case 2:
 		if (DAT_00B0BF64) {
 			DAT_00B0BF28.End();
-			DAT_00B0BF28.FUN_00405C00();
+			DAT_00B0BF28.Shutdown();
 			DAT_00B0BF64 = 0;
 			return 0;
 		}
@@ -151,9 +151,9 @@ int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM 
 		} else if (Scen->Difficulty == 2) {
 			par = Scen->ParTimeDifficult;
 		}
-		FUN_006C8F10(window, 0x6f1, par / 60);
+		Set_Score_Time_Text(window, 0x6f1, par / 60);
 		int elapsed = Scen->ElapsedTimer.Value();
-		FUN_006C8F10(window, 0x6f2, elapsed / 60);
+		Set_Score_Time_Text(window, 0x6f2, elapsed / 60);
 		char * title;
 		char * message_text;
 		if (elapsed / 60 <= par / 60) {
@@ -182,7 +182,7 @@ int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM 
 		}
 		item = GetDlgItem(window, 0x72b);
 		PostMessage(item, 0x4d7, 0, (LPARAM)window);
-		FUN_006C8FA0(window, 0x6f6, total);
+		Set_Score_Number_Text(window, 0x6f6, total);
 		Theme.Play_Song(Theme.From_Name("SCORE"));
 		return 0;
 	}

@@ -39,7 +39,7 @@
 // SYNTHETIC: GAMEMD 0x005C5CA0 SYMBOL
 // _$E35
 
-int __fastcall FUN_00623840(HWND list);
+int __fastcall DeleteAllComboBoxItems(HWND list);
 
 // SYNTHETIC: GAMEMD 0x005C5CC0 SYMBOL
 // _$E38
@@ -56,15 +56,15 @@ FreeForAll::~FreeForAll(void)
 }
 
 // FUNCTION: GAMEMD 0x005C5D30
-bool FreeForAll::vt_entry_10(void)
+bool FreeForAll::InitializeLobbyOptions(void)
 {
-	return(MultiplayerGameMode::vt_entry_10());
+	return(MultiplayerGameMode::InitializeLobbyOptions());
 }
 
 // FUNCTION: GAMEMD 0x005C5D40
-bool FreeForAll::vt_entry_14(WideWstring * message)
+bool FreeForAll::ValidateGameOptions(WideWstring * message)
 {
-	if (!MultiplayerGameMode::vt_entry_14(message)) {
+	if (!MultiplayerGameMode::ValidateGameOptions(message)) {
 		return(false);
 	}
 	NodeNameType * node;
@@ -78,9 +78,9 @@ bool FreeForAll::vt_entry_14(WideWstring * message)
 }
 
 // FUNCTION: GAMEMD 0x005C5D90
-bool FreeForAll::vt_entry_18(void)
+bool FreeForAll::ApplyScenarioSelection(void)
 {
-	if (!MultiplayerGameMode::vt_entry_18()) {
+	if (!MultiplayerGameMode::ApplyScenarioSelection()) {
 		return(false);
 	}
 	for (int i = 0; i < Session.Players.Count(); i++) {
@@ -94,7 +94,7 @@ bool FreeForAll::vt_entry_18(void)
 // FUNCTION: GAMEMD 0x005C5DD0
 void FreeForAll::PopulateTeamDropdownForPlayer(HWND hwnd, int index)
 {
-	FUN_00623840(hwnd);
+	DeleteAllComboBoxItems(hwnd);
 	MultiplayerTeam * team = FindMPTeam(index);
 	if (team) {
 		team->AddToList(hwnd);
@@ -107,7 +107,7 @@ void FreeForAll::PopulateTeamDropdownForPlayer(HWND hwnd, int index)
 }
 
 // FUNCTION: GAMEMD 0x005C5E30
-bool FreeForAll::vt_entry_40(void)
+bool FreeForAll::AllowsComputerPlayers(void)
 {
 	return(true);
 }

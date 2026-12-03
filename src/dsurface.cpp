@@ -3043,7 +3043,7 @@ int InitDirect3DRendering(void)
 				}
 			}
 
-			if (DAT_008A0E04->FUN_004A33A0(pixels) != 0) return(3);
+			if (DAT_008A0E04->UpdateSurface(pixels) != 0) return(3);
 
 			SurfaceDesc desc;
 			result = surface->GetSurfaceDesc(&desc);
@@ -3068,25 +3068,25 @@ void ShutdownDirect3DRendering(void)
 {
 	Texture3DCache * cache = DAT_008A0E10;
 	if (cache != NULL) {
-		cache->FUN_004A3640();
+		cache->Clear();
 		operator delete(cache);
 		DAT_008A0E10 = NULL;
 	}
 	Texture3D * texture = DAT_008A0E0C;
 	if (texture != NULL) {
-		texture->FUN_004A3370();
+		texture->ReleaseResources();
 		operator delete(texture);
 		DAT_008A0E0C = NULL;
 	}
 	texture = DAT_008A0E08;
 	if (texture != NULL) {
-		texture->FUN_004A3370();
+		texture->ReleaseResources();
 		operator delete(texture);
 		DAT_008A0E08 = NULL;
 	}
 	texture = DAT_008A0E04;
 	if (texture != NULL) {
-		texture->FUN_004A3370();
+		texture->ReleaseResources();
 		operator delete(texture);
 		DAT_008A0E04 = NULL;
 	}

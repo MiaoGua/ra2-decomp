@@ -12,9 +12,9 @@ class FreeForAll : public MultiplayerGameMode
 		FreeForAll(NoInitClass const & x) : MultiplayerGameMode(x) {}
 		FreeForAll(WideWstring const & title, WideWstring const & tooltip, Wstring const & inifile, Wstring const & mapfilter, bool aiallowed, int modeindex);
 		virtual ~FreeForAll(void);
-		virtual bool vt_entry_10(void) override;
-		virtual bool vt_entry_14(WideWstring * message) override;
-		virtual bool vt_entry_18(void) override;
-		virtual bool vt_entry_40(void) override;
+		virtual bool InitializeLobbyOptions(void) override;
+		virtual bool ValidateGameOptions(WideWstring * message) override;
+		virtual bool ApplyScenarioSelection(void) override;
+		virtual bool AllowsComputerPlayers(void) override;
 		virtual void PopulateTeamDropdownForPlayer(HWND hwnd, int index) override;
 };

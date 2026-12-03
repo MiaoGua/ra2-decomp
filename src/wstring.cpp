@@ -1317,7 +1317,7 @@ int WideWstring::toInt(void) const
 }
 
 // FUNCTION: GAMEMD 0x007B7D90
-unsigned char __fastcall FUN_007B7D90(WideWstring * text)
+unsigned char __fastcall Wide_String_Fits_In_Bytes(WideWstring * text)
 {
 	if (text->str) {
 		int len = wcslen(text->str);
@@ -1348,14 +1348,14 @@ WideWstring __fastcall Int_To_WideString_Width(int value, int width)
 	return(WideWstring(buf));
 }
 
-void __fastcall FUN_00735060(wchar_t * dest, char const * source, int length);
+void __fastcall CharToWideString(wchar_t * dest, char const * source, int length);
 
 // FUNCTION: GAMEMD 0x007B7ED0
 WideWstring __fastcall Wstring_To_Wide(Wstring const & text)
 {
 	int len = text.length();
 	wchar_t * wide = new wchar_t[len + 1];
-	FUN_00735060(wide, text.get(), len);
+	CharToWideString(wide, text.get(), len);
 	WideWstring tmp(wide);
 	delete[](wide);
 	return(tmp);
@@ -1377,13 +1377,13 @@ Wstring __fastcall Wstring_Narrow(WideWstring const & string)
 }
 
 // FUNCTION: GAMEMD 0x007B8090
-WideWstring __fastcall FUN_007B8090(wchar_t const * prefix, WideWstring const & text)
+WideWstring __fastcall Prepend_Wide_String(wchar_t const * prefix, WideWstring const & text)
 {
 	return(WideWstring(prefix) + text);
 }
 
 // FUNCTION: GAMEMD 0x007B8170
-WideWstring __fastcall FUN_007B8170(WideWstring const & a, WideWstring const & b)
+WideWstring __fastcall Concat_Wide_Strings(WideWstring const & a, WideWstring const & b)
 {
 	WideWstring tmp = a;
 	tmp.cat(b);

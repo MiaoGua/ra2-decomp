@@ -75,7 +75,7 @@ HWND UnusedWindow;
 namespace Game { void * hIMC; }
 namespace Unsorted { extern bool ScenarioStarted; extern int CurrentFrame; extern bool ArmageddonMode; }
 
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 void __fastcall FUN_005BF500(bool state);
 void Audio_Focus_Lose(void);
 void Audio_Focus_Regain(void);
@@ -89,12 +89,12 @@ bool DAT_00B73560;
 // FUNCTION: GAMEMD 0x007773C0
 void Focus_Loss(void)
 {
-	FUN_004068E0("Focus_Loss()\n");
+	DebugString("Focus_Loss()\n");
 	FUN_005BF500(true);
 	Audio_Focus_Lose();
 	if (DAT_00887640) {
 		DAT_00B73560 = DAT_00887640->Is_Captured();
-		FUN_004068E0("Focus_Loss(): _MouseCaptured = %s\n", DAT_00B73560 ? "true" : "false");
+		DebugString("Focus_Loss(): _MouseCaptured = %s\n", DAT_00B73560 ? "true" : "false");
 		DAT_00887640->Release_Mouse();
 	}
 }
@@ -104,9 +104,9 @@ HWND FUN_00775B10(void);
 // FUNCTION: GAMEMD 0x00777420
 void Focus_Restore(void)
 {
-	FUN_004068E0("Focus_Restore()\n");
+	DebugString("Focus_Restore()\n");
 	Audio_Focus_Regain();
-	FUN_004068E0("Focus_Restore(): _MouseCaptured = %s\n", DAT_00B73560 ? "true" : "false");
+	DebugString("Focus_Restore(): _MouseCaptured = %s\n", DAT_00B73560 ? "true" : "false");
 	if (DAT_00887640 && DAT_00B73560 == true && !Unsorted::ArmageddonMode) {
 		DAT_00887640->Capture_Mouse();
 	}
@@ -185,7 +185,7 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 	}
 
 	if (OwnerDraw::ServiceIMEMessage(hwnd, message, wParam, lParam)) {
-		FUN_004068E0("Default\n");
+		DebugString("Default\n");
 		return(IMEResult);
 	}
 
@@ -268,10 +268,10 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 				GameInFocus = (wParam != 0);
 				if (!GameInFocus) {
 					Focus_Loss();
-					FUN_004068E0("Focus lost\n");
+					DebugString("Focus lost\n");
 				} else {
 					Focus_Restore();
-					FUN_004068E0("Focus gained\n");
+					DebugString("Focus gained\n");
 				}
 				SurfacesRestored = true;
 			}
@@ -611,12 +611,12 @@ void IME_Close_Alt(void)
 }
 
 // FUNCTION: GAMEMD 0x00778170
-void FUN_00778170(void)
+void On_Message_Edit_Removed(void)
 {
 }
 
 // FUNCTION: GAMEMD 0x00778180
-void FUN_00778180(void)
+void Associate_Main_Window_IME_Context(void)
 {
 	if (Game::hIMC) {
 		FUN_007C8A1C(MainWindow, Game::hIMC);
@@ -624,7 +624,7 @@ void FUN_00778180(void)
 }
 
 // FUNCTION: GAMEMD 0x007781A0
-void FUN_007781A0(void)
+void Disassociate_Main_Window_IME_Context(void)
 {
 	FUN_007C8A1C(MainWindow, NULL);
 }

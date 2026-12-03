@@ -16,7 +16,7 @@ struct AudioController
 	unsigned Unused;
 
 	void Init(void);
-	void FUN_00405C00(void);
+	void Shutdown(void);
 	void Stop(void);
 	void StopLooping(void);
 	void End(void);
@@ -27,5 +27,5 @@ struct AudioController
 	AudioEventClass * GetEventType(void);
 	static void __fastcall AdjustAudioEventVolume(AudioEvent * event, unsigned volume);
 	static void __fastcall AdjustAudioEventPanning(AudioEvent * event, unsigned panning);
-	static AudioEventClass * __fastcall FUN_00406310(AudioEvent * event);
+	static AudioEventClass * __fastcall GetTypeForEvent(AudioEvent * event);
 };

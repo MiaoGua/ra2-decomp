@@ -116,7 +116,7 @@ unsigned long SystemTimer::GetTime(void)
 }
 
 // FUNCTION: GAMEMD 0x006C8C50
-unsigned long FUN_006C8C50(void)
+unsigned long Get_System_Timer_Ticks(void)
 {
 	return timeGetTime() >> 4;
 }

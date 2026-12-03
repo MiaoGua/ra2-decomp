@@ -724,11 +724,11 @@ namespace WorldDominationTour
 
 rc_ptr<WorldDominationTour::History> __fastcall Create_WDT_History(rc_ptr<WDTState> const & state);
 rc_ptr<WorldDominationTour::Conflict> __fastcall Create_WDT_Conflict(rc_ptr<WDTTerritory> const & territory);
-rc_ptr<WorldDominationTour::Campaign> __fastcall FUN_00764B30(Wstring const & name, rc_ptr<WorldDominationTour::CampaignProperties> const & props);
+rc_ptr<WorldDominationTour::Campaign> __fastcall Create_WDT_Campaign(Wstring const & name, rc_ptr<WorldDominationTour::CampaignProperties> const & props);
 void WDT_Review_Campaign(WorldDominationTour::Campaign * campaign);
 bool WDT_Select_Campaign(WorldDominationTour::Campaign * campaign, bool vq_anim);
-void __fastcall FUN_0076ECD0(rc_ptr<WorldDominationTour::Campaign> * campaign, int theater);
-bool __fastcall FUN_0076ED10(rc_ptr<WorldDominationTour::Campaign> * campaign, int theater);
+void __fastcall Present_WDT_Campaign(rc_ptr<WorldDominationTour::Campaign> * campaign, int theater);
+bool __fastcall Select_WDT_Territory(rc_ptr<WorldDominationTour::Campaign> * campaign, int theater);
 
 enum WDTStateRequestEnum {
 	WDT_REQ_STATE_EVERYTHING = 3,

@@ -28,9 +28,9 @@
 // SYNTHETIC: GAMEMD 0x005D37C0 SYMBOL
 // _$E2
 
-void FUN_00778170(void);
-void FUN_00778180(void);
-void FUN_007781A0(void);
+void On_Message_Edit_Removed(void);
+void Associate_Main_Window_IME_Context(void);
+void Disassociate_Main_Window_IME_Context(void);
 
 // SYNTHETIC: GAMEMD 0x005D37E0 SYMBOL
 // _$E37
@@ -329,7 +329,7 @@ TextLabelClass * MessageListClass::Add_Edit(int color,
 	else {
 		IsEdit = 0;
 	}
-	FUN_00778180();
+	Associate_Main_Window_IME_Context();
 	if (AdjustEdit) {
 		Compute_Y();
 		MaxMessages--;
@@ -340,11 +340,11 @@ TextLabelClass * MessageListClass::Add_Edit(int color,
 // FUNCTION: GAMEMD 0x005D4390
 void MessageListClass::Remove_Edit(void)
 {
-	FUN_007781A0();
+	Disassociate_Main_Window_IME_Context();
 	if (IsEdit) {
 		IsEdit = 0;
 		delete EditLabel;
-		FUN_00778170();
+		On_Message_Edit_Removed();
 		if (AdjustEdit) {
 			Compute_Y();
 			MaxMessages++;
@@ -425,7 +425,7 @@ int MessageListClass::Input(KeyNumType &input, wchar_t definput)
 
 	if (IsEdit) {
 		if (definput == 0) {
-			ascii = Keyboard->FUN_0054F530(input) & 0x00ff;
+			ascii = Keyboard->Get_Text_Input_Character(input) & 0x00ff;
 
 			if ((input & WWKEY_VK_BIT) && ascii >= '0' && ascii <= '9') {
 				input = (KeyNumType)(input & ~WWKEY_VK_BIT);

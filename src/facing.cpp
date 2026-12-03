@@ -55,8 +55,8 @@
 
 #define EH_BUFFER_SIZE 65536
 
-void __fastcall FUN_0053E3C0(HWND window);
-void __fastcall FUN_0053E420(HWND window);
+void __fastcall Register_Playback_Window(HWND window);
+void __fastcall Unregister_Playback_Window(HWND window);
 void __fastcall StreamerThreadFlush(void);
 
 static char ExceptionText[EH_BUFFER_SIZE];
@@ -92,12 +92,12 @@ int CALLBACK Exception_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lpa
 				Center_Window_Within_Window(window, MainWindow);
 			}
 			ShowWindow(window, SW_NORMAL);
-			FUN_0053E3C0(window);
+			Register_Playback_Window(window);
 			break;
 
 		case WM_CLOSE:
 			EndDialog(window, IDC_EXCEPT_QUIT);
-			FUN_0053E420(window);
+			Unregister_Playback_Window(window);
 			break;
 
 		case WM_COMMAND:
@@ -546,7 +546,7 @@ int Exception_Handler(int exception_code, EXCEPTION_POINTERS *e_info)
 }
 
 // FUNCTION: GAMEMD 0x004C9150
-int FUN_004C9150(void)
+int Pure_Virtual_Call(void)
 {
 	return 0;
 }

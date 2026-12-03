@@ -29,7 +29,7 @@ class PlayerProfile : public ReferenceCounted
 		void AddLosses(int delta);
 		void AddDisconnects(int delta);
 		void Save(Wstring const * name);
-		void FUN_0077A9F0(HWND window, Wstring const * name, bool flag);
+		void Display_Player_Profile(HWND window, Wstring const * name, bool flag);
 
 		char IsChanged;
 		Wstring Name;

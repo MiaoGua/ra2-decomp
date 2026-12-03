@@ -426,7 +426,7 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 		void CalculateCostMultipliers(void);
 		double Speed_Multiplier(TechnoTypeClass const * type) const;
 		double Type_Build_Time_Multiplier(TechnoTypeClass const * type) const;
-		bool FUN_0050B370(TechnoTypeClass const * type);
+		bool Has_Reached_Build_Limit(TechnoTypeClass const * type);
 		void Add_Powered_Unit_Center(UnitTypeClass * type);
 		void LostPoweredCenter(UnitTypeClass * type);
 		void Deactivate_Powered_Units(UnitTypeClass * type);
@@ -552,9 +552,9 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 
 		FactoryClass * Fetch_Factory(RTTIType rtti, bool naval, int buildcat) const;
 		void Set_Factory(FactoryClass * factory, RTTIType rtti, bool naval, int buildcat);
-		void FUN_005005B0(RTTIType rtti, bool naval, int buildcat);
+		void Mark_Production_Advance(RTTIType rtti, bool naval, int buildcat);
 		void Clear_Production_Advance(RTTIType rtti, bool naval, int buildcat);
-		unsigned char FUN_00500700(RTTIType rtti, bool naval, int buildcat) const;
+		unsigned char Get_Production_Advance(RTTIType rtti, bool naval, int buildcat) const;
 		void Update_Production_Mode(RTTIType type);
 		void Production_Status_Changed(void) {IsRecalcNeeded = true;}
 
@@ -641,16 +641,16 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 		void Clear_Preferred_Defensive_Cells(void);
 		SourceType Get_Edge(void) const;
 		SourceType Get_Opposite_Edge(void) const;
-		Coord FUN_0050DF30(void) const;
+		Coord Base_Center_Coord(void) const;
 		void Set_Base_Center(Cell cell);
 		void Clear_Base_Center(void);
-		bool Is_Human_Player(void) const;
+		bool Is_Human_Player_Inline(void) const;
 
 		bool Can_Build_Here(BuildingTypeClass *building,  Cell const & cell);
 		double GetArmorMultiplier(TechnoTypeClass const * type) const;
 		float Type_Cost_Multiplier(TechnoTypeClass const * type) const;
 		float House_Cost_Multiplier(TechnoTypeClass const * type) const;
-		bool FUN_0050B730(void) const;
+		bool Is_Human_Player(void) const;
 		bool Is_Within_Base_Spacing(BuildingTypeClass const * type, Cell const & cell);
 		float Income_Multiplier(void) const;
 

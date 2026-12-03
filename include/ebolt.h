@@ -28,7 +28,7 @@ class EBolt
 		void Draw_Bolt(Coord start, Coord end, int color);
 		void Draw(void);
 
-		static void FUN_004C2830(void);
+		static void DrawAll(void);
 };
 
 extern DynamicVectorClass<EBolt *> EBoltArray;

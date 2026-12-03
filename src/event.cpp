@@ -72,7 +72,7 @@ int EventSequenceFrame = -1;
 unsigned char EventSequenceIndex;
 
 // FUNCTION: GAMEMD 0x004C6570
-unsigned char FUN_004C6570(void)
+unsigned char Next_Event_Sequence_Index(void)
 {
 	if (Frame != EventSequenceFrame) {
 		EventSequenceIndex = 0;
@@ -539,7 +539,7 @@ void EventClass::Execute(void)
 
 				if (Data.MegaMission.Mission == MISSION_ENTER && techno->CurrentMission == MISSION_ENTER && techno->Is_Foot()) {
 					AbstractClass * target = Data.MegaMission.Destination.As_Abstract();
-					if (target != NULL && target->Fetch_RTTI() == RTTI_BUILDING && techno->FUN_0065AD30(0) == target) {
+					if (target != NULL && target->Fetch_RTTI() == RTTI_BUILDING && techno->GetNthLink(0) == target) {
 						break;
 					}
 				}
@@ -547,7 +547,7 @@ void EventClass::Execute(void)
 				if (!techno->IsTethered) {
 					techno->Transmit_Message(RADIO_OVER_OUT);
 				} else {
-					TechnoClass * radio = techno->FUN_0065AD30(0);
+					TechnoClass * radio = techno->GetNthLink(0);
 					if (radio != NULL && radio->IsActive && radio->Fetch_RTTI() == RTTI_BUILDING && ((BuildingClass *)radio)->Class->IsDockUnload) {
 						techno->Transmit_Message(RADIO_OVER_OUT);
 						techno->IsTethered = false;
@@ -773,10 +773,10 @@ void EventClass::Execute(void)
 			index = Data.General.Value;
 
 			house = Houses[index];
-			if (Session.Type == GAME_INTERNET && Session.ViaPacketRouter && house->FUN_0050B730()) {
+			if (Session.Type == GAME_INTERNET && Session.ViaPacketRouter && house->Is_Human_Player()) {
 				OwnerTalk.Send_Remove_Player(index);
 			}
-			if ((Session.Type == GAME_INTERNET && Game::Network::Tournament) || house->FUN_0050B730()) {
+			if ((Session.Type == GAME_INTERNET && Game::Network::Tournament) || house->Is_Human_Player()) {
 				house->Flag_To_Die();
 			}
 			break;

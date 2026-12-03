@@ -81,7 +81,7 @@ MapPreviewClass::~MapPreviewClass(void)
 
 static inline Point2D * Scratch(Point2D const & p) { return (Point2D *)&p; }
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & loaded);
-ConvertClass * FUN_0072E280(void);
+ConvertClass * Get_Shell_Convert(void);
 
 static inline int Min_Ref(int a, int b) { return (b < a) ? b : a; }
 
@@ -113,7 +113,7 @@ void MapPreviewClass::Blit_Preview(HWND window)
 
 		bool allocated = false;
 		static ShapeSet * button = (ShapeSet *)FileSystem_LoadWholeFileEx("STARTBUT.SHP", allocated);
-		ConvertClass * convert = FUN_0072E280();
+		ConvertClass * convert = Get_Shell_Convert();
 		ColorScheme * scheme = Fetch_Scheme_By_Name("Yellow", 1);
 
 		if (Scen->NumberStartingPoints > 0 && Scen->NumberStartingPoints <= 8) {
@@ -242,7 +242,7 @@ Point2D MapPreviewClass::Cell_To_Preview_Pixel(Cell cell) const
 }
 
 #include "overtype.h"
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 
 // FUNCTION: GAMEMD 0x00641140
 void MapPreviewClass::Create_Preview(void)
@@ -371,7 +371,7 @@ void MapPreviewClass::Create_Preview(void)
 			}
 
 			if (lowcolor == 0 || highcolor == 0) {
-				FUN_004068E0(
+				DebugString(
 					"We just got a black pixel for the preview image. "
 					"The cell where this happened is %d, %d\n",
 					cell.X, cell.Y);

@@ -229,7 +229,7 @@ extern int SidebarWidth;
 extern DynamicVectorClass<BuildingClass *> DAT_008B41E0;
 bool __fastcall Prep_For_Side(int side);
 Rect __fastcall Get_Title_Screen_Area(void);
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 HRESULT __fastcall Static_Sounds_Load(IStream * stream);
 HRESULT __fastcall Speech_Load(IStream * stream);
 
@@ -265,7 +265,7 @@ bool Save_Game(char const * file_name, wchar_t const * descr, bool bargraph)
 {
 	WCHAR name[64];
 
-	FUN_004068E0("\nSAVING GAME [%s - %s]\n", file_name, descr);
+	DebugString("\nSAVING GAME [%s - %s]\n", file_name, descr);
 
 	IStoragePtr storage;
 	MultiByteToWideChar(
@@ -313,7 +313,7 @@ bool Save_Game(char const * file_name, wchar_t const * descr, bool bargraph)
 
 	error = link->Link_Stream(content);
 	if (SUCCEEDED(error) == false) {
-		FUN_004068E0("\t***** FAILED!\n");
+		DebugString("\t***** FAILED!\n");
 		return false;
 	}
 
@@ -332,7 +332,7 @@ bool Save_Game(char const * file_name, wchar_t const * descr, bool bargraph)
 		return false;
 	}
 
-	FUN_004068E0(
+	DebugString(
 		"SAVING GAME [%s] - Complete\n\n",
 		file_name, descr);
 	return result;
@@ -649,9 +649,9 @@ bool Put_All(IStream * stream, int save_net)
 	}
 
 	if (Session.Type == GAME_SKIRMISH) {
-		FUN_004068E0("Writing Skirmish Session.Options\n");
+		DebugString("Writing Skirmish Session.Options\n");
 		if (!Session.Options.Save(stream)) {
-			FUN_004068E0("\t***** FAILED!\n");
+			DebugString("\t***** FAILED!\n");
 			return(false);
 		}
 	}
@@ -678,7 +678,7 @@ bool Load_Game(const char * file_name)
 {
 	WCHAR name[64];
 
-	FUN_004068E0("\nLOADING GAME [%s]\n", file_name);
+	DebugString("\nLOADING GAME [%s]\n", file_name);
 
 	SaveVersionInfo info;
 	if (!Get_Savefile_Info(file_name, &info)) {
@@ -724,7 +724,7 @@ bool Load_Game(const char * file_name)
 	TacticalActive = true;
 	Toggle_Display_Mode(true);
 	Free_Interface_Art();
-	FUN_004068E0("LOADING GAME [%s] - Complete\n\n", file_name);
+	DebugString("LOADING GAME [%s] - Complete\n\n", file_name);
 	return(true);
 }
 
@@ -1081,9 +1081,9 @@ bool Get_All(IStream * stream, bool save_net)
 	}
 
 	if (Session.Type == GAME_SKIRMISH) {
-		FUN_004068E0("Reading Skirmish Session.Options\n");
+		DebugString("Reading Skirmish Session.Options\n");
 		if (!Session.Options.Load(stream)) {
-			FUN_004068E0("\t***** FAILED!\n");
+			DebugString("\t***** FAILED!\n");
 			return(false);
 		}
 	}

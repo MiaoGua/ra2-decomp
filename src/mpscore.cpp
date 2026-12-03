@@ -55,11 +55,11 @@ extern int VideoModeWidth;
 extern int VideoModeHeight;
 
 extern Surface * HiddenSurface;
-void __fastcall FUN_0072D730(int side);
-void FUN_0072D780(void);
-void __fastcall FUN_0072EAD0(Surface * surface, Rect * rect);
+void __fastcall Load_Multiplayer_Score_Art(int side);
+void Free_Multiplayer_Score_Art(void);
+void __fastcall Draw_Multiplayer_Score_Screen(Surface * surface, Rect const * rect);
 void __fastcall FUN_004F4780(bool flag, Surface * surface, bool other);
-int __fastcall FUN_0060D380(int resource, DLGPROC proc, bool focus);
+int __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus);
 int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
 MPlayerScoreType * DAT_00ABF958[8];
@@ -85,14 +85,14 @@ MPScoreScreen::MPScoreScreen(void)
 // FUNCTION: GAMEMD 0x005C9720
 void MPScoreScreen::Present(void)
 {
-	FUN_0072D730(Scen->PlayerSideIndex);
+	Load_Multiplayer_Score_Art(Scen->PlayerSideIndex);
 	Rect rect(0, 0, VideoModeWidth, VideoModeHeight);
-	FUN_0072EAD0(HiddenSurface, &rect);
+	Draw_Multiplayer_Score_Screen(HiddenSurface, &rect);
 	FUN_004F4780(true, HiddenSurface, false);
-	FUN_0060D380(0x108, Multiplayer_Score_Dialog_Proc, false);
-	FUN_0072EAD0(HiddenSurface, &rect);
+	RunModalGameDialog(0x108, Multiplayer_Score_Dialog_Proc, false);
+	Draw_Multiplayer_Score_Screen(HiddenSurface, &rect);
 	FUN_004F4780(true, HiddenSurface, false);
-	FUN_0072D780();
+	Free_Multiplayer_Score_Art();
 }
 
 // FUNCTION: GAMEMD 0x005C97B0
@@ -120,7 +120,7 @@ void __fastcall Set_Score_Control_Value(HWND dialog, int id, int value)
 }
 
 extern HouseClass * DAT_00AC1198;
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 
 // FUNCTION: GAMEMD 0x005C98A0
 void MP_Tally_Scores(void)
@@ -166,7 +166,7 @@ void MP_Tally_Scores(void)
 			int score = Session.Score[score_index].Score[0];
 			Session.Score[score_index].Score[0] = score + score / 2 + Scen->RandomNumber(score / 2, score);
 		}
-		FUN_004068E0("%hs: %s\n Scheme: %d\n Lost = %d\n Kills = %d\n Built = %d\n Score = %d\n",
+		DebugString("%hs: %s\n Scheme: %d\n Lost = %d\n Kills = %d\n Built = %d\n Score = %d\n",
 			Session.Score[score_index].Name,
 			Session.Score[score_index].Wins > 0 ? "Winner" : "Loser",
 			Session.Score[score_index].Scheme,
@@ -213,8 +213,8 @@ struct OwnerDraw {
 };
 extern int WestwoodOnline_GameID;
 extern Surface * AlternateSurface;
-void __fastcall FUN_00603D30(HWND item, Surface * surface);
-void __fastcall FUN_0072AA10(Rect * rect, int dx, int dy);
+void __fastcall SetStaticControlImage(HWND item, Surface * surface);
+void __fastcall Inset_Rect_By_Axis(Rect * rect, int dx, int dy);
 void __fastcall ODFillRectTrans(Rect * rect, Surface * surface, unsigned short color, int alpha);
 Surface * __fastcall Get_Score_Artwork(int index);
 
@@ -279,7 +279,7 @@ int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wpa
 				item = GetDlgItem(window, header);
 				Surface * surface = Get_Score_Artwork(i);
 				if (item && surface) {
-					FUN_00603D30(item, surface);
+					SetStaticControlImage(item, surface);
 				}
 			}
 			for (i = 0; i < Session.NumScores; i++) {
@@ -290,7 +290,7 @@ int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wpa
 				item = GetDlgItem(window, flag);
 				Surface * surface = Get_Score_Artwork(i + 2);
 				if (item && surface) {
-					FUN_00603D30(item, surface);
+					SetStaticControlImage(item, surface);
 				}
 				int id = DAT_0082FD5C[i][0];
 				wchar_t * name = DAT_00ABF958[i]->Name;
@@ -330,7 +330,7 @@ int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wpa
 			item = GetDlgItem(window, last_id);
 			OwnerDraw::GetRectangle(item, &last);
 			Rect rect(first.left, first.top, last.right - first.left, last.bottom - first.top);
-			FUN_0072AA10(&rect, -4, -8);
+			Inset_Rect_By_Axis(&rect, -4, -8);
 			ODFillRectTrans(&rect, AlternateSurface, 0, 0x9f);
 			break;
 	}

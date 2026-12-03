@@ -61,8 +61,8 @@ namespace Unsorted { extern bool ArmageddonMode; }
 
 #include "filesystem.h"
 
-void FUN_005F9710(char * name);
-void FUN_005F96B0(char * name, TheaterType theater);
+void Apply_Generic_Theater_Letter(char * name);
+void Apply_Theater_Naming_Convention(char * name, TheaterType theater);
 
 // FUNCTION: GAMEMD 0x00427530
 AnimTypeClass::AnimTypeClass(char const * ininame) :
@@ -238,10 +238,10 @@ void AnimTypeClass::Load_Image(TheaterType theater)
 			}
 			ImageData = NULL;
 			_makepath(fullname, NULL, NULL, *GraphicName != '\0' ? Graphic_Name() : IniName, ".SHP");
-			FUN_005F96B0(fullname, theater);
+			Apply_Theater_Naming_Convention(fullname, theater);
 			ImageData = FileSystem::LoadFile(fullname, true);
 			if (ImageData == NULL) {
-				FUN_005F9710(fullname);
+				Apply_Generic_Theater_Letter(fullname);
 				ImageData = FileSystem::LoadFile(fullname, true);
 			}
 		}
@@ -529,7 +529,7 @@ void const * AnimTypeClass::Get_Image_Data(void) const
 		if (IsTheater) {
 			_makepath(fullname, NULL, NULL, IniName, Theaters[Scen->Theater].Suffix);
 		} else if (IsNewTheater) {
-			FUN_005F96B0(fullname, Scen->Theater);
+			Apply_Theater_Naming_Convention(fullname, Scen->Theater);
 		}
 
 		CCFileClass file(fullname);
@@ -537,7 +537,7 @@ void const * AnimTypeClass::Get_Image_Data(void) const
 		if (ImageData != NULL) {
 			((bool &)ImageAllocated) = true;
 		} else {
-			FUN_005F9710(fullname);
+			Apply_Generic_Theater_Letter(fullname);
 			CCFileClass file2(fullname);
 			((void const *&)ImageData) = Load_Alloc_Data(file2);
 			if (ImageData != NULL) {

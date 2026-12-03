@@ -213,7 +213,7 @@ FootClass::~FootClass(void)
 	}
 
 	MoveSoundAudioController.EndLooping();
-	MoveSoundAudioController.FUN_00405C00();
+	MoveSoundAudioController.Shutdown();
 }
 
 // FUNCTION: GAMEMD 0x004D3710
@@ -880,10 +880,10 @@ AbstractClass * FootClass::Approach_Target(bool force)
 				if (CurrentMission == MISSION_ATTACK) {
 					chase = true;
 				}
-				if (CurrentMission == MISSION_GUARD_AREA && House->FUN_0050B730()) {
+				if (CurrentMission == MISSION_GUARD_AREA && House->Is_Human_Player()) {
 					chase = true;
 				}
-				if (CurrentMission == MISSION_HUNT && !House->FUN_0050B730()) {
+				if (CurrentMission == MISSION_HUNT && !House->Is_Human_Player()) {
 					chase = true;
 				}
 				if (!chase) {
@@ -1890,7 +1890,7 @@ RadioMessageType FootClass::Receive_Message(RadioClass * from, RadioMessageType 
 
 		case RADIO_RUN_AWAY:
 			if (HasAnyLink()) {
-				if (NavCom == FUN_0065AD30(0)) {
+				if (NavCom == GetNthLink(0)) {
 					Assign_Destination(NULL);
 				}
 			}
@@ -1946,7 +1946,7 @@ RadioMessageType FootClass::Receive_Message(RadioClass * from, RadioMessageType 
 // FUNCTION: GAMEMD 0x004D9290
 int FootClass::Do_MISSION_ENTER(void)
 {
-	TechnoClass * contact = FUN_0065AD30(0);
+	TechnoClass * contact = GetNthLink(0);
 	if (contact == NULL) {
 		contact = Dynamic_Cast<TechnoClass *>(ArchiveTarget);
 	}
@@ -2055,7 +2055,7 @@ void FootClass::Detach_All(bool all)
 	}
 
 	if (!all) {
-		TechnoClass * contact = FUN_0065AD30(0);
+		TechnoClass * contact = GetNthLink(0);
 		if (contact != NULL && !House->Is_Ally(contact)) {
 			Transmit_Message(RADIO_OVER_OUT);
 		}
@@ -2296,9 +2296,9 @@ bool FootClass::Can_Demolish(void) const
 		case RTTI_UNIT:
 		case RTTI_AIRCRAFT:
 			if (HasAnyLink() &&
-				FUN_0065AD40(0)->RTTI == RTTI_BUILDING &&
-				((BuildingClass *)FUN_0065AD40(0))->Class->IsCanUnitRepair &&
-				Coord_Distance(Center_Coord(), FUN_0065AD40(0)->Center_Coord()) < CELL_LEPTON / 2) {
+				GetNthLinkConst(0)->RTTI == RTTI_BUILDING &&
+				((BuildingClass *)GetNthLinkConst(0))->Class->IsCanUnitRepair &&
+				Coord_Distance(Center_Coord(), GetNthLinkConst(0)->Center_Coord()) < CELL_LEPTON / 2) {
 
 				return(true);
 			}
@@ -2369,7 +2369,7 @@ void FootClass::Queue_Navigation_List(AbstractClass * target)
 		}
 
 		if (NavCom == NULL && Mission == MISSION_GUARD) {
-			TechnoClass *tptr = FUN_0065AD30(0);
+			TechnoClass *tptr = GetNthLink(0);
 			if (tptr == NULL || tptr->RTTI != RTTI_BUILDING || !((BuildingClass*)tptr)->Class->IsWeaponsFactory) {
 				Enter_Idle_Mode();
 			}
@@ -2489,7 +2489,7 @@ VisualType FootClass::Visual_Character(bool raw, HouseClass const * house) const
 	return(visual);
 }
 
-AudioEvent * __fastcall FUN_00750D40(Coord const & coord, AudioController * controller);
+AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioController * controller);
 // FUNCTION: GAMEMD 0x004DA530
 void FootClass::AI(void)
 {
@@ -2621,7 +2621,7 @@ walked:
 			WasCrashingAlready = IsCrashing;
 		}
 
-		FUN_00750D40(PositionCoord, &MoveSoundAudioController);
+		UpdatePositionalSound(PositionCoord, &MoveSoundAudioController);
 
 		if ((Frame & 63) == 63 && NavCom == NULL && !IsOnBridge && Get_Cell_Ptr()->Ramp == 0 && Is_On_Elevation() && Get_Height_AGL() == 0) {
 			Scatter(Coord(0, 0, 0), true);
@@ -2912,7 +2912,7 @@ void FootClass::Link_DropPod(void)
 bool FootClass::Is_Docked_For_Repair(void)
 {
 	if (NavCom == NULL && TarCom == NULL) {
-		TechnoClass * whom = FUN_0065AD30(0);
+		TechnoClass * whom = GetNthLink(0);
 		BuildingClass * bptr = NULL;
 		if (whom != NULL && whom->RTTI == RTTI_BUILDING) {
 			bptr = (BuildingClass *)whom;
@@ -3578,7 +3578,7 @@ bool FootClass::Is_LZ_Clear(AbstractClass * target) const
 	if (object) {
 		if ((TechnoClass const *)this == object) return(true);
 
-		if (FUN_0065AD40(0) == object) {
+		if (GetNthLinkConst(0) == object) {
 			return(true);
 		}
 		if (Techno_Type_Class()->Spawned) {
@@ -4293,7 +4293,7 @@ bool FootClass::EnterBioReactor(void)
 		return(false);
 	}
 	ShouldEnterAbsorber = true;
-	if (FUN_0065AD30(0) != best && QueueUpToEnter != best) {
+	if (GetNthLink(0) != best && QueueUpToEnter != best) {
 		QueueMission(MISSION_ENTER, false);
 		Assign_Destination(best, true);
 	}
@@ -4364,7 +4364,7 @@ bool FootClass::EnterTankBunker(void)
 	for (int index = House->Bunkers.Count() - 1; index >= 0; index--) {
 		BuildingClass * building = House->Bunkers[index];
 		int dist = (Center_Coord() - building->Center_Coord()).Length();
-		if (dist < bestdist && !building->FUN_0065AD30(0) && !building->BunkerLinkedItem) {
+		if (dist < bestdist && !building->GetNthLink(0) && !building->BunkerLinkedItem) {
 			bestdist = dist;
 			best = building;
 		}

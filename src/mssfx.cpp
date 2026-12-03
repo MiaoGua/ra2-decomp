@@ -8,7 +8,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-extern int FUN_00407000(void);
+extern int Audio_Device_Available(void);
 
 // FUNCTION: GAMEMD 0x005D5820
 MSSfx::MSSfx(char const * name, char const * file_name) :
@@ -16,7 +16,7 @@ MSSfx::MSSfx(char const * name, char const * file_name) :
 	Sample(NULL),
 	Loaded(false)
 {
-	if (FUN_00407000()) {
+	if (Audio_Device_Available()) {
 		Name = strdup(name);
 	}
 }

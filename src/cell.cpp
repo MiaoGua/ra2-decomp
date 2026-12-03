@@ -99,7 +99,7 @@
 // SYNTHETIC: GAMEMD 0x0047B340 SYMBOL
 // _$E41
 
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 
 
 // FUNCTION: GAMEMD 0x0047B360
@@ -294,7 +294,7 @@ int CellClass::Preview_Cell_Color(unsigned char & unknown, bool terrainonly) con
 		ColorScheme * owner_scheme = ColorSchemes[obj->House->Scheme];
 		unsigned int color = owner_scheme->Converter->Convert_Pixel(owner_scheme->Color);
 		if (color == 0) {
-			FUN_004068E0("We just got a black pixel for the preview image for the building %s\n", obj->Class->IniName);
+			DebugString("We just got a black pixel for the preview image for the building %s\n", obj->Class->IniName);
 		}
 		return((color << 16) | color);
 	}
@@ -306,7 +306,7 @@ int CellClass::Preview_Cell_Color(unsigned char & unknown, bool terrainonly) con
 			bridge_color = OverlayTypes[OVERLAY_BRIDGE1]->RadarColor;
 			color = DSurface::Build_Hicolor_Pixel(bridge_color.Get_Red(), bridge_color.Get_Green(), bridge_color.Get_Blue());
 			if (color == 0) {
-				FUN_004068E0("We just got a black pixel for the preview image for a bridge\n");
+				DebugString("We just got a black pixel for the preview image for a bridge\n");
 			}
 		}
 		return((color << 16) | color);
@@ -1481,7 +1481,7 @@ void CellClass::Draw_Overlay_Shadow(Point2D const & xpoint, Rect const & cliprec
 		ShapeSet const * rshape;
 		int rframe;
 		if (Rubble == NULL) return;
-		if (!Rubble->FUN_0045F1D0(&rshape, &rframe)) return;
+		if (!Rubble->Get_Rubble_Shadow(&rshape, &rframe)) return;
 		Draw_Shape(*LogicalSurface, *Drawer, rshape, rframe, point, cliprect,
 			ShapeFlags_Type(0x4601), NULL, -2 - yoffset);
 		return;
@@ -1573,7 +1573,7 @@ void CellClass::Draw_Overlay(Point2D const & xpoint, Rect const & cliprect)
 		} else if (otype->IsRubble) {
 			ShapeSet const * rubble_shape;
 			int frame;
-			if (!Rubble || !Rubble->FUN_0045F160(&rubble_shape, &frame)) return;
+			if (!Rubble || !Rubble->Get_Rubble_Image(&rubble_shape, &frame)) return;
 			Draw_Shape(*DSurface::Temp, *Drawer, rubble_shape, frame, point, cliprect, flags, 0, offsetY - yoffset - 2, flat ? ZGRAD_GROUND : ZGRAD_90DEG, TileBrightness);
 		} else {
 			Draw_Shape(*DSurface::Temp, *Drawer, shape, OverlayData, point, cliprect, flags, 0, offsetY - yoffset - 2, flat ? ZGRAD_GROUND : ZGRAD_90DEG, TileBrightness);
@@ -1607,7 +1607,7 @@ Rect CellClass::Overlay_Render_Rect(void) const
 	} else if (overlay->IsRubble) {
 		image = NULL;
 		if (Rubble) {
-			Rubble->FUN_0045F160(&image, &frame);
+			Rubble->Get_Rubble_Image(&image, &frame);
 		}
 	} else {
 		image = (ShapeSet const *)overlay->Get_Image_Data();
@@ -1704,7 +1704,7 @@ Rect CellClass::Cell_Render_Rect(void) const
 		}
 		return(rect);
 	} else {
-		FUN_004068E0("Invalid tile at (%d, %d)\n", CellID.X, CellID.Y);
+		DebugString("Invalid tile at (%d, %d)\n", CellID.X, CellID.Y);
 		return(rect);
 	}
 }
@@ -2352,7 +2352,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 
 		if (OverlayTypes[Overlay]->IsCrateTrigger) {
 			if (object->Tag != NULL) {
-				FUN_004068E0("Springing trigger on crate at %d,%d\n", CellID.X, CellID.Y);
+				DebugString("Springing trigger on crate at %d,%d\n", CellID.X, CellID.Y);
 				object->Tag->Spring(TEVENT_PICKUP_CRATE, object);
 				if (!object->IsActive) {
 					return(false);
@@ -2448,7 +2448,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 		switch (powerup) {
 
 			case CRATE_GAS: {
-				FUN_004068E0("Crate at %d,%d contains poison gas\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains poison gas\n", CellID.X, CellID.Y);
 				WarheadTypeClass * gas = WarheadTypeClass::From_Name("GAS");
 				damage = data;
 				Explosion_Damage(Center_Coord(), damage, NULL, gas, false);
@@ -2459,7 +2459,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 			}
 
 			case CRATE_TIBERIUM: {
-				FUN_004068E0("Crate at %d,%d contains tiberium\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains tiberium\n", CellID.X, CellID.Y);
 				TiberiumType tibtype = (TiberiumType)Random_Pick(0, Tiberiums.Count() - 1);
 				if (tibtype == TIBERIUM_CRUENTUS) {
 					tibtype = TIBERIUM_RIPARIUS;
@@ -2474,18 +2474,18 @@ bool CellClass::Goodie_Check(FootClass * object)
 			}
 
 			case CRATE_DARKNESS:
-				FUN_004068E0("Crate at %d,%d contains 'shroud'\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains 'shroud'\n", CellID.X, CellID.Y);
 				Map.Reshroud(object->House);
 				break;
 
 			case CRATE_REVEAL:
-				FUN_004068E0("Crate at %d,%d contains 'reveal'\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains 'reveal'\n", CellID.X, CellID.Y);
 				Map.Reveal(object->House);
 				VocClass::PlayAt(Rule->CrateRevealSound, Crate_Sound_Coord(*this));
 				break;
 
 			case CRATE_UNIT: {
-				FUN_004068E0("Crate at %d,%d contains a unit\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains a unit\n", CellID.X, CellID.Y);
 				UnitTypeClass const * utp = NULL;
 
 				if (force_mcv) {
@@ -2506,7 +2506,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 				while (utp == NULL) {
 					utp = UnitTypes[Random_Pick(UNIT_FIRST, (UnitType)(UnitTypes.Count() - 1))];
 					bool is_base = Rule->BaseUnit.Is_In_List(utp);
-					bool human = object->House->FUN_0050B730();
+					bool human = object->House->Is_Human_Player();
 					if (utp->CrateGoodie && (Session.Options.Bases || !is_base) &&
 							(!Session.Options.Bases || !is_base || human || force_mcv)) {
 						break;
@@ -2544,7 +2544,7 @@ bool CellClass::Goodie_Check(FootClass * object)
 
 			case CRATE_MONEY:
 crate_money:
-				FUN_004068E0("Crate at %d,%d contains money\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains money\n", CellID.X, CellID.Y);
 				if (!force_money) {
 					force_money = Random_Pick((int)data, (int)data + 900);
 				}
@@ -2559,7 +2559,7 @@ crate_money:
 				break;
 
 			case CRATE_EXPLOSION:
-				FUN_004068E0("Crate at %d,%d contains explosives\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains explosives\n", CellID.X, CellID.Y);
 				damage = data;
 				if (object != NULL) {
 					int d = damage;
@@ -2576,7 +2576,7 @@ crate_money:
 				break;
 
 			case CRATE_NAPALM:
-				FUN_004068E0("Crate at %d,%d contains napalm\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains napalm\n", CellID.X, CellID.Y);
 				coord = (object->Center_Coord() + Cell_Coord()) / 2;
 				new AnimClass(AnimTypes[0], coord);
 				damage = data;
@@ -2588,7 +2588,7 @@ crate_money:
 				break;
 
 			case CRATE_CLOAK: {
-				FUN_004068E0("Crate at %d,%d contains cloaking device\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains cloaking device\n", CellID.X, CellID.Y);
 				int i;
 				for (i = 0; i < DisplayClass::Layer[LAYER_GROUND].Count(); i++) {
 					ObjectClass * obj = DisplayClass::Layer[LAYER_GROUND][i];
@@ -2602,7 +2602,7 @@ crate_money:
 			}
 
 			case CRATE_VETERAN: {
-				FUN_004068E0("Crate at %d,%d contains veterancy(TM)\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains veterancy(TM)\n", CellID.X, CellID.Y);
 				int i;
 				for (i = 0; i < DisplayClass::Layer[LAYER_GROUND].Count(); i++) {
 					ObjectClass * obj = DisplayClass::Layer[LAYER_GROUND][i];
@@ -2625,7 +2625,7 @@ crate_money:
 			}
 
 			case CRATE_HEAL_BASE:
-				FUN_004068E0("Crate at %d,%d contains base healing\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains base healing\n", CellID.X, CellID.Y);
 				if (object->House->Is_Player_Control()) {
 					VocClass::PlayAt(Rule->HealCrateSound, Cell_Coord());
 				}
@@ -2640,7 +2640,7 @@ crate_money:
 				break;
 
 			case CRATE_ICBM: {
-				FUN_004068E0("Crate at %d,%d contains ICBM\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains ICBM\n", CellID.X, CellID.Y);
 				SuperWeaponTypeClass * super = SuperWeaponTypeClass::From_Action(ACTION_NUKE_BOMB);
 				int sindex = -1;
 				for (index = 0; index < object->House->SuperWeapon.Count(); index++) {
@@ -2657,7 +2657,7 @@ crate_money:
 			}
 
 			case CRATE_ARMOR:
-				FUN_004068E0("Crate at %d,%d contains armor\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains armor\n", CellID.X, CellID.Y);
 				for (index = 0; index < DisplayClass::Layer[LAYER_GROUND].Count(); index++) {
 					ObjectClass * obj = DisplayClass::Layer[LAYER_GROUND][index];
 
@@ -2676,7 +2676,7 @@ crate_money:
 				break;
 
 			case CRATE_SPEED:
-				FUN_004068E0("Crate at %d,%d contains speed\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains speed\n", CellID.X, CellID.Y);
 				for (index = 0; index < DisplayClass::Layer[LAYER_GROUND].Count(); index++) {
 					ObjectClass * obj = DisplayClass::Layer[LAYER_GROUND][index];
 
@@ -2696,7 +2696,7 @@ crate_money:
 				break;
 
 			case CRATE_FIREPOWER:
-				FUN_004068E0("Crate at %d,%d contains firepower\n", CellID.X, CellID.Y);
+				DebugString("Crate at %d,%d contains firepower\n", CellID.X, CellID.Y);
 				for (index = 0; index < DisplayClass::Layer[LAYER_GROUND].Count(); index++) {
 					ObjectClass * obj = DisplayClass::Layer[LAYER_GROUND][index];
 

@@ -166,7 +166,7 @@ int __fastcall AudioEventSetUp(AudioDevice * device, AudioIDXData * idx)
 	if (AudioIDXData::Instance) {
 		audioCache = AudioCacheCreate(AudioIDXData::Instance, 0x100000, 200, 0x2000);
 		audioEventPool = MemoryPoolCreate(AUDIO_MAX_EVENTS, sizeof(AudioEvent));
-		FUN_004068E0("event mempool size = %d\n", AUDIO_MAX_EVENTS * sizeof(AudioEvent));
+		DebugString("event mempool size = %d\n", AUDIO_MAX_EVENTS * sizeof(AudioEvent));
 	}
 	if (audioCache && AudioIDXData::Instance && audioDevice && audioEventPool) {
 		eventsOK = 1;
@@ -1115,7 +1115,7 @@ void AudioController::Init(void)
 }
 
 // FUNCTION: GAMEMD 0x00405C00
-void AudioController::FUN_00405C00(void)
+void AudioController::Shutdown(void)
 {
 	Stop();
 	AudioIndex = NULL;
@@ -1274,7 +1274,7 @@ void __fastcall AudioEventSetAdjustDuration(AudioEvent * event, TimeStamp time)
 }
 
 // FUNCTION: GAMEMD 0x00406310
-AudioEventClass * __fastcall AudioController::FUN_00406310(AudioEvent * event)
+AudioEventClass * __fastcall AudioController::GetTypeForEvent(AudioEvent * event)
 {
 	return event->eclass;
 }
@@ -1366,7 +1366,7 @@ int __fastcall AudioEventClass::Audio_Event_Type_Add_Sample(char const * sample)
 			NumSamples++;
 			return 1;
 		}
-		FUN_004068E0("Missing sample %s\n", sample);
+		DebugString("Missing sample %s\n", sample);
 		SamplesOK = 0;
 	}
 	return 1;
@@ -1584,6 +1584,6 @@ int __fastcall Audio_Event_Apply_Keyword(int * type, char const * name)
 }
 
 // FUNCTION: GAMEMD 0x004068E0
-void __cdecl FUN_004068E0(char const *, ...)
+void __cdecl DebugString(char const *, ...)
 {
 }

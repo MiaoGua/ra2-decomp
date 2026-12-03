@@ -53,7 +53,7 @@ namespace UI {
 
 extern CCToolTip * ToolTips;
 extern unsigned char DAT_00A8EDDC;
-extern int FUN_00407000(void);
+extern int Audio_Device_Available(void);
 extern BOOL CALLBACK Game_Controls_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
 // SYNTHETIC: GAMEMD 0x004E1AF0 SYMBOL
@@ -266,7 +266,7 @@ BOOL CALLBACK Game_Controls_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 			if (GameActive == true) {
 				handle = GetDlgItem(window, 0x52D);
 				if (handle) {
-					EnableWindow(handle, FUN_00407000());
+					EnableWindow(handle, Audio_Device_Available());
 				}
 			} else {
 				handle = GetDlgItem(window, 0x50F);

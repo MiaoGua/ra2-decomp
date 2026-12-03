@@ -22,7 +22,7 @@
 // _$E2
 
 LPDIRECTSOUND FUN_0040A7A0(void);
-int FUN_00407000(void);
+int Audio_Device_Available(void);
 
 
 Ahandle _handles[Ahandle::MAX_HANDLES];
@@ -240,7 +240,7 @@ long __cdecl Open_Audio_Handler(VQAHandleP *vqap, AhandleInitParams *params, lon
 	DebugString("Opening VQ audio handler\n");
 	DebugString("Current thread ID is %08x\n", GetCurrentThreadId());
 
-	if (!FUN_00407000()) {
+	if (!Audio_Device_Available()) {
 		return(VQAERR_AUDIO);
 	}
 

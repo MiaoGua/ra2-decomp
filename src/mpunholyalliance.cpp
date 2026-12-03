@@ -59,20 +59,20 @@ UnholyAlliance::~UnholyAlliance(void)
 }
 
 // FUNCTION: GAMEMD 0x005CB3F0
-bool UnholyAlliance::vt_entry_10(void)
+bool UnholyAlliance::InitializeLobbyOptions(void)
 {
 	Session.Options.Bases = true;
 	return(true);
 }
 
 // FUNCTION: GAMEMD 0x005CB400
-bool UnholyAlliance::vt_entry_14(WideWstring * message)
+bool UnholyAlliance::ValidateGameOptions(WideWstring * message)
 {
-	return(Session.Options.Bases && MultiplayerGameMode::vt_entry_14(message));
+	return(Session.Options.Bases && MultiplayerGameMode::ValidateGameOptions(message));
 }
 
 // FUNCTION: GAMEMD 0x005CB430
-bool UnholyAlliance::vt_entry_18(void)
+bool UnholyAlliance::ApplyScenarioSelection(void)
 {
 	Session.Options.Bases = true;
 	return(true);

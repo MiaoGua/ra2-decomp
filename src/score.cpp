@@ -80,11 +80,11 @@ Coord DAT_00B05568(128, 128, 0);
 
 int score_font_count;
 
-int FUN_00407000(void);
+int Audio_Device_Available(void);
 
 #include "filesystem.h"
 
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 
 struct ScoreTextSoundStruct {
 	void * mSound;
@@ -692,7 +692,7 @@ void ScoreClass::Input_Name(char str[], int xpos, int ypos)
 		Timing();
 
 		if (Keyboard->Check()) {
-			key = Keyboard->WWKeyboardClass::FUN_0054F530(Keyboard->WWKeyboardClass::Get()) & 0xFF;
+			key = Keyboard->WWKeyboardClass::Get_Text_Input_Character(Keyboard->WWKeyboardClass::Get()) & 0xFF;
 			Call_Back();
 
 			if (x >= xpos + 90) {
@@ -877,7 +877,7 @@ void ScoreClass::Timing(void)
 // FUNCTION: GAMEMD 0x00690530
 void ScoreClass::DoSound(const char * name, int volume)
 {
-	if (name != NULL && FUN_00407000()) {
+	if (name != NULL && Audio_Device_Available()) {
 
 		for (int i = 0; i < ScoreSnds.Count(); i++) {
 			SfxEntry * snd = ScoreSnds[i];
@@ -932,7 +932,7 @@ ScoreFontClass::~ScoreFontClass(void)
 // FUNCTION: GAMEMD 0x00690640
 void ScoreFontClass::Load_Sounds(void)
 {
-	if (FUN_00407000()) {
+	if (Audio_Device_Available()) {
 		CCFileClass file;
 		text_sounds[0].mSound = (void *)FileSystem::LoadFile("TEXT1.AUD", false);
 		if (text_sounds[0].mSound == NULL) {
@@ -940,7 +940,7 @@ void ScoreFontClass::Load_Sounds(void)
 			text_sounds[0].mSound = Load_Alloc_Data(file);
 			text_sounds[0].mAllocated = true;
 			file.Close();
-			FUN_004068E0("ScoreScreen: Loaded TEXT1.AUD\n");
+			DebugString("ScoreScreen: Loaded TEXT1.AUD\n");
 		}
 		text_sounds[1].mSound = (void *)FileSystem::LoadFile("TEXT2.AUD", false);
 		if (text_sounds[1].mSound == NULL) {
@@ -948,7 +948,7 @@ void ScoreFontClass::Load_Sounds(void)
 			text_sounds[1].mSound = Load_Alloc_Data(file);
 			text_sounds[1].mAllocated = true;
 			file.Close();
-			FUN_004068E0("ScoreScreen: Loaded TEXT2.AUD\n");
+			DebugString("ScoreScreen: Loaded TEXT2.AUD\n");
 		}
 		text_sounds[2].mSound = (void *)FileSystem::LoadFile("TEXT3.AUD", false);
 		if (text_sounds[2].mSound == NULL) {
@@ -956,7 +956,7 @@ void ScoreFontClass::Load_Sounds(void)
 			text_sounds[2].mSound = Load_Alloc_Data(file);
 			text_sounds[2].mAllocated = true;
 			file.Close();
-			FUN_004068E0("ScoreScreen: Loaded TEXT3.AUD\n");
+			DebugString("ScoreScreen: Loaded TEXT3.AUD\n");
 		}
 	}
 }
@@ -1054,7 +1054,7 @@ ScoreFullFontClass::ScoreFullFontClass(ConvertClass * drawer) :
 		ShapePtr = (ShapeSet const *)Load_Alloc_Data(file);
 		IsShapeAllocated = true;
 		file.Close();
-		FUN_004068E0("ScoreScreen: Loaded FULLFNT3.SHP\n");
+		DebugString("ScoreScreen: Loaded FULLFNT3.SHP\n");
 	}
 	Width = 11;
 	Drawer = drawer;
@@ -1072,7 +1072,7 @@ ScoreBigFontClass::ScoreBigFontClass(ConvertClass * drawer) :
 		ShapePtr = (ShapeSet const *)Load_Alloc_Data(file);
 		IsShapeAllocated = true;
 		file.Close();
-		FUN_004068E0("ScoreScreen: Loaded BIGFONT.SHP\n");
+		DebugString("ScoreScreen: Loaded BIGFONT.SHP\n");
 	}
 	Width = 20;
 	Drawer = drawer;
@@ -1166,7 +1166,7 @@ SfxEntry::SfxEntry(char const * name, char const *filename) :
 	Sample(NULL),
 	IsAllocated(false)
 {
-	if (FUN_00407000()) {
+	if (Audio_Device_Available()) {
 		Name = strdup(name);
 	}
 }

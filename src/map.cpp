@@ -93,7 +93,7 @@ extern const char * _mzones[MZONE_COUNT];
 
 #define IS_TILE_IN_SET(setname, setsize) (tile >= IsometricTileTypeClass::setname && tile < IsometricTileTypeClass::setname + setsize)
 
-void __cdecl FUN_004068E0(char const * format, ...);
+void __cdecl DebugString(char const * format, ...);
 
 unsigned int Pick_Random_UInt(unsigned int minval, unsigned int maxval);
 
@@ -783,7 +783,7 @@ void MapClass::RevealArea1(Coord * xcoord, int sightrange, HouseClass * house, b
 		return;
 	}
 
-	bool edge = (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && !Session.MPGameMode->vt_entry_04();
+	bool edge = (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && !Session.MPGameMode->IsCooperative();
 
 	while (count--) {
 		Cell newcell;
@@ -844,7 +844,7 @@ void MapClass::RevealArea2(Coord * xcoord, int sightrange, HouseClass * house, b
 	Cell cell = coord.As_Cell();
 	Cell hoffset = cell - xcoord->As_Cell() - Cell(2, 2);
 
-	bool edge = (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && !Session.MPGameMode->vt_entry_04();
+	bool edge = (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && !Session.MPGameMode->IsCooperative();
 
 	if (!In_Radar(cell)) return;
 	if (!sightrange) return;
@@ -2152,7 +2152,7 @@ bool MapClass::Remove_Crate(Cell const & cell)
 }
 
 // FUNCTION: GAMEMD 0x0056C200
-int FUN_0056C200(void)
+int Validate_Map(void)
 {
 	return(1);
 }
@@ -5795,7 +5795,7 @@ void MapClass::Reshroud(HouseClass * house)
 
 	if (house == PlayerPtr || house == NULL) {
 		if (house == NULL) {
-			FUN_004068E0("We tried to reset the shroud without an owner");
+			DebugString("We tried to reset the shroud without an owner");
 		}
 		Map.Update_Technos_Visibility(false, false);
 		Reset_Iterator();
@@ -5825,7 +5825,7 @@ void MapClass::Shroud_The_Map(HouseClass * house)
 
 	if (house == PlayerPtr || house == NULL) {
 		if (house == NULL) {
-			FUN_004068E0("We tried to reset the shroud without an owner");
+			DebugString("We tried to reset the shroud without an owner");
 		}
 		Reset_Iterator();
 		CellClass * cellptr = Iterate();
@@ -5852,7 +5852,7 @@ void MapClass::Reshroud_Map(HouseClass * house)
 
 	if (house == PlayerPtr || house == NULL) {
 		if (house == NULL) {
-			FUN_004068E0("We tried to reset the shroud without an owner");
+			DebugString("We tried to reset the shroud without an owner");
 		}
 		Map.Update_Technos_Visibility(false, false);
 		Reset_Iterator();
@@ -5883,9 +5883,9 @@ void MapClass::Reveal(HouseClass * house)
 
 	if (house == PlayerPtr || house == NULL) {
 		if (house == NULL) {
-			FUN_004068E0("We tried to clear the shroud without an owner");
+			DebugString("We tried to clear the shroud without an owner");
 		}
-		bool edge = (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && !Session.MPGameMode->vt_entry_04();
+		bool edge = (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && !Session.MPGameMode->IsCooperative();
 		if (!PlayerPtr->IsVisionary) {
 			Map.Update_Technos_Visibility(false, false);
 			PlayerPtr->IsVisionary = true;
@@ -5933,9 +5933,9 @@ void MapClass::Reveal_The_Map(HouseClass * house)
 
 	if (house == PlayerPtr || house == NULL) {
 		if (house == NULL) {
-			FUN_004068E0("We tried to clear the shroud without an owner");
+			DebugString("We tried to clear the shroud without an owner");
 		}
-		bool edge = (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && !Session.MPGameMode->vt_entry_04();
+		bool edge = (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && !Session.MPGameMode->IsCooperative();
 		if (!PlayerPtr->IsVisionary) {
 			PlayerPtr->IsVisionary = true;
 			Map.Reset_Iterator();

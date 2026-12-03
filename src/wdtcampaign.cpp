@@ -57,7 +57,7 @@ int WDT_Get_Campaign_ID(Wstring const & section)
 }
 
 // FUNCTION: GAMEMD 0x00764B30
-rc_ptr<Campaign> __fastcall FUN_00764B30(Wstring const & name, rc_ptr<CampaignProperties> const & props)
+rc_ptr<Campaign> __fastcall Create_WDT_Campaign(Wstring const & name, rc_ptr<CampaignProperties> const & props)
 {
 	if (props.Get() == NULL) {
 		return rc_ptr<Campaign>();

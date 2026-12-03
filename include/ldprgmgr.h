@@ -19,7 +19,7 @@ class LoadProgressMgr : public INoticeSink
 		LoadProgressMgr(void);
 
 		void BlitProgressSurface(Surface * target);
-		void FUN_00554370(void);
+		void ReleaseLoadScreenResources(void);
 
 		virtual bool INoticeSink_Unknown(DWORD message, DWORD extra);
 

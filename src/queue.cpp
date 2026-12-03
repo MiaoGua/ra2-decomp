@@ -375,8 +375,8 @@ enum RetcodeType {
 
 void __fastcall Send_FrameSync(ConnManClass *net, int cmd_count);
 
-DebugPage * __fastcall FUN_005BC450(int index);
-void __cdecl FUN_005BD1F0(DebugPage * page, char const * format, ...);
+DebugPage * __fastcall GetDebugPage(int index);
+void __cdecl Printf(DebugPage * page, char const * format, ...);
 int DAT_00B04874;
 extern bool ConnectionLost;
 void __fastcall Send_Statistics_Packet(bool arg);
@@ -553,9 +553,9 @@ static void Generate_Process_Time_Event(ConnManClass *net)
 
 	if (DAT_00B04874) {
 		Mono_Window_Show();
-		DebugPage * page = FUN_005BC450(4);
+		DebugPage * page = GetDebugPage(4);
 		page->Set_Cursor(0, 23);
-		FUN_005BD1F0(page, "Processing Ticks:%03d Frames:%03d\n", Session.ProcessTicks, Session.ProcessFrames);
+		Printf(page, "Processing Ticks:%03d Frames:%03d\n", Session.ProcessTicks, Session.ProcessFrames);
 		Mono_Window_Hide();
 	}
 
@@ -799,6 +799,7 @@ static void __fastcall Queue_AI_Multiplayer(void)
 // SYNTHETIC: GAMEMD 0x00648340 SYMBOL
 // _$E225
 
+// FUNCTION: GAMEMD 0x00652100
 void Check_Mirror(void)
 {
 }
@@ -1109,7 +1110,7 @@ void __fastcall Send_FrameSync(ConnManClass *net, int cmd_count)
 }
 
 void Destroy_Null_Connection(int id, int error);
-void __fastcall FUN_00752B70(unsigned char code);
+void __fastcall PlayTaunt(unsigned char code);
 
 // FUNCTION: GAMEMD 0x0064A630
 RetcodeType __fastcall Process_Serial_Packet(char *multi_packet_buf, int first_time)
@@ -1160,7 +1161,7 @@ RetcodeType __fastcall Process_Serial_Packet(char *multi_packet_buf, int first_t
 
 	if (serial_packet->Command == 0x78) {
 		if ((Session.LANTaunts && Session.Type == GAME_IPX) || (Session.WOLTaunts && Session.Type == GAME_INTERNET)) {
-			FUN_00752B70(*(unsigned char *)&serial_packet->Message.Message[0]);
+			PlayTaunt(*(unsigned char *)&serial_packet->Message.Message[0]);
 			return(RC_SERIAL_PROCESSED);
 		}
 		return(RC_SERIAL_PROCESSED);
@@ -1237,7 +1238,7 @@ void __fastcall Propose_Kick_Player(HWND window, int id)
 
 	GlobalPacketType gpacket;
 	gpacket.Command = NET_PROPOSE_KICK;
-	strncpy(gpacket.Name, FUN_007350C0(Session.Players[0]->Name), 20);
+	strncpy(gpacket.Name, Wide_To_Narrow(Session.Players[0]->Name), 20);
 	gpacket.Kick.KickerID = Session.Players[0]->Player.ID;
 	gpacket.Kick.KickeeID = Session.Players[id]->Player.ID;
 
@@ -2063,7 +2064,7 @@ void __fastcall Print_CRCs(EventClass *ev)
 	sprintf(filename, "SYNC%01d.TXT", PlayerPtr->HeapID);
 	DebugString("Writing sync data to file %s\n", filename);
 
-	DebugPage *mono = FUN_005BC450(4);
+	DebugPage *mono = GetDebugPage(4);
 	mono->Reset();
 	mono->Set_Cursor(0, 0);
 
@@ -2137,7 +2138,7 @@ void __fastcall Print_CRCs(EventClass *ev)
 		HouseClass *housep = Houses[house];
 		HousesType type = housep->Class->HeapID;
 		int scheme = housep->Scheme;
-		char *name = FUN_007350C0(housep->UIName);
+		char *name = Wide_To_Narrow(housep->UIName);
 		fprintf(fp, "%s: IsHuman:%d  Color:%s  ID:%d  HouseType:%s  Edge:%d  Startallies:%d  Startspot:%d Visionary:%d MapIsClear:%d\n",
 			name,
 			housep->IsHuman,
@@ -2149,7 +2150,7 @@ void __fastcall Print_CRCs(EventClass *ev)
 			housep->StartingPoint,
 			housep->IsVisionary,
 			housep->MapIsClear);
-		FUN_005BD1F0(mono, "House %s:%x\n", housep->Class->Name(), DAT_00AC51FC);
+		Printf(mono, "House %s:%x\n", housep->Class->Name(), DAT_00AC51FC);
 	}
 
 	for (house = HOUSE_FIRST; house < Houses.Count(); house++) {
@@ -2186,7 +2187,7 @@ void __fastcall Print_CRCs(EventClass *ev)
 					infp->Class->HeapID, infp->Class->Name(), tarcom_name, tarcom_x, tarcom_y, int(infp->Speed * (MPH_LIGHT_SPEED + 1.0)), navcom_name, navcom_x, navcom_y);
 			}
 		}
-		FUN_005BD1F0(mono, "%s Infantry:%x\n", housep->Class->Name(), DAT_00AC51FC);
+		Printf(mono, "%s Infantry:%x\n", housep->Class->Name(), DAT_00AC51FC);
 	}
 
 	for (house = HOUSE_FIRST; house < Houses.Count(); house++) {
@@ -2225,7 +2226,7 @@ void __fastcall Print_CRCs(EventClass *ev)
 					unitp->Locomotion->Get_Track_Number(), unitp->Locomotion->Get_Track_Index(), unitp->Locomotion->Get_Speed_Accum());
 			}
 		}
-		FUN_005BD1F0(mono, "%s Units:%x\n", housep->Class->Name(), DAT_00AC51FC);
+		Printf(mono, "%s Units:%x\n", housep->Class->Name(), DAT_00AC51FC);
 	}
 
 	for (house = HOUSE_FIRST; house < Houses.Count(); house++) {
@@ -2252,7 +2253,7 @@ void __fastcall Print_CRCs(EventClass *ev)
 					bldgp->Class->HeapID, bldgp->Class->Name(), tarcom_name, tarcom_x, tarcom_y);
 			}
 		}
-		FUN_005BD1F0(mono, "%s Buildings:%x\n", housep->Class->Name(), DAT_00AC51FC);
+		Printf(mono, "%s Buildings:%x\n", housep->Class->Name(), DAT_00AC51FC);
 	}
 
 	for (house = HOUSE_FIRST; house < Houses.Count(); house++) {
@@ -2279,7 +2280,7 @@ void __fastcall Print_CRCs(EventClass *ev)
 					airp->Class->HeapID, airp->Class->Name(), tarcom_name, tarcom_x, tarcom_y);
 			}
 		}
-		FUN_005BD1F0(mono, "%s Aircraft:%x\n", housep->Class->Name(), DAT_00AC51FC);
+		Printf(mono, "%s Aircraft:%x\n", housep->Class->Name(), DAT_00AC51FC);
 	}
 
 	DAT_00AC51FC = 0;
@@ -2311,7 +2312,7 @@ void __fastcall Print_CRCs(EventClass *ev)
 
 		}
 	}
-	FUN_005BD1F0(mono, "Map Layers:%x  \n", DAT_00AC51FC);
+	Printf(mono, "Map Layers:%x  \n", DAT_00AC51FC);
 
 	DAT_00AC51FC = 0;
 	fprintf(fp, ">>>> LOGIC LAYER <<<<\n");
@@ -2368,13 +2369,13 @@ void __fastcall Print_CRCs(EventClass *ev)
 		}
 
 	}
-	FUN_005BD1F0(mono, "Logic:%x  \n", DAT_00AC51FC);
+	Printf(mono, "Logic:%x  \n", DAT_00AC51FC);
 
 	int rnd = Scen->RandomNumber();
-	FUN_005BD1F0(mono, "Random Number:%x  \n", rnd);
+	Printf(mono, "Random Number:%x  \n", rnd);
 	fprintf(fp, "\nRandom Number:%d\n", rnd);
 
-	FUN_005BD1F0(mono, "My Frame:%d  \n", Frame);
+	Printf(mono, "My Frame:%d  \n", Frame);
 	fprintf(fp, "My Frame:%d\n", Frame);
 
 
@@ -2910,7 +2911,7 @@ void __fastcall Fill_Sync_State(int index)
 			sh->Name[0] = 0;
 			for (j = 0; j < Session.Players.Count(); j++) {
 				if (Session.Players[j]->Player.ID == i) {
-					strncpy(sh->Name, FUN_007350C0(Session.Players[j]->Name), sizeof(sh->Name));
+					strncpy(sh->Name, Wide_To_Narrow(Session.Players[j]->Name), sizeof(sh->Name));
 				}
 			}
 			if (sh->Name[0] == 0 && (_stricmp(Houses[i]->Class->IniName, "Neutral") == 0 ||
@@ -3397,10 +3398,7 @@ void __fastcall Dump_Packet_Too_Late_Stuff(EventClass *event)
 	DebugString("FrameSendRate=%d\n", Session.FrameSendRate);
 }
 
-// FUNCTION: GAMEMD 0x00652100
-void FUN_00652100(void)
-{
-}
+void Check_Mirror(void);
 
 namespace FPSCounter { extern unsigned CurrentFrameRate; }
 
@@ -3440,7 +3438,7 @@ void __fastcall Calc_Frames_Behind(FrameSyncStruct *their, int index)
 void Mono_Window_Hide(void);
 
 // FUNCTION: GAMEMD 0x006521C0
-bool __fastcall FUN_006521C0(EventClass event)
+bool __fastcall Queue_Outgoing_Event(EventClass event)
 {
 	event.Frame = Frame;
 	if (!OutList.Add(event)) {
@@ -3469,7 +3467,7 @@ static inline void Stop_Game(bool is_cancelled)
 }
 
 // FUNCTION: GAMEMD 0x00652230
-void __fastcall FUN_00652230(EventClass *event)
+void __fastcall Schedule_Event_At_Head(EventClass *event)
 {
 	unsigned int next = ::Frame + 1;
 	if (Session.CommProtocol == COMM_PROTOCOL_MULTI_E_COMP) {
@@ -3505,9 +3503,9 @@ void Send_Port_Unreachable(void)
 			GlobalPacketType packet;
 			memset(&packet, 0, 0x2f);
 			packet.Command = (NetCommandType)0x2f;
-			strcpy(packet.Name, FUN_007350C0(Session.Players[0]->Name));
+			strcpy(packet.Name, Wide_To_Narrow(Session.Players[0]->Name));
 			char * name = OwnerTalk.Name_From_Index(i);
-			if (name && stricmp(name, FUN_007350C0(Session.Players[0]->Name)) != 0) {
+			if (name && stricmp(name, Wide_To_Narrow(Session.Players[0]->Name)) != 0) {
 				DebugString("Sending NET_PORT_UNREACHABLE to %s\n", name);
 				IPXAddressClass address = *OwnerTalk.Address_From_Name(name);
 				Ipx.Send_Global_Message(&packet, 0x2f, 1, &address, OwnerTalk.Port_From_Name(name));
@@ -3594,7 +3592,7 @@ int __fastcall Process_Receive_Packet(ConnManClass * net, char * multi_packet_bu
 						Calc_Frames_Behind(their, player);
 						if (Ipx.Connection_Name(mega->ID)) {
 							DebugString("Got MEGAFRAMEINFO frame update from %s. New frame = %d\n",
-										FUN_007350C0(Ipx.Connection_Name(mega->ID)), their[player].frame);
+										Wide_To_Narrow(Ipx.Connection_Name(mega->ID)), their[player].frame);
 						}
 						if (their[player].sent < mega->CommandCount) {
 							their[player].sent = mega->CommandCount;
@@ -3603,7 +3601,7 @@ int __fastcall Process_Receive_Packet(ConnManClass * net, char * multi_packet_bu
 					} else {
 						if (Ipx.Connection_Name(mega->ID)) {
 							DebugString("Got useless MEGAFRAMEINFO frame update from %s. frame = %d\n",
-										FUN_007350C0(Ipx.Connection_Name(mega->ID)), their[player].frame);
+										Wide_To_Narrow(Ipx.Connection_Name(mega->ID)), their[player].frame);
 						}
 					}
 					if (!(mega->Flags & 1)) {
@@ -4304,7 +4302,7 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 				DebugString("Time to send IM_STILL_HERE packets\n");
 				StillHerePacketBuffer packet;
 				packet.StillHere.Command = NET_IM_STILL_HERE;
-				strncpy(packet.StillHere.Name, FUN_007350C0(Session.Players[0]->Name), sizeof(packet.StillHere.Name));
+				strncpy(packet.StillHere.Name, Wide_To_Narrow(Session.Players[0]->Name), sizeof(packet.StillHere.Name));
 				packet.StillHere.ID = PlayerPtr->HeapID;
 				IPXAddressClass address = Session.PacketRouterAddress;
 				address.Set_Port(Session.PacketRouterPort);

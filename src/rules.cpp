@@ -2367,9 +2367,9 @@ bool RulesClass::Do_Movies(CCINIClass const & ini)
 }
 
 extern int DAT_008427CC;
-void __fastcall FUN_006CFD20(int button, int slot);
-int __fastcall FUN_006CFCC0(char const * name);
-void __fastcall FUN_006CFDB0(int count);
+void __fastcall Set_Command_Position(int button, int slot);
+int __fastcall Find_Command_Button_Index(char const * name);
+void __fastcall Set_Command_Button_Count(int count);
 
 // FUNCTION: GAMEMD 0x00674650
 bool RulesClass::Read_AdvancedCommandBar(CCINIClass const & ini, bool multiplayer)
@@ -2382,20 +2382,20 @@ bool RulesClass::Read_AdvancedCommandBar(CCINIClass const & ini, bool multiplaye
 	char buffer[512];
 	if (ini.Is_Present(section)) {
 		for (int i = 0; i < 25; i++) {
-			FUN_006CFD20(i, DAT_008427CC);
+			Set_Command_Position(i, DAT_008427CC);
 		}
 		if (ini.Get_String(section, BUTTONLIST, NONE, buffer, sizeof(buffer))) {
 			int count = 0;
 			int slot = 0;
 			for (char * token = strtok(buffer, ","); token; token = strtok(NULL, ",")) {
-				int button = FUN_006CFCC0(token);
+				int button = Find_Command_Button_Index(token);
 				if (button != DAT_008427CC) {
-					FUN_006CFD20(button, slot);
+					Set_Command_Position(button, slot);
 				}
 				count++;
 				slot++;
 			}
-			FUN_006CFDB0(count);
+			Set_Command_Button_Count(count);
 		}
 		return(true);
 	}
