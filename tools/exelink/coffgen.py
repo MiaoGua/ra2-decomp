@@ -17,6 +17,7 @@ SCN_MEM_READ = 0x40000000
 SCN_CNT_INITIALIZED_DATA = 0x00000040
 SCN_MEM_WRITE = 0x80000000
 SCN_LNK_NRELOC_OVFL = 0x01000000
+CODE_COMDAT_FLAGS = SCN_CNT_CODE | SCN_LNK_COMDAT | SCN_MEM_EXECUTE | SCN_MEM_READ
 REL_DIR32 = 6
 REL_REL32 = 0x14
 ALIGN = {1: 0x00100000, 2: 0x00200000, 4: 0x00300000, 8: 0x00400000, 16: 0x00500000}
@@ -46,12 +47,16 @@ class ObjectWriter:
         (section offset, target symbol, COFF type), e.g. a library thunk's IAT relocation."""
         if not names or size <= 0:
             raise ValueError("a code stub needs at least one name and a positive size")
-        flags = SCN_CNT_CODE | SCN_LNK_COMDAT | SCN_MEM_EXECUTE | SCN_MEM_READ | ALIGN[align]
+        flags = CODE_COMDAT_FLAGS | ALIGN[align]
         content = bytes(fill) if isinstance(fill, (bytes, bytearray)) else bytes([fill]) * size
         if len(content) != size:
             raise ValueError("code stub fill must be exactly `size` bytes")
         record = (section, flags, content, list(names), True)
         self.sections.append(record + (relocs,) if relocs else record)
+
+    def add_code_alignment(self, name, align):
+        """An ordered zero-length COMDAT: LINK supplies all bytes up to its alignment."""
+        self.sections.append((".text", CODE_COMDAT_FLAGS | ALIGN[align], b"", [name], True))
 
     def add_common(self, name, size):
         self.commons.append((name, max(1, size)))

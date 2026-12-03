@@ -24,13 +24,20 @@ import coffgen
 CNT_CODE = coffgen.SCN_CNT_CODE
 
 
-def comdatize(data):
-    """Return (object bytes, number of sections converted)."""
+def comdatize(data, object_alignment=1):
+    """Return (object bytes, number of sections converted).
+
+    object_alignment models the original input module boundary when packaging a live MASM
+    contribution for /ORDER. ML emits DWORD alignment for a simplified .CODE segment.
+    Preserve stricter segment alignments and leave discarded sections at their assembled alignment.
+    """
     data = bytearray(data)
     if struct.unpack_from("<H", data, 0)[0] != coffgen.I386:
         raise ValueError("not an i386 COFF object")
     nsec = struct.unpack_from("<H", data, 2)[0]
     symptr = struct.unpack_from("<I", data, 8)[0]
+    live = {sec for _, _, offset, sec, cls, _ in coffgen.read_symbols(data)
+            if offset == 0 and cls == coffgen.CLASS_EXTERNAL}
     converted = 0
     strtab = symptr + 18 * struct.unpack_from("<I", data, 12)[0]
     for idx in range(1, nsec + 1):
@@ -49,6 +56,8 @@ def comdatize(data):
         if aux is None:
             raise ValueError(f"section symbol for {name} not found")
         struct.pack_into("<I", data, off + 36, flags | coffgen.SCN_LNK_COMDAT)
+        if idx in live and coffgen.section_alignment(data, idx) < object_alignment:
+            data = bytearray(coffgen.set_alignment(data, idx, object_alignment))
         data[aux + 14] = coffgen.COMDAT_ANY
         key_first(data, idx)
         converted += 1
@@ -131,6 +140,35 @@ def split(data, symbol):
     struct.pack_into("<H", header, 2, len(heads))
     struct.pack_into("<II", header, 8, pos + len(blob), len(table))
     return bytes(header) + b"".join(heads) + bytes(blob) + b"".join(bytes(r) for r in table) + strtab
+
+
+def split_matched_boundaries(data, matches):
+    """Restore object boundaries that an archive file assembled back-to-back.
+
+    Adjacent external routines must touch in ML's section at the exact verified end of the
+    first body. In the original they must instead be separated by exactly the padding needed
+    to start another contribution of that section's alignment. Keep that alignment on the new
+    independent head; ordinary cuts inside an object still use the displacement's alignment.
+    """
+    sections = {}
+    for _, name, offset, sec, cls, _ in coffgen.read_symbols(data):
+        if sec > 0 and cls == coffgen.CLASS_EXTERNAL and code_section(data, sec):
+            sections.setdefault(sec, []).append((offset, name))
+    for sec, symbols in sections.items():
+        align = coffgen.section_alignment(data, sec)
+        ordered = sorted(symbols)
+        for (offset, prev), (cut, name) in zip(ordered, ordered[1:]):
+            if prev not in matches or name not in matches:
+                continue
+            start, size = matches[prev]
+            end = start + size
+            following = matches[name][0]
+            aligned_end = (end + align - 1) & -align
+            if offset + size == cut and end < following == aligned_end:
+                data = split(data, name)
+                newsec = struct.unpack_from("<H", data, 2)[0]
+                data = coffgen.set_alignment(data, newsec, align)
+    return data
 
 
 def retire(data, names):

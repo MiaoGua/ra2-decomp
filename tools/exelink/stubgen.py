@@ -198,6 +198,34 @@ def native_text_padding(start, data, align):
     return len(data) - prefix
 
 
+def archive_run_boundaries(sections, placed):
+    """Gaps before a complete, contiguous run from a new archive, with identified neighbors."""
+    archives = {}
+    ends = {}
+    for s in sorted(sections, key=lambda s: hx(s["addr"])):
+        va = hx(s["addr"])
+        archives.setdefault(s["library"], []).append((va, s))
+        if va in placed and not s.get("inferred_by_order"):
+            ends[va + s["len"]] = s["library"]
+    boundaries = {}
+    for library, run in archives.items():
+        start, first = run[0]
+        if len(run) < 2 or first.get("inferred_by_order") or any(va not in placed for va, _ in run):
+            continue
+        if any(va + s["len"] != following for (va, s), (following, _) in zip(run, run[1:])):
+            continue
+        for end in range(start - 15, start):
+            if end in ends and ends[end] != library:
+                boundaries[end, start - end] = library
+    return boundaries
+
+
+def archive_paragraph(va, data, rejected):
+    """An inferred archive transition must explain the whole gap, with no rejected trial."""
+    return (bool(data) and (va, len(data)) not in rejected
+            and native_text_padding(va, data, 16) == len(data))
+
+
 def referenced_tail_code(pieces, code_leaves):
     """Complete archive code bodies named by a surviving archive data relocation."""
     by_va = {}
@@ -390,6 +418,7 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
     # COMDAT keyed on that routine, so it is placed through it (at the address the matched rows'
     # offsets give) and, in the hybrid image, kept only if its bytes equal the original's.
     ext_size = {hx(e[0]): hx(e[1]) for e in extents}
+    ext_slot = {hx(e[0]): hx(e[1]) + hx(e[2]) for e in extents}
     synthesized_heads = []
     for va in sorted(list(provider)):
         row = provider_rows[va]
@@ -468,10 +497,27 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
                     demoted.append({"addr": f"0x{va:X}", "symbol": member["sym"]})
                     break
                 end = va + hx(member["len"]) - head
-            symbol = next((s for s in parsed_of(obj)[2].values() if s["name"] == provider[head]), None)
-            if symbol is not None and parsed_of(obj)[1][symbol["section"]]["raw_size"] > end:
-                trims.setdefault(obj, []).append((symbol["section"], end))
-                trimmed[head] = end
+            # The ordered name may be a private alias of this TU's definition.
+            data, sections, symbols, _ = parsed_of(obj)
+            symbol = next((s for s in symbols.values() if s["name"] == row["sym"] and s["value"] == 0
+                           and s["section"] in sections), None)
+            if symbol is None:
+                continue
+            sec = sections[symbol["section"]]
+            size = sec["raw_size"]
+            if size <= end:
+                continue
+            # Keep /O2 /Gy NOPs assembled after a reconstructed inline method. They
+            # must fit its slot, match retail, and contain no labels or relocations.
+            pad = size - end
+            if (len(members) == 1 and head % 16 == 0 and size <= ext_slot.get(head, 0) and pad == (-end & 15)
+                    and data[sec["raw_ptr"] + end:sec["raw_ptr"] + size] == b"\x90" * pad
+                    and not any(s["section"] == symbol["section"] and s["value"] >= end for s in symbols.values())
+                    and not any(off + 4 > end for off, _, _ in sec["relocs"])
+                    and retail.fill(head + end, pad) == b"\x90" * pad):
+                continue
+            trims.setdefault(obj, []).append((symbol["section"], end))
+            trimmed[head] = end
     asm_heads = set(absorbed_by.values()) | {va for va, r in provider_rows.items()
                                              if r["tu"].lower().endswith(".asm") and va not in absorbed_by}
     for va in absorbed_by:
@@ -655,19 +701,36 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
             for symbol, va in thunks:
                 if symbol in verified:
                     incoming[va] = (verified[symbol][1], "library", symbol)
+        boundaries = (archive_run_boundaries(archive_sections.values(), {va for va, _, _ in tail_plan["library_sections"]})
+                      if hybrid else {})
+        replacements = {}
+        inferred = []
         omitted = set()
         for name, size in tail_plan["fillers"]:
             va = int(name[9:17], 16)
             # Keep a named gap's existing COMDAT key available for address aliases.
             if va + size in incoming and va not in names_at:
-                size = remaining_fill(va, size, *incoming[va + size])
+                explicit = remaining_fill(va, size, *incoming[va + size])
+                library = boundaries.get((va, size))
+                if explicit == size and library and archive_paragraph(va, retail.fill(va, size), data_reject):
+                    # The member can have ALIGN_1. Express the enclosing archive-run
+                    # layout with an empty project input, preserving the member's flags.
+                    key = f"?archive_start_{va + size:08X}@@YAXXZ"
+                    writer.add_code_alignment(key, 16)
+                    replacements[name] = key
+                    inferred.append({"va": va, "size": size, "library": library, "alignment": 16})
+                    text_pieces.append([va, size, "project", "LINK alignment before " + library + " (inferred archive boundary)"])
+                    explicit = 0
+                size = explicit
             if size:
                 tail_fills.append((name, va, size))
             else:
                 omitted.add(name)
                 tail_plan["names_at"].pop(va, None)
         tail_plan["report"].update(fillers=len(tail_fills), filler_bytes=sum(size for _, _, size in tail_fills))
-        order.extend(name for name in tail_plan["order"] if name not in omitted)
+        tail_plan["report"]["inferred_archive_boundaries"] = inferred
+        order.extend(replacements.get(name, name) for name in tail_plan["order"]
+                     if name not in omitted or name in replacements)
         text_pieces.extend([va, size, "library", name] for va, size, name in tail_plan["library_sections"])
         text_pieces.extend([va, size, "project", name] for va, size, name in tail_plan["project_sections"])
         stub_names.update(n for n, _, _ in tail_fills)

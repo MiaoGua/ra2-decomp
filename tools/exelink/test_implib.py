@@ -54,6 +54,21 @@ class ImplibTests(unittest.TestCase):
         self.assertEqual(seen["_BinkOpen@8"], (1, 0))      # IMPORT_NAME: imported as written
         self.assertEqual(seen["_ByOrdinal@4"], (0, 7))     # by ordinal
 
+    def test_build_from_def_preserves_named_hint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            definition, output = Path(tmp) / "b.def", Path(tmp) / "b.lib"
+            definition.write_text(DEF.replace("; trailing comment", "; hint=15"))
+            implib.build_from_def(definition, output)
+            imports = {b[20:].split(b"\0")[0]: struct.unpack_from("<HH", b, 16)
+                       for _, b in members(output.read_bytes()) if b.startswith(b"\0\0\xff\xff")}
+        self.assertEqual(imports, {b"_BinkClose@4": (15, 4), b"_BinkOpen@8": (0, 4),
+                                   b"_ByOrdinal@4": (7, 0)})
+
+    def test_invalid_named_import_hint(self):
+        for declaration in ("_x ; hint=-1", "_x ; hint=65536", "_x @7 ; hint=0"):
+            with self.subTest(declaration=declaration), self.assertRaises(ValueError):
+                implib.parse_def("LIBRARY x\nEXPORTS\n" + declaration)
+
     def test_linker_members_index_every_symbol(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "b.lib"

@@ -71,10 +71,11 @@ class LinkProbeTests(unittest.TestCase):
         w.add_code_comdat(["?stub_b@@YAXXZ"], 5, 1)
         w.add_code_comdat(["@fast@8"], 4, 4)
         w.add_code_comdat(["_c_name"], 16, 16)          # same size and bytes as below: NOICF keeps both
-        w.add_code_comdat(["_c_twin"], 16, 16)
+        w.add_code_alignment("_archive_start", 16)
+        w.add_code_comdat(["_c_twin"], 16, 1)
         w.add_code_comdat(["_dropped"], 16, 16)          # neither ordered nor referenced: /OPT:REF drops it
         w.add_alias("?alias@@YAXXZ", "_c_name")
-        order = ["_entry", "?stub_b@@YAXXZ", "@fast@8", "_c_twin", "_c_name"]
+        order = ["_entry", "?stub_b@@YAXXZ", "@fast@8", "_archive_start", "_c_twin", "_c_name"]
         w.set_anchor(order + ["?alias@@YAXXZ"])
         _, env = link_diag.toolenv()
         with tempfile.TemporaryDirectory() as tmp:
@@ -90,6 +91,7 @@ class LinkProbeTests(unittest.TestCase):
         self.assertEqual(publics["_entry"], 0x401000)
         self.assertEqual(publics["?stub_b@@YAXXZ"], 0x401003)   # align 1: right after a 3-byte COMDAT
         self.assertEqual(publics["@fast@8"], 0x401008)          # align 4
+        self.assertEqual(publics["_archive_start"], publics["_c_twin"])  # empty marker aligns the ALIGN_1 body
         self.assertEqual(publics["_c_twin"], 0x401010)          # ordered before _c_name
         self.assertEqual(publics["_c_name"], 0x401020)          # not folded into its twin
         self.assertEqual(publics["?alias@@YAXXZ"], 0x401020)    # weak alias resolves to its target

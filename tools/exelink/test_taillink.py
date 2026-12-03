@@ -132,6 +132,24 @@ class PlanTailTests(unittest.TestCase):
 
 
 class ThunkRunTests(unittest.TestCase):
+    def test_singleton_needs_a_matching_call_and_an_unclaimed_iat_jump(self):
+        base, slot = 0x401000, 0x7E10CC
+        text = b"\x55" + b"\xff\x25" + struct.pack("<I", slot) + b"\xc3"
+        va = base + 1
+        name = "_Isolated@0"
+        ident = {"stats": {"tail_start": hex(base)}, "sections": []}
+
+        def discover(hints, runs=(), slots=None):
+            return tail_layout.isolated_thunks(base, text, ident, runs, slots or {slot: name}, hints)
+
+        self.assertEqual(discover({name: va}), [(va, slot)])
+        self.assertFalse(discover({}))
+        self.assertFalse(discover({name: va + 1}))
+        self.assertFalse(discover({name: va}, slots={slot + 4: name}))
+        self.assertFalse(discover({name: va}, runs=[(va + 32, slot)]))
+        ident["sections"].append({"addr": hex(va), "len": 6})
+        self.assertFalse(discover({name: va}))
+
     def test_runs_before_the_tail_and_in_gaps(self):
         jmp = lambda slot: b"\xff\x25" + struct.pack("<I", slot)
         text = b"\xcc" * 4 + jmp(0x7E1000) + jmp(0x7E1004) + b"\x55" * 10 + jmp(0x7E1008) + b"\xcc" * 2

@@ -137,6 +137,25 @@ class ComdatizeTests(unittest.TestCase):
         out = comdatize.split(two_routine_object(align=16), "_second")
         self.assertEqual([coffgen.section_alignment(out, i) for i in (1, 2)], [16, 16])
 
+    def test_adjacent_matched_bodies_restore_an_independent_link_boundary(self):
+        obj = two_routine_object(second_at=0x11, align=16)
+        rows = {"_first": (0x1000, 0x11), "_second": (0x1020, 8)}
+        out = comdatize.split_matched_boundaries(obj, rows)
+        self.assertEqual(coffgen.section_alignment(out, 2), 16)
+        self.assertIn((0, 2), [(s[2], s[3]) for s in coffgen.read_symbols(out) if s[1] == "_second"])
+        for size, following in ((0x10, 0x1020), (0x11, 0x1011), (0x11, 0x1030)):
+            with self.subTest(size=size, following=following):
+                rows = {"_first": (0x1000, size), "_second": (following, 8)}
+                self.assertEqual(comdatize.split_matched_boundaries(obj, rows), obj)
+
+    def test_original_module_alignment_applies_to_live_heads_only(self):
+        obj = comdatize.retire(two_routine_object(align=4), {"_second"})
+        result, _ = comdatize.comdatize(obj, object_alignment=16)
+        self.assertEqual([coffgen.section_alignment(result, i) for i in (1, 2)], [16, 4])
+        stricter = coffgen.set_alignment(ml_shaped_object(), 1, 256)
+        result, _ = comdatize.comdatize(stricter, object_alignment=16)
+        self.assertEqual(coffgen.section_alignment(result, 1), 256)
+
     def test_retired_routine_gets_a_section_of_its_own_as_a_static(self):
         out = comdatize.ungroup_retired(comdatize.comdatize(comdatize.retire(two_routine_object(), {"_second"}))[0])
         symbols = {s[1]: s for s in coffgen.read_symbols(out)}

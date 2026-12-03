@@ -39,6 +39,25 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(stubgen.native_text_padding(0x40100a, b"\x90" * 6, 16), 0)
         self.assertEqual(stubgen.native_text_padding(0x401007, b"\x33\xc0\xc3" + b"\xcc" * 6, 16), 6)
 
+    def test_inferred_boundary_needs_complete_distinct_archive_run_and_identified_neighbors(self):
+        a = dict(addr="0x401000", len=0x11, library="A")
+        b = dict(addr="0x401020", len=7, library="B")
+        c = dict(addr="0x401027", len=3, library="B")
+        placed = {0x401000, 0x401020, 0x401027}
+        self.assertEqual(stubgen.archive_run_boundaries([a, b, c], placed), {(0x401011, 15): "B"})
+        for secs, present in (([a, b, dict(c, library="A")], placed), ([dict(a, library="B"), b, c], placed),
+                              ([a, dict(b, inferred_by_order=True), c], placed), ([dict(a, inferred_by_order=True), b, c], placed),
+                              ([a, b, c], placed - {0x401000}), ([a, b, c], placed - {0x401027}),
+                              ([a, dict(b, len=6), c], placed)):
+            self.assertFalse(stubgen.archive_run_boundaries(secs, present))
+
+    def test_archive_boundary_preserves_mixed_or_rejected_gaps(self):
+        start = 0x401011
+        self.assertTrue(stubgen.archive_paragraph(start, b"\xcc" * 15, set()))
+        self.assertFalse(stubgen.archive_paragraph(start, b"\x90" + b"\xcc" * 14, set()))
+        self.assertFalse(stubgen.archive_paragraph(start, b"\xcc" * 15, {(start, 15)}))
+        self.assertFalse(stubgen.archive_paragraph(start, b"\xcc" * 14, set()))
+
     def test_only_surviving_unambiguous_archive_references_supply_tail_code(self):
         code = {("_a", 0x401007): b"\x33\xc0\xc3", ("_b", 0x401007): b"\xc3"}
         piece = {"origin": "library", "relocs": [(20, "_a@pin00401007", coffgen.REL_DIR32)]}
@@ -210,6 +229,54 @@ class AsmObjectPlanTests(unittest.TestCase):
                ["0x7C8A8E", "0x10", "0x0", "none", "crt", []]]
     MANIFEST = [{"tu": "match/asm/o.asm", "addr": "0x401000", "sym": "_Head", "len": "0x10", "status": "matched"},
                 {"tu": "match/asm/o.asm", "addr": "0x401010", "sym": "_Tail", "len": "0x10", "status": "matched"}]
+
+    def test_asm_tail_keeps_only_compiled_nops_inside_its_matching_slot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            objdir = root / "obj"
+            objdir.mkdir()
+            (objdir / "objects.json").write_text(json.dumps({"objects": [{"source": "x.asm", "object": "x.obj"}]}))
+            manifest = [dict(tu="x.asm", addr="0x401000", sym="_a", len="0xD", status="matched")]
+            for compiled, original, gap, keep in ((b"\x90" * 3, b"\x90" * 3, 3, True),
+                                                  (b"\x90" * 3, b"\xcc" * 3, 3, False),
+                                                  (b"\x90" * 3, b"\x90" * 3, 2, False),
+                                                  (b"\x90\xc3\x90", b"\x90\xc3\x90", 3, False)):
+                code = b"\xc3" * 13
+                writer = coffgen.ObjectWriter()
+                writer.add_code_comdat(["_a"], 16, fill=code + compiled)
+                (objdir / "x.obj").write_bytes(writer.build())
+                class Retail:
+                    def fill(self, va, size):
+                        return (code + original)[va - 0x401000:va - 0x401000 + size]
+
+                result = stubgen.plan(objdir, set(), root / "out", manifest=manifest,
+                                      extents=[["0x401000", "0xD", hex(gap), "nop", "engine", []]],
+                                      symbol_bindings={}, retail=Retail())
+                self.assertEqual(result["text_pieces"], [[0x401000, 16 if keep else 13, "project", "_a"]])
+                self.assertEqual(bool(result["hybrid_padding_trimmed"]), not keep)
+
+    def test_renamed_asm_provider_uses_its_own_section_when_trimming(self):
+        from test_hybrid import FakeRetail
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cpp = coffgen.ObjectWriter()
+            cpp.add_code_comdat(["_first"], 16, fill=0xc3)
+            cpp.add_code_comdat(["_method"], 16, fill=0xcc)
+            asm = coffgen.ObjectWriter()
+            asm.add_code_comdat(["_method"], 16, fill=b"\xc3" * 13 + b"\x90" * 3)
+            (root / "a.obj").write_bytes(cpp.build())
+            (root / "b.obj").write_bytes(asm.build())
+            (root / "objects.json").write_text(json.dumps({"objects": [{"source": "a.cpp", "object": "a.obj"},
+                                                                      {"source": "b.asm", "object": "b.obj"}]}))
+            extents = [["0x401000", "0x10", "0", "none", "engine", []], ["0x401010", "0xd", "3", "mixed", "engine", []]]
+            manifest = [dict(tu="a.cpp", addr="0x401000", len="0x10", sym="_first", status="matched"),
+                        dict(tu="b.asm", addr="0x401010", len="0xd", sym="_method", status="matched")]
+            retail = FakeRetail()
+            retail.patch(0x401000, b"\xc3" * 29 + b"\x91" * 3)
+            result = stubgen.plan(root, set(), root / "out", manifest=manifest, extents=extents,
+                                  symbol_bindings={}, retail=retail)
+            self.assertIn([0x401010, 13, "project", "?dup_00401010@@YAXXZ"], result["text_pieces"])
+            self.assertEqual(result["hybrid_padding_trimmed"], ["0x401010"])
 
     def test_interior_routine_shares_the_head_placement(self):
         with tempfile.TemporaryDirectory() as tmp:

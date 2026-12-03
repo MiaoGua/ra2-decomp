@@ -117,6 +117,33 @@ def thunk_runs(tail_base, tail, text_base, text, gaps):
     return out
 
 
+def isolated_thunks(text_base, text, ident, runs, slot_names, hints):
+    """Singletons proved by a named call target and the independent import slot.
+
+    A CRT wrapper can jump through the same IAT slot as an import thunk. Keep
+    identified CRT code and each import's established thunk address.
+    """
+    used_slots = {slot for _, slot in runs}
+    occupied = [(va, va + 6) for va, _ in runs]
+    for sec in ident["sections"]:
+        va = int(sec["addr"], 16)
+        occupied.append((va, va + sec["len"]))
+    start = int(ident["stats"]["tail_start"], 16)
+    found = []
+    for slot, name in slot_names.items():
+        va = hints.get(name)
+        if va is None or va < start or slot in used_slots:
+            continue
+        offset = va - text_base
+        if text[offset:offset + 6] != b"\xff\x25" + struct.pack("<I", slot):
+            continue
+        if any(a < va + 6 and va < b for a, b in occupied):
+            continue
+        found.append((va, slot))
+        occupied.append((va, va + 6))
+    return found
+
+
 def build(libdir, hints=None):
     ident = crt_ident.run(libdir, None, hints)
     import os
@@ -130,9 +157,11 @@ def build(libdir, hints=None):
     _, bink = implib.parse_def((paths.BINKDEF).read_text(encoding="latin-1"))
     names.update({("binkw32", e if isinstance(e, str) else e[0]): (e if isinstance(e, str) else e[0]) for e in bink})
     thunks, unnamed = [], 0
-    for va, slot in thunk_runs(tail_base, None, text[1], text_bytes, ident["gaps"]):
-        entry = slots.get(slot)
-        sym = names.get((entry[0], entry[1])) if entry else None
+    runs = thunk_runs(tail_base, None, text[1], text_bytes, ident["gaps"])
+    slot_names = {slot: names[entry] for slot, entry in slots.items() if entry in names}
+    isolated = isolated_thunks(text[1], text_bytes, ident, runs, slot_names, hints or {})
+    for va, slot in sorted(runs + isolated):
+        sym = slot_names.get(slot)
         unnamed += sym is None
         thunks.append({"addr": f"0x{va:08X}", "name": sym})
     sections = []

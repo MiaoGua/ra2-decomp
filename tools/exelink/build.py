@@ -15,6 +15,7 @@ build/exelink/obj/objects.json, the object index the link reads:
 Usage: uv run tools/exelink/build.py [--jobs N] [--only src/a.cpp ...]
 """
 import argparse
+import csv
 import json
 import shutil
 import sys
@@ -28,6 +29,7 @@ import paths  # noqa: E402
 import check  # noqa: E402
 import coffgen  # noqa: E402
 import comdatize  # noqa: E402
+import asm_layout  # noqa: E402
 
 
 def sources():
@@ -59,8 +61,11 @@ def main(argv=None):
 
     def one(src):
         rel = src.relative_to(paths.ROOT)
-        obj, log = check.compile_source(src, headers=headers, out=objdir / rel.with_suffix(".obj"),
-                                        extra=() if src.suffix == ".asm" else ("/Gy",))
+        target = objdir / rel.with_suffix(".obj")
+        if src.suffix == ".asm":
+            obj, log = asm_layout.assemble(src, target)
+        else:
+            obj, log = check.compile_source(src, headers=headers, out=target, extra=("/Gy",))
         if obj is None:
             failed.append((rel.as_posix(), log.strip().splitlines()[-3:]))
         elif src.suffix == ".asm":
@@ -72,14 +77,26 @@ def main(argv=None):
             list(pool.map(one, todo))
     finally:
         shutil.rmtree(headers, ignore_errors=True)
+    # Source MATCH extents distinguish an independently aligned original object from routines
+    # the archive kept back-to-back in one code segment.
+    matches = {}
+    with (paths.ROOT / "data/manifest.csv").open() as stream:
+        for row in csv.DictReader(stream):
+            if row["source"].endswith(".asm"):
+                matches.setdefault(row["source"], {})[row["symbol"]] = int(row["address"], 0), int(row["size"])
     rebuilt = reconstructed_routines(objdir)
     for src, obj in assembled:   # MASM writes one plain .text; make it a COMDAT /ORDER can place
         data = obj.read_bytes()
-        for symbol in starts.get(src.relative_to(paths.ROOT).as_posix(), ()):
+        rel = src.relative_to(paths.ROOT).as_posix()
+        for symbol in starts.get(rel, ()):
             data = comdatize.split(data, symbol)
         if not check.is_reconstructed(src):
             data = comdatize.retire(data, rebuilt)
-        obj.write_bytes(comdatize.ungroup_retired(comdatize.comdatize(data)[0]))
+            data = comdatize.split_matched_boundaries(data, matches.get(rel, {}))
+        # Original standalone assembly inputs start at paragraph boundaries. A section split
+        # from an archive (or a simplified ML .CODE segment) can have weaker COFF alignment.
+        # stubgen caps this at the fixed address for a packed contribution inside an object.
+        obj.write_bytes(comdatize.ungroup_retired(comdatize.comdatize(data, object_alignment=16)[0]))
     objects = []
     for src in sources():
         rel = src.relative_to(paths.ROOT)

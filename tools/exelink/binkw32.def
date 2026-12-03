@@ -3,20 +3,22 @@
 ; is an interface description only; no Bink SDK material. Each name is both the
 ; linker symbol (the __stdcall decoration of BinkOpen etc.) and the exact import
 ; name retail uses; tools/exelink/implib.py builds binkw32.lib from this file with
-; the plain NAME import type. (Do not feed it to LIB /DEF: LIB records the
-; "no prefix" type and would import "BinkOpen@8".)
+; the plain NAME import type. Each hint is the zero-based index in the export
+; name pointer table of BINKW32.DLL (83 named exports, SHA-256
+; 1fd7ef7873c8a3be7e2f127b306d0d24d7d88e20cf9188894eff87b5af0d495f).
+; LIB /DEF records the "no prefix" type and would import "BinkOpen@8".
 LIBRARY binkw32
 EXPORTS
-  _BinkClose@4
-  _BinkCopyToBuffer@28
-  _BinkDDSurfaceType@4
-  _BinkDoFrame@4
-  _BinkGetError@0
-  _BinkGoto@12
-  _BinkNextFrame@4
-  _BinkOpen@8
-  _BinkOpenDirectSound@4
-  _BinkPause@8
-  _BinkSetSoundSystem@8
-  _BinkSetVolume@8
-  _BinkWait@4
+  _BinkClose@4 ; hint=15
+  _BinkCopyToBuffer@28 ; hint=17
+  _BinkDDSurfaceType@4 ; hint=18
+  _BinkDoFrame@4 ; hint=19
+  _BinkGetError@0 ; hint=20
+  _BinkGoto@12 ; hint=29
+  _BinkNextFrame@4 ; hint=32
+  _BinkOpen@8 ; hint=33
+  _BinkOpenDirectSound@4 ; hint=34
+  _BinkPause@8 ; hint=38
+  _BinkSetSoundSystem@8 ; hint=48
+  _BinkSetVolume@8 ; hint=51
+  _BinkWait@4 ; hint=52
