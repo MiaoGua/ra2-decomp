@@ -16912,16 +16912,14 @@ static inline wchar_t const * Wonline_Text(char const * label, int line) { retur
 bool __fastcall Create_WOL_Game(void)
 {
 	Wstring password;
-	bool test = Options.ScreenWidth >= 1024;
-	if (test) Session.WOLLimitResolution = false;
+	if (Options.ScreenWidth >= 1024) Session.WOLLimitResolution = false;
 	CreateGameDialogControl control(Session.WOLLimitResolution, Game::ObserverMode == 1);
 	g_GameStartRequested = false;
 	if (Is_Internal_Session()) {
 		g_MaxPlayers = 2;
 	} else {
 		Darken_Surface(NULL, true);
-		test = Run_Dialog_Control(0xC3, WOL_New_Game_Dialog_Proc, &control) == IDCANCEL;
-		if (test) return false;
+		if (Run_Dialog_Control(0xC3, WOL_New_Game_Dialog_Proc, &control) == IDCANCEL) return false;
 		password = control.Text;
 		password.replace(" ", "_");
 	}
@@ -16931,8 +16929,7 @@ bool __fastcall Create_WOL_Game(void)
 	sprintf((char *)channel.name, "%s's_game", g_NickName.c_str());
 	channel.type = 41;
 	channel.minUsers = 1;
-	test = g_MaxPlayers < 2;
-	if (test) g_MaxPlayers = 6;
+	if (g_MaxPlayers < 2) g_MaxPlayers = 6;
 	strcpy((char *)channel.key, password.get());
 	channel.maxUsers = g_MaxPlayers;
 	char user_options[80];
@@ -16940,24 +16937,26 @@ bool __fastcall Create_WOL_Game(void)
 	Encode_Channel_ExInfo(user_options);
 	user_options[40] = 0;
 	strcpy((char *)channel.exInfo, user_options);
+	unsigned long & channel_flags = channel.reserved;
 	if (Is_WDT_Session()) {
 		channel.tournament = 1;
-		channel.reserved |= 0x1000;
+		channel_flags |= 0x1000;
 	} else if (Is_Internal_Session()) {
 		if (Is_Quick_Coop_Selected()) channel.tournament = 0;
 		else channel.tournament = 1;
-		channel.reserved |= 0x800;
+		channel_flags |= 0x800;
 	} else {
 		channel.tournament = control.Flag10;
-		if (control.Flag11) channel.reserved |= 0x100;
+		if (control.Flag11) channel_flags |= 0x100;
 		Session.WOLLimitResolution = control.Flag12;
-		if (control.Flag12) channel.reserved |= Options.ScreenWidth == 800 ? 0x400 : 0x200;
+		if (control.Flag12) channel_flags |= Options.ScreenWidth == 800 ? 0x400 : 0x200;
 	}
-	channel.reserved += g_CurrentLobby;
+	channel_flags += g_CurrentLobby;
 	Leave_Channel(0xC0, false);
-	Session.MPGameMode = First_Game_Mode();
-	Session.Options.MPModeIndex = Session.MPGameMode->MPModeIndex;
-	Session.MPGameMode->OnGameModeActivated();
+	MultiplayerGameMode *& active_mode = Session.MPGameMode;
+	active_mode = First_Game_Mode();
+	Session.Options.MPModeIndex = active_mode->MPModeIndex;
+	active_mode->OnGameModeActivated();
 	Set_Scenario_Info_From_Index(0);
 	Clear_Vector(&Session.Players);
 	Clear_Slot_Lists();
@@ -16994,14 +16993,12 @@ bool __fastcall Create_WOL_Game(void)
 	Seat_First_Player(0);
 	wcscpy(Session.GameName, name.get());
 	HRESULT result = g_pChat->RequestChannelCreate(&channel);
-	test = result == 0x800401F8;
-	if (test) {
+	if (result == 0x800401F8) {
 		ODMessageBox(Wonline_Text("TXT_BAD_CHANKEY", 0x2E0D), 0, WOL_Dialog_Wait_Callback, false);
 		Close_Wonline_Wait(0x80);
 		return false;
 	}
-	test = result != 0;
-	if (test) {
+	if (result != 0) {
 		ODMessageBox(Wonline_Text("TXT_CANTCREATE_CHAN", 0x2E13), 0, WOL_Dialog_Wait_Callback, false);
 		Close_Wonline_Wait(0x80);
 		return false;
@@ -17011,8 +17008,7 @@ bool __fastcall Create_WOL_Game(void)
 	Close_Wonline_Wait(0x80);
 	Show_Wait_Window(4, title, true);
 	int index = Player_Name_To_Index(g_NickName);
-	test = index < 0;
-	if (test) return false;
+	if (index < 0) return false;
 	User * user = NULL;
 	g_UserList.getPointer(&user, index);
 	who->Address = WOL_User_Address(user);
@@ -17025,13 +17021,12 @@ bool __fastcall Create_WOL_Game(void)
 		Darken_Surface(NULL, true);
 		Load_Game_Setup_Art();
 		HWND dialog = UI::BeginDialog(0xC2, WOL_Game_Options_Proc, 0);
-		Session.MPGameMode->OnGameModeDeactivated();
-		Session.MPGameMode->OnGameModeActivated();
-		Session.MPGameMode->ApplyScenarioSelection();
-		Session.MPGameMode->UnfixAlliances();
+		active_mode->OnGameModeDeactivated();
+		active_mode->OnGameModeActivated();
+		active_mode->ApplyScenarioSelection();
+		active_mode->UnfixAlliances();
 		ShowWindow(dialog, SW_SHOWNORMAL);
-		test = window != NULL;
-		if (test) ShowWindow(window, SW_HIDE);
+		if (window != NULL) ShowWindow(window, SW_HIDE);
 	}
 	return true;
 }

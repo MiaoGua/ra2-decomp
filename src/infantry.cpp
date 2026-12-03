@@ -1866,10 +1866,7 @@ bool InfantryClass::Random_Animate(void)
 	return(false);
 }
 
-static inline Point2D Cell_Fraction(Coord const & x, Coord const & y)
-{
-	return Point2D(x.X & (CELL_LEPTON_W - 1), y.Y & (CELL_LEPTON_H - 1));
-}
+#include "coordlep.h"
 
 static inline DirType Coord_Direction(Coord const & coord1, Coord const & coord2)
 {
@@ -1902,7 +1899,7 @@ void InfantryClass::Scatter(Coord const & threat, bool forced, bool nokidding)
 			toface = Dir_Facing(Coord_Direction(threat, PositionCoord));
 			toface = (FacingType)(toface + Random_Pick(FACING_FIRST, FACING_180) - FACING_90);
 		} else {
-			Point2D coord = Cell_Fraction(Center_Coord(), Center_Coord());
+			Point2D coord = Point2D(Coord_XLepton(Center_Coord()), Coord_YLepton(Center_Coord()));
 
 			if (coord != Point2D(CELL_LEPTON_W / 2, CELL_LEPTON_H / 2)) {
 				toface = ::Direction(Point2D(CELL_LEPTON_W / 2, CELL_LEPTON_H / 2), coord).As_Dir8();

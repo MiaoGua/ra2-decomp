@@ -283,11 +283,6 @@ namespace OwnerDraw {
 int __fastcall DrawWideText(Surface * surface, wchar_t const * text, LTRBStruct * rect, BitFont * font, unsigned color, int a, int flags, int b, int c, int d);
 }
 
-inline RGBClass Int_To_RGB(unsigned short color)
-{
-	return RGBClass(color >> DSurface::RedRight << DSurface::RedLeft, color >> DSurface::GreenRight << DSurface::GreenLeft, color >> DSurface::BlueRight << DSurface::BlueLeft);
-}
-
 // FUNCTION: GAMEMD 0x00554280
 inline void __fastcall DrawLoadScreenText(wchar_t const * text, Surface * surface, Rect * rect, unsigned short color, int a)
 {
@@ -297,7 +292,7 @@ inline void __fastcall DrawLoadScreenText(wchar_t const * text, Surface * surfac
 	bounds.Top = rect->Y;
 	bounds.Right = rect->X + rect->Width;
 	bounds.Bottom = rect->Y + rect->Height;
-	RGBClass rgb = Int_To_RGB(color);
+	RGBClass rgb = DSurface::Deconstruct_Hicolor_Pixel(color);
 	OwnerDraw::DrawWideText(surface, text, &bounds, font, (((rgb.Get_Blue() << 8) | rgb.Get_Green()) << 8) | rgb.Get_Red(), a, 0xc, 0, 0, 0);
 }
 
@@ -306,121 +301,38 @@ static inline bool Is_Observer(void)
 	return (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.Players[0]->Slot.SpectatorFlag == -1;
 }
 
-static void Background_Name(char * name, int country)
+// A zero observer line selects by country. Each successive country lookup is two source lines later.
+static inline wchar_t const * Load_Country_Text(int country, int first_line, int observer_line,
+	char const * usa, char const * korea, char const * france, char const * germany, char const * uk,
+	char const * libya, char const * iraq, char const * cuba, char const * russia, char const * yuri)
 {
-	char const * res = (VideoModeWidth == Display_SmallLayoutWidth) ? LoadProg_Resolution640 : LoadProg_Resolution800;
-	if (Is_Observer()) {
-		sprintf(name, LoadProg_ObserverShapeFormat, res);
+	wchar_t const * text;
+	if (observer_line != 0 && Is_Observer()) {
+		text = StringTable::LoadString("Name:Observer", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", observer_line);
 	} else if (country == 0) {
-		sprintf(name, LoadProg_UnitedStatesShapeFormat, res);
+		text = StringTable::LoadString(usa, NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", first_line);
 	} else if (country == 1) {
-		sprintf(name, LoadProg_KoreaShapeFormat, res);
+		text = StringTable::LoadString(korea, NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", first_line + 2);
 	} else if (country == 2) {
-		sprintf(name, LoadProg_FranceShapeFormat, res);
+		text = StringTable::LoadString(france, NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", first_line + 4);
 	} else if (country == 3) {
-		sprintf(name, LoadProg_GermanyShapeFormat, res);
+		text = StringTable::LoadString(germany, NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", first_line + 6);
 	} else if (country == 4) {
-		sprintf(name, LoadProg_UnitedKingdomShapeFormat, res);
+		text = StringTable::LoadString(uk, NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", first_line + 8);
 	} else if (country == 5) {
-		sprintf(name, LoadProg_LibyaShapeFormat, res);
+		text = StringTable::LoadString(libya, NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", first_line + 10);
 	} else if (country == 6) {
-		sprintf(name, LoadProg_IraqShapeFormat, res);
+		text = StringTable::LoadString(iraq, NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", first_line + 12);
 	} else if (country == 7) {
-		sprintf(name, LoadProg_CubaShapeFormat, res);
+		text = StringTable::LoadString(cuba, NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", first_line + 14);
 	} else if (country == 8) {
-		sprintf(name, LoadProg_RussiaShapeFormat, res);
+		text = StringTable::LoadString(russia, NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", first_line + 16);
 	} else if (country == 9) {
-		sprintf(name, LoadProg_YuriShapeFormat, res);
-	}
-}
-
-static wchar_t const * Country_Name(int country)
-{
-	wchar_t const * name;
-	if (Is_Observer()) {
-		name = StringTable::LoadString("Name:Observer", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xb2);
-	} else if (country == 0) {
-		name = StringTable::LoadString("Name:Americans", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xb7);
-	} else if (country == 1) {
-		name = StringTable::LoadString("Name:Alliance", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xb9);
-	} else if (country == 2) {
-		name = StringTable::LoadString("Name:French", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xbb);
-	} else if (country == 3) {
-		name = StringTable::LoadString("Name:Germans", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xbd);
-	} else if (country == 4) {
-		name = StringTable::LoadString("Name:British", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xbf);
-	} else if (country == 5) {
-		name = StringTable::LoadString("Name:Africans", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xc1);
-	} else if (country == 6) {
-		name = StringTable::LoadString("Name:Arabs", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xc3);
-	} else if (country == 7) {
-		name = StringTable::LoadString("Name:Confederation", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xc5);
-	} else if (country == 8) {
-		name = StringTable::LoadString("Name:Russians", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xc7);
-	} else if (country == 9) {
-		name = StringTable::LoadString("Name:YuriCountry", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xc9);
+		text = StringTable::LoadString(yuri, NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", first_line + 18);
 	} else {
-		name = NULL;
+		text = NULL;
 	}
-	return name;
-}
-
-static wchar_t const * Country_Unit_Name(int country)
-{
-	wchar_t const * name;
-	if (country == 0) {
-		name = StringTable::LoadString("Name:Para", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xf7);
-	} else if (country == 1) {
-		name = StringTable::LoadString("Name:BEAGLE", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xf9);
-	} else if (country == 2) {
-		name = StringTable::LoadString("Name:GTGCAN", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xfb);
-	} else if (country == 3) {
-		name = StringTable::LoadString("Name:TNKD", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xfd);
-	} else if (country == 4) {
-		name = StringTable::LoadString("Name:SNIPE", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0xff);
-	} else if (country == 5) {
-		name = StringTable::LoadString("Name:DTRUCK", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x101);
-	} else if (country == 6) {
-		name = StringTable::LoadString("Name:DESO", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x103);
-	} else if (country == 7) {
-		name = StringTable::LoadString("Name:TERROR", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x105);
-	} else if (country == 8) {
-		name = StringTable::LoadString("Name:TTNK", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x107);
-	} else if (country == 9) {
-		name = StringTable::LoadString("Name:YURI", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x109);
-	} else {
-		name = NULL;
-	}
-	return name;
-}
-
-static wchar_t const * Country_Brief(int country)
-{
-	wchar_t const * brief;
-	if (country == 0) {
-		brief = StringTable::LoadString("LoadBrief:USA", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x12a);
-	} else if (country == 1) {
-		brief = StringTable::LoadString("LoadBrief:Korea", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x12c);
-	} else if (country == 2) {
-		brief = StringTable::LoadString("LoadBrief:French", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x12e);
-	} else if (country == 3) {
-		brief = StringTable::LoadString("LoadBrief:Germans", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x130);
-	} else if (country == 4) {
-		brief = StringTable::LoadString("LoadBrief:British", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x132);
-	} else if (country == 5) {
-		brief = StringTable::LoadString("LoadBrief:Lybia", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x134);
-	} else if (country == 6) {
-		brief = StringTable::LoadString("LoadBrief:Iraq", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x136);
-	} else if (country == 7) {
-		brief = StringTable::LoadString("LoadBrief:Cuba", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x138);
-	} else if (country == 8) {
-		brief = StringTable::LoadString("LoadBrief:Russia", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x13a);
-	} else if (country == 9) {
-		brief = StringTable::LoadString("LoadBrief:YuriCountry", NULL, "D:\\ra2mdpost\\LdPrgMgr.cpp", 0x13c);
-	} else {
-		brief = NULL;
-	}
-	return brief;
+	return text;
 }
 
 static Rect Brief_Rect(int high_res_y)
@@ -439,6 +351,22 @@ static Rect Brief_Rect(int high_res_y)
 	}
 	OffsetRectForCenteredLoadScreen(&rect);
 	return rect;
+}
+
+static inline void Draw_Load_Shape(LoadProgressMgr & manager, ConvertClass * drawer, SHPStruct * shape,
+	Point2D const & point, Rect const & clip)
+{
+	Draw_Shape(*manager.ProgressSurface, *drawer, (ShapeSet *)shape, 0, point, clip, SHAPE_WIN_REL);
+}
+
+static inline void Draw_Load_Bar(LoadProgressMgr & manager, ConvertClass * drawer, SHPStruct * shape, Point2D const & point,
+	Rect const & clip, Rect const & bar, int color)
+{
+	if (shape != NULL) {
+		Draw_Load_Shape(manager, drawer, shape, point, clip);
+	} else {
+		manager.ProgressSurface->Fill_Rect(clip, bar, color);
+	}
 }
 
 // FUNCTION: GAMEMD 0x00552D60
@@ -480,19 +408,11 @@ void LoadProgressMgr::Draw(void)
 		ConvertClass * loadbar_drawer = Get_Singleplayer_Load_Bar_Convert();
 
 		Point2D pt(TitleBarRect.X, TitleBarRect.Y);
-		if (TitleBarSHP != NULL) {
-			Draw_Shape(*ProgressSurface, *titlebar_drawer, (ShapeSet *)TitleBarSHP, 0, pt, rect, SHAPE_WIN_REL);
-		} else {
-			ProgressSurface->Fill_Rect(rect, TitleBarRect, color);
-		}
+		Draw_Load_Bar(*this, titlebar_drawer, TitleBarSHP, pt, rect, TitleBarRect, color);
 		pt.Y = LoadBarSHPRect.Y;
-		Draw_Shape(*ProgressSurface, *screen_drawer, (ShapeSet *)LoadScreenSHP, 0, pt, rect, SHAPE_WIN_REL);
+		Draw_Load_Shape(*this, screen_drawer, LoadScreenSHP, pt, rect);
 		pt.Y = LoadScreenSHPRect.Y;
-		if (LoadBarSHP != NULL) {
-			Draw_Shape(*ProgressSurface, *loadbar_drawer, (ShapeSet *)LoadBarSHP, 0, pt, rect, SHAPE_WIN_REL);
-		} else {
-			ProgressSurface->Fill_Rect(rect, LoadScreenSHPRect, color);
-		}
+		Draw_Load_Bar(*this, loadbar_drawer, LoadBarSHP, pt, rect, LoadScreenSHPRect, color);
 
 		pt.X = TitleBarRect.X + 10;
 		pt.Y = TitleBarRect.Y + 10;
@@ -510,13 +430,12 @@ void LoadProgressMgr::Draw(void)
 			}
 			wchar_t buffer[2048];
 			wcscpy(buffer, LoadBriefing);
-			RGBClass rgb = scheme->HSV;
+			RGBClass const & rgb = scheme->HSV;
 			int text_color = DSurface::Build_Hicolor_Pixel(rgb);
 			int width = 0;
 			int height = 0;
 			BitFont::Instance->GetTextDimension(buffer, &width, &height, 400);
-			Rect text_rect;
-			text_rect = Rect(pt.X, pt.Y, width, height);
+			Rect text_rect(pt.X, pt.Y, width, height);
 			DrawLoadScreenTextBackground(buffer, ProgressSurface, pt, 400, 0, false);
 			DrawLoadScreenText(buffer, ProgressSurface, &text_rect, text_color, 0);
 		}
@@ -537,7 +456,30 @@ void LoadProgressMgr::Draw(void)
 			}
 		}
 		if (found == false) {
-			Background_Name(name, country);
+			char const * suffix = (VideoModeWidth == Display_SmallLayoutWidth) ? LoadProg_Resolution640 : LoadProg_Resolution800;
+			if (Is_Observer()) {
+				sprintf(name, LoadProg_ObserverShapeFormat, suffix);
+			} else if (country == 0) {
+				sprintf(name, LoadProg_UnitedStatesShapeFormat, suffix);
+			} else if (country == 1) {
+				sprintf(name, LoadProg_KoreaShapeFormat, suffix);
+			} else if (country == 2) {
+				sprintf(name, LoadProg_FranceShapeFormat, suffix);
+			} else if (country == 3) {
+				sprintf(name, LoadProg_GermanyShapeFormat, suffix);
+			} else if (country == 4) {
+				sprintf(name, LoadProg_UnitedKingdomShapeFormat, suffix);
+			} else if (country == 5) {
+				sprintf(name, LoadProg_LibyaShapeFormat, suffix);
+			} else if (country == 6) {
+				sprintf(name, LoadProg_IraqShapeFormat, suffix);
+			} else if (country == 7) {
+				sprintf(name, LoadProg_CubaShapeFormat, suffix);
+			} else if (country == 8) {
+				sprintf(name, LoadProg_RussiaShapeFormat, suffix);
+			} else if (country == 9) {
+				sprintf(name, LoadProg_YuriShapeFormat, suffix);
+			}
 			drawer = Get_Multiplayer_Load_Background_Convert();
 		}
 		LoadScreenSHP = (SHPStruct *)FileSystem_LoadWholeFileEx(name, LoadScreenSHP_loaded);
@@ -552,15 +494,17 @@ void LoadProgressMgr::Draw(void)
 		}
 		Point2D origin = Get_Rect_Top_Left(&LoadBarSHPRect);
 		if (drawer != NULL && LoadScreenSHP != NULL) {
-			Draw_Shape(*ProgressSurface, *drawer, (ShapeSet *)LoadScreenSHP, 0, origin, rect, SHAPE_WIN_REL);
+			Draw_Load_Shape(*this, drawer, LoadScreenSHP, origin, rect);
 		}
 		ColorScheme * scheme = Progress.Loading_Scheme();
-		RGBClass rgb = scheme->HSV;
+		RGBClass const & rgb = scheme->HSV;
 		int text_color = DSurface::Build_Hicolor_Pixel(rgb);
 		preview->DrawMap(*ProgressSurface);
 		delete preview;
 
-		wchar_t const * country_name = Country_Name(country);
+		wchar_t const * country_name = Load_Country_Text(country, 183, 178,
+			"Name:Americans", "Name:Alliance", "Name:French", "Name:Germans", "Name:British",
+			"Name:Africans", "Name:Arabs", "Name:Confederation", "Name:Russians", "Name:YuriCountry");
 		Rect name_rect;
 		if (VideoModeWidth == Display_SmallLayoutWidth) {
 			name_rect.Set(0x181, 0x1b4, 200, 20);
@@ -575,7 +519,9 @@ void LoadProgressMgr::Draw(void)
 
 		if (!Is_Observer()) {
 			wchar_t unit_name[128];
-			wcscpy(unit_name, Country_Unit_Name(country));
+			wcscpy(unit_name, Load_Country_Text(country, 247, 0,
+				"Name:Para", "Name:BEAGLE", "Name:GTGCAN", "Name:TNKD", "Name:SNIPE",
+				"Name:DTRUCK", "Name:DESO", "Name:TERROR", "Name:TTNK", "Name:YURI"));
 			for (wchar_t * p = unit_name; *p; ++p) {
 				if ((*p >= 'a' && *p <= 'z') || (*p >= 0xe0 && *p <= 0xfe)) {
 					*p -= 0x20;
@@ -592,7 +538,9 @@ void LoadProgressMgr::Draw(void)
 			int black = DSurface::Build_Hicolor_Pixel(BlackColor);
 			DrawLoadScreenText(unit_name, ProgressSurface, &box, black, 0);
 
-			wchar_t const * brief = Country_Brief(country);
+			wchar_t const * brief = Load_Country_Text(country, 298, 0,
+				"LoadBrief:USA", "LoadBrief:Korea", "LoadBrief:French", "LoadBrief:Germans", "LoadBrief:British",
+				"LoadBrief:Lybia", "LoadBrief:Iraq", "LoadBrief:Cuba", "LoadBrief:Russia", "LoadBrief:YuriCountry");
 			if (Session.MPGameMode != NULL && Session.MPGameMode->UsesCampaignProgression()) {
 				box = Brief_Rect(0x17c);
 			} else {

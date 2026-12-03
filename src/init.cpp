@@ -4349,14 +4349,6 @@ void Execute_Command(char const * name)
 
 namespace Game { extern bool bVideoBackBuffer; }
 
-static inline int System_Memory_Flag(bool system_memory)
-{
-	if (system_memory) {
-		return(1);
-	}
-	return(0);
-}
-
 // FUNCTION: GAMEMD 0x00533FD0
 bool Allocate_Surfaces(const Rect & hidden_rect, const Rect & composite_rect, const Rect & tile_rect, const Rect & sidebar_rect, bool hidden_first)
 {
@@ -4392,31 +4384,44 @@ bool Allocate_Surfaces(const Rect & hidden_rect, const Rect & composite_rect, co
 		SidebarSurface = NULL;
 	}
 
+	enum SurfaceMemoryRequest {
+		AllowVideoMemory,
+		RequestSystemMemory
+	};
+	struct SurfaceMemoryOption {
+		SurfaceMemoryRequest Request;
+		char const * Name;
+	};
+
+	SurfaceMemoryOption const video_memory = {AllowVideoMemory, "VRAM"};
+	SurfaceMemoryOption const system_memory = {RequestSystemMemory, "SYSTEM MEMORY"};
 	bool tile_in_system = !Game::bVideoBackBuffer;
 	bool sidebar_in_system = !Options.AllowVRAMSidebar;
 
 	if (hidden_first && hidden_rect.Is_Valid()) {
-		HiddenSurface = new DSurface(hidden_rect.Width, hidden_rect.Height, false, false);
+		HiddenSurface = new DSurface(hidden_rect.Width, hidden_rect.Height, video_memory.Request, false);
 		HiddenSurface->Fill(0);
 
 		DebugString("HiddenSurface (%dx%d) %s\n", hidden_rect.Width, hidden_rect.Height,
-					((DSurface *)HiddenSurface)->In_Video_Ram() ? "VRAM" : "SYSTEM MEMORY");
+					((DSurface *)HiddenSurface)->In_Video_Ram() ? video_memory.Name : system_memory.Name);
 	}
 
 	if (composite_rect.Is_Valid()) {
-		CompositeSurface = new DSurface(composite_rect.Width, composite_rect.Height, System_Memory_Flag(tile_in_system), true);
+		CompositeSurface = new DSurface(composite_rect.Width, composite_rect.Height,
+			tile_in_system ? system_memory.Request : video_memory.Request, true);
 		CompositeSurface->Fill(0);
 
 		DebugString("CompositeSurface (%dx%d) %s ENABLE_3D\n", composite_rect.Width, composite_rect.Height,
-					((DSurface *)CompositeSurface)->In_Video_Ram() ? "VRAM" : "SYSTEM MEMORY");
+					((DSurface *)CompositeSurface)->In_Video_Ram() ? video_memory.Name : system_memory.Name);
 	}
 
 	if (tile_rect.Is_Valid()) {
-		TileSurface = new DSurface(tile_rect.Width, tile_rect.Height, System_Memory_Flag(tile_in_system), true);
+		TileSurface = new DSurface(tile_rect.Width, tile_rect.Height,
+			tile_in_system ? system_memory.Request : video_memory.Request, true);
 		TileSurface->Fill(0);
 
 		DebugString("TileSurface (%dx%d) %s ENABLE_3D\n", tile_rect.Width, tile_rect.Height,
-					((DSurface *)TileSurface)->In_Video_Ram() ? "VRAM" : "SYSTEM MEMORY");
+					((DSurface *)TileSurface)->In_Video_Ram() ? video_memory.Name : system_memory.Name);
 	}
 
 	if ((CompositeSurface != NULL) && (TileSurface != NULL)) {
@@ -4427,33 +4432,34 @@ bool Allocate_Surfaces(const Rect & hidden_rect, const Rect & composite_rect, co
 			delete CompositeSurface;
 			delete TileSurface;
 			DebugString("Moving TileSurface and CompositeSurface into system memory\n");
-			CompositeSurface = new DSurface(composite_rect.Width, composite_rect.Height, true, true);
-			TileSurface = new DSurface(tile_rect.Width, tile_rect.Height, true, true);
+			CompositeSurface = new DSurface(composite_rect.Width, composite_rect.Height, system_memory.Request, true);
+			TileSurface = new DSurface(tile_rect.Width, tile_rect.Height, system_memory.Request, true);
 		}
 	}
 
 	if (sidebar_rect.Is_Valid()) {
-		SidebarSurface = new DSurface(sidebar_rect.Width, sidebar_rect.Height, System_Memory_Flag(sidebar_in_system), false);
+		SidebarSurface = new DSurface(sidebar_rect.Width, sidebar_rect.Height,
+			sidebar_in_system ? system_memory.Request : video_memory.Request, false);
 		SidebarSurface->Fill(0);
 
 		DebugString("SidebarSurface (%dx%d) %s\n", sidebar_rect.Width, sidebar_rect.Height,
-					((DSurface *)SidebarSurface)->In_Video_Ram() ? "VRAM" : "SYSTEM MEMORY");
+					((DSurface *)SidebarSurface)->In_Video_Ram() ? video_memory.Name : system_memory.Name);
 	}
 
 	if (!hidden_first && hidden_rect.Is_Valid()) {
-		HiddenSurface = new DSurface(hidden_rect.Width, hidden_rect.Height, false, false);
+		HiddenSurface = new DSurface(hidden_rect.Width, hidden_rect.Height, video_memory.Request, false);
 		HiddenSurface->Fill(0);
 
 		DebugString("HiddenSurface (%dx%d) %s\n", hidden_rect.Width, hidden_rect.Height,
-					((DSurface *)HiddenSurface)->In_Video_Ram() ? "VRAM" : "SYSTEM MEMORY");
+					((DSurface *)HiddenSurface)->In_Video_Ram() ? video_memory.Name : system_memory.Name);
 	}
 
 	if (hidden_rect.Is_Valid()) {
-		AlternateSurface = new DSurface(hidden_rect.Width, hidden_rect.Height, true, false);
+		AlternateSurface = new DSurface(hidden_rect.Width, hidden_rect.Height, system_memory.Request, false);
 		AlternateSurface->Fill(0);
 
 		DebugString("AlternateSurface (%dx%d) %s\n", hidden_rect.Width, hidden_rect.Height,
-					((DSurface *)AlternateSurface)->In_Video_Ram() ? "VRAM" : "SYSTEM MEMORY");
+					((DSurface *)AlternateSurface)->In_Video_Ram() ? video_memory.Name : system_memory.Name);
 	}
 
 	return(true);
