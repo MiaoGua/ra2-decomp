@@ -55,6 +55,59 @@ class FakeRetail(hybrid.Retail):
         raise AssertionError(va)
 
 
+class SplitDebugTests(unittest.TestCase):
+    def setUp(self):
+        self.retail = FakeRetail()
+        self.start = RDATA + 0x20
+        self.misc_at = len(self.retail.pe)
+        self.misc = struct.pack("<III", 1, 20, 0) + b"toy.dbg\0"
+        self.retail.pe.extend(self.misc)
+        struct.pack_into("<H", self.retail.pe, 0x80 + 22, 0x0200)
+        struct.pack_into("<I", self.retail.pe, 0x80 + 8, 123)
+        self.entry = 0x80 + 0x78 + 6 * 8
+        struct.pack_into("<II", self.retail.pe, self.entry, self.start - hybrid.IMAGE_BASE, 28)
+        records = [(4, 20), (3, 19395 * 16), (2, 0x1cd2608)]
+        self.raw = bytearray()
+        offset = self.misc_at
+        for kind, size in records:
+            self.raw.extend(struct.pack("<IIHHIIII", 0, 123, 0, 0, kind, size, 0, offset))
+            offset += size
+        self.retail.patch(self.start, self.raw)
+
+    def test_stripped_records_and_native_paragraph_padding(self):
+        piece = hybrid.split_debug_directory(self.retail)
+        self.assertEqual((piece["va"], piece["data"], piece["origin"]), (self.start, self.raw, "library"))
+        padding = []
+        hybrid.data_object(self.retail, [piece], padding=padding)
+        self.assertEqual([(p["va"], p["size"], p["origin"]) for p in padding], [(RDATA + 24, 8, "library")])
+        image = bytearray(self.retail.pe[:self.misc_at])
+        image[self.entry:self.entry + 8] = bytes(8)
+        struct.pack_into("<H", image, 0x80 + 22, 0x010f)
+        output = hybrid.publish_split_debug(image, self.retail, piece)
+        self.assertEqual(output[self.misc_at:], self.misc)
+        self.assertEqual(struct.unpack_from("<II", output, self.entry), (self.start - hybrid.IMAGE_BASE, 28))
+        self.assertEqual(struct.unpack_from("<H", output, 0x80 + 22), (0x030f,))
+        for incompatible in (output, image + bytes(8), self.retail.pe[:self.misc_at]):
+            with self.assertRaises(hybrid.VerifyError):
+                hybrid.publish_split_debug(incompatible, self.retail, piece)
+
+    def test_unverified_directory_or_overlay_has_no_placement(self):
+        for index in (0, 4, 16, 24, 28 + 12, 56 + 16):
+            corrupt = self.raw.copy()
+            corrupt[index] ^= 1
+            self.retail.patch(self.start, corrupt)
+            self.assertIsNone(hybrid.split_debug_directory(self.retail))
+        self.retail.patch(self.start, self.raw)
+        self.retail.pe[self.misc_at + 4] ^= 1
+        self.assertIsNone(hybrid.split_debug_directory(self.retail))
+        self.retail.pe[self.misc_at + 4] ^= 1
+        for offset, value in ((self.entry + 4, 84), (self.entry + 4, 0), (self.entry, 1)):
+            saved = self.retail.pe[offset:offset + 4]
+            struct.pack_into("<I", self.retail.pe, offset, value)
+            self.assertIsNone(hybrid.split_debug_directory(self.retail))
+            self.retail.pe[offset:offset + 4] = saved
+
+
 class DataObjectTests(unittest.TestCase):
     def test_debug_directory_leaves_its_bytes_out_of_the_plain_rdata(self):
         retail = FakeRetail()
@@ -125,6 +178,18 @@ class DataObjectTests(unittest.TestCase):
         obj, _ = hybrid.data_object(retail, [first], padding=pads)
         self.assertEqual([(p["va"], p["size"]) for p in pads], [(RDATA + 0x18, 8)])
         self.assertEqual((struct.unpack_from("<I", obj, 20 + 40 + 36)[0] >> 20) & 15, 5)
+
+    def test_bss_uses_section_alignment_only_for_its_first_retail_symbol(self):
+        retail = FakeRetail()
+        bss = DATA + 0x1000
+        first = dict(va=bss, size=4, data=None, relocs=[], names=["a"], align=4,
+                     bss_section=("a.obj", 1), section_align=8)
+        incoming = dict(first, va=bss + 8, names=["b"], bss_section=("b.obj", 2))
+        internal = dict(incoming, va=bss + 16, names=["c"])
+        pads = []
+        parts = hybrid.region_sections(".bss", hybrid.BSS_FLAGS, bss, 20, retail, [first, incoming, internal], pads)
+        self.assertEqual([part[3] for part in parts], [4, 4, 4, 4])
+        self.assertEqual([(p["va"], p["size"]) for p in pads], [(bss + 4, 4)])
 
     def test_native_bss_gap_survives_merging_adjacent_reservations(self):
         retail = FakeRetail()

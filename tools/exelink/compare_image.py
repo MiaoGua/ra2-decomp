@@ -7,7 +7,7 @@ only). Prints the sections' sizes against retail's and the differing byte ranges
 than --merge bytes are joined). The PE headers are not compared (the linker writes its own). Exit status 0 when every section's bytes and virtual size equal retail's.
 
 With a placement.json (link.py --hybrid writes one next to image.exe) it also reports, per section, how
-many bytes of the image come from compiled project objects, from toolchain libraries and from retail fill.
+many bytes of the image come from compiled project objects, toolchain libraries, compiled player-supplied artwork and retail fill.
 
 Usage:  GAMEMD_BINARY=gamemd.exe tools/exelink/compare_image.py IMAGE [--merge 16] [--limit 20] [--placement P] [--json OUT]
 """
@@ -68,10 +68,11 @@ def compare(image, retail, merge=16):
 
 
 def origin_counts(sections, pieces):
-    """{section: {"vsize", "file", "project", "library", "retail"}} from placement pieces.
+    """{section: {"vsize", "file", "project", "library", optional "art", "retail"}} from placement pieces.
 
     sections: [(name, VA, virtual size, file bytes)]; pieces: [[section, VA, size, origin, name]] where origin is "project" for
-    compiled project objects or "library" for toolchain members. Retail fill may be explicit or implicit. Counts are bytes of the
+    compiled project objects, "library" for toolchain contributions or "art" for compiled player-supplied artwork.
+    Retail fill may be explicit or implicit. Counts are bytes of the
     virtual size, so an uninitialised symbol past the file-backed part counts too."""
     out = {}
     for name, va, vsize, data in sections:
@@ -89,15 +90,18 @@ def origin_counts(sections, pieces):
 def print_origins(counts):
     print("bytes by origin (of virtual size)")
     totals = {}
+    has_art = any("art" in c for c in counts.values())
     for name, c in list(counts.items()) + [("total", None)]:
         if c is None:
             c = totals
         else:
             for k, v in c.items():
                 totals[k] = totals.get(k, 0) + v
+        art = c.get("art", 0)
+        artwork = f"art {art:7} ({100 * art / c['vsize']:5.2f}%)  " if has_art else ""
         print(f"{name:7} {c['vsize']:9} project {c['project']:9} ({100 * c['project'] / c['vsize']:5.2f}%)  "
               f"library {c['library']:8} ({100 * c['library'] / c['vsize']:5.2f}%)  "
-              f"retail fill {c['retail']:9} ({100 * c['retail'] / c['vsize']:5.2f}%)")
+              f"{artwork}retail fill {c['retail']:9} ({100 * c['retail'] / c['vsize']:5.2f}%)")
 
 
 def main(argv=None):

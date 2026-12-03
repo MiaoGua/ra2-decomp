@@ -814,6 +814,9 @@ class ReferenceNames(dict):
 
 def check_ref(orig, obj, raw, target, sec, start, address, got, names, local):
     """Whether a linker-filled field points where the original's does."""
+    if target.name == "__except_list":
+        # The x86 SEH registration chain is stored at FS:[0].
+        return ("ok" if got == 0 else "mismatch"), 0
     if target.section == sec.number:
         want = address - start + target.value
         return ("ok" if got == want else "mismatch"), want

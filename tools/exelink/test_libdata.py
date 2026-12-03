@@ -113,10 +113,30 @@ class LibraryDataTests(unittest.TestCase):
         self.assertEqual(self.member(sec, syms)[0]["data"], bytes(8))
         bss, = self.member(sec, syms, locs={"_table": {BSS}})
         self.assertEqual((bss["data"], bss["align"]), (None, 4))
-        for size, align in ((1, 1), (3, 2), (7, 4), (15, 8), (31, 16), (100, 32)):
+        for size, align in ((1, 1), (3, 4), (7, 8), (12, 16), (15, 16), (31, 32), (100, 32)):
             common = libdata.common_piece("a.lib", {"value": size, "section": 0, "name": "_var",
                                                       "storage_class": coffgen.CLASS_EXTERNAL}, BSS, self.regions)
             self.assertEqual(common["align"], align)
+
+    def test_empty_archive_data_alignment_requires_two_ordered_code_anchors_and_one_gap(self):
+        left, empty, data_only, right = [f"L({name})" for name in ("left", "empty", "data", "right")]
+        order = {left: ("L", 10, 20), empty: ("L", 30, 40), right: ("L", 50, 60)}
+
+        def contributions(end):
+            return [dict(section=".data", object=obj, va=pos, size=4, align=4, names=[obj])
+                    for obj, pos in [(left, TABLE), (data_only, TABLE + 16), (right, TABLE + end)]]
+
+        run = contributions(20)
+        libdata.empty_data_alignment(run, order, {empty: 16})
+        self.assertEqual(run[1]["align"], 16)
+        self.assertIn(empty, run[1]["alignment_owner"])
+        for end, positions, empties in [(32, order, {empty: 16}), (20, order, {}),
+                                        (20, {**order, empty: ("L", 15, 40)}, {empty: 16}),
+                                        (20, {**order, empty: ("other.lib", 30, 40)}, {empty: 16}),
+                                        (20, order, {empty: 8})]:
+            run = contributions(end)
+            libdata.empty_data_alignment(run, positions, empties)
+            self.assertTrue(all(p["align"] == 4 for p in run))
 
     def test_overlap_rejects_competing_claims_and_leaves_orphans_unclaimed(self):
         sections, syms = self.table()
@@ -206,6 +226,37 @@ class LibraryDataTests(unittest.TestCase):
         self.assertEqual(self.member(sections, symbols, locs={}), [])
         self.retail.patch(TABLE + 4, struct.pack("<I", 0x401032))
         self.assertEqual(self.member(sections, symbols, locs=locs), [])
+
+    def test_crt_markers_require_both_pinned_bounds_and_verified_archive_contents(self):
+        sec = [(".CRT$XIA", FLAGS, bytes(4), []), (".CRT$XIZ", FLAGS, bytes(4), [])]
+        syms = [symbol("___xi_a", 1), symbol("___xi_z", 2)]
+        lo, hi = TABLE, TABLE + 20
+        self.retail.patch(lo, bytes(24))
+        locs = {"___xi_a": {lo}, "___xi_z": {hi}}
+        pieces = self.member(sec, syms, locs=locs, code={})
+        self.assertEqual([(p["va"], p["data"], p["origin"]) for p in pieces],
+                         [(lo, bytes(4), "library"), (hi, bytes(4), "library")])
+        for bounds in ({"___xi_a": {lo}}, {"___xi_a": {lo, lo + 4}, "___xi_z": {hi}},
+                       {"___xi_a": {hi}, "___xi_z": {lo}}):
+            self.assertEqual(self.member(sec, syms, locs=bounds, code={}), [])
+        self.retail.patch(lo, b"X")
+        self.assertEqual([p["va"] for p in self.member(sec, syms, locs=locs, code={})], [hi])
+        self.assertEqual(self.member(sec[:1], [symbol("___xi_a", 1, storage=coffgen.CLASS_STATIC)],
+                                     locs=locs, code={}), [])
+
+    def test_crt_callbacks_require_unique_slot_in_range_and_own_placed_function(self):
+        sec = [(".CRT$XPX", FLAGS, bytes(4), [(0, 1, DIR32)]), (".text", 0x60101020, b"x", [])]
+        syms = [symbol("_pterm", 1, storage=coffgen.CLASS_STATIC), symbol("_cleanup", 2)]
+        func = 0x401040
+        locs = {"___xp_a": {TABLE}, "___xp_z": {TABLE + 12}}
+        self.retail.patch(TABLE, struct.pack("<5I", 0, 0, func, 0, func))
+        piece, = self.member(sec, syms, locs=locs, code={2: func})
+        self.assertEqual((piece["va"], piece["relocs"]), (TABLE + 8, [(0, "_cleanup@pin00401040", DIR32)]))
+        self.assertEqual(self.member(sec, syms, locs=locs, code={}), [])
+        self.assertEqual(self.member(sec, syms, locs=locs, code={2: func + 4}), [])
+        self.assertEqual(self.member(sec, syms, locs=dict(locs, ___xp_z={TABLE + 4}), code={2: func}), [])
+        self.retail.patch(TABLE + 4, struct.pack("<I", func))
+        self.assertEqual(self.member(sec, syms, locs=locs, code={2: func}), [])
 
     def test_pinned_table_can_reference_a_complete_archive_code_leaf(self):
         table = build([(".data", FLAGS, bytes(4), [(0, 1, DIR32)]), (".text", 0x60101020, b"x", [])],

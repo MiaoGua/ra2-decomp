@@ -105,6 +105,57 @@ class Retail:
         return iat, descriptors, terminator, (ilt_lo, ilt_hi - ilt_lo), (ilt_hi, 0)
 
 
+DEBUG_RECORD = struct.Struct("<IIHHIIII")
+DEBUG_STRIPPED = 0x0200
+# The original split debug file is unavailable. Its FPO record count and CodeView stream
+# length survive in LINK's inactive directory entries in the stripped executable.
+FPO_RECORD_COUNT = 19395
+CODEVIEW_STREAM_SIZE = 0x1CD2608
+
+
+def split_debug_directory(retail):
+    """Reconstruct the LINK 6 directory for the stripped build and verify its remaining MISC overlay."""
+    va, size = retail.directory(6)
+    if not size:
+        return None
+    pe = struct.unpack_from("<I", retail.pe, 0x3c)[0]
+    flags = struct.unpack_from("<H", retail.pe, pe + 22)[0]
+    timestamp = struct.unpack_from("<I", retail.pe, pe + 8)[0]
+    iat, length = retail.directory(12)
+    misc_at = max(raw + n for _, _, raw, n in retail.by_name.values())
+    misc = retail.pe[misc_at:]
+    if (not flags & DEBUG_STRIPPED or size != DEBUG_RECORD.size or va != (iat + length + 15) & ~15
+            or len(misc) < 12 or struct.unpack_from("<III", misc) != (1, len(misc), 0)
+            or not misc[12:].partition(b"\0")[0].lower().endswith(b".dbg") or b"\0" not in misc[12:]):
+        return None
+    records = bytearray()
+    offset = misc_at
+    for kind, length in ((4, len(misc)), (3, FPO_RECORD_COUNT * 16), (2, CODEVIEW_STREAM_SIZE)):
+        records.extend(DEBUG_RECORD.pack(0, timestamp, 0, 0, kind, length, 0, offset))
+        offset += length
+    if records != retail.fill(va, len(records)):
+        return None
+    return dict(va=va, size=len(records), data=bytes(records), relocs=[], align=16, origin="library",
+                kind="debug-directory", region="file", object="LINK 6 split debug metadata",
+                names=["LINK debug directory", "stripped FPO directory", "stripped CodeView directory"],
+                offsets=[0, DEBUG_RECORD.size, 2 * DEBUG_RECORD.size])
+
+
+def publish_split_debug(image, retail, piece):
+    """Publish only MISC in directory 6. Its file pointer requires the original split-debug overlay."""
+    pe = struct.unpack_from("<I", image, 0x3c)[0]
+    misc_at = struct.unpack_from("<I", piece["data"], DEBUG_RECORD.size - 4)[0]
+    entry = pe + 0x78 + 6 * 8
+    if len(image) != misc_at or any(image[entry:entry + 8]):
+        raise VerifyError("linked PE cannot address the split debug overlay")
+    output = bytearray(image)
+    output.extend(retail.pe[misc_at:])
+    flags, = struct.unpack_from("<H", output, pe + 22)
+    struct.pack_into("<H", output, pe + 22, flags | DEBUG_STRIPPED)
+    struct.pack_into("<II", output, entry, piece["va"] - IMAGE_BASE, DEBUG_RECORD.size)
+    return bytes(output)
+
+
 def write_object(sections, definitions=None):
     """COFF object from [(name, flags, data or None, size) or (.., relocs)]: relocations are
     [(offset, symbol name, type)]. definitions maps internal relocation targets to
@@ -153,6 +204,7 @@ def region_sections(name, flags, va, size, retail, pieces, padding=None, iat_end
     out, cursor = [], va
     plain = name in (".rdata", ".data", ".bss")
     previous_source = False
+    seen_bss_sections = set()
 
     def add(data, length, relocs=(), align=None):
         attrs = flags
@@ -172,6 +224,12 @@ def region_sections(name, flags, va, size, retail, pieces, padding=None, iat_end
         if not out and iat_end is not None and p["va"] == va:
             start = iat_end
         align = p.get("align", 1)
+        section = p.get("bss_section")
+        if name == ".bss" and section is not None and section not in seen_bss_sections:
+            # LINK aligns the whole input section. VC6 can permute its internal symbols
+            # between builds, so the first retail symbol may have a nonzero rebuilt offset.
+            align = p["section_align"]
+            seen_bss_sections.add(section)
         source = p.get("origin", "project") in ("project", "library")
         native = (padding is not None and plain and source and (previous_source or (not out and iat_end is not None))
                   and start < p["va"] and align in DATA_ALIGN
@@ -179,7 +237,7 @@ def region_sections(name, flags, va, size, retail, pieces, padding=None, iat_end
                   and not any(retail.fill(start, p["va"] - start)))
         if native:
             padding.append({"va": start, "size": p["va"] - start, "origin": p.get("origin", "project"),
-                            "name": "LINK alignment before " + p["names"][0]})
+                            "name": p.get("alignment_owner") or "LINK alignment before " + p["names"][0]})
         elif cursor < p["va"]:
             gap(cursor, p["va"] - cursor)
 

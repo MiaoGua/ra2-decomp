@@ -8,6 +8,7 @@ from pathlib import Path
 
 import compare_image
 import hybrid
+import link
 import link_diag
 import paths
 import rsrc_pack
@@ -51,16 +52,19 @@ class TemplateTests(unittest.TestCase):
         return (struct.pack("<II4HIHHII", len(data), 32, 65535, typ, 65535, ident, 0, 0, lang, 0, 0) +
                 data + bytes(-len(data) % 4))
 
-    def test_art_has_no_project_intervals(self):
-        leaves, project = rsrc_pack.resource_tree(self.section(3), 0x1000)
-        self.assertEqual(leaves, {(3, 7, 1033): (88, 3)})
-        self.assertEqual(project, [])
+    def test_directory_tree_and_group_records_are_compiled_but_image_leaves_are_art(self):
+        for typ in rsrc_pack.RESOURCE_TYPES:
+            with self.subTest(typ=typ):
+                leaves, ranges = rsrc_pack.resource_tree(self.section(typ), 0x1000)
+                self.assertEqual(leaves, {(typ, 7, 1033): (88, 3)})
+                origin = "art" if typ in (1, 3) else "project"
+                self.assertEqual([(off, n, owner) for off, n, owner, _ in ranges],
+                                 [(0, 24, "project"), (24, 24, "project"), (48, 24, "project"),
+                                  (72, 16, "project"), (88, 3, origin)])
 
-    def test_project_excludes_mixed_root_header(self):
+    def test_verify_records_checks_every_resource_key_and_payload(self):
         data = self.section(5)
-        leaves, project = rsrc_pack.resource_tree(data, 0x1000)
-        self.assertEqual([(off, size) for off, size, _ in project],
-                         [(16, 8), (24, 24), (48, 24), (72, 16), (88, 3)])
+        leaves, _ = rsrc_pack.resource_tree(data, 0x1000)
         null = self.record(0, 0, 0, b"")
         record = self.record(5, 7, 1033, b"abc")
         rsrc_pack.verify_records(null + record, data, leaves)
@@ -69,13 +73,14 @@ class TemplateTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(VerifyError):
                 rsrc_pack.verify_records(invalid, data, leaves)
 
-    def test_credit_only_bounded_zero_padding_of_template_leaves(self):
+    def test_credit_only_bounded_zero_padding_of_compiled_leaves(self):
         for typ, tail, expected in [(5, bytes(5), [5]), (4, bytes(5), [5]), (16, bytes(5), [5]),
-                                    (3, bytes(5), []), (5, bytes(4), []), (5, bytes(13), []),
+                                    (3, bytes(5), [5]), (1, bytes(5), [5]), (5, bytes(4), []), (5, bytes(13), []),
                                     (5, b"abcd0", [])]:
             with self.subTest(typ=typ, tail=tail):
-                _, project = rsrc_pack.resource_tree(self.section(typ) + tail, 0x1000)
-                self.assertEqual([size for _, size, name in project if name.endswith("alignment")], expected)
+                _, ranges = rsrc_pack.resource_tree(self.section(typ) + tail, 0x1000)
+                self.assertEqual([size for _, size, origin, name in ranges
+                                  if origin == "project" and name.endswith("alignment")], expected)
 
     def test_rejects_output_outside_ignored_build(self):
         with self.assertRaises(ValueError):
@@ -91,7 +96,7 @@ class RetailResourceTests(unittest.TestCase):
         va, size, _, _ = retail.by_name[".rsrc"]
         with tempfile.TemporaryDirectory(dir=paths.WORK) as tmp:
             out = Path(tmp)
-            obj, project = rsrc_pack.build(retail, out)
+            obj, ranges = rsrc_pack.build(retail, out)
             pad = out / "pad.obj"
             pad.write_bytes(hybrid.write_object([(".bss", hybrid.BSS_FLAGS, None, va - hybrid.IMAGE_BASE - 4096)]))
             image = out / "resources.dll"
@@ -109,22 +114,25 @@ class RetailResourceTests(unittest.TestCase):
             self.assertEqual(resource_flags, [0x40000040])
             linked = [s for s in compare_image.image_sections(linked_bytes) if s[0] == ".rsrc"]
             self.assertEqual(linked, [(".rsrc", va, size, retail.fill(va, size))])
-            # All credited payload padding is present in the CVTRES object
-            # itself. This also excludes the alignment between $01 and $02.
             coff = obj.read_bytes()
             count, = struct.unpack_from("<H", coff, 2)
-            payload, = [struct.unpack_from("<II", coff, h + 16) for h in range(20, 20 + 40 * count, 40)
-                        if coff[h:h + 8] == b".rsrc$02"]
-            length, raw = payload
+            sections = {coff[h:h + 8]: struct.unpack_from("<II", coff, h + 16)
+                        for h in range(20, 20 + 40 * count, 40)}
+            length, raw = sections[b".rsrc$02"]
             start = size - length
             self.assertEqual(coff[raw:raw + length], linked[0][3][start:])
-            pads = [(off, n, name.split()[0]) for off, n, name in project if name.endswith("alignment")]
+            metadata_size = sections[b".rsrc$01"][0]
+            self.assertIn((metadata_size, start - metadata_size, "project", "LINK .rsrc$02 alignment"), ranges)
+            pads = [(off, n, name.split()[0]) for off, n, origin, name in ranges
+                    if origin == "project" and name.endswith("CVTRES alignment")]
             self.assertTrue(all(start <= off < off + n <= size for off, n, _ in pads))
-            self.assertEqual({typ: sum(n for _, n, t in pads if t == typ) for typ in rsrc_pack.TEMPLATES.values()},
-                             {"DIALOG": 222, "MENU": 2, "VERSIONINFO": 0})
-            self.assertEqual(sum(n for _, n, _ in project), 91856)
-            for (off, n, _), (next_off, _, _) in zip(project, project[1:]):
-                self.assertLessEqual(off + n, next_off)
+            self.assertEqual({typ: sum(n for _, n, t in pads if t == typ)
+                              for typ in rsrc_pack.RESOURCE_TYPES.values()},
+                             {"DIALOG": 222, "MENU": 2, "VERSIONINFO": 0, "CURSOR": 4, "ICON": 0,
+                              "GROUP_ICON": 14, "GROUP_CURSOR": 4})
+            pieces = link.resource_placement(retail, linked, ranges)
+            counts = compare_image.origin_counts(linked, pieces)[".rsrc"]
+            self.assertEqual((counts["project"], counts["art"], counts["retail"]), (92764, 5836, 0))
 
 
 if __name__ == "__main__":

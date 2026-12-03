@@ -15,13 +15,14 @@ from verify_vtable import VerifyError
 # A group is an ICON or CURSOR declaration in gamemd.rc. RC assigns leaf IDs in encounter order.
 FAMILIES = {(14, 93): "sun.ico", (14, 160): "checked.ico", (14, 161): "unchecked.ico",
             (14, 162): "greyed.ico", (12, 104): "pointer.cur"}
-TEMPLATES = {4: "MENU", 5: "DIALOG", 16: "VERSIONINFO"}
+ART_TYPES = {1: "CURSOR", 3: "ICON"}
+RESOURCE_TYPES = {**ART_TYPES, 4: "MENU", 5: "DIALOG", 12: "GROUP_CURSOR", 14: "GROUP_ICON", 16: "VERSIONINFO"}
 LANG_EN_US = 0x0409
 
 
 def resource_tree(section, rva):
-    """Return numeric resource keys mapped to (offset, size) and the RC-owned placement intervals."""
-    leaves, project = {}, []
+    """Map numeric resource keys to payloads and describe the compiled section's provenance."""
+    leaves, ranges = {}, []
 
     def walk(offset, key):
         *_, named, count = struct.unpack_from("<II4H", section, offset)
@@ -30,13 +31,13 @@ def resource_tree(section, rva):
         end = offset + 16 + 8 * count
         if end > len(section):
             raise VerifyError("truncated resource directory")
-        if key and key[0] in TEMPLATES:
-            project.append((offset, end - offset, f"{TEMPLATES[key[0]]} {key} directory"))
+        label = f"{RESOURCE_TYPES[key[0]]} {key} directory" if key else "root resource directory"
+        ranges.append((offset, end - offset, "project", label))
         for entry in range(offset + 16, end, 8):
             ident, dest = struct.unpack_from("<II", section, entry)
             child = key + (ident,)
-            if not key and ident in TEMPLATES:
-                project.append((entry, 8, f"{TEMPLATES[ident]} root entry"))
+            if not key and ident not in RESOURCE_TYPES:
+                raise VerifyError(f"unknown resource type {ident}")
             if len(child) < 3:
                 if not dest & 0x80000000:
                     raise VerifyError(f"expected a directory for {child}")
@@ -49,24 +50,29 @@ def resource_tree(section, rva):
                 if not 0 <= start <= start + size <= len(section):
                     raise VerifyError(f"resource payload {child} outside section")
                 leaves[child] = start, size
-                if key[0] in TEMPLATES:
-                    label = f"{TEMPLATES[key[0]]} {ident:#06x}/{key[1]}"
-                    project.extend([(dest, 16, label + " data entry"), (start, size, label)])
+                label = f"{RESOURCE_TYPES[key[0]]} {ident:#06x}/{key[1]}"
+                ranges.append((dest, 16, "project", label + " data entry"))
 
     walk(0, ())
-    # CVTRES rounds each payload allocation in .rsrc$02 up to 8 bytes. Use the
-    # next physical leaf (or the section end) to distinguish trailing padding
-    # from unrelated bytes. resource_placement verifies the complete linked
-    # section before publishing these intervals.
+    metadata_end = max(off + size for off, size, _, _ in ranges)
+    payloads = sorted(leaves.items(), key=lambda item: item[1][0], reverse=True)
     next_start = len(section)
-    for (typ, ident, lang), (start, size) in sorted(leaves.items(), key=lambda item: item[1][0], reverse=True):
+    for (typ, ident, lang), (start, size) in payloads:
+        label = f"{RESOURCE_TYPES[typ]} {lang:#06x}/{ident}"
+        if typ in ART_TYPES:
+            ranges.append((start, size, "art", label + " from player's executable"))
+        else:
+            ranges.append((start, size, "project", label))
         end = start + size
         pad = -end % 8
-        if (typ in TEMPLATES and start % 8 == 0 and pad and end + pad == next_start
-                and not any(section[end:next_start])):
-            project.append((end, pad, f"{TEMPLATES[typ]} {lang:#06x}/{ident} CVTRES alignment"))
+        if start % 8 == 0 and pad and end + pad == next_start and not any(section[end:next_start]):
+            ranges.append((end, pad, "project", label + " CVTRES alignment"))
         next_start = start
-    return leaves, sorted(project)
+    # LINK paragraph-aligns the CVTRES payload contribution (.rsrc$02) after .rsrc$01.
+    pad = -metadata_end % 16
+    if pad and metadata_end + pad == next_start and not any(section[metadata_end:next_start]):
+        ranges.append((metadata_end, pad, "project", "LINK .rsrc$02 alignment"))
+    return leaves, sorted(ranges)
 
 
 def family_file(groups, images, cursor=False):
@@ -118,13 +124,13 @@ def verify_records(records, section, leaves):
 
 
 def build(retail, out):
-    """Return the CVTRES object and (section offset, length, name) for the source-owned bytes."""
+    """Return the CVTRES object and (offset, size, origin, name) ranges for its linked section."""
     out = Path(out).resolve()
     if paths.WORK.resolve() not in out.parents:
         raise ValueError("resource outputs must be under build/exelink/")
     base, size, _, _ = retail.by_name[".rsrc"]
     section = retail.fill(base, size)
-    leaves, project = resource_tree(section, base - hybrid.IMAGE_BASE)
+    leaves, ranges = resource_tree(section, base - hybrid.IMAGE_BASE)
     out.mkdir(parents=True, exist_ok=True)
     target = out / "game_resources.obj"
     _, env = link_diag.toolenv()
@@ -147,4 +153,4 @@ def build(retail, out):
         subprocess.run(["wine", str(paths.BIN / "CVTRES.EXE"), "/NOLOGO", "/MACHINE:IX86", "/READONLY",
                         "/OUT:" + wp(obj), wp(res)], cwd=work, env=env, check=True)
         obj.replace(target)
-    return target, project
+    return target, ranges

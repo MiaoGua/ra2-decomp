@@ -79,18 +79,21 @@ def code_sections(obj):
             continue
         data = obj[rawptr:rawptr + rawsize]
         mask = bytearray(rawsize)
-        calls = []
+        calls, data_refs = [], []
         for r in range(nreloc):
             roff, target, rtype = struct.unpack_from("<IIH", obj, relptr + 10 * r)
             if (rtype == coffgen.REL_REL32 and roff + 4 <= rawsize and target in externals
                     and externals[target][1] != i + 1):
                 calls.append((roff, externals[target][0]))
+            if rtype == coffgen.REL_DIR32 and roff + 4 <= rawsize and target in externals:
+                data_refs.append((roff, externals[target][0]))
             for k in range(RELOC_SIZES.get(rtype, 0)):
                 if roff + k < rawsize:
                     mask[roff + k] = 1
         align = 1 << (((flags >> 20) & 0xF) - 1) if (flags >> 20) & 0xF else 16
         out.append({"index": i + 1, "size": rawsize, "align": align, "data": data, "mask": bytes(mask),
-                    "comdat": bool(flags & SCN_COMDAT), "symbols": syms.get(i + 1, []), "calls": calls})
+                    "comdat": bool(flags & SCN_COMDAT), "symbols": syms.get(i + 1, []), "calls": calls,
+                    "data_refs": data_refs})
     return out
 
 
@@ -147,8 +150,47 @@ def named_extents(rows, base):
     return functions
 
 
-def referenced_sections(sections, tail, functions, placed):
-    """Anchor ambiguous bodies with a named function extent and a caller's COFF REL32.
+def project_wrapper_claims(sections, tail, base, hints):
+    """A named project call locates the wrapper, another locates its sole branch target.
+
+    Use the first archive supplying the wrapper, as LINK does. Require one definition
+    in that archive, matching bytes everywhere except the one REL32, and agreement
+    from every observed alias of that definition.
+    """
+    by_name = {}
+    for sec in sections:
+        for name, value, external in sec["symbols"]:
+            if external and name in hints:
+                library, definitions = by_name.setdefault(name, (sec["library"], []))
+                if sec["library"] == library:
+                    definitions.append((sec, value))
+
+    claims = set()
+    for name, (_, definitions) in by_name.items():
+        if len(definitions) != 1:
+            continue
+        sec, value = definitions[0]
+        va = hints[name]
+        pos = va - base
+        if (value or len(sec["cands"]) < 2 or pos not in sec["cands"]
+                or len(sec["calls"]) != 1 or sec["mask"].count(1) != 4):
+            continue
+        if any(hints[alias] != va + offset for alias, offset, ext in sec["symbols"]
+               if ext and alias in hints):
+            continue
+        field, target = sec["calls"][0]
+        if (target not in hints or va <= hints[target] < va + sec["size"]
+                or not field or sec["data"][field - 1] not in (0xe8, 0xe9)):
+            continue
+        linked = struct.unpack_from("<i", tail, pos + field)[0]
+        addend = struct.unpack_from("<i", sec["data"], field)[0]
+        if va + field + 4 + linked - addend == hints[target]:
+            claims.add((sec["id"], pos, pos + sec["size"]))
+    return claims
+
+
+def referenced_sections(sections, tail, functions, placed, project_claims=(), bindings=None):
+    """Anchor ambiguous bodies with a named extent and evidence from calls or data references.
 
     The caller must already occupy its census address. Both complete sections
     must match their named extents, which excludes calls to a folded alias.
@@ -173,10 +215,26 @@ def referenced_sections(sections, tail, functions, placed):
             addend = struct.unpack_from("<i", caller["data"], off)[0]
             targets.setdefault(target, set()).add(pos + off + 4 + delta - addend)
 
-    claims = set()
+    claims = set(project_claims)
     for (name, pos), defs in matches.items():
-        if len(defs) == 1 and targets.get(name) == {pos} and (name, 0, True) in defs[0]["symbols"]:
-            claims.add((defs[0]["id"], pos, pos + defs[0]["size"]))
+        if len(defs) != 1 or (name, 0, True) not in defs[0]["symbols"]:
+            continue
+        sec = defs[0]
+        # Several short getters look identical after masking the address operand.
+        # Restore every masked field from independent, unambiguous ledger bindings.
+        refs = sec.get("data_refs", ())
+        if bindings and refs and sec["mask"].count(1) == 4 * len(refs):
+            linked = bytearray(sec["data"])
+            for off, target in refs:
+                if target not in bindings:
+                    break
+                addend, = struct.unpack_from("<I", linked, off)
+                struct.pack_into("<I", linked, off, (bindings[target] + addend) & 0xffffffff)
+            else:
+                if linked == tail[pos:pos + sec["size"]]:
+                    claims.add((sec["id"], pos, pos + sec["size"]))
+        if targets.get(name) == {pos}:
+            claims.add((sec["id"], pos, pos + sec["size"]))
 
     # Aliases can name one section. A section needs one position, and its
     # complete body must be disjoint from every other directly evidenced body.
@@ -368,6 +426,7 @@ def run(libdir, start, hints=None):
     # first pass could not place; the first archive section defining the name is the one LINK
     # would pull. Placed sections are never moved (matched code may call a body under another
     # library name: memmove calls land on memcpy's identical body).
+    project_claims = project_wrapper_claims(sections, tail, base, hints or {})
     if hints:
         seen = set()
         for s in sections:
@@ -379,7 +438,13 @@ def run(libdir, start, hints=None):
         placed, alive, inferred = identify(sections, tail)
     with (ROOT / "data/functions.csv").open() as f:
         functions = named_extents(csv.DictReader(f), base)
-    anchors = referenced_sections(sections, tail, functions, placed)
+    with (ROOT / "data/names.csv").open() as f:
+        data_addresses = {}
+        for row in csv.DictReader(f):
+            if row["symbol"]:
+                data_addresses.setdefault(row["symbol"], set()).add(int(row["address"], 16))
+    bindings = {name: next(iter(addrs)) for name, addrs in data_addresses.items() if len(addrs) == 1}
+    anchors = referenced_sections(sections, tail, functions, placed, project_claims, bindings)
     # Retain every independent placement that can coexist with the named REL32 targets.
     previous, previous_inferred = placed, inferred
     seeds = anchors.copy()

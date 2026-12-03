@@ -12,7 +12,10 @@ import datasource
 import pindata
 from verify_vtable import parse_coff_bytes
 
-DATA_SECTIONS = (".data", ".rdata", ".rdata$r", ".xdata$x", ".bss")
+CRT_SECTIONS = {".CRT$" + suffix for suffix in ("XCA", "XCZ", "XIA", "XIC", "XIY", "XIZ",
+                                                 "XPA", "XPX", "XPZ", "XTA", "XTB", "XTZ")}
+DATA_SECTIONS = {".data", ".rdata", ".rdata$r", ".xdata$x", ".bss"}
+ARCHIVE_SECTIONS = DATA_SECTIONS | CRT_SECTIONS
 
 
 def unique(values):
@@ -61,7 +64,7 @@ def section_piece(owner, number, parsed, base, address, retail, regions):
     keys = tuple((s["name"], s["value"]) for s in symbols.values()
                  if s["section"] == number and s["storage_class"] == coffgen.CLASS_EXTERNAL)
     return {"_comdat": (sec["name"], flags, keys) if flags & coffgen.SCN_LNK_COMDAT and keys else None,
-            "align": datasource.coff_alignment(flags), "object": owner, "origin": "library", "va": base, "size": size,
+            "section": sec["name"], "align": datasource.coff_alignment(flags), "object": owner, "origin": "library", "va": base, "size": size,
             "data": body, "relocs": relocs,
             "names": [name for _, name in labels], "offsets": [off for off, _ in labels],
             "region": where, "kind": "bss" if where == "bss" else "global"}
@@ -157,6 +160,35 @@ def relocated_base(raw, number, sec, known, retail):
     return None
 
 
+def crt_base(raw, number, sec, symbols, code_bases, external, retail):
+    """The startup code pins the bounds of each CRT callback table. A registration must
+    point to the member's placed code and occur exactly once inside its own table."""
+    if sec["raw_size"] != 4 or sec["uninitialized"]:
+        return None
+    table, suffix = sec["name"][-3:-1].lower(), sec["name"][-1].lower()
+    first, last = (unique(external(f"___{table}_{end}")) for end in ("a", "z"))
+    data, vsize, _, rawsize = retail.by_name[".data"]
+    if (first is None or last is None or not data <= first < last <= data + min(vsize, rawsize) - 4
+            or first % 4 or last % 4):
+        return None
+    if suffix in ("a", "z"):
+        name = f"___{table}_{suffix}"
+        if not sec["relocs"] and any(s["name"] == name and s["section"] == number and not s["value"]
+                                     and s["storage_class"] == coffgen.CLASS_EXTERNAL for s in symbols.values()):
+            return first if suffix == "a" else last
+        return None
+    if len(sec["relocs"]) != 1:
+        return None
+    offset, index, kind = sec["relocs"][0]
+    target = symbols.get(index)
+    if offset or kind != coffgen.REL_DIR32 or not target or target["section"] not in code_bases:
+        return None
+    addend, = struct.unpack_from("<I", raw, sec["raw_ptr"])
+    func = code_bases[target["section"]] + target["value"] + addend
+    slots = struct.iter_unpack("<I", retail.fill(first + 4, last - first - 4))
+    return unique({first + 4 + 4 * i for i, (value,) in enumerate(slots) if value == func})
+
+
 def member_pieces(owner, parsed, local, code_bases, external, retail, regions, code_leaf=None):
     raw, sections, symbols, auxiliary = parsed
     bases = defaultdict(set)
@@ -239,10 +271,14 @@ def member_pieces(owner, parsed, local, code_bases, external, retail, regions, c
         return section_piece(owner, n, parsed, va, target, retail, regions)
 
     for n, sec in sections.items():
-        if sec["name"] not in DATA_SECTIONS or not sec["raw_size"]:
+        if sec["name"] not in ARCHIVE_SECTIONS or not sec["raw_size"]:
             continue
         va = base.get(n)
-        if n not in base and code_bases:
+        if sec["name"] in CRT_SECTIONS:
+            va = crt_base(raw, n, sec, symbols, code_bases, external, retail)
+            if n in base and va != base[n]:
+                continue
+        elif n not in base and code_bases:
             va = relocated_base(raw, n, sec, known, retail)
         if va is None:
             continue
@@ -286,6 +322,49 @@ def member_pins(parsed, pins, sites):
     return result
 
 
+def empty_data_alignment(pieces, member_code, empty):
+    """An active archive member with an empty .data still aligns LINK's cursor.
+
+    Bound a run of data-only members by two placed code-bearing members of the same
+    library. Every anchored contribution in that run must fit in order with its own
+    alignment, with exactly one transition requiring the intervening empty section.
+    The hybrid link emits this alignment and independently checks its zero bytes.
+    """
+    data = sorted(pieces, key=lambda p: p["va"])
+    anchor = None
+    for i, right in enumerate(data):
+        if right.get("section") != ".data" or right["object"] not in member_code:
+            continue
+        start, anchor = anchor, i
+        if start is None:
+            continue
+        left = data[start]
+        lib, _, lo = member_code[left["object"]]
+        other, hi, _ = member_code[right["object"]]
+        if lib != other or lo >= hi:
+            continue
+        if any(p.get("section") != ".data" or not p["object"].startswith(lib + "(") for p in data[start:i + 1]):
+            continue
+        missing = []
+        for prev, item in zip(data[start:i], data[start + 1:i + 1]):
+            end = prev["va"] + prev["size"]
+            if (end + item["align"] - 1) & -item["align"] != item["va"]:
+                missing.append((end, item))
+        if len(missing) != 1:
+            continue
+        end, item = missing[0]
+        # Only members known to lie wholly inside this window count. Equal alignments
+        # coalesce naturally; multiple empty sections within the window need no bytes.
+        matches = [(align, owner) for owner, align in empty.items()
+                   if member_code[owner][0] == lib and lo < member_code[owner][1]
+                   and member_code[owner][2] < hi and align > item["align"]
+                   and end < item["va"] and (end + align - 1) & -align == item["va"]]
+        if matches:
+            align, owner = max(matches, key=lambda pair: (pair[0], -member_code[pair[1]][1]))
+            item["align"] = align
+            item["alignment_owner"] = "LINK alignment from " + owner + " before " + item["names"][0]
+
+
 def placements(libdir, layout, tail_pins, resolver, retail, regions, placed, *, tail_sites=None, rejected_extents=(),
                code_leaves=None):
     """Archive data with addresses established by code references or symbol bindings.
@@ -304,6 +383,7 @@ def placements(libdir, layout, tail_pins, resolver, retail, regions, placed, *, 
         code[s["library"], s["member_index"], s["member"]][s["section"]] = int(s["addr"], 16)
     external = defaultdict(set)
     members = []
+    member_code, empty = {}, {}
     strong = set()
     code_definitions = defaultdict(set)
     for lib in [*crt_ident.LIBS, "UUID.LIB"]:
@@ -336,10 +416,16 @@ def placements(libdir, layout, tail_pins, resolver, retail, regions, placed, *, 
                     code_definitions[s["name"]].add(body)
                 if sn in code_bases:
                     external[s["name"]].add(code_bases[sn] + s["value"])
-            if code_bases or any(sec["name"] in DATA_SECTIONS and sec["raw_size"] for sec in sections.values()):
-                members.append((f"{lib}({name})", parsed, local, code_bases, plain_names))
+            owner = f"{lib}({name})"
+            if code_bases or any(sec["name"] in ARCHIVE_SECTIONS and sec["raw_size"] for sec in sections.values()):
+                members.append((owner, parsed, local, code_bases, plain_names))
             if code_bases:
                 strong.update(plain_names)
+                member_code[owner] = lib, min(code_bases.values()), max(code_bases.values())
+                data = [(sec["raw_size"], section_flags(raw, sn)) for sn, sec in sections.items()
+                        if sec["name"] == ".data"]
+                if data and all(not size and not flags & coffgen.SCN_LNK_COMDAT for size, flags in data):
+                    empty[owner] = max(datasource.coff_alignment(flags) for _, flags in data)
 
     def external_addresses(name):
         observed = external.get(name, set())
@@ -362,4 +448,6 @@ def placements(libdir, layout, tail_pins, resolver, retail, regions, placed, *, 
         if not code_bases and not strong.isdisjoint(plain_names):
             continue
         candidates.extend(member_pieces(owner, parsed, local, code_bases, external_addresses, retail, regions, code_leaf))
-    return available(candidates, placed, rejected_extents=rejected_extents)
+    result = available(candidates, placed, rejected_extents=rejected_extents)
+    empty_data_alignment([*placed, *result], member_code, empty)
+    return result

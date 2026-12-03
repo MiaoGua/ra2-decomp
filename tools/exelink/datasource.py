@@ -63,8 +63,15 @@ def coff_alignment(flags, start=0):
 
 
 def common_alignment(size):
-    """VC6 aligns COMMONs to the power of two at or below their size, up to 32."""
-    return 1 << (min(size, 32).bit_length() - 1)
+    """VC6 aligns COMMONs to the next power of two at or above their size, capped at 32."""
+    return 1 << (min(size, 32) - 1).bit_length()
+
+
+def scoped_bss_address(source, symbol, sections, bindings):
+    """Only an exact TU-scoped ledger entry can place an unreferenced internal BSS definition."""
+    if symbol["storage_class"] == coffgen.CLASS_STATIC and sections.get(symbol["section"], {}).get("uninitialized"):
+        return bindings.get(source + "::" + symbol["name"])
+    return None
 
 
 def pin_address(name):
@@ -311,6 +318,7 @@ def _scan(path, parsed, final, address_of, resolver, retail, regions, search, in
                 if where == "bss":
                     accept({"names": [m[2]["name"] for m in members], "offsets": [m[0] - start for m in members],
                             "kind": "bss", "va": va, "size": size, "align": coff_alignment(flags, start),
+                            "bss_section": (str(path), secno), "section_align": coff_alignment(flags),
                             "data": None, "relocs": [], "object": path.name, "region": where},
                            sec["name"], member_idx, by_inference=by_inference)
                     continue

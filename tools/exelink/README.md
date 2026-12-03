@@ -104,12 +104,12 @@ uv run tools/exelink/link.py --hybrid --source-data --search-literals --source-r
 
 Measured with the pinned toolchain (`tools/setup_toolchain.sh`, VC6 SP3 + MASM 6.15):
 
-- `LINK` exits 0 with 0 unresolved symbols, 0 duplicates, 0 drift events and 0 demoted rows: all 19,313 ordered engine/assembly entries and all 923 library-tail entries sit at their retail addresses, with 371 import thunks linked.
+- `LINK` exits 0 with 0 unresolved symbols, 0 duplicates, 0 drift events, 0 stubs and 0 demoted rows: all 19,313 ordered engine/assembly entries and all 923 library-tail entries sit at their retail addresses, with 371 import thunks linked.
 - `.text` (`4,060,045` B): `3,970,328` B (`97.79%`) project + `89,717` B (`2.21%`) library = **100.00% (`0` B retail fill)**.
-- `.rdata` (`196,724` B): `181,426` B (`92.22%`) project + `14,236` B (`7.24%`) library, `1,062` B (`0.54%`) retail fill (including `9,628 / 9,628` B = `100.00%` `.idata`).
-- `.data` (`3,570,660` B): `3,528,667` B (`98.82%`) project + `13,892` B (`0.39%`) library, `28,101` B (`0.79%`) retail fill (including `3,944 / 3,944` B = `100.00%` `.CRT$XCU`).
-- `.rsrc` (`98,600` B): `91,856` B (`93.16%`) project from `src/resources/gamemd.rc`, `6,744` B (`6.84%`) retail fill (icon/cursor art).
-- Total across all four sections (`7,926,029` B): **99.55% (`7,890,122` B) compiled source + library**, `35,907` B (`0.45%`) retail fill, **0 differing bytes**.
+- `.rdata` (`196,724` B): `182,396` B (`92.72%`) project + `14,328` B (`7.28%`) library = **100.00% (`0` B retail fill)** (including `9,628 / 9,628` B `.idata` and `92 / 92` B PE debug directory).
+- `.data` (`3,570,660` B): `3,556,596` B (`99.61%`) project + `14,064` B (`0.39%`) library = **100.00% (`0` B retail fill)** (including `100.00%` `.CRT$X*` initialiser/terminator tables and `.bss`).
+- `.rsrc` (`98,600` B): `92,764` B (`94.08%`) project from `src/resources/gamemd.rc` + `5,836` B (`5.92%`) `RC`/`CVTRES`-compiled icon/cursor art unpacked from the player's executable at build time = **100.00% (`0` B retail fill)**.
+- Total across all four sections (`7,926,029` B): **`7,802,084` B (`98.44%`) project + `118,109` B (`1.49%`) library + `5,836` B (`0.07%`) compiled art = 100.00% (`0` B retail fill, `0` differing bytes)**.
 
 ## Result at upstream `3814b14`
 

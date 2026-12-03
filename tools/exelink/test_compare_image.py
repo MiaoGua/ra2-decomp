@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: MIT
 """compare_image: bytes by origin."""
 
+import io
 import sys
+from contextlib import redirect_stdout
 import unittest
 from pathlib import Path
 
@@ -20,6 +22,18 @@ class OriginCounts(unittest.TestCase):
         # an uninitialised tail counts in the virtual size
         self.assertEqual(c[".data"]["project"], 0x20)
         self.assertEqual(c[".data"]["retail"], 0x60)
+
+    def test_compiled_art_is_visible_in_section_and_total_counts(self):
+        sections = [(".rsrc", 0x1000, 16, bytes(16))]
+        pieces = [[".rsrc", 0x1000, 6, "art", "icon"], [".rsrc", 0x1006, 10, "project", "menu"]]
+        counts = compare_image.origin_counts(sections, pieces)
+        self.assertEqual(counts[".rsrc"], {"vsize": 16, "file": 16, "project": 10, "library": 0,
+                                           "art": 6, "retail": 0})
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            compare_image.print_origins(counts)
+        for line in stream.getvalue().splitlines()[1:]:
+            self.assertRegex(line, r"art\s+6\s+\(37.50%\).*retail fill\s+0\s+\( 0.00%\)")
 
     def test_explicit_retail_and_unlisted_bytes_both_count_as_fill(self):
         sections = [(".rsrc", 0x1000, 16, bytes(16))]

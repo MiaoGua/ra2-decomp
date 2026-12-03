@@ -285,7 +285,7 @@ def link_order(index, manifest):
 def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents=None, symbol_bindings=None,
          pin_data=False, pin_plan=None, order_tail=False, libdir=None, tail_layout=None, retail=None,
          source_data=False, data_reject=(), data_search=(), library_imports=False, keep=(),
-         import_archives=None, import_pieces=()):
+         import_archives=None, directory_pieces=()):
     hybrid = retail is not None   # hybrid.Retail: stubs carry retail bytes, leftovers leave the image
 
     def code_fill(va, size):
@@ -301,6 +301,8 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
     objects = [objdir / o["object"] for o in link_order(index, manifest)]
     if extents is None:
         extents = json.loads((DATA / "function_extents.json").read_text())["entries"]
+    if symbol_bindings is None:
+        symbol_bindings = json.loads((DATA / "symbol_bindings.json").read_text())
     bindings, conflicts = load_bindings(manifest, symbol_bindings)
     if pin_data and pin_plan is None:
         pe, _, pe_sections = pindata.load_retail()
@@ -842,6 +844,8 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
         if not (hybrid and pin_plan):
             raise ValueError("source_data needs the hybrid image and the pin plan")
         regions = datasource.Regions(retail)
+        source_by_object = {path: source for source, path in tu_object.items()}
+        scoped_bindings = {key: hx(va) for key, va in symbol_bindings.items() if "::" in key}
         vtable_vas = {n: va for n, (va, _) in bindings.items() if n.startswith("??_7")}
         for table in (pin_plan["comdat"], pin_plan["global"]):
             vtable_vas.update({n: va for n, va in table.items() if n.startswith("??_7")})
@@ -913,7 +917,7 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
                     if va is not None and section_of(va) in (".rdata", ".data"):
                         return va
                     return rtti.address(symbol["name"])
-                return None
+                return datasource.scoped_bss_address(source_by_object[path], symbol, parsed[1], scoped_bindings)
             parsed = parsed_of(path)
             if parsed is not None:
                 acc, rej = datasource.candidates(path, parsed, data, address_of, resolver, retail, regions, data_search)
@@ -992,7 +996,7 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
     code_leaves = {}
     if source_data:
         data_pieces, data_rejected = datasource.assign(data_candidates, data_rejected)
-        data_pieces.extend(libdata.available(import_pieces, data_pieces))
+        data_pieces.extend(libdata.available(directory_pieces, data_pieces))
         if tail_plan:
             data_pieces.extend(libdata.placements(libdir or paths.LIBDIR, tail_layout, tail_pins,
                                                   resolver, retail, regions, data_pieces, tail_sites=tail_sites,

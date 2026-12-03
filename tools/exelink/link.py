@@ -131,7 +131,7 @@ def equal_rows(objdir, index, manifest, retail):
     return out
 
 
-def resource_placement(retail, sections, project_ranges):
+def resource_placement(retail, sections, resource_ranges):
     """Attribute the linked resource section only after checking its address, extent and contents."""
     start, size, _, _ = retail.by_name[".rsrc"]
     expected = (".rsrc", start, size, retail.fill(start, size))
@@ -140,15 +140,13 @@ def resource_placement(retail, sections, project_ranges):
 
     pieces = []
     cursor = 0
-    for offset, length, name in sorted(project_ranges):
-        if offset < cursor or length <= 0 or offset + length > size:
-            raise ValueError(f"invalid project resource range {offset:#x}+{length:#x}")
-        if cursor < offset:
-            pieces.append([".rsrc", start + cursor, offset - cursor, "retail", "resource fill"])
-        pieces.append([".rsrc", start + offset, length, "project", name])
+    for offset, length, origin, name in sorted(resource_ranges):
+        if offset != cursor or length <= 0 or offset + length > size or origin not in ("project", "art"):
+            raise ValueError(f"invalid compiled resource range {offset:#x}+{length:#x} ({origin})")
+        pieces.append([".rsrc", start + offset, length, origin, name])
         cursor = offset + length
-    if cursor < size:
-        pieces.append([".rsrc", start + cursor, size - cursor, "retail", "resource fill"])
+    if cursor != size:
+        raise ValueError("incomplete compiled resource attribution")
     return pieces
 
 
@@ -171,19 +169,22 @@ def run(objdir, out, hybrid=False, source_data=False, search=(), source_resource
     native_padding = True
     verified = False
     resource_objects = []
-    project_ranges = []
+    resource_ranges = []
     pin_data = order_tail = hybrid
     if hybrid:
         retail = hybrid_module.Retail(pindata.retail_path())
         if source_resources:
-            obj, project_ranges = rsrc_pack.build(retail, out)
+            obj, resource_ranges = rsrc_pack.build(retail, out)
             resource_objects.append(obj)
         data_obj, _ = hybrid_module.data_object(retail, rsrc=not source_resources)
         (out / "hybrid_data.obj").write_bytes(data_obj)
     bink = out / "binkw32.lib"
     implib.build_from_def(paths.BINKDEF, bink)
     import_archives = import_thunks.long_libraries(paths.LIBDIR, bink, out / "import_libs") if source_data else {}
-    import_pieces, import_targets = idata.plan(retail, import_archives) if source_data else ([], {})
+    directory_pieces, import_targets = idata.plan(retail, import_archives) if source_data else ([], {})
+    debug_piece = hybrid_module.split_debug_directory(retail) if source_data else None
+    if debug_piece:
+        directory_pieces.append(debug_piece)
     library_names = library_symbols([bink])
     extra, rounds = set(), []
     pin_plan = None
@@ -195,7 +196,7 @@ def run(objdir, out, hybrid=False, source_data=False, search=(), source_resource
         result = stubgen.plan(objdir, library_names, out / "stubs", extra, pin_data=pin_data, pin_plan=pin_plan,
                               order_tail=order_tail, libdir=paths.LIBDIR, retail=retail,
                               source_data=source_data, data_reject=reject, data_search=search,
-                              import_archives=import_archives, import_pieces=import_pieces)
+                              import_archives=import_archives, directory_pieces=directory_pieces)
         objects = result["objects"]
         padding = []
         if source_data:
@@ -252,6 +253,8 @@ def run(objdir, out, hybrid=False, source_data=False, search=(), source_resource
     else:
         verified = False
     if hybrid and verified:
+        if debug_piece and debug_piece in result["_data_pieces"]:
+            (out / "image.exe").write_bytes(hybrid_module.publish_split_debug(image, retail, debug_piece))
         placement = [[".text", va, size, origin, name] for va, size, origin, name in result["text_pieces"]]
         symbols = []
         for p in result.get("_data_pieces", ()):
@@ -264,7 +267,7 @@ def run(objdir, out, hybrid=False, source_data=False, search=(), source_resource
             section = ".data" if pad["va"] >= retail.by_name[".data"][0] else ".rdata"
             placement.append([section, pad["va"], pad["size"], pad["origin"], pad["name"]])
         if source_resources:
-            placement.extend(resource_placement(retail, sections, project_ranges))
+            placement.extend(resource_placement(retail, sections, resource_ranges))
         (out / "placement.json").write_text(json.dumps({"pieces": placement, "symbols": symbols}) + "\n")
     elif hybrid:
         (out / "placement.json").unlink(missing_ok=True)  # a previous run cannot vouch for this image

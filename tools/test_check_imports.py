@@ -1,4 +1,4 @@
-"""An import binds to the exe's slot by its plain name, or by the decorated name a DLL exports."""
+"""Check external references to import slots and the x86 SEH registration chain."""
 from types import SimpleNamespace
 import unittest
 
@@ -28,6 +28,12 @@ class ImportTests(unittest.TestCase):
 
     def test_unknown_import_stays_unverified(self):
         self.assertEqual(ref("__imp__BinkWait@4", 0x7E15C0), ("unverified", None))
+
+
+class ExceptionListTests(unittest.TestCase):
+    def test_thread_exception_list_offset(self):
+        self.assertEqual(ref("__except_list", 0), ("ok", 0))
+        self.assertEqual(ref("__except_list", 4), ("mismatch", 0))
 
 
 if __name__ == "__main__":

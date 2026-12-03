@@ -35,11 +35,11 @@ class ResourcePlacementTests(unittest.TestCase):
         self.start, self.size, _, _ = self.retail.by_name[".rsrc"]
         self.section = (".rsrc", self.start, self.size, self.retail.fill(self.start, self.size))
 
-    def test_project_ranges_and_retail_complement_tile_section(self):
-        pieces = link.resource_placement(self.retail, [self.section], [(10, 24, "dialog"), (0, 6, "menu")])
+    def test_resource_ranges_tile_section_with_project_and_art(self):
+        ranges = [(10, self.size - 10, "art", "icon"), (0, 10, "project", "directory")]
+        pieces = link.resource_placement(self.retail, [self.section], ranges)
         self.assertEqual([(va - self.start, size, origin) for _, va, size, origin, _ in pieces],
-                         [(0, 6, "project"), (6, 4, "retail"), (10, 24, "project"),
-                          (34, self.size - 34, "retail")])
+                         [(0, 10, "project"), (10, self.size - 10, "art")])
 
     def test_requires_the_complete_resource_section_at_its_retail_address(self):
         name, va, size, data = self.section
@@ -49,9 +49,11 @@ class ResourcePlacementTests(unittest.TestCase):
             with self.subTest(sections=len(sections)), self.assertRaises(ValueError):
                 link.resource_placement(self.retail, sections, [])
 
-    def test_rejects_overlapping_and_out_of_bounds_attribution(self):
-        for ranges in ([(4, 2, "a"), (5, 1, "b")], [(-1, 2, "a")], [(0, 0, "a")],
-                       [(0, self.size + 1, "a")]):
+    def test_rejects_overlaps_gaps_invalid_origins_and_extents(self):
+        for ranges in ([(0, 2, "project", "a"), (1, 1, "art", "b")], [(-1, 2, "project", "a")],
+                       [(0, 0, "project", "a")], [(0, self.size + 1, "project", "a")],
+                       [(1, self.size - 1, "project", "a")], [(0, self.size - 1, "project", "a")],
+                       [(0, self.size, "unknown", "a")]):
             with self.subTest(ranges=ranges), self.assertRaises(ValueError):
                 link.resource_placement(self.retail, [self.section], ranges)
 

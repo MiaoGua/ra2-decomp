@@ -95,7 +95,16 @@ class CandidateTests(Fixture):
         self.assertEqual([datasource.coff_alignment(n << 20) for n in (0, 1, 7, 14, 15)],
                          [4, 1, 64, 8192, 4])
         sizes = (1, 2, 3, 4, 7, 8, 15, 16, 31, 32, 1024)
-        self.assertEqual([datasource.common_alignment(n) for n in sizes], [1, 2, 2, 4, 4, 8, 8, 16, 16, 32, 32])
+        self.assertEqual([datasource.common_alignment(n) for n in sizes], [1, 2, 4, 4, 8, 8, 16, 16, 32, 32, 32])
+
+    def test_internal_bss_binding_is_scoped_to_its_translation_unit(self):
+        symbol = dict(name="_slot", section=1, storage_class=coffgen.CLASS_STATIC)
+        bindings = {"src/a.cpp::_slot": 0x900010, "src/b.cpp::_slot": 0x900080}
+        sections = {1: {"uninitialized": True}}
+        self.assertEqual(datasource.scoped_bss_address("src/b.cpp", symbol, sections, bindings), 0x900080)
+        self.assertIsNone(datasource.scoped_bss_address("src/c.cpp", symbol, sections, bindings))
+        self.assertIsNone(datasource.scoped_bss_address("src/b.cpp", symbol, {1: {}}, bindings))
+        self.assertIsNone(datasource.scoped_bss_address("src/b.cpp", dict(symbol, storage_class=2), sections, bindings))
 
     def test_no_address_is_reported(self):
         obj = build([(".rdata", COMDAT | RDATA_FLAGS, bytes(4), [])], [("__real@4", 0, 1, 2, None)])
@@ -184,7 +193,7 @@ class CandidateTests(Fixture):
         obj = build([], [("?x@?1??f@@YAXXZ@4HA", 12, 0, 2, None)])
         acc, rej = self.run_candidates(obj, {"?x@?1??f@@YAXXZ@4HA": bss_va})
         self.assertEqual([(c["kind"], c["va"], c["size"], c["data"], c["align"]) for c in acc],
-                         [("bss", bss_va, 12, None, 8)])
+                         [("bss", bss_va, 12, None, 16)])
         acc, rej = self.run_candidates(obj, {"?x@?1??f@@YAXXZ@4HA": DATA + 0x100})
         self.assertIn("retail initialises", rej[0]["why"])
         acc, rej = self.run_candidates(obj, {})

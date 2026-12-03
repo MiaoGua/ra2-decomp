@@ -8,12 +8,12 @@ import unittest
 import crt_ident
 
 
-def obj_with_text(code, reloc_offsets=(), target=None):
+def obj_with_text(code, reloc_offsets=(), target=None, reloc_type=0x14):
     """Minimal COFF object with one .text section and one external symbol."""
     hdr_size, sec_hdr = 20, 40
     rawptr = hdr_size + sec_hdr
     relptr = rawptr + len(code)
-    relocs = b"".join(struct.pack("<IIH", o, int(target is not None), 0x14) for o in reloc_offsets)
+    relocs = b"".join(struct.pack("<IIH", o, int(target is not None), reloc_type) for o in reloc_offsets)
     symptr = relptr + len(relocs)
     sec = struct.pack("<8sIIIIIIHHI", b".text", 0, 0, len(code), rawptr, relptr, 0, len(reloc_offsets), 0,
                       0x60500020)
@@ -79,6 +79,45 @@ class CrtIdentTests(unittest.TestCase):
         second = dict(caller, id=3, cands=[15], symbols=[("_second", 0, True)])
         conflict = tail.ljust(15, b"\0") + b"\xe8\x02\0\0\0"
         self.assertFalse(crt_ident.referenced_sections(secs + [second], conflict, {**fn, "_second": (15, 5)}, {0: 0, 3: 15}))
+
+    def test_named_getter_requires_complete_relocated_body_and_unique_definition(self):
+        obj = obj_with_text(b"\xa1\x04\x00\x00\x00\xc3", [1], "_var", reloc_type=6)
+        sec, = crt_ident.code_sections(obj)
+        sec.update(id=3, cands=[0, 6])
+        funcs = {"_f": (6, 6)}
+        tail = b"\xa1" + struct.pack("<I", 0x801000) + b"\xc3"
+        tail += b"\xa1" + struct.pack("<I", 0x802004) + b"\xc3"
+        bindings = {"_var": 0x802000}
+        self.assertEqual(crt_ident.referenced_sections([sec], tail, funcs, {}, bindings=bindings), {3: 6})
+        for candidates, locs in [([sec], {}), ([sec], {"_var": 0x801000}), ([sec, dict(sec, id=4)], bindings)]:
+            self.assertFalse(crt_ident.referenced_sections(candidates, tail, funcs, {}, bindings=locs))
+
+    def test_project_wrapper_requires_independent_incoming_and_outgoing_targets(self):
+        base = 0x400000
+        # Wrapper has a +2 addend. The two copies branch to different functions.
+        (wrapper,) = crt_ident.code_sections(obj_with_text(b"\xe8\x02\0\0\0\xc3", [1], "_free"))
+        wrapper.update(id=0, member_key=0, library="first.lib", cands=[0, 16])
+        rival = dict(wrapper, id=1, member_key=1, symbols=[("_rival", 0, True)], calls=[(1, "_other")])
+        later = dict(wrapper, id=2, library="later.lib")
+        secs = [wrapper, rival, later]
+        tail = b"\xe8" + struct.pack("<i", 32 + 2 - 5) + b"\xc3" + bytes(10)
+        tail += b"\xe8" + struct.pack("<i", 48 + 2 - 21) + b"\xc3"
+        hints = {"_f": base, "_free": base + 32, "_other": base + 48}
+        claims = crt_ident.project_wrapper_claims(secs, tail, base, hints)
+        self.assertEqual(claims, {(0, 0, 6)})
+        anchors = crt_ident.referenced_sections(secs, tail, {}, {1: 0}, claims)
+        placed, _, _ = crt_ident.identify(secs, tail, {**anchors, 1: 0})
+        self.assertEqual(placed, {0: 0})
+        for change in [{"_f": base + 16}, {"_free": base + 48}, {"_free": base}]:
+            self.assertFalse(crt_ident.project_wrapper_claims(secs, tail, base, {**hints, **change}))
+        self.assertFalse(crt_ident.project_wrapper_claims(secs, tail, base, {"_f": base}))
+        self.assertFalse(crt_ident.project_wrapper_claims([wrapper, dict(wrapper, id=3)], tail, base, hints))
+        alias = dict(wrapper, symbols=wrapper["symbols"] + [("_alias", 0, True)])
+        self.assertFalse(crt_ident.project_wrapper_claims([alias], tail, base, {**hints, "_alias": base + 16}))
+        # Independent claims for overlapping sections do not override each other.
+        same_call = dict(rival, calls=wrapper["calls"])
+        claims = crt_ident.project_wrapper_claims([wrapper, same_call], tail, base, {**hints, "_rival": base})
+        self.assertFalse(crt_ident.referenced_sections([wrapper, same_call], tail, {}, {}, claims))
 
     def test_conflicting_alias_positions_and_overlapping_bodies_have_no_anchor(self):
         caller = {"id": 0, "size": 10, "symbols": [("_caller", 0, True)], "cands": [0],
