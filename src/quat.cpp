@@ -154,19 +154,6 @@ static Vector3 project_to_sphere(float radius, float x, float y)
 	return Vector3(x, y, z);
 }
 
-static inline Vector3 Normalize_Axis(Vector3 const &vector)
-{
-	float length = fastmath::sqrt(vector.X * vector.X + vector.Y * vector.Y + vector.Z * vector.Z);
-	if (length != 0.0) {
-		double divisor = length;
-		return Vector3(
-			(float)(vector.X / divisor),
-			(float)(vector.Y / divisor),
-			(float)(vector.Z / divisor));
-	}
-	return vector;
-}
-
 // FUNCTION: GAMEMD 0x00646160
 Quaternion Trackball(float x0, float y0, float x1, float y1, float radius)
 {
@@ -191,10 +178,16 @@ Quaternion Trackball(float x0, float y0, float x1, float y1, float radius)
 	}
 	angle = 2.0 * fastmath::asin(distance);
 	Quaternion q;
-	axis = Normalize_Axis(axis);
-	q.X = axis.X;
-	q.Y = axis.Y;
-	q.Z = axis.Z;
+	Vector3 normalized;
+	float length = axis.Length();
+	if (length != 0.0) {
+		normalized = axis / length;
+	} else {
+		normalized = axis;
+	}
+	q.X = normalized.X;
+	q.Y = normalized.Y;
+	q.Z = normalized.Z;
 	q.Scale(fastmath::sin(angle / 2.0f));
 	q.W = fastmath::cos(angle / 2.0f);
 	return q;
@@ -206,7 +199,7 @@ Quaternion Axis_To_Quat(const Vector3 &a, float phi)
 	Quaternion q;
 	Vector3 tmp = a;
 
-	tmp = Normalize_Axis(tmp);
+	tmp = Normalize(tmp);
 	q.X = tmp.X;
 	q.Y = tmp.Y;
 	q.Z = tmp.Z;

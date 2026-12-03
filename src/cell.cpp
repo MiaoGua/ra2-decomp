@@ -2072,14 +2072,12 @@ int CellClass::Reduce_Wall(int damage)
 	return(false);
 }
 
-#include "coordlep.h"
-
 // FUNCTION: GAMEMD 0x004810A0
 int CellClass::Spot_Index(Coord const & coord)
 {
 	Point2D rel;
-	rel.X = Coord_XLepton(coord);
-	rel.Y = Coord_YLepton(coord);
+	rel.X = coord.X & (CELL_LEPTON_W - 1);
+	rel.Y = coord.Y & (CELL_LEPTON_H - 1);
 
 	if (Distance(rel, Point2D(CELL_LEPTON/2,CELL_LEPTON/2)) < 60) {
 		return(0);
@@ -2334,11 +2332,6 @@ namespace Powerups {
 	extern double Arguments[CRATE_COUNT];
 }
 
-static inline bool Is_Water_Or_Beach(LandType land)
-{
-	return(land == LAND_WATER || land == LAND_BEACH);
-}
-
 // FUNCTION: GAMEMD 0x00481A00
 bool CellClass::Goodie_Check(FootClass * object)
 {
@@ -2402,21 +2395,21 @@ bool CellClass::Goodie_Check(FootClass * object)
 			switch (powerup) {
 				case CRATE_UNIT:
 					if (object->House->CurUnits > 50) powerup = CRATE_MONEY;
-					if (Is_Water_Or_Beach(Land)) powerup = CRATE_MONEY;
+					if (Land == LAND_WATER || Land == LAND_BEACH) powerup = CRATE_MONEY;
 					break;
 				case CRATE_SQUAD:
 					if (object->House->CurInfantry > 100) powerup = CRATE_MONEY;
-					if (Is_Water_Or_Beach(Land)) powerup = CRATE_MONEY;
+					if (Land == LAND_WATER || Land == LAND_BEACH) powerup = CRATE_MONEY;
 					break;
 				case CRATE_ARMOR:
 					if (object->ArmorBias != 1) powerup = CRATE_MONEY;
 					break;
 				case CRATE_VETERAN:
-					if ((object->AbstractFlags & 1) && !object->Techno_Type_Class()->IsTrainable) {
+					if (As_Techno(object) != NULL && !object->Techno_Type_Class()->IsTrainable) {
 						powerup = CRATE_MONEY;
 						break;
 					}
-					if ((object->AbstractFlags & 1) && object->Veterancy.Is_Elite()) powerup = CRATE_MONEY;
+					if (As_Techno(object) != NULL && object->Veterancy.Is_Elite()) powerup = CRATE_MONEY;
 					break;
 
 				case CRATE_SPEED:

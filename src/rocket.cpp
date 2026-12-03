@@ -285,11 +285,9 @@ boolean STDMETHODCALLTYPE RocketLocomotionClass::Process(void)
 					}
 				}
 				Coord dest = MovingDestination;
-				Coord coord = LinkedTo->PositionCoord;
-				int height = coord.Z - dest.Z;
+				int height = (LinkedTo->PositionCoord - dest).Z;
 				dest.Z = LinkedTo->PositionCoord.Z;
-				int distance = LinkedTo->Distance(dest);
-				if (distance <= height) {
+				if (LinkedTo->Distance(dest) <= height) {
 					MissionState = 5;
 				}
 			}

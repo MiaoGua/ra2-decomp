@@ -3562,24 +3562,6 @@ double Sample_Truncated_Normal(double mean, double scale, double lower_bound, do
 		mean = scale + lower_bound;
 	}
 	do {
-		do {
-			value = Sample_Normal(mean, scale);
-		}
-		while (value < lower_bound);
-	}
-	while (value > upper_bound);
-	return(value);
-}
-
-inline double Sample_Truncated_Normal_Inline(double mean, double scale, double lower_bound, double upper_bound)
-{
-	double value;
-
-	if (mean - scale > upper_bound || mean + scale < lower_bound) {
-		scale = (upper_bound - lower_bound) * 0.5;
-		mean = scale + lower_bound;
-	}
-	do {
 		value = Sample_Normal(mean, scale);
 	} while (value < lower_bound || value > upper_bound);
 	return(value);
@@ -4012,7 +3994,9 @@ void MapGeneratorClass::Init_Map(bool full_init)
 			cptr = Map.Iterate();
 		}
 
-		Report_Map_Progress(15);
+		if (RMGCallback != NULL) RMGCallback();
+
+		Update_Progress(15);
 
 		Map.Compute_Zone_Connections();
 		Map.Zone_Reset();
@@ -4684,14 +4668,14 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 				if (!is_branch && waterfall_count == 0) {
 					is_branch = true;
 					double branch_base = cur_angle + M_PI_2;
-					success = Seed_River(Cell((int)px, (int)py), Sample_Truncated_Normal_Inline(branch_base, DEG_TO_RAD(30),
+					success = Seed_River(Cell((int)px, (int)py), Sample_Truncated_Normal(branch_base, DEG_TO_RAD(30),
 							cur_angle + DEG_TO_RAD(30), cur_angle + DEG_TO_RAD(150)), true);
 				}
 			}
 		}
 
 		if (seeded_count > 5) {
-			double delta_angle = Sample_Truncated_Normal_Inline(0.0, DEG_TO_RAD(18),
+			double delta_angle = Sample_Truncated_Normal(0.0, DEG_TO_RAD(18),
 					angle_lo - cur_angle, angle_hi - cur_angle);
 			cur_angle += delta_angle;
 		}
@@ -4699,7 +4683,7 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 		if (half > 0) {
 			double hi = width_hi - width;
 			double lo = width_lo - width;
-			double delta_width = Sample_Truncated_Normal_Inline(0.0, 0.5, lo, hi);
+			double delta_width = Sample_Truncated_Normal(0.0, 0.5, lo, hi);
 			width += delta_width;
 		}
 
@@ -5789,7 +5773,7 @@ void MapGeneratorClass::Create_Tiberium(void)
 
 		int per_patch = amount / layout_count;
 		for (int p = 0; p < region->Unknown0->Count(); p++) {
-			int patch_amount = (int)(per_patch + Sample_Truncated_Normal_Inline(0.0, 50.0, -100.0, 100.0));
+			int patch_amount = (int)(per_patch + Sample_Truncated_Normal(0.0, 50.0, -100.0, 100.0));
 			if (patch_amount >= 0) {
 				Create_Tiberium_Patch((*region->Unknown0)[p], patch_amount, waypoint_base + p + 1, p == chosen);
 			}
@@ -5983,7 +5967,7 @@ void MapGeneratorClass::Seed_Hill_Heights(void)
 					data.HillVolatility = 0.0025;
 				}
 				const double mean = 0.0;
-				data.HillVolatility += Sample_Truncated_Normal_Inline(mean, scale, -data.HillVolatility, max_volatility - data.HillVolatility);
+				data.HillVolatility += Sample_Truncated_Normal(mean, scale, -data.HillVolatility, max_volatility - data.HillVolatility);
 
 				double min_height = -2.0 - data.HillHeight;
 				double max_height = 2.0 - data.HillHeight;
@@ -5995,7 +5979,7 @@ void MapGeneratorClass::Seed_Hill_Heights(void)
 				} else {
 					trend = height_trend;
 				}
-				data.HillHeight += Sample_Truncated_Normal_Inline(trend, data.HillVolatility, min_height, max_height);
+				data.HillHeight += Sample_Truncated_Normal(trend, data.HillVolatility, min_height, max_height);
 			}
 		}
 
@@ -6181,13 +6165,13 @@ void MapGeneratorClass::Generate_Vegetation(void)
 			Cell cell = cptr->Fetch_CellID();
 			int origin_id = cell.X + cell.Y * MAP_CELL_W;
 			if (Random_Fraction() < data.GreenTileChance) {
-				Place_Tile_Patch(cptr, IsometricTileTypeClass::RoughTile, Sample_Truncated_Normal_Inline(rough_mean, 20, 4, 80), origin_id, false);
+				Place_Tile_Patch(cptr, IsometricTileTypeClass::RoughTile, Sample_Truncated_Normal(rough_mean, 20, 4, 80), origin_id, false);
 			} else {
 				if (Random_Fraction() < data.RoughTileChance) {
-					Place_Tile_Patch(cptr, IsometricTileTypeClass::SandTile, Sample_Truncated_Normal_Inline(sand_mean, 20, 4, 80), origin_id, false);
+					Place_Tile_Patch(cptr, IsometricTileTypeClass::SandTile, Sample_Truncated_Normal(sand_mean, 20, 4, 80), origin_id, false);
 				} else {
 					if (Random_Fraction() < data.SandTileChance) {
-						Place_Tile_Patch(cptr, IsometricTileTypeClass::GreenTile, Sample_Truncated_Normal_Inline(green_mean, 20, 4, 80), origin_id, false);
+						Place_Tile_Patch(cptr, IsometricTileTypeClass::GreenTile, Sample_Truncated_Normal(green_mean, 20, 4, 80), origin_id, false);
 					}
 				}
 			}
@@ -6201,7 +6185,7 @@ void MapGeneratorClass::Generate_Vegetation(void)
 	int tree_count = (int)((SeedData.Width * 0.1 + 0.7) * (SeedData.Vegetation * 0.01) * MaxTrees);
 	for (int tries = 0; tree_count > 0 && tries < 100; tries++) {
 		Cell cell = MapRegionClass::Pick_Random_Clear_Map_Cell();
-		tree_count -= Place_Forest(&Map[cell], Sample_Truncated_Normal_Inline(25, 10, 10, 35), Sample_Truncated_Normal_Inline(0.2, 0.1, 0.05, 0.4));
+		tree_count -= Place_Forest(&Map[cell], Sample_Truncated_Normal(25, 10, 10, 35), Sample_Truncated_Normal(0.2, 0.1, 0.05, 0.4));
 	}
 
 	int overlay_count = Pick_Random_UInt(0, Map_Cell_Count() / 200);
@@ -6241,7 +6225,7 @@ void MapGeneratorClass::Generate_Arctic_Vegetation(void)
 			Cell cell = cptr->Fetch_CellID();
 			int origin_id = cell.X + cell.Y * MAP_CELL_W;
 			if ((unsigned int)RMGRandom() * (1.0 / UINT_MAX) < data.RoughTileChance) {
-				double patch_size = Sample_Truncated_Normal_Inline(20, 15, 4, 60);
+				double patch_size = Sample_Truncated_Normal(20, 15, 4, 60);
 				Place_Tile_Patch(cptr, IsometricTileTypeClass::RoughTile, patch_size, origin_id, false);
 			}
 		}
@@ -6254,7 +6238,7 @@ void MapGeneratorClass::Generate_Arctic_Vegetation(void)
 	int tree_count = (int)((SeedData.Width * 0.1 + 0.7) * (SeedData.Vegetation * 0.01) * MaxTrees);
 	for (int tries = 0; tree_count > 0 && tries < 100; tries++) {
 		Cell cell = MapRegionClass::Pick_Random_Clear_Map_Cell();
-		tree_count -= Place_Forest(&Map[cell], Sample_Truncated_Normal_Inline(25, 10, 10, 35), Sample_Truncated_Normal_Inline(0.2, 0.1, 0.05, 0.4));
+		tree_count -= Place_Forest(&Map[cell], Sample_Truncated_Normal(25, 10, 10, 35), Sample_Truncated_Normal(0.2, 0.1, 0.05, 0.4));
 	}
 }
 
@@ -6422,7 +6406,7 @@ void MapGeneratorClass::Generate_Urban_Areas(void)
 			}
 		} else {
 			if (tries_here != 20) {
-				int size = Sample_Truncated_Normal_Inline(2 * Map.PlayRect.Width * Map.PlayRect.Height / 30, 300, 100, 2000);
+				int size = Sample_Truncated_Normal(2 * Map.PlayRect.Width * Map.PlayRect.Height / 30, 300, 100, 2000);
 				DynamicVectorClass<Cell> * cells = Create_Urban_Area(cell, size);
 				if (cells != NULL) {
 					Generate_Urban_Roads(*cells);
@@ -7324,7 +7308,7 @@ bool MapGeneratorClass::Find_Dirt_Road_Tile(FacingType facing,Cell const &target
 	int current=1;
 	int initial=1;
 	if(max_connections>1) {
-		double roll=Sample_Truncated_Normal_Inline(2.0,0.5,2.0,max_connections);
+		double roll=Sample_Truncated_Normal(2.0,0.5,2.0,max_connections);
 		current=roll;
 		initial=current;
 	}
@@ -8856,7 +8840,7 @@ bool MapGeneratorClass::Seed_Lake(Cell const & origin)
 		maximum = spreadLimit;
 	double mean = spreadLimit / 3;
 	int spreadCount =
-		(int)Sample_Truncated_Normal_Inline(mean, (double)(spreadLimit / 6), 75.0, (double)maximum);
+		(int)Sample_Truncated_Normal(mean, (double)(spreadLimit / 6), 75.0, (double)maximum);
 	heap->Clear();
 	int used = 1;
 	nodes[0].Element = seed;
