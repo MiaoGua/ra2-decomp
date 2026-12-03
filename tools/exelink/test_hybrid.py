@@ -94,6 +94,50 @@ class DataObjectTests(unittest.TestCase):
         sec = headers[".rsrc$01"]
         self.assertEqual(obj[sec[3]:sec[3] + 0x40], retail.fill(RSRC, 0x40))
 
+    def test_link_alignment_has_no_gap_contribution_and_keeps_the_following_relocations(self):
+        retail = FakeRetail()
+        start = RDATA + 0x20
+        first = dict(va=start, size=3, data=b"abc", relocs=[], names=["a"])
+        second = dict(va=start + 8, size=4, data=bytes(4), relocs=[(0, "target", coffgen.REL_DIR32)],
+                      names=["b"], origin="library", align=8)
+        pads = []
+        parts = hybrid.region_sections(".rdata", hybrid.DATA_FLAGS, start, 12, retail, [first, second], pads)
+        self.assertEqual([part[3] for part in parts], [3, 4])
+        self.assertEqual(parts[1][1] & 0x00F00000, coffgen.ALIGN[8])
+        self.assertEqual(parts[1][4], second["relocs"])
+        self.assertEqual(pads, [dict(va=start + 3, size=5, origin="library", name="LINK alignment before b")])
+
+        # A nonzero byte, weaker compiled alignment, or retail predecessor requires explicit fill.
+        for before, after, nonzero in [(first, second, True), (first, dict(second, align=4), False),
+                                       (dict(first, origin="retail"), second, False)]:
+            retail.patch(start + 5, bytes([int(nonzero)]))
+            pads.clear()
+            parts = hybrid.region_sections(".rdata", hybrid.DATA_FLAGS, start, 12, retail, [before, after], pads)
+            self.assertEqual([part[3] for part in parts], [3, 5, 4])
+            self.assertEqual(parts[1][2], retail.fill(start + 3, 5))
+            self.assertEqual(parts[2][1] & 0x00F00000, coffgen.ALIGN[1])
+            self.assertEqual(pads, [])
+
+    def test_first_plain_rdata_at_the_native_iat_boundary(self):
+        retail = FakeRetail()
+        first = dict(va=RDATA + 0x20, size=4, data=b"abcd", relocs=[], names=["first"], align=16)
+        pads = []
+        obj, _ = hybrid.data_object(retail, [first], padding=pads)
+        self.assertEqual([(p["va"], p["size"]) for p in pads], [(RDATA + 0x18, 8)])
+        self.assertEqual((struct.unpack_from("<I", obj, 20 + 40 + 36)[0] >> 20) & 15, 5)
+
+    def test_native_bss_gap_survives_merging_adjacent_reservations(self):
+        retail = FakeRetail()
+        bss = DATA + 0x1000
+        piece = dict(va=bss, size=3, data=None, relocs=[], names=["a"], align=4)
+        pcs = [piece, dict(piece, va=bss + 3, size=2), dict(piece, va=bss + 32, align=32, names=["b"]),
+               dict(piece, va=bss + 35, size=1)]
+        pads = []
+        parts = hybrid.region_sections(".bss", hybrid.BSS_FLAGS, bss, 36, retail, pcs, pads)
+        self.assertEqual([(sec[2], sec[3]) for sec in parts], [(None, 5), (None, 4)])
+        self.assertEqual(parts[1][1] & 0x00F00000, 0x00600000)
+        self.assertEqual([(p["va"], p["size"]) for p in pads], [(bss + 5, 27)])
+
     def test_import_record_uses_its_own_addend_and_section_relative_symbol(self):
         retail = FakeRetail()
         target = RDATA + 0x120

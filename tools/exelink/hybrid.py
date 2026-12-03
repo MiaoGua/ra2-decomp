@@ -41,6 +41,7 @@ IMAGE_BASE = 0x400000
 COMDAT_ASSOCIATIVE = 5
 DATA_FLAGS = coffgen.SCN_CNT_INITIALIZED_DATA | coffgen.SCN_MEM_READ
 IDATA_FLAGS = DATA_FLAGS | coffgen.SCN_MEM_WRITE
+DATA_ALIGN = {**coffgen.ALIGN, 32: 0x00600000, 64: 0x00700000}
 BSS_FLAGS = 0x00000080 | coffgen.SCN_MEM_READ | coffgen.SCN_MEM_WRITE   # CNT_UNINITIALIZED_DATA
 
 
@@ -147,15 +148,17 @@ def write_object(sections, definitions=None):
                  + symbols + strtab)
 
 
-def region_sections(name, flags, va, size, retail, pieces):
-    """Sections that tile [va, va+size) of a region: retail fill around the source `pieces`
-    (dicts with va, size, data, relocs), all named `name`. The first carries the region's own
-    alignment; the rest are byte-aligned so nothing is padded between them."""
+def region_sections(name, flags, va, size, retail, pieces, padding=None, iat_end=None):
+    """Tile a data region and record gaps left to the following source contribution's alignment."""
     out, cursor = [], va
+    plain = name in (".rdata", ".data", ".bss")
+    previous_source = False
 
-    def add(data, length, relocs=()):
-        out.append((name, flags if not out else (flags & ~0x00F00000) | coffgen.ALIGN[1],
-                    data, length, list(relocs)))
+    def add(data, length, relocs=(), align=None):
+        attrs = flags
+        if align is not None or out:
+            attrs = (flags & ~0x00F00000) | DATA_ALIGN[align or 1]
+        out.append((name, attrs, data, length, list(relocs)))
 
     def gap(start, length):
         add(None if name == ".bss" else retail.fill(start, length), length)
@@ -163,10 +166,32 @@ def region_sections(name, flags, va, size, retail, pieces):
     for p in pieces:
         if p["va"] < cursor or p["va"] + p["size"] > va + size:
             raise VerifyError(f"overlap or misplaced piece in {name} at {p['va']:#x}")
-        if p["va"] > cursor:
+        start = cursor
+        # LINK starts plain .rdata on a 16-byte boundary following .idata$5. Only its
+        # first source piece can own that transition, and only at the same natural VA.
+        if not out and iat_end is not None and p["va"] == va:
+            start = iat_end
+        align = p.get("align", 1)
+        source = p.get("origin", "project") in ("project", "library")
+        native = (padding is not None and plain and source and (previous_source or (not out and iat_end is not None))
+                  and start < p["va"] and align in DATA_ALIGN
+                  and (start + align - 1) & -align == p["va"]
+                  and not any(retail.fill(start, p["va"] - start)))
+        if native:
+            padding.append({"va": start, "size": p["va"] - start, "origin": p.get("origin", "project"),
+                            "name": "LINK alignment before " + p["names"][0]})
+        elif cursor < p["va"]:
             gap(cursor, p["va"] - cursor)
-        add(p["data"], p["size"], p["relocs"])
+
+        # Only contiguous BSS definitions can share the previous source reservation.
+        # Make the alignment decision first, while the individual piece is still visible.
+        if name == ".bss" and out and cursor == p["va"]:
+            n, attrs, data, old_size, relocs = out[-1]
+            out[-1] = (n, attrs, data, old_size + p["size"], relocs)
+        else:
+            add(p["data"], p["size"], p["relocs"], align if native else None)
         cursor = p["va"] + p["size"]
+        previous_source = source
     if cursor < va + size or not out:
         gap(cursor, va + size - cursor)
     return out
@@ -184,11 +209,13 @@ def import_section(parts):
     return name, flags, bytes(data), len(data), relocs
 
 
-def data_object(retail, pieces=(), library_imports=False, rsrc=True, debug_directory=0, import_targets=None):
+def data_object(retail, pieces=(), library_imports=False, rsrc=True, debug_directory=0, import_targets=None,
+                padding=None):
     """(object bytes, [(section name, VA, size)]) reproducing retail's .rdata, .data and .rsrc.
 
     pieces: source-placed definitions (datasource.assign) that replace retail fill; each lies inside one
     of the regions below. Uninitialised definitions reserve their COFF extents in .bss.
+    padding: if supplied, collect the extents omitted for native LINK alignment and subsequently verified.
     import_targets: private names for real section-relative targets of archive RVA relocations.
     library_imports: leave out the import tables ($5, $2, $3, $4, $6): the import libraries supply them.
     rsrc: False leaves .rsrc out; the project's own resource object (rsrc_pack.py, cvtres) supplies it.
@@ -230,13 +257,7 @@ def data_object(retail, pieces=(), library_imports=False, rsrc=True, debug_direc
                 raise VerifyError(f"nonzero file-backed prefix of bss at {p['va']:#x}")
             tiled.append(dict(p, size=prefix, data=bytes(prefix)))
             p = dict(p, va=raw_end, size=p["size"] - prefix)
-        # Adjacent BSS reservations can share a COFF section without introducing fill.
-        # Keep their individual extents in the placement report.
-        prev = tiled[-1] if tiled else None
-        if prev and prev["data"] is None and p["data"] is None and prev["va"] + prev["size"] == p["va"]:
-            tiled[-1] = dict(prev, size=prev["size"] + p["size"])
-        else:
-            tiled.append(p)
+        tiled.append(p)
     pieces = tiled
     sections, layout, definitions = [], [], {}
     import_targets = import_targets or {}
@@ -259,7 +280,8 @@ def data_object(retail, pieces=(), library_imports=False, rsrc=True, debug_direc
             flags = DATA_FLAGS
         if any((p["data"] is None) != (name == ".bss") for p in inside):
             raise VerifyError(f"source storage class disagrees with region {name}")
-        parts = region_sections(name, flags, va, size, retail, inside)
+        parts = region_sections(name, flags, va, size, retail, inside, padding,
+                                iat_end=iat[0] + iat[1] if name == ".rdata" and not debug_directory else None)
         if name.startswith(".idata"):
             definitions.update({sym: (len(sections) + 1, addr - va) for sym, addr in import_targets.items()
                                 if va <= addr < va + size})

@@ -8,14 +8,19 @@ from pathlib import Path
 
 import coffgen
 import crt_ident
+import datasource
 import pindata
 from verify_vtable import parse_coff_bytes
 
-DATA_SECTIONS = (".data", ".rdata", ".bss")
+DATA_SECTIONS = (".data", ".rdata", ".rdata$r", ".xdata$x", ".bss")
 
 
 def unique(values):
     return next(iter(values)) if len(values) == 1 else None
+
+
+def section_flags(raw, number):
+    return struct.unpack_from("<I", raw, 20 + (number - 1) * 40 + 36)[0]
 
 
 def section_piece(owner, number, parsed, base, address, retail, regions):
@@ -52,7 +57,12 @@ def section_piece(owner, number, parsed, base, address, retail, regions):
             end = off + 4
         if linked != reference:
             return None
-    return {"object": owner, "origin": "library", "va": base, "size": size, "data": body, "relocs": relocs,
+    flags = section_flags(raw, number)
+    keys = tuple((s["name"], s["value"]) for s in symbols.values()
+                 if s["section"] == number and s["storage_class"] == coffgen.CLASS_EXTERNAL)
+    return {"_comdat": (sec["name"], flags, keys) if flags & coffgen.SCN_LNK_COMDAT and keys else None,
+            "align": datasource.coff_alignment(flags), "object": owner, "origin": "library", "va": base, "size": size,
+            "data": body, "relocs": relocs,
             "names": [name for _, name in labels], "offsets": [off for off, _ in labels],
             "region": where, "kind": "bss" if where == "bss" else "global"}
 
@@ -64,23 +74,38 @@ def available(candidates, placed, *, rejected_extents=()):
     high = []
     for _, end in intervals:
         high.append(max(end, high[-1] if high else end))
-    ordered = sorted(candidates, key=lambda p: p["va"])
+    # Equivalent COMDATs count once. Keep all member identities until checking inferred
+    # dependencies: two tables can each name their own archive copy of a pooled definition.
+    groups, duplicates = [], {}
+    for p in candidates:
+        if p.get("_comdat"):
+            key = (p["_comdat"], p["va"], p["size"], p["region"], p["align"], p["data"],
+                   tuple((off, datasource.pin_address(name), kind) for off, name, kind in p["relocs"]))
+            if key in duplicates:
+                duplicates[key].append(p)
+                continue
+            duplicates[key] = group = [p]
+        else:
+            group = [p]
+        groups.append(group)
+    ordered = sorted(groups, key=lambda group: group[0]["va"])
     out = []
     previous_end = 0
-    for i, p in enumerate(ordered):
+    for i, group in enumerate(ordered):
+        p = group[0]
         start, end = p["va"], p["va"] + p["size"]
         j = bisect.bisect_left(starts, end)
         if (not j or high[j - 1] <= start) and previous_end <= start and (
-                i + 1 == len(ordered) or ordered[i + 1]["va"] >= end):
-            out.append(p)
+                i + 1 == len(ordered) or ordered[i + 1][0]["va"] >= end):
+            out.append(group)
         previous_end = max(previous_end, end)
     # An inferred target must survive placement. A pooled literal already placed by the
     # project's object also suffices if its name, extent, bytes and relocations agree.
     # A previous link can reveal a misplaced table or leaf. Remove failures before testing
     # dependencies, including a project literal the previous link rejected.
     rejected_extents = set(rejected_extents)
-    out = [p for p in out if (p["va"], p["size"]) not in rejected_extents]
-    ids = {(p["object"], p["va"], p["size"]) for p in out}
+    out = [g for g in out if (g[0]["va"], g[0]["size"]) not in rejected_extents]
+    ids = {(p["object"], p["va"], p["size"]) for g in out for p in g}
     by_extent = {(p["va"], p["size"]): p for p in placed if (p["va"], p["size"]) not in rejected_extents}
     for leaf in candidates:
         other = by_extent.get((leaf["va"], leaf["size"]))
@@ -90,11 +115,15 @@ def available(candidates, placed, *, rejected_extents=()):
                 and leaf["relocs"] == other["relocs"]
                 and set(zip(leaf["names"], leaf["offsets"])).intersection(zip(other["names"], other["offsets"]))):
             ids.add((leaf["object"], leaf["va"], leaf["size"]))
-    out = [p for p in out if p.get("_needs", set()) <= ids]
-    # A leaf with no independent pin loses its address if every referring table was rejected.
-    roots = {(p["object"], p["va"]) for p in out if "_tables" not in p}
-    return [{k: v for k, v in p.items() if k not in ("_tables", "_needs")} for p in out
-            if "_tables" not in p or not roots.isdisjoint(p["_tables"])]
+    roots = {(p["object"], p["va"]) for group in out for p in group
+             if "_tables" not in p and p.get("_needs", set()) <= ids}
+    result = []
+    for group in out:
+        for p in group:
+            if (p["object"], p["va"]) in roots or not roots.isdisjoint(p.get("_tables", set())):
+                result.append({k: v for k, v in p.items() if k not in ("_tables", "_needs", "_comdat")})
+                break
+    return result
 
 
 def common_piece(owner, symbol, va, regions):
@@ -102,24 +131,34 @@ def common_piece(owner, symbol, va, regions):
     if (symbol["section"] == 0 and symbol["storage_class"] == coffgen.CLASS_EXTERNAL and size
             and regions.locate(va, size) == "bss"):
         return {"object": owner, "origin": "library", "va": va, "size": size, "data": None, "relocs": [],
-                "names": [symbol["name"]], "offsets": [0], "region": "bss", "kind": "bss"}
+                "align": datasource.common_alignment(size), "names": [symbol["name"]], "offsets": [0],
+                "region": "bss", "kind": "bss"}
     return None
 
 
-def inferred_leaf(owner, parsed, symbol, expected, base, retail, regions):
-    """Prove a relocation target from a definition in this member. With no other address,
-    it must be a sized common or a whole data section that needs no further relocations."""
-    sn = symbol["section"]
-    if sn == 0:
-        return common_piece(owner, symbol, expected, regions)
-    sec = parsed[1].get(sn)
-    if sn in base or not sec or sec["name"] not in DATA_SECTIONS or not sec["raw_size"] or sec["relocs"]:
+def relocated_base(raw, number, sec, known, retail):
+    """A used member's ordinary pointer table can be unreferenced. Independently link
+    its full body using known targets and accept only a unique file-backed occurrence."""
+    flags = section_flags(raw, number)
+    if flags & coffgen.SCN_LNK_COMDAT or sec["name"] not in (".data", ".rdata") or not sec["relocs"]:
         return None
-    return section_piece(owner, sn, parsed, expected - symbol["value"], None, retail, regions)
+    body = bytearray(raw[sec["raw_ptr"]:sec["raw_ptr"] + sec["raw_size"]])
+    end = 0
+    for off, idx, kind in sorted(sec["relocs"]):
+        if kind != coffgen.REL_DIR32 or idx not in known or off < end or off + 4 > len(body):
+            return None
+        addend, = struct.unpack_from("<I", body, off)
+        struct.pack_into("<I", body, off, (known[idx] + addend) & 0xFFFFFFFF)
+        end = off + 4
+    hits = retail.search(body)
+    lo, size, _, rawsize = retail.by_name[sec["name"]]
+    if len(hits) == 1 and lo <= hits[0] and hits[0] + len(body) <= lo + min(size, rawsize):
+        return hits[0]
+    return None
 
 
-def member_pieces(owner, parsed, local, code_bases, external, retail, regions):
-    _, sections, symbols, _ = parsed
+def member_pieces(owner, parsed, local, code_bases, external, retail, regions, code_leaf=None):
+    raw, sections, symbols, auxiliary = parsed
     bases = defaultdict(set)
     known, conflicting = {}, set()
     for idx, symbol in symbols.items():
@@ -138,30 +177,77 @@ def member_pieces(owner, parsed, local, code_bases, external, retail, regions):
     leaves = {}
     inferred = defaultdict(set)
     parents = []
-    for n, sec in sections.items():
-        if base.get(n) is None or sec["name"] not in DATA_SECTIONS or not sec["raw_size"]:
-            continue
-        children = {}
+
+    def prove(n, va, children, visiting):
+        """Walk the used member's DIR32 graph from a pinned root. Every inferred descendant
+        must verify in full, and its own COFF extent must survive overlap checks."""
+        if n in visiting:
+            return None
 
         def target(idx, expected):
-            if idx not in symbols or idx in conflicting:
+            if idx not in symbols:
                 return None
             symbol = symbols[idx]
+            if symbol["storage_class"] == coffgen.CLASS_WEAK_EXTERNAL:
+                # The external name takes precedence; otherwise follow COFF's actual default index.
+                observed = external(symbol["name"])
+                if observed:
+                    return unique(observed)
+                record = auxiliary.get(idx + 1)
+                if not record:
+                    return None
+                default, search = struct.unpack_from("<II", record)
+                if search not in (1, 2, 3) or default not in symbols:
+                    return None
+                idx, symbol = default, symbols[default]
             sn = symbol["section"]
+            if sn in code_bases:
+                # Foldable archive functions can have several observed VAs. The original
+                # member's own code references or its placed section anchor the target.
+                observed = unique(local.get(idx, set()))
+                if observed == expected:
+                    return observed
+                return code_bases[sn] + symbol["value"]
+            if idx in conflicting:
+                return None
             if sn in base:
                 return base[sn] + symbol["value"] if base[sn] is not None else None
             if idx in known:
                 return known[idx]
             if not code_bases:
                 return None
-            leaf = inferred_leaf(owner, parsed, symbol, expected, base, retail, regions)
-            if leaf is None:
+            if sn == 0:
+                leaf = common_piece(owner, symbol, expected, regions)
+                if leaf is None:
+                    if code_leaf and symbol["storage_class"] == coffgen.CLASS_EXTERNAL and not symbol["value"]:
+                        return code_leaf(symbol["name"], expected)
+                    return None
+                key = ("common", idx)
+            elif sn in sections and sections[sn]["raw_size"] and sections[sn]["name"] in DATA_SECTIONS:
+                key = ("section", sn)
+                leaf_va = expected - symbol["value"]
+                leaf = children.get((key, leaf_va))
+                if leaf is None:
+                    leaf = prove(sn, leaf_va, children, visiting | {n})
+                if leaf is None:
+                    return None
+            else:
                 return None
-            key = ("section", sn) if sn else ("common", idx)
             children[key, leaf["va"]] = leaf
             return expected
 
-        piece = section_piece(owner, n, parsed, base[n], target, retail, regions)
+        return section_piece(owner, n, parsed, va, target, retail, regions)
+
+    for n, sec in sections.items():
+        if sec["name"] not in DATA_SECTIONS or not sec["raw_size"]:
+            continue
+        va = base.get(n)
+        if n not in base and code_bases:
+            va = relocated_base(raw, n, sec, known, retail)
+        if va is None:
+            continue
+        children = {}
+        piece = prove(n, va, children, set())
         if piece:
             parents.append((piece, children))
             for key, va in children:
@@ -200,13 +286,16 @@ def member_pins(parsed, pins, sites):
     return result
 
 
-def placements(libdir, layout, tail_pins, resolver, retail, regions, placed, *, tail_sites=None, rejected_extents=()):
+def placements(libdir, layout, tail_pins, resolver, retail, regions, placed, *, tail_sites=None, rejected_extents=(),
+               code_leaves=None):
     """Archive data with addresses established by code references or symbol bindings.
 
     Tail pins are indexed by the symbol indices of the actual member copies used by taillink.
     Only external names cross object boundaries. For a section all anchored symbols must agree
     on its base. A local relocation can then resolve by its offset in another pinned section.
     This also finds data-only archive members, such as UUID.LIB's individual interface IDs.
+    code_leaves optionally receives (name, VA) -> original code bytes. Only retained
+    pieces' relocations may use those observations for code placement.
     """
     pins = {path.name: table for path, table in tail_pins.items()}
     sites = {path.name: table for path, table in (tail_sites or {}).items()}
@@ -215,6 +304,8 @@ def placements(libdir, layout, tail_pins, resolver, retail, regions, placed, *, 
         code[s["library"], s["member_index"], s["member"]][s["section"]] = int(s["addr"], 16)
     external = defaultdict(set)
     members = []
+    strong = set()
+    code_definitions = defaultdict(set)
     for lib in [*crt_ident.LIBS, "UUID.LIB"]:
         for index, (name, raw) in enumerate(crt_ident.archive_members(libdir / lib)):
             if raw[:2] != b"L\x01":    # linker directives and short-import pseudo-objects have no data
@@ -228,18 +319,47 @@ def placements(libdir, layout, tail_pins, resolver, retail, regions, placed, *, 
                 s = symbols[idx]
                 if s["storage_class"] == coffgen.CLASS_EXTERNAL:
                     external[s["name"]].update(addresses)
+            plain_names = set()
             for s in symbols.values():
-                if s["storage_class"] == coffgen.CLASS_EXTERNAL and s["section"] in code_bases:
-                    external[s["name"]].add(code_bases[s["section"]] + s["value"])
+                sn = s["section"]
+                if s["storage_class"] != coffgen.CLASS_EXTERNAL or sn not in sections:
+                    continue
+                sec = sections[sn]
+                flags = section_flags(raw, sn)
+                if not flags & coffgen.SCN_LNK_COMDAT:
+                    plain_names.add(s["name"])
+                if sec["name"] == ".text" and s["value"] == 0:
+                    # A pinned table may be the only reference to a small archive function.
+                    # Accept a hint from its DIR32 only with a unique complete relocation-free body.
+                    body = (raw[sec["raw_ptr"]:sec["raw_ptr"] + sec["raw_size"]]
+                            if not sec["relocs"] and sec["raw_size"] and not sec["uninitialized"] else None)
+                    code_definitions[s["name"]].add(body)
+                if sn in code_bases:
+                    external[s["name"]].add(code_bases[sn] + s["value"])
             if code_bases or any(sec["name"] in DATA_SECTIONS and sec["raw_size"] for sec in sections.values()):
-                members.append((f"{lib}({name})", parsed, local, code_bases))
+                members.append((f"{lib}({name})", parsed, local, code_bases, plain_names))
+            if code_bases:
+                strong.update(plain_names)
 
     def external_addresses(name):
         observed = external.get(name, set())
         bound = resolver.address(name)
         return observed if bound is None else observed | {bound}
 
+    def code_leaf(name, va):
+        body = unique(code_definitions.get(name, set()))
+        lo, size, _, _ = retail.by_name[".text"]
+        if body and lo <= va and va + len(body) <= lo + size and retail.fill(va, len(body)) == body:
+            if code_leaves is not None:
+                code_leaves[name, va] = body
+            return va
+        return None
+
     candidates = []
-    for owner, parsed, local, code_bases in members:
-        candidates.extend(member_pieces(owner, parsed, local, code_bases, external_addresses, retail, regions))
+    for owner, parsed, local, code_bases, plain_names in members:
+        # A second startup variant defining the same strong externals cannot be linked
+        # alongside the member whose code is actually present. Its data is no competing claim.
+        if not code_bases and not strong.isdisjoint(plain_names):
+            continue
+        candidates.extend(member_pieces(owner, parsed, local, code_bases, external_addresses, retail, regions, code_leaf))
     return available(candidates, placed, rejected_extents=rejected_extents)

@@ -55,6 +55,18 @@ def kind_of(name, section):
     return "global"
 
 
+def coff_alignment(flags, start=0):
+    """COFF header alignment, reduced to the alignment guaranteed at the slice offset."""
+    nibble = (flags >> 20) & 15
+    align = 1 << (nibble - 1) if 1 <= nibble <= 14 else 4
+    return min(align, start & -start) if start else align
+
+
+def common_alignment(size):
+    """VC6 aligns COMMONs to the power of two at or below their size, up to 32."""
+    return 1 << (min(size, 32).bit_length() - 1)
+
+
 def pin_address(name):
     m = PIN.search(name)
     return int(m.group(1), 16) if m else None
@@ -244,7 +256,7 @@ def _scan(path, parsed, final, address_of, resolver, retail, regions, search, in
                 reject(name, "bss", "", "uninitialised data at an address retail initialises", size, va)
             else:
                 accept({"names": [name], "offsets": [0], "kind": "bss", "va": va, "size": size, "data": None,
-                        "relocs": [], "object": path.name, "region": "bss"}, "", [idx])
+                        "align": common_alignment(size), "relocs": [], "object": path.name, "region": "bss"}, "", [idx])
 
     for secno, lst in sorted(by_section.items()):
         sec = sections[secno]
@@ -298,7 +310,7 @@ def _scan(path, parsed, final, address_of, resolver, retail, regions, search, in
             if sec["uninitialized"]:
                 if where == "bss":
                     accept({"names": [m[2]["name"] for m in members], "offsets": [m[0] - start for m in members],
-                            "kind": "bss", "va": va, "size": size,
+                            "kind": "bss", "va": va, "size": size, "align": coff_alignment(flags, start),
                             "data": None, "relocs": [], "object": path.name, "region": where},
                            sec["name"], member_idx, by_inference=by_inference)
                     continue
@@ -378,7 +390,7 @@ def _scan(path, parsed, final, address_of, resolver, retail, regions, search, in
                 reject(name, kind, sec["name"], f"contents differ from retail (first at +0x{first:X})", size, va)
                 continue
             accept({"names": [m[2]["name"] for m in members], "offsets": [m[0] - start for m in members],
-                    "kind": kind, "va": va, "size": size,
+                    "kind": kind, "va": va, "size": size, "align": coff_alignment(flags, start),
                     "data": body, "relocs": relocs, "object": path.name, "region": where},
                    sec["name"], member_idx, gives, needs, by_inference)
     return accepted, rejected
@@ -429,6 +441,7 @@ def initialisers(path, parsed, final, resolver, slots):
         if sec["name"] != CRT_INIT:
             continue
         placed = []
+        flags, = struct.unpack_from("<I", data, 20 + 40 * (secno - 1) + 36)
         for off, symidx, rtype in section_relocs(final, secno):
             tname = names[symidx]
             addend, = struct.unpack_from("<I", data, sec["raw_ptr"] + off)
@@ -454,7 +467,8 @@ def initialisers(path, parsed, final, resolver, slots):
             placed.append(where[0])
             thunks += bool(via)
             accepted.append({"names": [tname], "kind": "initialiser", "thunk": bool(via), "va": where[0], "size": 4, "data": bytes(4),
-                             "relocs": [(0, tname, rtype)], "object": path.name, "region": "file"})
+                             "align": coff_alignment(flags, off), "relocs": [(0, tname, rtype)],
+                             "object": path.name, "region": "file"})
         if placed:
             nsec += 1
             consecutive += all(b - a == 4 for a, b in zip(placed, placed[1:]))
@@ -567,19 +581,23 @@ def verify_image(image, pieces, retail):
     sections = compare_image.image_sections(image)
     bad = {}
     for p in pieces:
-        if p["data"] is None:
-            continue
+        start, size = p["va"], p["size"]
         for _, va, vsize, data in sections:
-            if va <= p["va"] < va + len(data):
-                got = data[p["va"] - va:p["va"] - va + p["size"]]
-                want = retail.fill(p["va"], p["size"])
+            if va <= start and start + size <= va + vsize:
+                # The loader zero-initialises the virtual suffix, including the part of a
+                # split reservation that lies beyond the last file-backed byte.
+                got = data[start - va:start - va + size].ljust(size, b"\0")
+                want = retail.fill(start, size)
                 if got != want:
                     diffs = []
-                    for off in range(0, p["size"] - 3, 4):
-                        if got[off:off + 4] != want[off:off + 4]:
-                            diffs.append((off, struct.unpack_from("<I", got, off)[0], struct.unpack_from("<I", want, off)[0]))
-                    bad[(p["va"], p["size"])] = diffs[:16]
+                    for off in range(0, size, 4):
+                        a, b = got[off:off + 4], want[off:off + 4]
+                        if a != b:
+                            diffs.append((off, int.from_bytes(a, "little"), int.from_bytes(b, "little")))
+                            if len(diffs) == 16:
+                                break
+                    bad[(start, size)] = diffs
                 break
         else:
-            bad[(p["va"], p["size"])] = []
+            bad[(start, size)] = []
     return bad

@@ -69,6 +69,14 @@ class TemplateTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(VerifyError):
                 rsrc_pack.verify_records(invalid, data, leaves)
 
+    def test_credit_only_bounded_zero_padding_of_template_leaves(self):
+        for typ, tail, expected in [(5, bytes(5), [5]), (4, bytes(5), [5]), (16, bytes(5), [5]),
+                                    (3, bytes(5), []), (5, bytes(4), []), (5, bytes(13), []),
+                                    (5, b"abcd0", [])]:
+            with self.subTest(typ=typ, tail=tail):
+                _, project = rsrc_pack.resource_tree(self.section(typ) + tail, 0x1000)
+                self.assertEqual([size for _, size, name in project if name.endswith("alignment")], expected)
+
     def test_rejects_output_outside_ignored_build(self):
         with self.assertRaises(ValueError):
             rsrc_pack.build(None, paths.ROOT / "src")
@@ -101,7 +109,20 @@ class RetailResourceTests(unittest.TestCase):
             self.assertEqual(resource_flags, [0x40000040])
             linked = [s for s in compare_image.image_sections(linked_bytes) if s[0] == ".rsrc"]
             self.assertEqual(linked, [(".rsrc", va, size, retail.fill(va, size))])
-            self.assertEqual(sum(n for _, n, _ in project), 91632)
+            # All credited payload padding is present in the CVTRES object
+            # itself. This also excludes the alignment between $01 and $02.
+            coff = obj.read_bytes()
+            count, = struct.unpack_from("<H", coff, 2)
+            payload, = [struct.unpack_from("<II", coff, h + 16) for h in range(20, 20 + 40 * count, 40)
+                        if coff[h:h + 8] == b".rsrc$02"]
+            length, raw = payload
+            start = size - length
+            self.assertEqual(coff[raw:raw + length], linked[0][3][start:])
+            pads = [(off, n, name.split()[0]) for off, n, name in project if name.endswith("alignment")]
+            self.assertTrue(all(start <= off < off + n <= size for off, n, _ in pads))
+            self.assertEqual({typ: sum(n for _, n, t in pads if t == typ) for typ in rsrc_pack.TEMPLATES.values()},
+                             {"DIALOG": 222, "MENU": 2, "VERSIONINFO": 0})
+            self.assertEqual(sum(n for _, n, _ in project), 91856)
             for (off, n, _), (next_off, _, _) in zip(project, project[1:]):
                 self.assertLessEqual(off + n, next_off)
 

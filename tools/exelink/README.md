@@ -80,6 +80,22 @@ uv run tools/exelink/link.py --hybrid --source-data --search-literals
   their addends and relocations. A virtual BSS contribution reserves its declared extent.
   The placement report identifies each library member, and the section comparison checks
   the resulting image.
+- For plain `.rdata`, `.data`, and virtual `.bss`, a zero gap can come from the next
+  contribution's compiled COFF alignment. A slice inside a plain section inherits only the
+  alignment its offset guarantees. COMMON symbols use VC6's size-based alignment up to 32
+  bytes. The hybrid object omits an eligible gap entirely and carries the incoming piece's
+  alignment flag. `placement.json` shows these gaps as separate `LINK alignment before`
+  ranges, so symbol extents still describe the object bytes or BSS reservations.
+- The same report identifies INT3 bytes supplied by the incoming code contribution's LINK
+  alignment. Compiler padding already present in a matched function section stays with that
+  section when its bytes match. Resource template payloads rebuilt by RC can also carry
+  CVTRES trailing zero alignment up to the next physical leaf or the section end.
+- Equivalent archive COMDATs at the same address share one placement after checking the
+  key, extent, raw payload, alignment and resolved relocation targets. Verified DIR32 chains
+  in the selected CRT members also identify RTTI and exception tables. Placement credits
+  require a successful link, matching section addresses, sizes and bytes, and matching
+  function and library-tail addresses in the native map.
+
 - **The linker resolves everything.** There is no `/FORCE`. A name no placed code explains
   gets a stub, and `link_report.json` lists every one.
 

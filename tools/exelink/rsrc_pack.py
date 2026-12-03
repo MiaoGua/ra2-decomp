@@ -54,6 +54,18 @@ def resource_tree(section, rva):
                     project.extend([(dest, 16, label + " data entry"), (start, size, label)])
 
     walk(0, ())
+    # CVTRES rounds each payload allocation in .rsrc$02 up to 8 bytes. Use the
+    # next physical leaf (or the section end) to distinguish trailing padding
+    # from unrelated bytes. resource_placement verifies the complete linked
+    # section before publishing these intervals.
+    next_start = len(section)
+    for (typ, ident, lang), (start, size) in sorted(leaves.items(), key=lambda item: item[1][0], reverse=True):
+        end = start + size
+        pad = -end % 8
+        if (typ in TEMPLATES and start % 8 == 0 and pad and end + pad == next_start
+                and not any(section[end:next_start])):
+            project.append((end, pad, f"{TEMPLATES[typ]} {lang:#06x}/{ident} CVTRES alignment"))
+        next_start = start
     return leaves, sorted(project)
 
 

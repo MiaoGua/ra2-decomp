@@ -111,7 +111,12 @@ class LibraryDataTests(unittest.TestCase):
         self.assertEqual(self.member(sec, syms), [])
         self.retail.patch(TABLE, bytes(8))
         self.assertEqual(self.member(sec, syms)[0]["data"], bytes(8))
-        self.assertIsNone(self.member(sec, syms, locs={"_table": {BSS}})[0]["data"])
+        bss, = self.member(sec, syms, locs={"_table": {BSS}})
+        self.assertEqual((bss["data"], bss["align"]), (None, 4))
+        for size, align in ((1, 1), (3, 2), (7, 4), (15, 8), (31, 16), (100, 32)):
+            common = libdata.common_piece("a.lib", {"value": size, "section": 0, "name": "_var",
+                                                      "storage_class": coffgen.CLASS_EXTERNAL}, BSS, self.regions)
+            self.assertEqual(common["align"], align)
 
     def test_overlap_rejects_competing_claims_and_leaves_orphans_unclaimed(self):
         sections, syms = self.table()
@@ -144,6 +149,86 @@ class LibraryDataTests(unittest.TestCase):
             self.assertEqual(libdata.available(pieces, [], rejected_extents=rejected), [])
         project = dict(leaf, object="p.obj", origin="project")
         self.assertEqual(libdata.available(pieces, [project], rejected_extents={(LEAF, leaf["size"])}), [])
+
+    def test_archive_comdats_coalesce_only_when_key_body_and_resolved_relocations_agree(self):
+        flag = FLAGS | coffgen.SCN_LNK_COMDAT
+        sections = [(".rdata$r", flag, bytes(4), [(0, 1, DIR32)])]
+        self.retail.patch(LEAF, struct.pack("<I", TABLE))
+
+        def claim(name, target_name):
+            return self.member(sections, [symbol(name, 1), symbol(target_name, 0)],
+                               locs={name: {LEAF}, target_name: {TABLE}})[0]
+
+        first = claim("_rtti", "_target")
+        second = dict(claim("_rtti", "_target_alias"), object="another.lib(rtti.obj)")
+        kept, = libdata.available([first, second], [])
+        self.assertEqual((kept["va"], kept["align"], kept["data"]), (LEAF, 4, bytes(4)))
+        for conflicting in (claim("_other", "_target"), dict(second, data=b"ABCD"),
+                            dict(second, relocs=[(0, f"_target@pin{TABLE + 4:08X}", DIR32)])):
+            self.assertEqual(libdata.available([first, conflicting], []), [])
+
+    def test_recursive_eh_graph_requires_all_inferred_descendants_and_a_root(self):
+        sections = [(".xdata$x", FLAGS, bytes(4), [(0, 1, DIR32)]),
+                    (".xdata$x", FLAGS, bytes(4), [(0, 2, DIR32)]),
+                    (".rdata$r", FLAGS, b"verified leaf", [])]
+        symbols = [symbol("_table", 1), symbol("_array", 2), symbol("_type", 3)]
+        self.retail.patch(TABLE, struct.pack("<I", LEAF))
+        self.retail.patch(LEAF, struct.pack("<I", LEAF + 16))
+        self.retail.patch(LEAF + 16, b"verified leaf")
+        pieces = self.member(sections, symbols)
+        self.assertEqual({p["va"] for p in libdata.available(pieces, [])}, {TABLE, LEAF, LEAF + 16})
+        for p in pieces:
+            self.assertEqual(libdata.available(pieces, [], rejected_extents={(p["va"], p["size"])}), [])
+        self.retail.patch(LEAF + 16, b"X")
+        self.assertEqual(self.member(sections, symbols), [])
+
+    def test_weak_default_index_and_pinned_code_are_verified_against_the_pointer(self):
+        sections = [(".rdata", FLAGS, bytes(4), [(0, 1, DIR32)]),
+                    (".text", 0x60101020, b"x", [])]
+        symbols = [symbol("_table", 1), ("_weak", 0, 0, coffgen.CLASS_WEAK_EXTERNAL, struct.pack("<II", 3, 2)),
+                   symbol("_fallback", 2)]
+        self.retail.patch(TABLE, struct.pack("<I", 0x401040))
+        piece, = self.member(sections, symbols, code={2: 0x401040})
+        self.assertEqual(piece["relocs"], [(0, "_weak@pin00401040", DIR32)])
+        self.assertEqual(self.member(sections, symbols, code={2: 0x401050}), [])
+        self.assertEqual(self.member(sections, symbols, code={2: 0x401040},
+                                     locs={"_table": {TABLE}, "_weak": {0x401080}}), [])
+
+    def test_unreferenced_plain_pointer_requires_used_member_and_unique_fully_linked_body(self):
+        sections = [(".data", FLAGS, bytes(4), [(0, 1, DIR32)])]
+        symbols = [symbol("_handlerptr", 1), symbol("_handler", 0)]
+        locs = {"_handler": {0x401032}}
+        self.retail.patch(TABLE, struct.pack("<I", 0x401032))
+        piece, = self.member(sections, symbols, locs=locs)
+        self.assertEqual((piece["va"], piece["data"], piece["relocs"]),
+                         (TABLE, bytes(4), [(0, "_handler@pin00401032", DIR32)]))
+        self.assertEqual(self.member(sections, symbols, code={}, locs=locs), [])
+        self.assertEqual(self.member(sections, symbols, locs={}), [])
+        self.retail.patch(TABLE + 4, struct.pack("<I", 0x401032))
+        self.assertEqual(self.member(sections, symbols, locs=locs), [])
+
+    def test_pinned_table_can_reference_a_complete_archive_code_leaf(self):
+        table = build([(".data", FLAGS, bytes(4), [(0, 1, DIR32)]), (".text", 0x60101020, b"x", [])],
+                      [symbol("_table", 1), symbol("_callee", 0)])
+        body = b"abc"
+        function = build([(".text", 0x60101020, body, [])], [symbol("_callee", 1)])
+        layout = {"sections": [{"library": "LIBCMT.LIB", "member_index": 0,
+                                "member": "table.obj", "section": 2, "addr": "0x401010"}]}
+        self.retail.patch(TABLE, struct.pack("<I", 0x401020))
+        self.retail.patch(0x401020, body)
+        args = (Path("."), layout, {}, datasource.Resolver({"_table": TABLE}), self.retail, self.regions, [])
+        archive = [("table.obj", table), ("function.obj", function)]
+        with patch.object(libdata.crt_ident, "archive_members",
+                          side_effect=lambda p: archive if p.name == "LIBCMT.LIB" else []):
+            code_leaves = {}
+            piece, = libdata.placements(*args, code_leaves=code_leaves)
+            self.assertEqual(piece["relocs"], [(0, "_callee@pin00401020", DIR32)])
+            self.assertEqual(code_leaves, {("_callee", 0x401020): body})
+            self.retail.patch(0x401020, b"X")
+            self.assertEqual(libdata.placements(*args), [])
+            self.retail.patch(0x401020, body)
+            archive.append(("competing.obj", build([(".text", 0x60101020, b"other", [])], [symbol("_callee", 1)])))
+            self.assertEqual(libdata.placements(*args), [])
 
     def test_per_site_conflicts_follow_the_original_symbol_index_and_member_identity(self):
         raw = self.retail.fill(TABLE, 4)

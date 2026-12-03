@@ -33,12 +33,57 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(stubgen.stub_layout(entries), [(0x401000, 0x10, 16), (0x401010, 0x6, 16),
                                                        (0x401016, 0x4, 2)])
 
+    def test_native_text_padding_requires_the_incoming_alignment(self):
+        self.assertEqual(stubgen.native_text_padding(0x40100a, b"\xcc" * 6, 16), 6)
+        self.assertEqual(stubgen.native_text_padding(0x40100a, b"\xcc" * 6, 4), 0)
+        self.assertEqual(stubgen.native_text_padding(0x40100a, b"\x90" * 6, 16), 0)
+        self.assertEqual(stubgen.native_text_padding(0x401007, b"\x33\xc0\xc3" + b"\xcc" * 6, 16), 6)
+
+    def test_only_surviving_unambiguous_archive_references_supply_tail_code(self):
+        code = {("_a", 0x401007): b"\x33\xc0\xc3", ("_b", 0x401007): b"\xc3"}
+        piece = {"origin": "library", "relocs": [(20, "_a@pin00401007", coffgen.REL_DIR32)]}
+        self.assertEqual(stubgen.referenced_tail_code([piece], code),
+                         {0x401007: ("_a", b"\x33\xc0\xc3")})
+        self.assertFalse(stubgen.referenced_tail_code([dict(piece, origin="project")], code))
+        other = {"origin": "library", "relocs": [(4, "_b@pin00401007", coffgen.REL_DIR32)]}
+        self.assertFalse(stubgen.referenced_tail_code([piece, other], code))
+
     def test_looks_like_function(self):
         self.assertTrue(stubgen.looks_like_function("?F@@YAXXZ", set()))
         self.assertFalse(stubgen.looks_like_function("?g@@3HA", set()))
         self.assertFalse(stubgen.looks_like_function("??_7X@@6B@", set()))
         self.assertTrue(stubgen.looks_like_function("_f", {"_f"}))
         self.assertTrue(stubgen.looks_like_function("_api@8", set()))
+
+
+class TextPaddingPlanTests(unittest.TestCase):
+    def test_native_alignment_omits_the_comdat_and_rejection_restores_explicit_fill(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            objdir = root / "obj"
+            objdir.mkdir()
+            writer = coffgen.ObjectWriter()
+            writer.add_code_comdat(["_a"], 10, 16)
+            writer.add_code_comdat(["_b"], 16, 16)
+            (objdir / "x.obj").write_bytes(writer.build())
+            (objdir / "objects.json").write_text(json.dumps({"objects": [{"source": "x.cpp", "object": "x.obj"}]}))
+            manifest = [{"tu": "x.cpp", "addr": f"0x{va:X}", "sym": name, "len": hex(size), "status": "matched"}
+                        for va, name, size in [(0x401000, "_a", 10), (0x401010, "_b", 16)]]
+            extents = [["0x401000", "0xA", "0x6", "int3", "engine", []],
+                       ["0x401010", "0x10", "0", "none", "engine", []]]
+
+            class Retail:
+                def fill(self, va, length):
+                    return bytes([0xcc]) * length
+
+            for rejected in ((), ((0x40100a, 6),)):
+                out = root / "stubs"
+                plan = stubgen.plan(objdir, set(), out, manifest=manifest, extents=extents, symbol_bindings={},
+                                    retail=Retail(), data_reject=rejected)
+                symbols = {s[1] for s in coffgen.read_symbols((out / "stubs.obj").read_bytes()) if s[3] > 0}
+                self.assertEqual("?gap_00401000@@YAXXZ" in symbols, bool(rejected))
+                self.assertEqual([0x40100a, 6, "project", "LINK alignment before _b"] in plan["text_pieces"],
+                                 not rejected)
 
 
 class PlanTests(unittest.TestCase):

@@ -152,11 +152,24 @@ def resource_placement(retail, sections, project_ranges):
     return pieces
 
 
+def sections_match(sections, retail):
+    """Check section membership, addresses, virtual extents and every file-backed byte."""
+    if len(sections) != len(retail.by_name) or {s[0] for s in sections} != set(retail.by_name):
+        return False
+    for name, va, size, data in sections:
+        start, vsize, _, rawsize = retail.by_name[name]
+        if (va, size, len(data)) != (start, vsize, min(vsize, rawsize)) or data != retail.fill(start, len(data)):
+            return False
+    return True
+
+
 def run(objdir, out, hybrid=False, source_data=False, search=(), source_resources=False):
     out.mkdir(parents=True, exist_ok=True)
     retail = None
     linked_diff = {}
     reject = set()   # (VA, size) of source-placed data that did not come out equal to the original's bytes
+    native_padding = True
+    verified = False
     resource_objects = []
     project_ranges = []
     pin_data = order_tail = hybrid
@@ -184,9 +197,10 @@ def run(objdir, out, hybrid=False, source_data=False, search=(), source_resource
                               source_data=source_data, data_reject=reject, data_search=search,
                               import_archives=import_archives, import_pieces=import_pieces)
         objects = result["objects"]
+        padding = []
         if source_data:
             data_obj, _ = hybrid_module.data_object(retail, result["_data_pieces"], import_targets=import_targets,
-                                                    rsrc=not source_resources)
+                                                    rsrc=not source_resources, padding=padding if native_padding else None)
             (out / "hybrid_data.obj").write_bytes(data_obj)
         includes = ()
         if hybrid:
@@ -196,18 +210,48 @@ def run(objdir, out, hybrid=False, source_data=False, search=(), source_resource
         unresolved, duplicates = link_diag.parse_link_log(log)
         rounds.append({"exit": code, "unresolved": len(unresolved), "duplicates": len(duplicates)})
         new = set(unresolved) - extra
-        if source_data and code == 0 and not new:
-            # a source-placed piece the linker put somewhere else, or filled differently, gives its place back
-            bad = datasource.verify_image((out / "image.exe").read_bytes(), result["_data_pieces"], retail)
-            rounds[-1]["data_pieces_differing"] = len(bad)
-            if bad:
-                reject |= set(bad)
-                linked_diff.update({f"0x{va:X}+{size}": [list(d) for d in diffs] for (va, size), diffs in bad.items()})
+        if hybrid and code == 0 and not new:
+            image = (out / "image.exe").read_bytes()
+            sections = compare_image.image_sections(image)
+            verified = sections_match(sections, retail)
+            text_padding = [{"va": va, "size": size} for va, size, origin, name in result["text_pieces"]
+                            if origin != "retail" and name.startswith("LINK alignment before ")]
+            bad_text = datasource.verify_image(image, text_padding, retail) if text_padding else {}
+            if bad_text.keys() - reject:
+                reject.update(bad_text)
+                verified = False
                 continue
+            if source_data:
+                bad = datasource.verify_image(image, result["_data_pieces"], retail)
+                bad_padding = datasource.verify_image(image, padding, retail)
+                rounds[-1].update(data_pieces_differing=len(bad), alignment_gaps_differing=len(bad_padding))
+                if padding and (bad_padding or not verified):
+                    # Restore explicit gap sections before rejecting bodies that may merely
+                    # have moved. Keep the owning definitions and their relocations intact.
+                    native_padding = False
+                    verified = False
+                    continue
+                if bad:
+                    reject.update(bad)
+                    linked_diff.update({f"0x{va:X}+{size}": [list(d) for d in diffs] for (va, size), diffs in bad.items()})
+                    native_padding = True
+                    verified = False
+                    continue
         if not new:
             break
         extra |= new
-    if hybrid:
+    if (out / "image.map").is_file():
+        check = mapcheck.check(out / "image.map", out / "stubs/plan.json")
+        (out / "mapcheck.json").write_text(json.dumps(check, indent=1) + "\n")
+        if hybrid:
+            publics, _ = mapcheck.parse_map((out / "image.map").read_text(encoding="latin-1"))
+            tail = taillink.check_map(publics, taillink.load_layout())
+            (out / "tailcheck.json").write_text(json.dumps(tail, indent=1) + "\n")
+            verified &= (check["matched_at_retail_address"] == check["matched_functions"]
+                         and check["drift_events"] == 0 and tail["at_retail_address"] == tail["symbols"])
+    else:
+        verified = False
+    if hybrid and verified:
         placement = [[".text", va, size, origin, name] for va, size, origin, name in result["text_pieces"]]
         symbols = []
         for p in result.get("_data_pieces", ()):
@@ -216,10 +260,14 @@ def run(objdir, out, hybrid=False, source_data=False, search=(), source_resource
             owners = p.get("owners") or [p.get("object", "")] * len(p["names"])
             for (name, off, size), owner in zip(data_symbols(p), owners):
                 symbols.append([section, p["va"] + off, size, name, p["kind"], owner])
-        if source_resources and code == 0:
-            sections = compare_image.image_sections((out / "image.exe").read_bytes())
+        for pad in padding:
+            section = ".data" if pad["va"] >= retail.by_name[".data"][0] else ".rdata"
+            placement.append([section, pad["va"], pad["size"], pad["origin"], pad["name"]])
+        if source_resources:
             placement.extend(resource_placement(retail, sections, project_ranges))
         (out / "placement.json").write_text(json.dumps({"pieces": placement, "symbols": symbols}) + "\n")
+    elif hybrid:
+        (out / "placement.json").unlink(missing_ok=True)  # a previous run cannot vouch for this image
     if linked_diff:
         (out / "data_linked_diff.json").write_text(json.dumps(linked_diff, indent=1) + "\n")
     summary = {k: v for k, v in result.items()
@@ -227,6 +275,8 @@ def run(objdir, out, hybrid=False, source_data=False, search=(), source_resource
     summary.update({"rounds": rounds, "link_exit_code": code, "unresolved_after_stubs": len(unresolved),
                     "unresolved_symbols": sorted(unresolved), "duplicates": sorted(duplicates),
                     "warnings": sorted({l.strip() for l in log.splitlines() if "warning LNK" in l})[:200]})
+    if hybrid:
+        summary["image_verified"] = verified
     return summary
 
 
@@ -268,17 +318,14 @@ def main(argv=None):
           f"{len(summary['hybrid_rows_demoted_to_retail_bytes'])}")
     if not (out / "image.map").is_file():
         return 1
-    check = mapcheck.check(out / "image.map", out / "stubs/plan.json")
-    (out / "mapcheck.json").write_text(json.dumps(check, indent=1) + "\n")
-    mapcheck.print_summary(check)
+    mapcheck.print_summary(json.loads((out / "mapcheck.json").read_text()))
     if args.hybrid:
-        publics, _ = mapcheck.parse_map((out / "image.map").read_text(encoding="latin-1"))
-        tail = taillink.check_map(publics, taillink.load_layout())
-        (out / "tailcheck.json").write_text(json.dumps(tail, indent=1) + "\n")
+        tail = json.loads((out / "tailcheck.json").read_text())
         print(f"library tail: {tail['at_retail_address']} of {tail['symbols']} symbols at their original addresses "
               f"({tail['displaced']} displaced, {tail['not_in_map']} not in map)")
         if summary["link_exit_code"] == 0:
-            return compare_image.main([str(out / "image.exe"), "--json", str(out / "compare.json")])
+            compared = compare_image.main([str(out / "image.exe"), "--json", str(out / "compare.json")])
+            return compared or int(not summary["image_verified"])
     return 0 if summary["link_exit_code"] == 0 else 1
 
 

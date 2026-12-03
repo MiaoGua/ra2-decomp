@@ -85,6 +85,18 @@ class CandidateTests(Fixture):
         self.assertEqual(accepted, [])
         self.assertIn("contents differ", rejected[0]["why"])
 
+    def test_plain_subsymbols_use_the_alignment_guaranteed_by_their_offset(self):
+        start = DATA + 0x100
+        obj = build([(".data", 0xC0600040, self.literal(start, 24), [])],
+                    [("_a", 0, 1, 2, None), ("_b", 6, 1, 2, None), ("_c", 16, 1, 2, None)])
+        accepted, rejected = self.run_candidates(obj, {"_a": start, "_b": start + 6, "_c": start + 16})
+        self.assertEqual(rejected, [])
+        self.assertEqual([p["align"] for p in accepted], [32, 2, 16])
+        self.assertEqual([datasource.coff_alignment(n << 20) for n in (0, 1, 7, 14, 15)],
+                         [4, 1, 64, 8192, 4])
+        sizes = (1, 2, 3, 4, 7, 8, 15, 16, 31, 32, 1024)
+        self.assertEqual([datasource.common_alignment(n) for n in sizes], [1, 2, 2, 4, 4, 8, 8, 16, 16, 32, 32])
+
     def test_no_address_is_reported(self):
         obj = build([(".rdata", COMDAT | RDATA_FLAGS, bytes(4), [])], [("__real@4", 0, 1, 2, None)])
         accepted, rejected = self.run_candidates(obj, {})
@@ -171,7 +183,8 @@ class CandidateTests(Fixture):
         bss_va = DATA + 0x1000 + 0x40
         obj = build([], [("?x@?1??f@@YAXXZ@4HA", 12, 0, 2, None)])
         acc, rej = self.run_candidates(obj, {"?x@?1??f@@YAXXZ@4HA": bss_va})
-        self.assertEqual([(c["kind"], c["va"], c["size"], c["data"]) for c in acc], [("bss", bss_va, 12, None)])
+        self.assertEqual([(c["kind"], c["va"], c["size"], c["data"], c["align"]) for c in acc],
+                         [("bss", bss_va, 12, None, 8)])
         acc, rej = self.run_candidates(obj, {"?x@?1??f@@YAXXZ@4HA": DATA + 0x100})
         self.assertIn("retail initialises", rej[0]["why"])
         acc, rej = self.run_candidates(obj, {})
@@ -371,6 +384,20 @@ class AssignTests(unittest.TestCase):
     def test_uninitialised_definitions_end_where_the_next_begins(self):
         pieces, _ = datasource.assign([self.piece(0x100, 16, "bss", "a", data=None), self.piece(0x10C, 8, "bss", "b", data=None)], [])
         self.assertEqual([(p["va"], p["size"]) for p in pieces], [(0x100, 12), (0x10C, 8)])
+
+
+class VerifyImageTests(unittest.TestCase):
+    def test_short_alignment_gaps_and_loaded_bss_extents(self):
+        from unittest.mock import patch
+        retail = FakeRetail()
+        va = DATA + 0xFFC
+        retail.patch(va, bytes(4))
+        pieces = [{"va": va + 1, "size": 2}, {"va": va + 3, "size": 6}, {"va": va + 9, "size": 2}]
+        with patch("compare_image.image_sections", return_value=[(".data", va, 11, bytes(4))]):
+            self.assertEqual(datasource.verify_image(b"", pieces, retail), {})
+        with patch("compare_image.image_sections", return_value=[(".data", va, 10, b"\0\0\1\0")]):
+            bad = datasource.verify_image(b"", pieces, retail)
+            self.assertEqual(bad, {(va + 1, 2): [(0, 256, 0)], (va + 9, 2): []})
 
 
 class DataObjectTests(unittest.TestCase):

@@ -186,6 +186,33 @@ def stub_layout(entries):
     return out
 
 
+def native_text_padding(start, data, align):
+    """Length of the trailing INT3 run explained by the incoming COFF contribution.
+
+    Retain a mixed gap's non-padding prefix. If a whole INT3 run is longer than
+    the alignment can explain, its boundary is unknown and it stays fill.
+    """
+    prefix = len(data.rstrip(b"\xcc"))
+    if taillink.align_up(start + prefix, align) != start + len(data):
+        return 0
+    return len(data) - prefix
+
+
+def referenced_tail_code(pieces, code_leaves):
+    """Complete archive code bodies named by a surviving archive data relocation."""
+    by_va = {}
+    for p in pieces:
+        if p.get("origin") != "library":
+            continue
+        for _, target, kind in p["relocs"]:
+            va = datasource.pin_address(target)
+            name = target.rpartition("@pin")[0]
+            body = code_leaves.get((name, va))
+            if kind == coffgen.REL_DIR32 and body is not None:
+                by_va.setdefault(va, set()).add((name, body))
+    return {va: next(iter(entries)) for va, entries in by_va.items() if len(entries) == 1}
+
+
 def body_signature(parsed, symbol):
     """(section bytes, [(offset, target name, kind)]) of the one COMDAT section that defines `symbol`,
     or None when the object does not define it exactly once. Two definers with equal signatures
@@ -518,6 +545,33 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
                 continue
             merged.append([item, e])
         layout, ordered = [m[0] for m in merged], [m[1] for m in merged]
+    def project_alignment(va):
+        row = provider_rows.get(va)
+        if row is None:
+            return 1
+        name = row["sym"]
+        obj = tu_object.get(row["tu"])
+        if provider[va] == name and name in defined_in:
+            obj = defined_in[name][0]  # LINK's winning COMDAT in link order
+        parsed = parsed_of(obj) if obj is not None else None
+        if parsed is None:
+            return 1
+        sections = [s["section"] for s in parsed[2].values() if s["name"] == name
+                    and s["section"] in parsed[1] and s["value"] == 0]
+        if len(sections) != 1:
+            return 1
+        align = coffgen.section_alignment(parsed[0], sections[0])
+        return min(align, va & -va) if va in asm_heads else align
+
+    def remaining_fill(va, size, align, origin, next_symbol):
+        padding = native_text_padding(va, retail.fill(va, size), align)
+        start = va + size - padding
+        if padding and (start, padding) not in data_reject:
+            text_pieces.append([start, padding, origin, "LINK alignment before " + next_symbol])
+            return size - padding
+        return size
+
+    tail_fills = []
     for (va, slot, align), e in zip(layout, ordered):
         if va in provider:
             sym = provider[va]
@@ -533,15 +587,20 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
                 oversize.append({"addr": f"0x{va:X}", "symbol": sym, "object_size": f"0x{size:X}",
                                  "retail_slot": f"0x{slot:X}"})
                 debt += size - slot
-            elif size < slot and (va + slot) % 16 or slot - size >= 16 or e[3] == "mixed" or va in trimmed \
-                    or (size < slot and va in asm_heads):
-                # Retail keeps bytes after this function that the compiled COMDAT
-                # (padded to 16) does not cover: hold their place with a filler.
+            elif size < slot and (hybrid or (va + slot) % 16 or slot - size >= 16
+                                  or e[3] == "mixed" or va in trimmed or va in asm_heads):
+                length = slot - size
+                following = va + slot
+                if hybrid and following in provider:
+                    length = remaining_fill(va + size, length, project_alignment(following),
+                                            "project", provider[following])
+                if not length:
+                    continue
                 filler = f"?gap_{va:08X}@@YAXXZ"
-                writer.add_code_comdat([filler], slot - size, 1, fill=code_fill(va + size, slot - size))
+                writer.add_code_comdat([filler], length, 1, fill=code_fill(va + size, length))
                 order.append(filler)
                 placed.append({"addr": f"0x{va + size:X}", "symbol": filler, "kind": "filler",
-                               "len": f"0x{slot - size:X}"})
+                               "len": f"0x{length:X}"})
             continue
         names = sorted(n for n in names_at.get(va, ()) if n not in library_names and n not in provided_names
                        and n not in stub_names)
@@ -580,12 +639,38 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
         engine_end = max(va + slot for va, slot, _ in layout)
         tail_plan = taillink.plan_tail(tail_layout, libdir or paths.LIBDIR,
                                   engine_end, out / "tail", tail_project)
+        thunks = tail_plan["thunks"] if hybrid and not library_imports else []
+        verified = import_thunks.verified_thunks(import_archives, thunks, retail) if thunks else {}
+        incoming = {}
+        if hybrid:
+            archive_sections = {hx(s["addr"]): s for s in tail_layout["sections"]}
+            gap_ends = {int(name[9:17], 16) + size for name, size in tail_plan["fillers"]}
+            for va, _, symbol in tail_plan["library_sections"]:
+                if va in gap_ends:
+                    s = archive_sections[va]
+                    obj = out / "tail" / f"{Path(s['library']).stem.lower()}_{s['member_index']:04d}.obj"
+                    incoming[va] = (coffgen.section_alignment(obj.read_bytes(), s["section"]), "library", symbol)
+            for va, _, symbol in tail_plan["project_sections"]:
+                incoming[va] = (project_alignment(va), "project", symbol)
+            for symbol, va in thunks:
+                if symbol in verified:
+                    incoming[va] = (verified[symbol][1], "library", symbol)
+        omitted = set()
         for name, size in tail_plan["fillers"]:
-            writer.add_code_comdat([name], size, 1, fill=code_fill(int(name[9:17], 16), size) if hybrid else 0xCC)
-        order.extend(tail_plan["order"])
+            va = int(name[9:17], 16)
+            # Keep a named gap's existing COMDAT key available for address aliases.
+            if va + size in incoming and va not in names_at:
+                size = remaining_fill(va, size, *incoming[va + size])
+            if size:
+                tail_fills.append((name, va, size))
+            else:
+                omitted.add(name)
+                tail_plan["names_at"].pop(va, None)
+        tail_plan["report"].update(fillers=len(tail_fills), filler_bytes=sum(size for _, _, size in tail_fills))
+        order.extend(name for name in tail_plan["order"] if name not in omitted)
         text_pieces.extend([va, size, "library", name] for va, size, name in tail_plan["library_sections"])
         text_pieces.extend([va, size, "project", name] for va, size, name in tail_plan["project_sections"])
-        stub_names.update(n for n, _ in tail_plan["fillers"])
+        stub_names.update(n for n, _, _ in tail_fills)
         if hybrid and retail.text_end() > tail_plan["end"]:
             # Retail's .text continues past the last identified library section (code the toolchain
             # libraries do not explain); the image keeps its bytes so .rdata begins where retail's does.
@@ -601,8 +686,6 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
             # When using pinned import tables, keep each verified archive thunk's actual code
             # and COFF relocation. Unverified thunks stay retail fill. Native library_imports
             # pulls the original import members and their tables together.
-            thunks = [] if library_imports else tail_plan["thunks"]
-            verified = import_thunks.verified_thunks(import_archives, thunks, retail)
             for name, addr in thunks:
                 if name in verified:
                     body, align, reloc, slot, _ = verified[name]
@@ -843,13 +926,14 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
         for name in leftover:
             writer.add_code_comdat([name], UNKNOWN_CODE_SIZE, 1, section=".text" if hybrid else TAIL)
     data_pieces, data_report = [], None
+    code_leaves = {}
     if source_data:
         data_pieces, data_rejected = datasource.assign(data_candidates, data_rejected)
         data_pieces.extend(libdata.available(import_pieces, data_pieces))
         if tail_plan:
             data_pieces.extend(libdata.placements(libdir or paths.LIBDIR, tail_layout, tail_pins,
                                                   resolver, retail, regions, data_pieces, tail_sites=tail_sites,
-                                                  rejected_extents=data_reject))
+                                                  rejected_extents=data_reject, code_leaves=code_leaves))
         data_pieces.sort(key=lambda p: p["va"])
         for piece in data_pieces:   # data targets of a piece are absolute, like the references of matched code
             for _, tname, _ in piece["relocs"]:
@@ -870,6 +954,18 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
         (out / "data_rejected.json").write_text(json.dumps(data_rejected, indent=1) + "\n")
         (out / "data_placed.json").write_text(json.dumps(
             [{k: v for k, v in p.items() if k != "data"} for p in data_pieces], indent=1) + "\n")
+    tail_code = referenced_tail_code(data_pieces, code_leaves)
+    for name, va, size in tail_fills:
+        leaf = tail_code.get(va)
+        if leaf and len(leaf[1]) == size and (va, size) not in data_reject:
+            symbol, body = leaf
+            writer.add_code_comdat([name], size, 1, fill=body)
+            text_pieces.append([va, size, "library", symbol])
+            tail_plan["report"].setdefault("data_referenced_code", []).append([va, size, symbol])
+            tail_plan["report"]["fillers"] -= 1
+            tail_plan["report"]["filler_bytes"] -= size
+        else:
+            writer.add_code_comdat([name], size, 1, fill=code_fill(va, size))
     (out / "stubs.obj").write_bytes(writer.build())
     if tail_plan:
         link_objects.extend(tail_plan["objects"])
