@@ -568,6 +568,7 @@ static bool RegisterClasses(void)
 	return(failed);
 }
 
+// Red Alert's CODE/STARTUP.CPP reads these early INI options from WinMain.
 static void Read_Setup_Options(RawFileClass *config_file)
 {
 	INI_RA2MD.Load(*config_file, false, false);

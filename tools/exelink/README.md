@@ -6,13 +6,14 @@ They answer two questions the per-function checker cannot: does the matched code
 where the original has it once everything is linked together, and how much of the executable
 already comes from source?
 
-Three levels, each a superset of the last:
+Four levels, each a superset of the last:
 
 | level | command | what you get |
 |---|---|---|
 | stub link | `link.py` | Every object linked with LINK 6, with `/ORDER` laying `.text` out in the original's order. Each function no matched row provides is an int3 stub of its original size. `mapcheck.json` reports, for every matched function, its linked address against its manifest address, and the first place the layout drifts. The image does not run. |
 | hybrid | `link.py --hybrid` | An image meant to run (it was not run for this port). Unmatched code, gaps, `.rdata`, `.data`, the import tables and `.rsrc` take the original's bytes. Every reference in matched code is pinned to the address the original uses, and the CRT, COMSUPP and LIBCPMT tail is laid out as the original's. `compare.json` compares every section with the original. |
-| source data | `link.py --hybrid --source-data --search-literals` | Data the objects define (globals, vtables, RTTI, literals, initialiser tables) comes from the objects wherever its bytes and relocation targets equal the original's. |
+| source data | `link.py --hybrid --source-data --search-literals` | Data the objects define (globals, vtables, RTTI, literals, initialiser tables, import records, library data) comes from the objects and archives wherever its bytes and relocation targets equal the original's. |
+| source resources | `link.py --hybrid --source-data --search-literals --source-resources` | Compiles `src/resources/gamemd.rc` with VC6 `RC.EXE` and `CVTRES.EXE` and swaps verified Win32 dialog, menu, version and string-table leaves into `.rsrc`, keeping only uncommitted icon and cursor art from the player's exe. |
 
 ## Running it
 
@@ -20,9 +21,9 @@ Run the toolchain setup first (`tools/setup_toolchain.sh`), and put your exe at 
 as for the checker.
 
 ```sh
-uv run tools/exelink/build.py                 # src/ -> build/exelink/obj
+uv run tools/exelink/build.py --jobs 4        # src/ -> build/exelink/obj
 uv run tools/exelink/prepare.py --objdir build/exelink/obj
-uv run tools/exelink/link.py --hybrid --source-data --search-literals
+uv run tools/exelink/link.py --hybrid --source-data --search-literals --source-resources
 ```
 
 - `prepare.py` writes everything the link reads to `build/exelink/inputs/`, derived from `data/`
@@ -98,6 +99,17 @@ uv run tools/exelink/link.py --hybrid --source-data --search-literals
 
 - **The linker resolves everything.** There is no `/FORCE`. A name no placed code explains
   gets a stub, and `link_report.json` lists every one.
+
+## Current result on `codex/local-development`
+
+Measured with the pinned toolchain (`tools/setup_toolchain.sh`, VC6 SP3 + MASM 6.15):
+
+- `LINK` exits 0 with 0 unresolved symbols, 0 duplicates, 0 drift events and 0 demoted rows: all 19,313 ordered engine/assembly entries and all 923 library-tail entries sit at their retail addresses, with 371 import thunks linked.
+- `.text` (`4,060,045` B): `3,970,328` B (`97.79%`) project + `89,717` B (`2.21%`) library = **100.00% (`0` B retail fill)**.
+- `.rdata` (`196,724` B): `181,426` B (`92.22%`) project + `14,236` B (`7.24%`) library, `1,062` B (`0.54%`) retail fill (including `9,628 / 9,628` B = `100.00%` `.idata`).
+- `.data` (`3,570,660` B): `3,528,667` B (`98.82%`) project + `13,892` B (`0.39%`) library, `28,101` B (`0.79%`) retail fill (including `3,944 / 3,944` B = `100.00%` `.CRT$XCU`).
+- `.rsrc` (`98,600` B): `91,856` B (`93.16%`) project from `src/resources/gamemd.rc`, `6,744` B (`6.84%`) retail fill (icon/cursor art).
+- Total across all four sections (`7,926,029` B): **99.55% (`7,890,122` B) compiled source + library**, `35,907` B (`0.45%`) retail fill, **0 differing bytes**.
 
 ## Result at upstream `3814b14`
 

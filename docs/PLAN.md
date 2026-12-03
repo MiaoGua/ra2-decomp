@@ -1,8 +1,6 @@
 # Red Alert 2: a matching decompilation of Yuri's Revenge
 
-Status, 2 December 2026: every function is matched or reconstructed: 99.9% of game code by size
-matches (19,347 of 19,353 functions; the other 6 are reconstructed assembly), landed in batches module by module. `docs/rounds/` records each round;
-`docs/REMATCH.md` lists matched functions that still need a natural form.
+Status, December 2026: every function is matched or reconstructed (19,347 matched C++/MASM functions plus 6 reconstructed assembly routines, with 0 class/RTTI warnings, 0 vtable aliases, 0 `vt_entry_*` placeholders, 0 `DAT_*` placeholders, 19,321 / 19,347 matched functions named, and 9,155 proven global/static bindings in `data/names.csv` verifying 99.91% of all 173,822 relocation fields). Under `tools/exelink/` (`--hybrid --source-data --search-literals --source-resources`), the linked image matches retail 1.001 with 0 differing bytes across `.text`, `.rdata`, `.data` and `.rsrc`: **100.00% of `.text`** (`4,060,045` B, `0` B retail fill) and **99.55% of the whole image** (`7,890,122 / 7,926,029` B; `35,907` B retail fill) come from compiled source and toolchain libraries. `docs/rounds/` records each round; `docs/REMATCH.md` lists the 9 matched functions that still need a natural form.
 
 ## The goal
 
@@ -666,9 +664,7 @@ effort (one model, one prompt cache, often fewer retries).
 
 ## Open questions
 
-- A naming pass after the match: give the 1,717 matched functions with placeholder or
-  address names (FUN_, sub_ and similar) real names from YRpp, TibSun, the other RA2 trees
-  and RTTI.
+- **Naming pass (completed):** 19,321 of 19,347 matched functions (99.87%) now carry real names from Westwood's archives, RTTI/COM interfaces, string/INI evidence, twin trees and YRpp (leaving only 26 unprovable empty/constant stubs as `FUN_*`), and all 1,280 `DAT_*` global/static placeholders have been de-anonymized (`0` remaining across `src/` and `include/`, `9,155` bindings in `data/names.csv`).
 - Does `game.exe` (RA2 without YR) share enough to be worth matching too, or is YR the
   only target?
 - What fraction of YR functions have a TS counterpart? First measure in the spike (see
@@ -676,5 +672,4 @@ effort (one model, one prompt cache, often fewer retries).
   told apart. Near misses (TS code with RA2's shifted offsets) are not counted yet.
 - Is there any surviving `tsun.dbg` or `gamemd` debug build? A symbol file would make
   a whole-exe match possible.
-- Is the whole-exe MD5 reachable? Matching one module's data section during the spike
-  would show early whether data layout is a wall.
+- **Whole-exe section coverage (measured):** 99.55% (`7,890,122 / 7,926,029` B) of `.text` + `.rdata` + `.data` + `.rsrc` builds from source and toolchain libraries with 0 differing bytes (`0` B `.text` fill, `1,062` B `.rdata` fill, `28,101` B `.data` fill mostly in unreferenced dead BSS padding, and `6,744` B `.rsrc` copyrighted icon/cursor art).

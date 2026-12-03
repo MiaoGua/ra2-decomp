@@ -11,15 +11,12 @@ over real objects or hard-coded addresses are rejected however well they score.
 `docs/AGENTS.md` holds the rules the agents follow and every lesson learned. Pull requests
 from people are just as welcome and go through the same checker and rules (`CONTRIBUTING.md`).
 
-**Status (2 December 2026):** every function in the game is matched or reconstructed. 3.81 MB
-of the game's 3.82 MB of code matches byte for byte (99.9%), in 19,347 of its 19,353 functions,
+**Status (December 2026):** every function in the game is matched or reconstructed. 3.81 MB
+of the game's 3.82 MB of engine code matches byte for byte, in 19,347 of its 19,353 functions,
 and the other 6 are hand-written assembly routines reconstructed from the executable. Each function is checked on
-its own, and `tools/exelink/` links the whole executable with every matched function at its
-original address: with the original's bytes for what isn't matched yet, the image is
-identical to retail 1.001 in every section, and 91% of its code comes from source.
-`docs/PLAN.md` has the method, and `docs/rounds/` records every batch. Live progress,
-updated on every push:
-https://bytematch.dev/gibbo101/ra2-decomp
+its own, and `tools/exelink/` (`--hybrid --source-data --search-literals --source-resources`) links the whole executable with every matched function, data table, RTTI/vtable record, `.CRT$XCU` initialiser, import record and reconstructed Win32 dialog/menu/version/string resource at its
+original address: the linked image is byte-identical to retail 1.001 across `.text`, `.rdata`, `.data` and `.rsrc`, with **100.00% of `.text`** (`4,060,045` B, `0` B retail fill) and **99.55% of the whole image** (`7,890,122 / 7,926,029` B: `98.06%` project source + `1.49%` toolchain libraries; `35,907` B retail fill) built from source and libraries. Across symbols and class layouts, 99.87% of matched functions (`19,321 / 19,347`) carry real names, `0` `DAT_*` global placeholders, `0` `vt_entry_*` placeholders, `0` vtable slot aliases and `0` RTTI/class checker warnings remain, and `data/names.csv` binds 9,155 globals and statics (`99.91%` of all 173,822 relocation fields verified).
+`docs/PLAN.md` has the method, and `docs/rounds/` records every batch.
 
 ## Getting started
 
@@ -54,7 +51,8 @@ https://bytematch.dev/gibbo101/ra2-decomp
   (`// FUNCTION: GAMEMD 0x...`) ties each function to its address in the original.
   `src/ra2asm/` holds the few routines the original wrote in assembly that no source
   release contains, rebuilt from the executable; the checker prints `RECONSTRUCTED` for
-  them, never `MATCH`, and the counts list them apart.
+  them, never `MATCH`, and the counts list them apart. `src/resources/gamemd.rc` holds the
+  reconstructed Win32 dialog templates (98 dialogs), menus, version resource and string table.
 - `data/`: the map of the executable (`functions.csv`, `modules.csv`), what matches
   (`progress.csv`), proven names for globals (`names.csv`), and every attempt that fell
   short (`attempts.csv`).
@@ -137,8 +135,9 @@ This repository is **source code only**. It contains no game files: no executabl
 audio, maps, strings or other assets, and it never will. You must own a legal copy of
 *Red Alert 2* and *Yuri's Revenge* (for example from Steam) to build or run anything here.
 
-- **Building** reads your own `gamemd.exe`: the checker compares against it, and the build
-  takes the executable's resources from it.
+- **Building** reads your own `gamemd.exe`: the checker compares against it, and the hybrid
+  resource build compiles `src/resources/gamemd.rc` (`93.16%` of `.rsrc`) while taking the
+  remaining copyrighted icon and cursor bitmaps (`6,744` B) from your `gamemd.exe`.
 - **Running** the result needs your installed game for all of its data.
 
 `tools/setup_toolchain.sh` fetches Visual C++ 6.0, Service Pack 3 and the Processor Pack

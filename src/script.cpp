@@ -4,6 +4,8 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+#include <cstdio>
+
 #include "always.h"
 #include "geometry.h"
 
@@ -20,8 +22,6 @@
 #include "tracker.h"
 #include "trim.h"
 #include "vector.h"
-
-#include <cstdio>
 
 // SYNTHETIC: GAMEMD 0x006911B0 SYMBOL
 // _$E2
