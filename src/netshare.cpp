@@ -53,6 +53,25 @@
 #include "tiprequest.h"
 #include "swap.h"
 
+IChat * g_pChat;
+INetUtil * g_pNetUtil;
+IDownload * g_pDownload;
+
+const COLORREF ColorSystem = RGB(255, 255, 255) | 0xFF000000;
+const COLORREF ColorUser = RGB(240, 240, 0);
+const COLORREF ColorPriv = RGB(128, 128, 255);
+const COLORREF ColorPrivAction = RGB(255, 0, 255);
+const COLORREF ColorAction = RGB(255, 80, 48);
+const COLORREF ColorOp = RGB(0, 255, 255);
+const COLORREF ColorPaged = RGB(255, 255, 255);
+const COLORREF ColorMe = RGB(255, 255, 64);
+const COLORREF ColorNoJoin = RGB(128, 128, 128);
+
+bool IsRandomMap = true;
+int IsColorChangePending;
+MapPreviewClass * MultiplayerMapPreview;
+HouseClass * DAT_00AC1198; // ObserverHouse, shared by the scenario, sidebar and score code.
+
 // SYNTHETIC: GAMEMD 0x005E2410 SYMBOL
 // _$E51
 
@@ -778,7 +797,7 @@ void SendPrivateGameopts(char const * player, char const * options)
 	}
 }
 
-extern bool DAT_00AC11C2;
+bool DAT_00AC11C2;
 int __fastcall FUN_005DBEC0(char * who);
 void __fastcall FUN_005DBE20(char * who, int status);
 
@@ -842,17 +861,21 @@ void FUN_005E3AB0(void)
 	}
 }
 
-extern int DAT_008316A4;
+int DAT_008316A4 = -1;
+int DAT_008316A8[9] = {
+	0x0DE2DD, 0x1919FF, 0xE2742A, 0x2ED13E, 0x19A0FF,
+	0xE6D732, 0xBD2895, 0xEB9AFF, 0x606060
+};
 extern bool DAT_00B77DC1;
 extern int g_GameStarted;
 extern wchar_t const DAT_00887734[];
-extern NodeNameType * LobbyOpenEntry;
-extern NodeNameType * LobbyClosedEntry;
-extern NodeNameType * LobbyEasyAIEntry;
-extern NodeNameType * LobbyNormalAIEntry;
-extern NodeNameType * LobbyHardAIEntry;
-extern NodeNameType * LobbyWaitingEntry;
-extern NodeNameType * LobbyObserverEntry;
+NodeNameType * LobbyOpenEntry;
+NodeNameType * LobbyClosedEntry;
+NodeNameType * LobbyEasyAIEntry;
+NodeNameType * LobbyNormalAIEntry;
+NodeNameType * LobbyHardAIEntry;
+NodeNameType * LobbyWaitingEntry;
+NodeNameType * LobbyObserverEntry;
 bool FUN_007930A0(void);
 void __fastcall FUN_00793A10(char const * name, unsigned short port);
 void __fastcall FUN_00793930(char const * from, char const * to, int state);
@@ -1761,9 +1784,9 @@ int RandomMapWaypointCount(int index)
 	return(0);
 }
 
-extern HWND DAT_00AC0D40;
-extern int DAT_00AC0D30;
-extern int DAT_00AC10E0;
+HWND DAT_00AC0D40;
+int DAT_00AC0D30;
+int DAT_00AC10E0;
 extern wchar_t DAT_00AC0EC8[];
 void __fastcall FUN_005E7BF0(int slot);
 void __fastcall FUN_005E74E0(HWND dialog);
@@ -1857,9 +1880,9 @@ int Scenario_Dialog(HWND top)
 	return(result);
 }
 
-extern bool DAT_00AC11C8;
-extern bool DAT_00AC11C9;
-extern int DAT_008316FC;
+bool DAT_00AC11C8;
+bool DAT_00AC11C9;
+int DAT_008316FC = -1;
 bool FUN_00608070(HWND dialog);
 namespace OwnerDraw { void __fastcall Paint(HWND window); }
 bool RunOpenAnimationIfNeeded(HWND dialog);
@@ -2648,13 +2671,13 @@ int __fastcall Is_Local_Name(wchar_t const * name)
 	return(wcscmp(name, Narrow_To_Wide(Session.Handle)) == 0);
 }
 
-extern wchar_t const * DAT_00AC117C;
-extern wchar_t const * DAT_00AC1180;
-extern wchar_t const * DAT_00AC1184;
-extern wchar_t const * DAT_00AC1188;
-extern wchar_t const * DAT_00AC118C;
-extern wchar_t const * DAT_00AC1190;
-extern wchar_t const * DAT_00AC1194;
+wchar_t const * DAT_00AC117C;
+wchar_t const * DAT_00AC1180;
+wchar_t const * DAT_00AC1184;
+wchar_t const * DAT_00AC1188;
+wchar_t const * DAT_00AC118C;
+wchar_t const * DAT_00AC1190;
+wchar_t const * DAT_00AC1194;
 extern NodeNameType * LobbyOpenEntry;
 extern NodeNameType * LobbyClosedEntry;
 extern NodeNameType * LobbyEasyAIEntry;
@@ -2716,8 +2739,8 @@ void Init_Lobby_Entries(void)
 void __fastcall FUN_0069B540(GameOptionsType * options);
 extern wchar_t DAT_00AC0D44[];
 extern wchar_t DAT_00AC0B94[];
-extern char DAT_00AC0AC8[];
-extern char DAT_00AC0AEC[];
+char DAT_00AC0AC8[36];
+char DAT_00AC0AEC[36];
 extern char DAT_00AC0EA4[];
 extern char DAT_00AC0B10[];
 
@@ -3581,8 +3604,8 @@ void __fastcall Lock_Slots(HWND dialog, int arg)
 }
 
 #include "srfcache.h"
-extern char * DAT_008316CC;
-extern char * DAT_008316D0;
+char * DAT_008316CC = "wolhost.pcx";
+char * DAT_008316D0 = "wolacpt.pcx";
 void __fastcall FUN_00603D30(HWND item, Surface * surface);
 int __fastcall Slot_Color_Control_Id(int index);
 int __fastcall FUN_005EA8E0(int index);
@@ -4315,8 +4338,8 @@ void __fastcall FUN_005EC290(HWND dialog, int start)
 	PumpGameopts(true, false);
 }
 
-extern int DAT_00831700;
-extern int DAT_00AC11CC;
+int DAT_00831700 = 8;
+int DAT_00AC11CC;
 
 // FUNCTION: GAMEMD 0x005EC3A0
 void __fastcall Change_Scenario_Slots(HWND dialog, int sel, int scenario)
@@ -4417,7 +4440,7 @@ bool __fastcall Slots_Need_Confirm(HWND dialog, int limit, bool arg1, bool arg2)
 	return(false);
 }
 
-namespace Game { extern int ObserverMode; }
+namespace Game { int ObserverMode; }
 void __fastcall FUN_004E5260(HWND dialog, int id);
 void __fastcall FUN_004E50C0(HWND dialog, int id);
 void __fastcall FUN_004E5B60(HWND dialog, int id);
@@ -4870,13 +4893,13 @@ void __fastcall FUN_005EDDE0(HWND dialog, bool enable)
 	}
 }
 
-extern char const * DAT_00831704;
-extern char const * DAT_00831708;
-extern char const * DAT_0083170C;
-extern char const * DAT_00831710;
-extern char const * DAT_00831714;
-extern char const * DAT_00831718;
-extern char const * DAT_0083171C;
+char const * DAT_00831704 = "@Open@";
+char const * DAT_00831708 = "@Closed@";
+char const * DAT_0083170C = "@Waiting@";
+char const * DAT_00831710 = "@EasyAI@";
+char const * DAT_00831714 = "@MediumAI@";
+char const * DAT_00831718 = "@HardAI@";
+char const * DAT_0083171C = "@OpenObserver@";
 
 // FUNCTION: GAMEMD 0x005EDEF0
 Wstring __fastcall FUN_005EDEF0(NodeNameType * slot)

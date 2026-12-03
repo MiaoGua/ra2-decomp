@@ -208,19 +208,19 @@ void LoadProgressMgr::Load_Mixes(void)
 #include "coopcamp.h"
 #include "multiplayer.h"
 
-extern char const * DAT_008297A8;
-extern char const * DAT_008297AC;
-extern char const * DAT_008297B0;
-extern char const * DAT_008297B4;
-extern char const * DAT_008297B8;
-extern char const * DAT_008297BC;
-extern char const * DAT_008297C0;
-extern char const * DAT_008297C4;
-extern char const * DAT_008297C8;
-extern char const * DAT_008297CC;
-extern char const * DAT_008297D0;
-extern char const * DAT_008297D4;
-extern char const * DAT_008297D8;
+char const * DAT_008297A8 = "ls%sukingdom.shp";
+char const * DAT_008297AC = "ls%scuba.shp";
+char const * DAT_008297B0 = "ls%sfrance.shp";
+char const * DAT_008297B4 = "ls%sgermany.shp";
+char const * DAT_008297B8 = "ls%siraq.shp";
+char const * DAT_008297BC = "ls%skorea.shp";
+char const * DAT_008297C0 = "ls%slibya.shp";
+char const * DAT_008297C4 = "ls%srussia.shp";
+char const * DAT_008297C8 = "ls%sustates.shp";
+char const * DAT_008297CC = "ls%sobs.shp";
+char const * DAT_008297D0 = "ls%syuri.shp";
+char const * DAT_008297D4 = "640";
+char const * DAT_008297D8 = "800";
 
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & allocated);
 char const * __fastcall FUN_0072B2F0(int width, int height, int side);

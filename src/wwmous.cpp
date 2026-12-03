@@ -21,6 +21,8 @@
 
 void __cdecl FUN_004068E0(char const * format, ...);
 
+// The final Running dword ends immediately before the mouse thread handle.
+#pragma pack(push, 4)
 struct MouseThreadInfo {
 	volatile int Stop;
 	volatile int Count;
@@ -38,13 +40,14 @@ struct MouseThreadInfo {
 		Count = 0;
 	}
 };
+#pragma pack(pop)
 
-extern MouseThreadInfo DAT_00B78138;
-extern WWMouseClass * _Mouse;
-extern HANDLE DAT_00B78168;
-extern int MouseThreadActive;
-extern HANDLE MouseThread;
-extern DWORD DAT_00B78158;
+MouseThreadInfo DAT_00B78138;
+WWMouseClass * _Mouse;
+HANDLE DAT_00B78168;
+int MouseThreadActive;
+HANDLE MouseThread;
+DWORD DAT_00B78158;
 #include "_surface.h"
 extern int DAT_00886FB8;
 extern ConvertClass * FileSystem_MOUSE_PAL;
@@ -502,7 +505,7 @@ void WWMouseClass::Conditional_Hide_Mouse(Rect region)
 }
 
 extern bool AllowNegativeY;
-extern bool DAT_00B78170;
+bool DAT_00B78170;
 int __fastcall FUN_0053E720(void);
 
 // FUNCTION: GAMEMD 0x007B9D80

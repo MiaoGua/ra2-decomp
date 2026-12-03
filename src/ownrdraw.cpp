@@ -12850,3 +12850,38 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 
 // TEMPLATE: GAMEMD 0x00625A20
 // ?growVector@?$ArrayList@UColumnData@OwnerDraw@@@@AAEDXZ
+
+namespace OwnerDraw {
+	int ControlInsetPx;
+	int ListSelectionFillColor;
+	int DefaultBorderColor;
+	int ScrollButtonBevelAlpha;
+	int PrimaryTextColor;
+	int AltComboTextColor;
+	int ImeCompositionTextColor;
+	int CaretColor;
+	int UnusedMidGrayColor;
+	int AltSelectionFillColor;
+	int AltBorderColor;
+	int BevelLightColor;
+	int BevelShadowColor;
+	int DisabledTextColor;
+	int AltDisabledTextColor;
+	int DisabledBorderColor;
+	int AltDisabledBorderColor;
+	int DisabledOverlayAlpha;
+	int SelectedTabTextColor;
+	int TooltipBackgroundColor;
+	int UnusedDarkAccentColor;
+	HWND CurrentDialogHwnd;
+	int CachedSurfaceCount;
+	HWND ComboDropActiveDropHwnd;
+	HWND ComboDropActiveParentHwnd;
+}
+int DAT_00AC48CC;
+int DAT_00AC48D8;
+int DAT_00AC48C8;
+HWND DAT_00AC48D0;
+int Game::PCXInitialized;
+char const * DAT_00833654 = "dbak6440.pcx";
+char const * DAT_00833674 = "SDWRNANM.SHP";

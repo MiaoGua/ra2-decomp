@@ -77,11 +77,14 @@ ShapeButtonClass CommandBarStatics::ButtonA;
 // _$E129
 ShapeButtonClass CommandBarStatics::ButtonB;
 
-extern void * DAT_00B0C148[];
-extern bool DAT_00B0CBDC[];
-extern char const * DAT_008427D0[11];
-extern int DAT_008427CC;
-extern int DAT_00B0CB78[];
+void * DAT_00B0C148[25];
+bool DAT_00B0CBDC[25];
+char const * DAT_008427D0[11] = {
+	"Team01", "Team02", "Team03", "TypeSelect", "Deploy", "AttackMove",
+	"Guard", "Beacon", "Stop", "PlanningMode", "Cheer"
+};
+int DAT_008427CC = -1;
+int DAT_00B0CB78[25];
 
 // FUNCTION: GAMEMD 0x006CFC80
 void __fastcall Free_Button_Shape(int index)
@@ -132,12 +135,12 @@ extern Rect * DAT_00B0FC60;
 extern Rect * DAT_00B0FC64;
 extern Rect * DAT_00B0FC6C;
 extern ShapeSet const * DAT_00B0FA90;
-extern int DAT_00B0CC38;
-extern int DAT_00B0CC24;
-extern int DAT_00B0CB54;
-extern int DAT_00B0CC2C;
-extern int DAT_00B0CC20;
-extern int DAT_00B0CD28;
+int DAT_00B0CC38;
+int DAT_00B0CC24;
+int DAT_00B0CB54;
+int DAT_00B0CC2C;
+int DAT_00B0CC20;
+int DAT_00B0CD28;
 
 struct FileSystem {
 	static void * __fastcall LoadWholeFileEx(char const * name, bool & allocated);
@@ -179,15 +182,15 @@ int __fastcall Team_Number(int value)
 	return value - DAT_00B0CC20 + 1;
 }
 
-extern int DAT_00B0CD24;
-extern int DAT_00B0CB3C;
-extern int DAT_00B0C1B8;
-extern int DAT_00B0CB20;
-extern int DAT_00B0CB68;
-extern int DAT_00B0CC1C;
-extern int DAT_00B0CB6C;
-extern int DAT_00B0CC28;
-extern int DAT_00B0CB38;
+int DAT_00B0CD24;
+int DAT_00B0CB3C;
+int DAT_00B0C1B8;
+int DAT_00B0CB20;
+int DAT_00B0CB68;
+int DAT_00B0CC1C;
+int DAT_00B0CB6C;
+int DAT_00B0CC28;
+int DAT_00B0CB38;
 
 void __fastcall FUN_00637060(INoticeSink * sink);
 
@@ -230,9 +233,9 @@ void TabClass::DisposeOfArt(void)
 
 #include "scenario.h"
 extern Rect * DAT_00B0FC58;
-extern int DAT_00B0CD38;
-extern int DAT_00B0CB50;
-extern int DAT_00B0CD10;
+int DAT_00B0CD38;
+int DAT_00B0CB50;
+int DAT_00B0CD10;
 void __cdecl Load_Button_Shapes(void);
 void __cdecl FUN_006D1130(void);
 
@@ -316,22 +319,11 @@ bool TabClass::Activate(int control)
 	return ok;
 }
 
-
 namespace Unsorted { extern int MuteSWLaunches; }
 
 extern Rect * DAT_00B0FC58;
 extern int DAT_00886FA8;
 extern int DAT_007F5BFC;
-extern int DAT_00B0CD24;
-extern int DAT_00B0CB3C;
-extern int DAT_00B0C1B8;
-extern int DAT_00B0CB20;
-extern int DAT_00B0CB68;
-extern int DAT_00B0CC1C;
-extern int DAT_00B0CB6C;
-extern int DAT_00B0CC20;
-extern int DAT_00B0CD28;
-extern int DAT_00B0CB38;
 
 void FUN_00731AF0(void);
 void Command_Beacon(void);

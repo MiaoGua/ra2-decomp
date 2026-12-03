@@ -15,6 +15,18 @@
 #include "_rect.h"
 #include <math.h>
 
+// Other translation units read these display dimensions through external int declarations.
+#pragma data_seg(".rdata")
+int DAT_007F5BE0 = 640;
+int DAT_007F5BE4 = 800;
+int WideScreenThreshold = 1024;
+int DAT_007F5BEC = 480;
+int DAT_007F5BF0 = 600;
+int DAT_007F5BF4 = 768;
+int SidebarWidth = 168;
+int DAT_007F5BFC = 32;
+#pragma data_seg()
+
 // SYNTHETIC: GAMEMD 0x0072A690 SYMBOL
 // _$E41
 
@@ -114,7 +126,7 @@ void __fastcall FUN_0072AA10(Rect * rect, int dx, int dy)
 extern int VideoModeWidth;
 extern int VideoModeHeight;
 
-namespace OwnerDraw { extern SHPStruct * CloseButtonShape; }
+namespace OwnerDraw { SHPStruct * CloseButtonShape; }
 
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & allocated);
 void * Load_Alloc_Data(FileClass & file);
@@ -128,7 +140,7 @@ void FUN_00730100(void);
 void FUN_00730400(void);
 void Free_Sidebar_Rects(void);
 void Load_Interface_Shapes(void);
-extern int DAT_00B0FA20;
+int DAT_00B0FA20;
 void FUN_0072B130(void);
 void FUN_0072B230(void);
 #include "goptions.h"
@@ -320,87 +332,87 @@ char const * DAT_00844DC0 = "WOLOptions.PAL";
 char const * DAT_00844DC4 = "WOLSoundOptions.shp";
 char const * DAT_00844DC8 = "WOLSoundOptions.PAL";
 
-extern bool DAT_00B0FC90;
-extern bool DAT_00B0FC91;
-extern bool DAT_00B0FC92;
-extern bool DAT_00B0FC93;
-extern bool DAT_00B0FC94;
-extern SHPStruct * DAT_00B0FC80;
-extern SHPStruct * DAT_00B0FC84;
-extern SHPStruct * DAT_00B0FC88;
-extern SHPStruct * DAT_00B0FC8C;
-extern PaletteClass * DAT_00B0FB64;
-extern PaletteClass * DAT_00B0FB6C;
-extern PaletteClass * DAT_00B0FB5C;
-extern PaletteClass * DAT_00B0FB74;
-extern PaletteClass * DAT_00B0FBC8;
-extern PaletteClass * DAT_00B0FBD0;
-extern PaletteClass * DAT_00B0FBD8;
-extern ConvertClass * DAT_00B0FB68;
-extern ConvertClass * DAT_00B0FB70;
-extern ConvertClass * DAT_00B0FB60;
-extern ConvertClass * DAT_00B0FB78;
-extern ConvertClass * DAT_00B0FBCC;
-extern ConvertClass * DAT_00B0FBD4;
-extern ConvertClass * DAT_00B0FBDC;
-extern bool DAT_00B0FBE0;
-extern bool DAT_00B0FC0C;
-extern bool DAT_00B0FC95;
-extern bool DAT_00B0FC96;
-extern bool DAT_00B0FC97;
-extern bool DAT_00B0FC98;
-extern bool DAT_00B0FC99;
-extern bool DAT_00B0FC9A;
-extern bool DAT_00B0FC9B;
-extern bool DAT_00B0FC9C;
-extern bool DAT_00B0FC9D;
-extern bool DAT_00B0FC9E;
-extern SHPStruct * DAT_00B0FAC4;
-extern SHPStruct * DAT_00B0F9DC;
-extern SHPStruct * DAT_00B0FAC0;
-extern SHPStruct * DAT_00B0FB50;
-extern SHPStruct * DAT_00B0FA04;
-extern SHPStruct * DAT_00B0FAF8;
-extern SHPStruct * DAT_00B0FA74;
-extern SHPStruct * DAT_00B0FA38;
-extern SHPStruct * DAT_00B0FAE8;
-extern SHPStruct * DAT_00B0FA54;
-extern Rect * DAT_00B0FC10;
-extern Rect * DAT_00B0FC14;
-extern Rect * DAT_00B0FC18;
-extern Rect * DAT_00B0FC1C;
-extern Rect * DAT_00B0FC20;
-extern Rect * DAT_00B0FC24;
-extern Rect * DAT_00B0FC28;
-extern Rect * DAT_00B0FC2C;
+bool DAT_00B0FC90;
+bool DAT_00B0FC91;
+bool DAT_00B0FC92;
+bool DAT_00B0FC93;
+bool DAT_00B0FC94;
+SHPStruct * DAT_00B0FC80;
+SHPStruct * DAT_00B0FC84;
+SHPStruct * DAT_00B0FC88;
+SHPStruct * DAT_00B0FC8C;
+PaletteClass * DAT_00B0FB64;
+PaletteClass * DAT_00B0FB6C;
+PaletteClass * DAT_00B0FB5C;
+PaletteClass * DAT_00B0FB74;
+PaletteClass * DAT_00B0FBC8;
+PaletteClass * DAT_00B0FBD0;
+PaletteClass * DAT_00B0FBD8;
+ConvertClass * DAT_00B0FB68;
+ConvertClass * DAT_00B0FB70;
+ConvertClass * DAT_00B0FB60;
+ConvertClass * DAT_00B0FB78;
+ConvertClass * DAT_00B0FBCC;
+ConvertClass * DAT_00B0FBD4;
+ConvertClass * DAT_00B0FBDC;
+bool DAT_00B0FBE0;
+bool DAT_00B0FC0C;
+bool DAT_00B0FC95;
+bool DAT_00B0FC96;
+bool DAT_00B0FC97;
+bool DAT_00B0FC98;
+bool DAT_00B0FC99;
+bool DAT_00B0FC9A;
+bool DAT_00B0FC9B;
+bool DAT_00B0FC9C;
+bool DAT_00B0FC9D;
+bool DAT_00B0FC9E;
+SHPStruct * DAT_00B0FAC4;
+SHPStruct * DAT_00B0F9DC;
+SHPStruct * DAT_00B0FAC0;
+SHPStruct * DAT_00B0FB50;
+SHPStruct * DAT_00B0FA04;
+SHPStruct * DAT_00B0FAF8;
+SHPStruct * DAT_00B0FA74;
+SHPStruct * DAT_00B0FA38;
+SHPStruct * DAT_00B0FAE8;
+SHPStruct * DAT_00B0FA54;
+Rect * DAT_00B0FC10;
+Rect * DAT_00B0FC14;
+Rect * DAT_00B0FC18;
+Rect * DAT_00B0FC1C;
+Rect * DAT_00B0FC20;
+Rect * DAT_00B0FC24;
+Rect * DAT_00B0FC28;
+Rect * DAT_00B0FC2C;
 void __fastcall Uncache_Shape(char const * name);
-extern Rect * DAT_00B0FC30;
-extern Rect * DAT_00B0FC34;
-extern Rect * DAT_00B0FC38;
-extern Rect * DAT_00B0FC3C;
-extern Rect * DAT_00B0FC40;
-extern Rect * DAT_00B0FC44;
-extern Rect * DAT_00B0FC48;
-extern Rect * DAT_00B0FC4C;
-extern Rect * DAT_00B0FC50;
-extern Rect * DAT_00B0FC54;
-extern Rect * DAT_00B0FC58;
-extern Rect * DAT_00B0FC5C;
-extern Rect * DAT_00B0FC60;
-extern Rect * DAT_00B0FC64;
-extern Rect * DAT_00B0FC68;
-extern Rect * DAT_00B0FC6C;
+Rect * DAT_00B0FC30;
+Rect * DAT_00B0FC34;
+Rect * DAT_00B0FC38;
+Rect * DAT_00B0FC3C;
+Rect * DAT_00B0FC40;
+Rect * DAT_00B0FC44;
+Rect * DAT_00B0FC48;
+Rect * DAT_00B0FC4C;
+Rect * DAT_00B0FC50;
+Rect * DAT_00B0FC54;
+Rect * DAT_00B0FC58;
+Rect * DAT_00B0FC5C;
+Rect * DAT_00B0FC60;
+Rect * DAT_00B0FC64;
+Rect * DAT_00B0FC68;
+Rect * DAT_00B0FC6C;
 
-extern PaletteClass * DAT_00B0FB7C;
-extern PaletteClass * DAT_00B0FB84;
-extern PaletteClass * DAT_00B0FB8C;
-extern PaletteClass * DAT_00B0FB94;
-extern PaletteClass * DAT_00B0FB9C;
-extern ConvertClass * DAT_00B0FB80;
-extern ConvertClass * DAT_00B0FB88;
-extern ConvertClass * DAT_00B0FB90;
-extern ConvertClass * DAT_00B0FB98;
-extern ConvertClass * DAT_00B0FBA0;
+PaletteClass * DAT_00B0FB7C;
+PaletteClass * DAT_00B0FB84;
+PaletteClass * DAT_00B0FB8C;
+PaletteClass * DAT_00B0FB94;
+PaletteClass * DAT_00B0FB9C;
+ConvertClass * DAT_00B0FB80;
+ConvertClass * DAT_00B0FB88;
+ConvertClass * DAT_00B0FB90;
+ConvertClass * DAT_00B0FB98;
+ConvertClass * DAT_00B0FBA0;
 
 void FUN_0072AF10(void);
 void Load_Interface_Art(void);
@@ -764,7 +776,7 @@ ConvertClass * FUN_0072B520(void)
 }
 
 namespace Game { extern int ObserverMode; }
-extern int DAT_00B0FD68;
+int DAT_00B0FD68;
 
 void FUN_0072B870(void);
 
@@ -848,11 +860,11 @@ void FUN_0072B870(void)
 	}
 }
 
-extern bool DAT_00B0FD5D;
-extern bool DAT_00B0FD5C;
-extern SHPStruct * DAT_00B0FB54;
-extern PaletteClass * DAT_00B0FD60;
-extern ConvertClass * DAT_00B0FD64;
+bool DAT_00B0FD5D;
+bool DAT_00B0FD5C;
+SHPStruct * DAT_00B0FB54;
+PaletteClass * DAT_00B0FD60;
+ConvertClass * DAT_00B0FD64;
 
 void FUN_0072B9E0(void);
 void Load_Side_Animation_Palette(void);
@@ -937,11 +949,11 @@ void FUN_0072BA80(void)
 	}
 }
 
-extern bool DAT_00B0FD51;
-extern bool DAT_00B0FD50;
-extern SHPStruct * DAT_00B0FB2C;
-extern PaletteClass * DAT_00B0FD54;
-extern ConvertClass * DAT_00B0FD58;
+bool DAT_00B0FD51;
+bool DAT_00B0FD50;
+SHPStruct * DAT_00B0FB2C;
+PaletteClass * DAT_00B0FD54;
+ConvertClass * DAT_00B0FD58;
 
 void FUN_0072BBC0(void);
 void FUN_0072BBF0(void);
@@ -1026,11 +1038,11 @@ void FUN_0072BC60(void)
 	}
 }
 
-extern bool DAT_00B0FD45;
-extern bool DAT_00B0FD44;
-extern SHPStruct * DAT_00B0FA98;
-extern PaletteClass * DAT_00B0FD48;
-extern ConvertClass * DAT_00B0FD4C;
+bool DAT_00B0FD45;
+bool DAT_00B0FD44;
+SHPStruct * DAT_00B0FA98;
+PaletteClass * DAT_00B0FD48;
+ConvertClass * DAT_00B0FD4C;
 
 void FUN_0072BDA0(void);
 void FUN_0072BDD0(void);
@@ -1115,11 +1127,11 @@ void FUN_0072BE40(void)
 	}
 }
 
-extern bool DAT_00B0FD39;
-extern bool DAT_00B0FD38;
-extern SHPStruct * DAT_00B0FA9C;
-extern PaletteClass * DAT_00B0FD3C;
-extern ConvertClass * DAT_00B0FD40;
+bool DAT_00B0FD39;
+bool DAT_00B0FD38;
+SHPStruct * DAT_00B0FA9C;
+PaletteClass * DAT_00B0FD3C;
+ConvertClass * DAT_00B0FD40;
 
 void FUN_0072BF80(void);
 void FUN_0072BFB0(void);
@@ -1204,11 +1216,11 @@ void FUN_0072C020(void)
 	}
 }
 
-extern bool DAT_00B0FD2D;
-extern bool DAT_00B0FD2C;
-extern SHPStruct * DAT_00B0FA4C;
-extern PaletteClass * DAT_00B0FD30;
-extern ConvertClass * DAT_00B0FD34;
+bool DAT_00B0FD2D;
+bool DAT_00B0FD2C;
+SHPStruct * DAT_00B0FA4C;
+PaletteClass * DAT_00B0FD30;
+ConvertClass * DAT_00B0FD34;
 
 void FUN_0072C160(void);
 void FUN_0072C190(void);
@@ -1293,11 +1305,11 @@ void FUN_0072C200(void)
 	}
 }
 
-extern bool DAT_00B0FD21;
-extern bool DAT_00B0FD20;
-extern SHPStruct * DAT_00B0FA30;
-extern PaletteClass * DAT_00B0FD24;
-extern ConvertClass * DAT_00B0FD28;
+bool DAT_00B0FD21;
+bool DAT_00B0FD20;
+SHPStruct * DAT_00B0FA30;
+PaletteClass * DAT_00B0FD24;
+ConvertClass * DAT_00B0FD28;
 
 void FUN_0072C340(void);
 void FUN_0072C370(void);
@@ -1382,11 +1394,11 @@ void FUN_0072C3E0(void)
 	}
 }
 
-extern bool DAT_00B0FD15;
-extern bool DAT_00B0FD14;
-extern SHPStruct * DAT_00B0FA64;
-extern PaletteClass * DAT_00B0FD18;
-extern ConvertClass * DAT_00B0FD1C;
+bool DAT_00B0FD15;
+bool DAT_00B0FD14;
+SHPStruct * DAT_00B0FA64;
+PaletteClass * DAT_00B0FD18;
+ConvertClass * DAT_00B0FD1C;
 
 void FUN_0072C520(void);
 void FUN_0072C550(void);
@@ -1471,11 +1483,11 @@ void FUN_0072C5C0(void)
 	}
 }
 
-extern bool DAT_00B0FD09;
-extern bool DAT_00B0FD08;
-extern SHPStruct * DAT_00B0FB0C;
-extern PaletteClass * DAT_00B0FD0C;
-extern ConvertClass * DAT_00B0FD10;
+bool DAT_00B0FD09;
+bool DAT_00B0FD08;
+SHPStruct * DAT_00B0FB0C;
+PaletteClass * DAT_00B0FD0C;
+ConvertClass * DAT_00B0FD10;
 
 void FUN_0072C700(void);
 void FUN_0072C730(void);
@@ -1560,11 +1572,11 @@ void FUN_0072C7A0(void)
 	}
 }
 
-extern bool DAT_00B0FCFD;
-extern bool DAT_00B0FCFC;
-extern SHPStruct * DAT_00B0F9E8;
-extern PaletteClass * DAT_00B0FD00;
-extern ConvertClass * DAT_00B0FD04;
+bool DAT_00B0FCFD;
+bool DAT_00B0FCFC;
+SHPStruct * DAT_00B0F9E8;
+PaletteClass * DAT_00B0FD00;
+ConvertClass * DAT_00B0FD04;
 
 void FUN_0072C8E0(void);
 void FUN_0072C910(void);
@@ -1649,11 +1661,11 @@ void FUN_0072C980(void)
 	}
 }
 
-extern bool DAT_00B0FCF0;
-extern bool DAT_00B0FCF1;
-extern SHPStruct * DAT_00B0FA60;
-extern PaletteClass * DAT_00B0FCF4;
-extern ConvertClass * DAT_00B0FCF8;
+bool DAT_00B0FCF0;
+bool DAT_00B0FCF1;
+SHPStruct * DAT_00B0FA60;
+PaletteClass * DAT_00B0FCF4;
+ConvertClass * DAT_00B0FCF8;
 
 void FUN_0072CAC0(void);
 void FUN_0072CAF0(void);
@@ -1737,11 +1749,11 @@ void FUN_0072CB60(void)
 		DAT_00B0FCF8 = NULL;
 	}
 }
-extern bool DAT_00B0FC73;
-extern bool DAT_00B0FC7C;
-extern SHPStruct * DAT_00B0FAD0;
-extern PaletteClass * DAT_00B0FC74;
-extern ConvertClass * DAT_00B0FC78;
+bool DAT_00B0FC73;
+bool DAT_00B0FC7C;
+SHPStruct * DAT_00B0FAD0;
+PaletteClass * DAT_00B0FC74;
+ConvertClass * DAT_00B0FC78;
 
 void FUN_0072CC90(void);
 void FUN_0072CCB0(void);
@@ -1823,11 +1835,11 @@ void FUN_0072CD20(void)
 		DAT_00B0FC78 = NULL;
 	}
 }
-extern bool DAT_00B0FCE4;
-extern bool DAT_00B0FCE5;
-extern SHPStruct * DAT_00B0FAAC;
-extern PaletteClass * DAT_00B0FCE8;
-extern ConvertClass * DAT_00B0FCEC;
+bool DAT_00B0FCE4;
+bool DAT_00B0FCE5;
+SHPStruct * DAT_00B0FAAC;
+PaletteClass * DAT_00B0FCE8;
+ConvertClass * DAT_00B0FCEC;
 
 void FUN_0072CE60(void);
 void FUN_0072CE90(void);
@@ -1911,11 +1923,11 @@ void FUN_0072CF00(void)
 		DAT_00B0FCEC = NULL;
 	}
 }
-extern bool DAT_00B0FCD8;
-extern bool DAT_00B0FCD9;
-extern SHPStruct * DAT_00B0FA18;
-extern PaletteClass * DAT_00B0FCDC;
-extern ConvertClass * DAT_00B0FCE0;
+bool DAT_00B0FCD8;
+bool DAT_00B0FCD9;
+SHPStruct * DAT_00B0FA18;
+PaletteClass * DAT_00B0FCDC;
+ConvertClass * DAT_00B0FCE0;
 
 void FUN_0072D040(void);
 void FUN_0072D070(void);
@@ -1999,11 +2011,11 @@ void FUN_0072D0E0(void)
 		DAT_00B0FCE0 = NULL;
 	}
 }
-extern bool DAT_00B0FCCD;
-extern bool DAT_00B0FCCE;
-extern SHPStruct * DAT_00B0FAB8;
-extern PaletteClass * DAT_00B0FCD0;
-extern ConvertClass * DAT_00B0FCD4;
+bool DAT_00B0FCCD;
+bool DAT_00B0FCCE;
+SHPStruct * DAT_00B0FAB8;
+PaletteClass * DAT_00B0FCD0;
+ConvertClass * DAT_00B0FCD4;
 
 void FUN_0072D220(void);
 void FUN_0072D250(void);
@@ -2088,15 +2100,15 @@ void FUN_0072D2C0(void)
 	}
 }
 
-extern bool DAT_00B0FBAC;
-extern bool DAT_00B0FC70;
-extern bool DAT_00B0FC71;
-extern bool DAT_00B0FC72;
-extern SHPStruct * DAT_00B0FB34;
-extern SHPStruct * DAT_00B0FB00;
-extern SHPStruct * DAT_00B0FB30;
-extern PaletteClass * DAT_00B0FBA4;
-extern ConvertClass * DAT_00B0FBA8;
+bool DAT_00B0FBAC;
+bool DAT_00B0FC70;
+bool DAT_00B0FC71;
+bool DAT_00B0FC72;
+SHPStruct * DAT_00B0FB34;
+SHPStruct * DAT_00B0FB00;
+SHPStruct * DAT_00B0FB30;
+PaletteClass * DAT_00B0FBA4;
+ConvertClass * DAT_00B0FBA8;
 
 void __fastcall FUN_0072D460(int index);
 
@@ -2235,11 +2247,11 @@ void FUN_0072D6F0(void)
 	}
 }
 
-extern bool DAT_00B0FBB8;
-extern bool DAT_00B0FC7D;
-extern SHPStruct * DAT_00B0FB1C;
-extern PaletteClass * DAT_00B0FBB0;
-extern ConvertClass * DAT_00B0FBB4;
+bool DAT_00B0FBB8;
+bool DAT_00B0FC7D;
+SHPStruct * DAT_00B0FB1C;
+PaletteClass * DAT_00B0FBB0;
+ConvertClass * DAT_00B0FBB4;
 
 void __fastcall FUN_0072D830(int index);
 
@@ -2324,22 +2336,22 @@ void __fastcall FUN_0072D830(int index)
 	}
 }
 
-extern SHPStruct * DAT_00B0FB48;
-extern bool DAT_00B0FCC8;
-extern SHPStruct * DAT_00B0FB10;
-extern bool DAT_00B0FCCA;
-extern SHPStruct * DAT_00B0F9F8;
-extern bool DAT_00B0FCCB;
-extern SHPStruct * DAT_00B0FA6C;
-extern bool DAT_00B0FCCC;
-extern PaletteClass * DAT_00B0FBBC;
-extern ConvertClass * DAT_00B0FBC0;
-extern PaletteClass * DAT_00B0FCB0;
-extern ConvertClass * DAT_00B0FCB4;
-extern PaletteClass * DAT_00B0FCB8;
-extern ConvertClass * DAT_00B0FCBC;
-extern PaletteClass * DAT_00B0FCC0;
-extern ConvertClass * DAT_00B0FCC4;
+SHPStruct * DAT_00B0FB48;
+bool DAT_00B0FCC8;
+SHPStruct * DAT_00B0FB10;
+bool DAT_00B0FCCA;
+SHPStruct * DAT_00B0F9F8;
+bool DAT_00B0FCCB;
+SHPStruct * DAT_00B0FA6C;
+bool DAT_00B0FCCC;
+PaletteClass * DAT_00B0FBBC;
+ConvertClass * DAT_00B0FBC0;
+PaletteClass * DAT_00B0FCB0;
+ConvertClass * DAT_00B0FCB4;
+PaletteClass * DAT_00B0FCB8;
+ConvertClass * DAT_00B0FCBC;
+PaletteClass * DAT_00B0FCC0;
+ConvertClass * DAT_00B0FCC4;
 
 // FUNCTION: GAMEMD 0x0072D8D0
 void __fastcall FUN_0072D8D0(int index)
@@ -2934,16 +2946,16 @@ void FUN_0072F140(void)
 }
 
 #include "scenario.h"
-extern PaletteClass * DAT_00B0FBE4;
-extern ConvertClass * DAT_00B0FBE8;
-extern PaletteClass * DAT_00B0FBEC;
-extern ConvertClass * DAT_00B0FBF0;
-extern PaletteClass * DAT_00B0FBF4;
-extern ConvertClass * DAT_00B0FBF8;
-extern PaletteClass * DAT_00B0FBFC;
-extern ConvertClass * DAT_00B0FC00;
-extern PaletteClass * DAT_00B0FC04;
-extern ConvertClass * DAT_00B0FC08;
+PaletteClass * DAT_00B0FBE4;
+ConvertClass * DAT_00B0FBE8;
+PaletteClass * DAT_00B0FBEC;
+ConvertClass * DAT_00B0FBF0;
+PaletteClass * DAT_00B0FBF4;
+ConvertClass * DAT_00B0FBF8;
+PaletteClass * DAT_00B0FBFC;
+ConvertClass * DAT_00B0FC00;
+PaletteClass * DAT_00B0FC04;
+ConvertClass * DAT_00B0FC08;
 void __fastcall Layout_Sidebar_Art(int width, int height);
 void FUN_0072FA10(void);
 void FUN_0072FBC0(void);
@@ -3074,43 +3086,43 @@ ConvertClass * FUN_0072F530(void)
 	return DAT_00B0FBF0;
 }
 
-extern bool DAT_00B0FC9F;
-extern bool DAT_00B0FCA0;
-extern bool DAT_00B0FCA1;
-extern bool DAT_00B0FCA2;
-extern bool DAT_00B0FCA3;
-extern bool DAT_00B0FCA4;
-extern bool DAT_00B0FCA5;
-extern bool DAT_00B0FCA6;
-extern bool DAT_00B0FCA7;
-extern bool DAT_00B0FCA8;
-extern bool DAT_00B0FCA9;
-extern bool DAT_00B0FCAA;
-extern bool DAT_00B0FCAB;
-extern bool DAT_00B0FCAC;
-extern bool DAT_00B0FCAD;
-extern bool DAT_00B0FCAE;
-extern SHPStruct * RadarFrameShape;
-extern SHPStruct * DAT_00B0FA00;
-extern SHPStruct * DAT_00B0FA3C;
-extern SHPStruct * DAT_00B0FA48;
-extern SHPStruct * DAT_00B0FA50;
-extern SHPStruct * RadarAnimShape;
-extern SHPStruct * DAT_00B0FA70;
-extern SHPStruct * DAT_00B0FA8C;
-extern SHPStruct * DAT_00B0FA90;
-extern SHPStruct * DAT_00B0FAA8;
-extern SHPStruct * DAT_00B0FABC;
-extern SHPStruct * DAT_00B0FAC8;
-extern SHPStruct * DAT_00B0FAD4;
-extern SHPStruct * DAT_00B0FAFC;
-extern SHPStruct * DAT_00B0FB08;
-namespace OwnerDraw { extern SHPStruct * SideButtonShape; }
+bool DAT_00B0FC9F;
+bool DAT_00B0FCA0;
+bool DAT_00B0FCA1;
+bool DAT_00B0FCA2;
+bool DAT_00B0FCA3;
+bool DAT_00B0FCA4;
+bool DAT_00B0FCA5;
+bool DAT_00B0FCA6;
+bool DAT_00B0FCA7;
+bool DAT_00B0FCA8;
+bool DAT_00B0FCA9;
+bool DAT_00B0FCAA;
+bool DAT_00B0FCAB;
+bool DAT_00B0FCAC;
+bool DAT_00B0FCAD;
+bool DAT_00B0FCAE;
+SHPStruct * RadarFrameShape;
+SHPStruct * DAT_00B0FA00;
+SHPStruct * DAT_00B0FA3C;
+SHPStruct * DAT_00B0FA48;
+SHPStruct * DAT_00B0FA50;
+SHPStruct * RadarAnimShape;
+SHPStruct * DAT_00B0FA70;
+SHPStruct * DAT_00B0FA8C;
+SHPStruct * DAT_00B0FA90;
+SHPStruct * DAT_00B0FAA8;
+SHPStruct * DAT_00B0FABC;
+SHPStruct * DAT_00B0FAC8;
+SHPStruct * DAT_00B0FAD4;
+SHPStruct * DAT_00B0FAFC;
+SHPStruct * DAT_00B0FB08;
+namespace OwnerDraw { SHPStruct * SideButtonShape; }
 
 extern Rect VisibleRect;
 Rect __fastcall Get_Title_Screen_Area(void);
-extern int DAT_00B0FADC;
-extern int DAT_00B0F9E4;
+int DAT_00B0FADC;
+int DAT_00B0F9E4;
 
 // FUNCTION: GAMEMD 0x0072F540
 void __fastcall FUN_0072F540(Surface * surface, Rect const * area, bool flag)
@@ -3222,11 +3234,9 @@ void FUN_0072FBC0(void)
 	FUN_0072ADE0(DAT_00844C08, &DAT_00B0FC04, &DAT_00B0FC08);
 }
 
-extern int DAT_00B0FADC;
-extern int DAT_00B0F9E4;
-extern int DAT_00B0FAD8;
-extern int DAT_00B0FAA4;
-extern int DAT_00B0FA78;
+int DAT_00B0FAD8;
+int DAT_00B0FAA4;
+int DAT_00B0FA78;
 
 // FUNCTION: GAMEMD 0x0072FC60
 void __fastcall Layout_Sidebar_Art(int width, int height)

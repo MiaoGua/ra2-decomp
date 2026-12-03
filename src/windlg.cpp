@@ -18,6 +18,12 @@
 // SYNTHETIC: GAMEMD 0x00775670 SYMBOL
 // _$E2
 
+WSDialogStruct g_Dialogs[64];
+HWND g_TopWindow;
+int g_TopWindowID;
+int g_LastResponse;
+int g_DialogCount;
+
 BOOL CALLBACK Resize_Dialog(HWND window, LPARAM lParam);
 
 extern bool g_PlayingNetGame;

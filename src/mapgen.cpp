@@ -63,7 +63,10 @@ unsigned int Pick_Random_UInt(unsigned int minval, unsigned int maxval);
 
 double Sample_Normal(double mean, double standard_dev);
 
-extern char const * DAT_0082B180[7];
+char const * DAT_0082B180[7] = {
+	"CIV1", "CIV2", "CIV3", "PICK", "WINI", "BUS", "CAR"
+};
+int RMGUrbanUnitMaxCounts[5] = { 4, 6, 6, 3, 0 };
 
 MapGeneratorClass RandomMapGen;
 
@@ -127,37 +130,46 @@ namespace UI {
 	void __fastcall EndDialog(HWND window);
 	bool Updated(void);
 }
-extern bool (*RMGCallback)();
+bool (*RMGCallback)() = MapGen_Call_Back;
 BOOL CALLBACK Map_Seed_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 char * CalcRandomMapDigest(void);
 void __fastcall Send_Preview_To_Guests(MapPreviewClass * preview);
 extern int FUN_00734FD0(void);
-extern int DAT_00ABED0C;
-extern int DAT_00ABDFD0;
-extern int DAT_00ABDFD4;
-extern int DAT_00ABEC90;
-extern int DAT_00ABECD0;
+int DAT_00ABED0C;
+int DAT_00ABDFD0;
+int DAT_00ABDFD4;
+int DAT_00ABEC90;
+int DAT_00ABECD0;
 Cell DAT_00ABE304[8];
 Point2D DAT_00ABE328[8];
-extern char const * DAT_0082B034[5];
-extern char const * DAT_0082B048[4];
-extern char const * DAT_0082B060[4];
-extern char const * DAT_0082B070[4];
+char const * DAT_0082B034[5] = {
+	"TXT_MAP_ARCHIPELAGO", "TXT_MAP_CONTINENT", "TXT_MAP_TEAM_CONTINENTS", "TXT_MAP_INLAND", "TXT_MAP_MOUNTAINOUS"
+};
+char const * DAT_0082B048[4] = {
+	"TXT_RESOURCE_LOW", "TXT_RESOURCE_MODERATE", "TXT_RESOURCE_HIGH", "TXT_RESOURCE_EXTREME"
+};
+char const * RMGTheaterNames[2] = { "TXT_THEATER_TEMPERATE", "TXT_THEATER_SNOW" };
+char const * DAT_0082B060[4] = {
+	"TXT_TIME_MORNING", "TXT_TIME_AFTERNOON", "TXT_TIME_DUSK", "TXT_TIME_NIGHT"
+};
+char const * DAT_0082B070[4] = {
+	"TXT_MAPSIZE_SMALL", "TXT_MAPSIZE_MEDIUM", "TXT_MAPSIZE_LARGE", "TXT_MAPSIZE_VERY_LARGE"
+};
 struct BiomeNameEntry {
 	char Name[0x70];
 };
 extern BiomeNameEntry DAT_007E1B88[2];
-extern char DAT_00ABECA0[];
-extern int DAT_0082B0A8[];
-extern int DAT_0082B0BC[];
-extern int DAT_0082B10C[];
-extern int DAT_0082B120[];
-extern int DAT_0082B0F8[];
-extern int DAT_00ABED40[];
-extern int DAT_0082B0D0[];
-extern int DAT_00ABED18[];
-extern int DAT_0082B080[];
-extern int DAT_0082B094[];
+char DAT_00ABECA0[24];
+int DAT_0082B0A8[5] = { 75, 0, 50, 0, 0 };
+int DAT_0082B0BC[5] = { 100, 25, 100, 100, 100 };
+int DAT_0082B10C[5] = { 20, 20, 20, 20, 20 };
+int DAT_0082B120[5] = { 100, 100, 100, 100, 100 };
+int DAT_0082B0F8[5] = { 50, 100, 100, 100, 0 };
+int DAT_00ABED40[5];
+int DAT_0082B0D0[5] = { 100, 100, 100, 100, 20 };
+int DAT_00ABED18[5];
+int DAT_0082B080[5] = { 50, 0, 35, 0, 0 };
+int DAT_0082B094[5] = { 100, 100, 100, 100, 50 };
 extern int * DAT_00ABE260;
 extern int * DAT_00ABE27C;
 extern double const DAT_007ED720;
@@ -288,6 +300,10 @@ void FUN_0058BC20(void)
 	DAT_00ABED0C = 0;
 }
 
+int MapRegionClass::MapStartDiagonal;
+int MapRegionClass::MapEndDiagonal;
+MapRegionClass::CellData * RMGCellData;
+int MapRegionClass::TotalCount;
 DynamicVectorClass<MapRegionClass *> MapRegionClass::MapRegions;
 
 // SYNTHETIC: GAMEMD 0x0058BC30 SYMBOL
@@ -2694,7 +2710,7 @@ namespace UI {
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 }
 char FUN_006067A0(HWND dialog);
-extern bool DAT_0082B030;
+bool DAT_0082B030 = true;
 
 // FUNCTION: GAMEMD 0x00596300
 BOOL CALLBACK Map_Seed_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
@@ -4723,7 +4739,8 @@ bool MapGeneratorClass::Seed_River(const Cell & cell, double start_angle, bool i
 
 	if (waterfall_count == 0 && success && CellHeight == 4 && !orig_subcall) {
 
-		if (Random_Fraction() < 0.7) {
+		static const double _raise_chance = 0.7;
+		if (Random_Fraction() < _raise_chance) {
 
 			Rect bounds(0, 0, MAP_CELL_W, MAP_CELL_H);
 			if (Grow_Water_Region(WorkingRegionID, 0.01f, bounds, seed_cell, true)) {
@@ -5803,9 +5820,10 @@ void MapGeneratorClass::Create_Tiberium(void)
 			}
 		}
 
+		static const double _distance_scale = 15.0;
 		bool flag = (SeedData.Resources == 3 && FUN_0058BCD0(SeedData.MapType));
 		for (int f = 0; f < region->Unknown20; f++) {
-			amount = (int)((mean_distances[f] - min_mean_distance) * 15.0);
+			amount = (int)((mean_distances[f] - min_mean_distance) * _distance_scale);
 			Create_Tiberium_Patch(Scen->Get_Waypoint_Cell((WAYPOINT)(waypoint_base + f)), amount + 500, waypoint_base + f + 1, flag);
 		}
 
@@ -6546,7 +6564,11 @@ double MapGeneratorClass::Get_Urban_Score(const Cell & cell1, const Cell & cell2
 	return(RMG_RANDOM_DOUBLE(_random_range) + dist);
 }
 
-extern char const * DAT_0082B138[18];
+char const * DAT_0082B138[18] = {
+	"CITY01", "CITY02", "CITY03", "CITY04", "CITY05", "CITY06",
+	"CITY07", "CITY08", "CITY09", "CITY10", "CITY11", "CITY12",
+	"CITY13", "CITY14", "CITY15", "CITY16", "CITY17", "CITY18"
+};
 
 // FUNCTION: GAMEMD 0x005A6510
 void MapGeneratorClass::Generate_Urban_Buildings(const DynamicVectorClass<Cell> & cells)
@@ -7311,11 +7333,12 @@ bool MapGeneratorClass::Find_Dirt_Road_Tile(FacingType facing,Cell const &target
 		current=roll;
 		initial=current;
 	}
+	static const double _offset_chance = 0.7;
 	while(true) {
 		int tile_count=RoadTileCounts[facing][current-1];
 		int *tile_list=RoadTileLibrary[facing][current-1];
 		int start_index;
-		if(current==2 && Random_Fraction()<0.7) {
+		if(current==2 && Random_Fraction()<_offset_chance) {
 			start_index=Pick_Random_UInt(7,tile_count-1);
 		} else {
 			start_index=Pick_Random_UInt(0,tile_count-1);
@@ -9174,3 +9197,11 @@ bool MapGeneratorClass::Generate_Rural_Roads(const Cell & cell)
 
 // SYNTHETIC: GAMEMD 0x005AC290
 // ??_GMapRegionClass@@QAEPAXI@Z
+
+const double DAT_007ED720 = 0.45;
+const double DAT_007ED728 = 0.5;
+const double DAT_007ED730 = 0.03;
+const double DAT_007ED740 = 0.15;
+const double DAT_007ED748 = 0.2;
+const double DAT_007ED750 = 0.06;
+const double DAT_007ED990 = 0.45;

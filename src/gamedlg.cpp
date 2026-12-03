@@ -30,10 +30,21 @@
 
 namespace fastmath { double __cdecl sqrt(double x); double __cdecl tan(double x); double __cdecl atan(double x); }
 namespace Unsorted { extern int MuteSWLaunches; }
-extern char const * DAT_00822730[];
-extern char const * DAT_0082274C[];
-extern char const * DAT_00822768[];
-extern char const * DAT_00822774[];
+char const * GameSpeedNames[OptionsClass::MAX_SPEED_SETTING] = {
+	"TXT_SLOWEST", "TXT_SLOWER", "TXT_SLOW", "TXT_MEDIUM", "TXT_FAST", "TXT_FASTER", "TXT_FASTEST",
+};
+
+char const * GameScrollSpeedNames[OptionsClass::MAX_SCROLL_SETTING] = {
+	"TXT_SLOWEST", "TXT_SLOWER", "TXT_SLOW", "TXT_MEDIUM", "TXT_FAST", "TXT_FASTER", "TXT_FASTEST",
+};
+
+char const * GameDetailLevelNames[OptionsClass::MAX_DETAIL_SETTING] = {
+	"TXT_LOW", "TXT_MEDIUM", "TXT_HIGH",
+};
+
+char const * GameDifficultyNames[OptionsClass::MAX_DIFFICULTY_SETTING] = {
+	"TXT_EASY", "TXT_NORMAL", "TXT_HARD",
+};
 
 namespace UI {
 	HWND __fastcall BeginDialog(int id, DLGPROC proc, int extra);
@@ -298,16 +309,16 @@ BOOL CALLBACK Game_Controls_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 				char const * name;
 
 				if ((HWND)lparam == GetDlgItem(window, 0x529)) {
-					name = DAT_00822730[index];
+					name = GameSpeedNames[index];
 					handle = GetDlgItem(window, 0x671);
 				} else if ((HWND)lparam == GetDlgItem(window, 0x52A)) {
-					name = DAT_0082274C[index];
+					name = GameScrollSpeedNames[index];
 					handle = GetDlgItem(window, 0x672);
 				} else if ((HWND)lparam == GetDlgItem(window, 0x52B)) {
-					name = DAT_00822768[index];
+					name = GameDetailLevelNames[index];
 					handle = GetDlgItem(window, 0x673);
 				} else if (GameActive == false && (HWND)lparam == GetDlgItem(window, 0x50F)) {
-					name = DAT_00822774[index];
+					name = GameDifficultyNames[index];
 					handle = GetDlgItem(window, 0x670);
 				} else {
 					break;

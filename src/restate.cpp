@@ -48,10 +48,10 @@
 
 namespace Unsorted { extern bool ScenarioStarted; }
 extern bool UserInputLocked;
-extern char * MissionININame;
-extern char * BriefingKey;
+char * MissionININame = "MISSIONMD.INI";
+char * BriefingKey = "Briefing";
 extern char DAT_00889F64[];
-extern wchar_t const * RestateText;
+wchar_t const * RestateText;
 
 namespace UI {
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);

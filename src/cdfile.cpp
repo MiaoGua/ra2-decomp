@@ -9,6 +9,10 @@
 #include "wstring.h"
 #include <math.h>
 
+CDFileClass::SearchDriveType * CDFileClass::First;
+int CDFileClass::CurrentCDDrive;
+int CDFileClass::LastCDDrive;
+char CDFileClass::RawPath[512];
 
 HANDLE FindFileHandle = INVALID_HANDLE_VALUE;
 

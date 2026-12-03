@@ -89,7 +89,7 @@ int FUN_00775B20(void);
 extern char DAT_0082DC84[];
 extern char DAT_0081F1D4[];
 char * __fastcall FUN_007350C0(wchar_t const * text);
-extern int DAT_00ABF460[8];
+int DAT_00ABF460[8];
 void __fastcall FUN_005EBC00(HWND dialog, int count);
 int __fastcall FUN_004E37D0(int index);
 void __fastcall FUN_004E3F70(HWND dialog, int slot, int value);

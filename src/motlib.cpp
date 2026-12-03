@@ -52,7 +52,7 @@ struct DebugPoint {
 
 extern int DAT_00ABF1D8;
 extern int DAT_00ABF1E0;
-extern DebugPage * MonoPages[8];
+DebugPage * MonoPages[8];
 extern HINSTANCE MonoInstance;
 extern HWND MonoParent;
 extern bool MonoWindowAllowed;
@@ -61,7 +61,7 @@ extern bool DAT_00ABF23A;
 extern DebugPage * DAT_00ABF23C;
 extern HWND DAT_00ABF240;
 extern HGDIOBJ DAT_00ABF244;
-extern TEXTMETRIC DAT_00ABF1C8;
+TEXTMETRIC DAT_00ABF1C8;
 extern void Mono_Window_Create(void);
 extern void Mono_Window_Show(void);
 extern void __fastcall FUN_0053E420(HWND);
@@ -251,7 +251,7 @@ extern void __fastcall AudioStreamerDestroy(AudioStreamer * as);
 extern int __fastcall AudioStreamerPlayWAV(AudioStreamer * as, const char * filename, int flag);
 extern void __fastcall AudioStreamerStop(AudioStreamer * as);
 extern void Audio_Stop_All(void);
-extern AudioStreamer * DAT_00ABF114[5];
+AudioStreamer * DAT_00ABF114[5];
 
 // FUNCTION: GAMEMD 0x005BC6E0
 BOOL CALLBACK FUN_005BC6E0(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)

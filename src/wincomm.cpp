@@ -15,6 +15,8 @@
 // SYNTHETIC: GAMEMD 0x00774100 SYMBOL
 // _$E2
 
+WinModemClass * SerialPort;
+
 // FUNCTION: GAMEMD 0x00774120
 WinModemClass::WinModemClass(void)
 {

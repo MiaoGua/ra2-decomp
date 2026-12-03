@@ -50,7 +50,7 @@ void __fastcall FUN_00407150(void * p, int value);
 extern char DAT_00B73E44[64][128];
 extern int DAT_00B76338[0x40];
 extern void * AudioGroupAttribs1;
-extern int DAT_0083ED20;
+int DAT_0083ED20 = -1;
 extern CCToolTip * ToolTips;
 void FUN_00532130(void);
 void FUN_005BF450(void);
@@ -2230,3 +2230,9 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 		TrapPrintCRC = INI_RA2MD.Get_Int("SyncBug", "PrintCRC", 0x7FFFFFFF);
 	}
 }
+
+signed char PlayerColorToColorSchemeLUT[9] = { 3, 11, 21, 29, 13, 25, 17, 15, 5 };
+char const * SessionClass::DialMethodCheck[DIAL_METHODS] = { "T", "P" };
+char const * const SessionClass::CallWaitStringIDs[CALL_WAIT_STRINGS_NUM] = {
+	"TXT_CWAIT_STAR70", "TXT_CWAIT_70NUM", "TXT_CWAIT_1170", "TXT_CUSTOM"
+};

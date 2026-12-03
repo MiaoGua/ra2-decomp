@@ -17,6 +17,12 @@
 
 extern ConnectionClass *DAT_00A8EA0C;
 
+char const * ConnectionClass::Commands[PACKET_COUNT] = {
+	"ADATA",
+	"NDATA",
+	"ACK"
+};
+
 
 // SYNTHETIC: GAMEMD 0x0048BC50 SYMBOL
 // _$E41

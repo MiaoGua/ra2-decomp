@@ -67,7 +67,12 @@
 // SYNTHETIC: GAMEMD 0x00777380 SYMBOL
 // _$E100
 
-namespace Game { extern void * hIMC; }
+HANDLE MainThread;
+HINSTANCE ProgramInstance;
+HWND MainWindow;
+HWND UnusedWindow;
+
+namespace Game { void * hIMC; }
 namespace Unsorted { extern bool ScenarioStarted; extern int CurrentFrame; extern bool ArmageddonMode; }
 
 void __cdecl FUN_004068E0(char const * format, ...);
@@ -76,7 +81,7 @@ void Audio_Focus_Lose(void);
 void Audio_Focus_Regain(void);
 
 extern WWMouseClass * DAT_00887640;
-extern bool DAT_00B73560;
+bool DAT_00B73560;
 
 // SYNTHETIC: GAMEMD 0x007773A0 SYMBOL
 // _$E103
@@ -151,11 +156,11 @@ namespace Game { bool __fastcall IsMoviePlaying(void); void __fastcall BlitMovie
 #define GET_WHEEL_DELTA_WPARAM(wParam) ((short)HIWORD(wParam))
 #endif
 extern int DAT_00822D1C;
-extern bool _MouseWheel;
+bool _MouseWheel;
 extern bool DAT_00884D34;
 extern bool DAT_00A8ED81;
-extern int IMEResult;
-extern wchar_t IMEResultString[];
+int IMEResult;
+wchar_t IMEResultString[256];
 extern WWMouseClass * DAT_00887640;
 
 namespace OwnerDraw { int __fastcall ServiceIMEMessage(HWND window, UINT message, WPARAM wparam, LPARAM lparam); }
@@ -376,10 +381,10 @@ char *Build_Version_String(char * buffer, int buflen)
 	return(buffer);
 }
 
-extern HICON ProgramIcon;
-extern HCURSOR ProgramCursor;
-extern int ShowCommand;
-extern wchar_t IMECompositionTerminator;
+HICON ProgramIcon;
+HCURSOR ProgramCursor;
+int ShowCommand;
+wchar_t IMECompositionTerminator;
 void * __stdcall FUN_007C8A22(HWND window);
 void * __stdcall FUN_007C8A1C(HWND window, void * context);
 int __stdcall FUN_007C8A28(void * context, int action, int index, int value);
@@ -388,10 +393,10 @@ int __stdcall FUN_007C8A34(void * context, unsigned int type, void * buffer, uns
 extern "C" unsigned int __cdecl _mbsnccnt(const unsigned char * string, unsigned int count);
 
 namespace OwnerDraw {
-	extern wchar_t IMECompositionString[];
-	extern int IMECompositionStringLength;
-	extern int IMECompositionCursorPos;
-	extern int IMEComposing;
+	wchar_t IMECompositionString[256];
+	int IMECompositionStringLength;
+	int IMECompositionCursorPos;
+	int IMEComposing;
 	void CancelIMEComposition(void);
 	void UpdateIMECompositionString(void);
 }

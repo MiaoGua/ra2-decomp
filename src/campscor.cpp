@@ -50,8 +50,8 @@
 // SYNTHETIC: GAMEMD 0x0046D310 SYMBOL
 // _$E55
 
-extern int DAT_0089E050;
-extern int DAT_0081B1E8;
+int DAT_0089E050;
+int DAT_0081B1E8 = -1;
 
 #include "campaignscore.h"
 
@@ -85,7 +85,7 @@ void __fastcall FUN_0046D360(wchar_t * buffer, int seconds)
 
 bool __fastcall FUN_005E93F0(NodeNameType * slot);
 bool __fastcall Is_AI_Entry(NodeNameType * slot);
-extern bool DAT_0089E000[8];
+bool DAT_0089E000[MAX_MULTI_NAMES];
 
 // FUNCTION: GAMEMD 0x0046D400
 void __fastcall FUN_0046D400(int count)
@@ -364,7 +364,7 @@ void CampaignScoreClass::FUN_0046DA70(void)
 	}
 }
 
-extern MPlayerScoreType * DAT_0089DF80[];
+MPlayerScoreType * DAT_0089DF80[MAX_MULTI_NAMES];
 
 int __cdecl Score_Compare(void const * a, void const * b);
 
@@ -540,12 +540,12 @@ static int DAT_0081B1EC[8][6] = {
 	{ 0x782, 0x784, 0x786, 0x788, 0x78a, 0x70b },
 };
 
-extern bool DAT_0089E05C;
-extern bool DAT_0089E05D;
-extern bool DAT_0089E04C;
-extern bool DAT_0089E0A0;
-extern bool DAT_0089E0A1;
-extern bool DAT_0089E0A2;
+bool DAT_0089E05C;
+bool DAT_0089E05D;
+bool DAT_0089E04C;
+bool DAT_0089E0A0;
+bool DAT_0089E0A1;
+bool DAT_0089E0A2;
 extern int DAT_007EEF2C;
 extern int DAT_007EEF44;
 extern wchar_t const DAT_00887734[];
@@ -1059,8 +1059,8 @@ int __fastcall FUN_0046F880(int index)
 }
 
 #include "srfcache.h"
-extern char * DAT_0081B1E0;
-extern char * DAT_0081B1E4;
+char * DAT_0081B1E0 = "wolhost.pcx";
+char * DAT_0081B1E4 = "wolacpt.pcx";
 void __fastcall FUN_004E49A0(HWND dialog, int combo, int value);
 void __fastcall Select_Color_Combo(HWND dialog, int combo, int value);
 void __fastcall FUN_00603D30(HWND item, Surface * surface);
@@ -1165,9 +1165,9 @@ bool Campaign_Score_Service(void)
 	return false;
 }
 
-extern int DAT_0089E054;
-extern int DAT_0089E058;
-extern wchar_t DAT_0089E060[];
+int DAT_0089E054;
+int DAT_0089E058;
+wchar_t DAT_0089E060[32];
 BOOL CALLBACK FUN_0046DFD0(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 void __fastcall FUN_0072D300(int side);
 void FUN_0072D350(void);
@@ -1383,10 +1383,10 @@ void CampaignScoreClass::Show(DynamicVectorClass<MPlayerScoreType *> list, int a
 	FUN_0072D350();
 }
 
-extern MPlayerScoreType * DAT_0089DFE0[];
-extern int DAT_0089E008;
-extern int DAT_0089E020;
-extern int DAT_0089DFD4;
+MPlayerScoreType * DAT_0089DFE0[MAX_MULTI_NAMES];
+int DAT_0089E008;
+int DAT_0089E020;
+int DAT_0089DFD4;
 
 class CampaignEndScoreClass
 {
@@ -1443,8 +1443,8 @@ namespace OwnerDraw {
 	BOOL CALLBACK SetUserData2(HWND window, LPARAM lparam);
 }
 void __fastcall FUN_00607FD0(HWND window);
-extern wchar_t DAT_0089E0A4[];
-extern int DAT_0089DFC0;
+wchar_t DAT_0089E0A4[32];
+int DAT_0089DFC0;
 
 // FUNCTION: GAMEMD 0x00470D30
 int CALLBACK FUN_00470D30(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
@@ -1579,8 +1579,6 @@ void __fastcall FUN_0072D300(int side);
 void __fastcall FUN_0072D730(int side);
 void FUN_0072D780(void);
 void FUN_0072D350(void);
-extern wchar_t DAT_0089E0A4[];
-extern int DAT_0089DFC0;
 int CALLBACK FUN_00470D30(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
 // FUNCTION: GAMEMD 0x00471420

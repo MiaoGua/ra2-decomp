@@ -18,12 +18,21 @@
 // SYNTHETIC: GAMEMD 0x004A3C10 SYMBOL
 // _$E2
 
+LPDIRECTDRAW DirectDrawObject;
 static PALETTEENTRY PaletteEntries[256];
 
 static LPDIRECTDRAWPALETTE	PalettePtr;
 
 static bool CanVblankSync = true;
 static bool FirstPaletteSet = false;
+
+LPDIRECTDRAWSURFACE PaletteSurface;
+bool SurfacesRestored;
+int VideoModeWidth;
+int VideoModeHeight;
+int VideoModeBitsPerPixel;
+unsigned char CurrentPalette[768];
+bool WindowedMode;
 
 int (*DirectDrawErrorHandler)(HRESULT error) = NULL;
 

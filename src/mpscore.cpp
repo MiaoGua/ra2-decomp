@@ -62,7 +62,7 @@ void __fastcall FUN_004F4780(bool flag, Surface * surface, bool other);
 int __fastcall FUN_0060D380(int resource, DLGPROC proc, bool focus);
 int CALLBACK FUN_005C9B10(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
-extern MPlayerScoreType * DAT_00ABF958[8];
+MPlayerScoreType * DAT_00ABF958[8];
 extern int DAT_00ABF9F4;
 extern int DAT_00ABF9F8;
 
