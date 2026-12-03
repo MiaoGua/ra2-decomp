@@ -6219,7 +6219,7 @@ address,name,result,size,source,symbol
 0x005172C0,??_GHoverLocomotionClass@@UAEPAXI@Z,MATCH,43,src/hover.cpp,??_GHoverLocomotionClass@@UAEPAXI@Z
 0x005172F0,??_GLocomotionClass@@UAEPAXI@Z,MATCH,30,src/hover.cpp,??_GLocomotionClass@@UAEPAXI@Z
 0x00517310,??8?$TPoint2D@H@@QBE_NABV0@@Z,MATCH,37,src/hover.cpp,??8?$TPoint2D@H@@QBE_NABV0@@Z
-0x00517340,FUN_00517340,MATCH,18,src/hover.cpp,?FUN_00517340@@YIXXZ
+0x00517340,_$E148,MATCH,18,src/hover.cpp,_$E148
 0x00517360,HSVClass::Adjust,MATCH,134,src/hsv.cpp,?Adjust@HSVClass@@QAEXHABV1@@Z
 0x005173F0,HSVClass::Difference,MATCH,78,src/hsv.cpp,?Difference@HSVClass@@QBEHABV1@@Z
 0x00517440,??BHSVClass@@QBE?AVRGBClass@@XZ,MATCH,277,src/hsv.cpp,??BHSVClass@@QBE?AVRGBClass@@XZ
@@ -6893,7 +6893,7 @@ address,name,result,size,source,symbol
 0x00538AE0,??_G?$DynamicVectorClass@PAVCCINIClass@@@@UAEPAXI@Z,MATCH,73,src/init.cpp,??_G?$DynamicVectorClass@PAVCCINIClass@@@@UAEPAXI@Z
 0x00538B30,??0?$VectorClass@PAVCCINIClass@@@@QAE@HPBQAVCCINIClass@@@Z,MATCH,74,src/init.cpp,??0?$VectorClass@PAVCCINIClass@@@@QAE@HPBQAVCCINIClass@@@Z
 0x00538B80,?Increase_Table_Size@?$IndexClass@HPBVCommandClass@@@@AAE_NH@Z,MATCH,134,src/init.cpp,?Increase_Table_Size@?$IndexClass@HPBVCommandClass@@@@AAE_NH@Z
-0x00538C10,FUN_00538C10,MATCH,15,src/init.cpp,?FUN_00538C10@@YIXXZ
+0x00538C10,_$E209,MATCH,15,src/init.cpp,_$E209
 0x00538C20,_$E7,MATCH,23,src/interpal.cpp,_$E7
 0x00538C40,Read_Interpolation_Palette,MATCH,120,src/interpal.cpp,?Read_Interpolation_Palette@@YIXPBD@Z
 0x00538CC0,Write_Interpolation_Palette,MATCH,113,src/interpal.cpp,?Write_Interpolation_Palette@@YIXPBD@Z
@@ -11141,7 +11141,7 @@ address,name,result,size,source,symbol
 0x006338A0,_$E130,MATCH,88,src/planmgr.cpp,_$E130
 0x00633900,_$E137,MATCH,61,src/planmgr.cpp,_$E137
 0x00633940,_$E135,MATCH,88,src/planmgr.cpp,_$E135
-0x006339A0,FUN_006339A0,MATCH,1,src/planmgr.cpp,?FUN_006339A0@@YIXXZ
+0x006339A0,_$E147,MATCH,1,src/planmgr.cpp,_$E147
 0x006339B0,Planning_House,MATCH,37,src/planmgr.cpp,?Planning_House@@YIHPAVTechnoClass@@@Z
 0x006339E0,Planning_Coord_Pixel,MATCH,59,src/planmgr.cpp,?Planning_Coord_Pixel@@YI?AVPoint2D@@ABVCoord@@@Z
 0x00633A20,PlanningMemberClass::PlanningMemberClass,MATCH,20,src/planmgr.cpp,??0PlanningMemberClass@@QAE@XZ
@@ -14143,7 +14143,7 @@ address,name,result,size,source,symbol
 0x006CADB0,_$E35,MATCH,15,src/super.cpp,_$E35
 0x006CADC0,_$E38,MATCH,18,src/super.cpp,_$E38
 0x006CADE0,_$E41,MATCH,26,src/super.cpp,_$E41
-0x006CAE00,Init_006CAE00,MATCH,191,src/super.cpp,?Init_006CAE00@@YIXXZ
+0x006CAE00,_$E162,MATCH,191,src/super.cpp,_$E162
 0x006CAEC0,SuperClass::SuperClass,MATCH,199,src/super.cpp,??0SuperClass@@QAE@XZ
 0x006CAF90,SuperClass::SuperClass,MATCH,389,src/super.cpp,??0SuperClass@@QAE@PAVSuperWeaponTypeClass@@PAVHouseClass@@@Z
 0x006CB120,SuperClass::~SuperClass,MATCH,443,src/super.cpp,??1SuperClass@@UAE@XZ
@@ -16431,7 +16431,7 @@ address,name,result,size,source,symbol
 0x00735330,_$E35,MATCH,18,src/unit.cpp,_$E35
 0x00735350,_$E38,MATCH,26,src/unit.cpp,_$E38
 0x00735370,_$E41,MATCH,23,src/unit.cpp,_$E41
-0x00735390,FUN_00735390,MATCH,45,src/unit.cpp,?FUN_00735390@@YIXXZ
+0x00735390,_$E292,MATCH,45,src/unit.cpp,_$E292
 0x007353C0,UnitClass::UnitClass,MATCH,960,src/unit.cpp,??0UnitClass@@QAE@PBVUnitTypeClass@@PAVHouseClass@@@Z
 0x00735780,UnitClass::~UnitClass,MATCH,622,src/unit.cpp,??1UnitClass@@UAE@XZ
 0x007359F0,UnitClass::Tunnel_AI,MATCH,1730,src/unit.cpp,?Tunnel_AI@UnitClass@@QAEXXZ

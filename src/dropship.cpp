@@ -235,6 +235,61 @@ struct CrossDissolveEffect
 	}
 };
 
+// External linkage retains the UI constants in .rdata when VC6 folds their uses.
+namespace DropshipScreen {
+	extern const int _cameo_count = 8;
+	extern const int _cameo_x = 491;
+	extern const int _cameo_y = 25;
+	extern const int _cameo_width = 64;
+	extern const int _cameo_height = 48;
+	extern const int _cameo_gap_x = 4;
+	extern const int _cameo_gap_y = 2;
+	extern const int _up_x = 527;
+	extern const int _up_y = 229;
+	extern const int _down_x = 557;
+	extern const int _down_y = 229;
+	extern const int _up_index = 8;
+	extern const int _down_index = 9;
+	extern const int _slot_index = 10;
+	extern const int _slot_width = 64;
+	extern const int _slot_gap_x = 2;
+	extern const int _slot_x = 53;
+	extern const int _slot_height = 48;
+	extern const int _minimum_cost = 10;
+	extern const int _light_rate = 100;
+	extern const int _light_x = 371;
+	extern const int _fade_rate = 10;
+	extern const int _fade_low = 63;
+	extern const int _fade_scale = 70;
+	extern const int _loadout_rate = 250;
+	extern const int _loadout_x = 45;
+	extern const int _loadout_y = 0;
+	extern const int _dissolve_scale = 30;
+	extern const int _dissolve_rate = 7;
+	extern const int _money_x = 500;
+	extern const int _money_y = 385;
+	extern const int _money_rate = 50;
+	extern const int _click_delay = 300;
+	extern const int _button_width = 64;
+	extern const int _pilot_rate = 150;
+	extern const int _pilot_x = 284;
+	extern const int _pilot_y = 151;
+	extern const int _pilot_delay = 5;
+}
+
+namespace DropshipCost {
+	extern const int _width = 110;
+	extern const int _height = 15;
+}
+
+namespace DropshipUnitInfo {
+	extern const int _xpos = 450;
+	extern const int _ypos = 300;
+	extern const int _width = 190;
+	extern const int _height = 80;
+	extern const int _offset = 15;
+}
+
 // FUNCTION: GAMEMD 0x004B6C30
 void __fastcall Dropship_Screen(void)
 {
@@ -259,45 +314,8 @@ void __fastcall Dropship_Screen(void)
 		"DGREEN4.SHP",
 	};
 
-	static const int _cameo_count = 8;
-	static const int _cameo_x = 491;
-	static const int _cameo_y = 25;
-	static const int _cameo_width = 64;
-	static const int _cameo_height = 48;
-	static const int _cameo_gap_x = 4;
-	static const int _cameo_gap_y = 2;
-	static const int _up_x = 527;
-	static const int _up_y = 229;
-	static const int _down_x = 557;
-	static const int _down_y = 229;
-	static const int _up_index = 8;
-	static const int _down_index = 9;
-	static const int _slot_index = 10;
-	static const int _slot_width = 64;
-	static const int _slot_gap_x = 2;
-	static const int _slot_x = 53;
-	static const int _slot_height = 48;
-	static const int _minimum_cost = 10;
-	static const int _light_rate = 100;
-	static const int _light_x = 371;
-	static const int _fade_rate = 10;
-	static const int _fade_low = 63;
-	static const int _fade_scale = 70;
-	static const int _loadout_rate = 250;
-	static const int _loadout_x = 45;
-	static const int _loadout_y = 0;
-	static const int _dissolve_scale = 30;
-	static const int _dissolve_rate = 7;
-	static const int _money_x = 500;
-	static const int _money_y = 385;
-	static const int _money_rate = 50;
-	static const int _click_delay = 300;
-	static const int _button_width = 64;
-	static const int _pilot_rate = 150;
+	using namespace DropshipScreen;
 	static const float _pilot_chance = 0.02f;
-	static const int _pilot_x = 284;
-	static const int _pilot_y = 151;
-	static const int _pilot_delay = 5;
 
 	static const int _loadout_slot_ys[3][3][DropshipLoadoutClass::MAX_ENTRIES] = {
 		{
@@ -971,8 +989,7 @@ void __fastcall Dropship_Screen(void)
 // FUNCTION: GAMEMD 0x004B96A0
 void Draw_Cost(int cost, int maxcost, Surface & surface, Point2D const & drawpoint, wchar_t const * title, bool center, ConvertClass & drawer, Blitter const * blitter)
 {
-	static const int _width = 110;
-	static const int _height = 15;
+	using namespace DropshipCost;
 
 	static wchar_t cost_text[40];
 	static wchar_t max_text[40];
@@ -1008,11 +1025,7 @@ void Draw_Cost(int cost, int maxcost, Surface & surface, Point2D const & drawpoi
 // FUNCTION: GAMEMD 0x004B9890
 void Draw_Unit_Info(Surface * surface, ConvertClass * drawer, TechnoTypeClass * techtype, bool allowed)
 {
-	static const int _xpos = 450;
-	static const int _ypos = 300;
-	static const int _width = 190;
-	static const int _height = 80;
-	static const int _offset = 15;
+	using namespace DropshipUnitInfo;
 
 	Rect rect1 = Rect(_xpos, _ypos, _width, _height);
 	Point2D point = Point2D((HiddenSurface->Get_Width() - surface->Get_Width()) / 2, (HiddenSurface->Get_Height() - surface->Get_Height()) / 2);

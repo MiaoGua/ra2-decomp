@@ -50,3 +50,80 @@ Coord const StoppingCoordAbs[5] = {
 };
 
 #include "sdkguids.inc"
+
+#include "_pk.h"
+#include "_source.h"
+#include "_theater.h"
+#include "layer.hh"
+
+// The release key text is consumed as an INI file by the MIX public-key loader.
+char const Keys[] =
+	"[PublicKey]\n"
+	"1=AihRvNoIbTn85FZRYNZRcT+i6KpU+maCsEqr3Q5q+LDB5tH7Tz2qQ38V\n"
+	"\n";
+
+char const * const SourceName[SOURCE_COUNT] = {
+	"North", "East", "South", "West",
+	"Air"
+};
+
+TheaterDataType const Theaters[THEATER_COUNT] = {
+	{"TEMPERATE", "Name:Temperate", "TEMPERAT", "ISOTEMP", "ISOTEM", "TEM", "MMT", "T",
+	 1.0f, 1.6f, 0.0f, 1.875f, -1, 0},
+	{"SNOW", "Name:Snow", "SNOW", "ISOSNOW", "ISOSNO", "SNO", "MMS", "A",
+	 0.8f, 1.1f, 0.0f, 1.8125f, -1, 0},
+	{"URBAN", "Name:Urban", "URBAN", "ISOURB", "ISOURB", "URB", "MMU", "U",
+	 1.0f, 1.6f, 0.0f, 1.875f, 0, 0},
+	{"DESERT", "Name:Desert", "DESERT", "ISODES", "ISODES", "DES", "MMD", "D",
+	 1.0f, 1.6f, 0.0f, 1.875f, -1, 0},
+	{"NEWURBAN", "Name:New Urban", "URBANN", "ISOUBN", "ISOUBN", "UBN", "MMT", "N",
+	 1.0f, 1.6f, 0.0f, 1.875f, -1, 0},
+	{"LUNAR", "Name:Lunar", "LUNAR", "ISOLUN", "ISOLUN", "LUN", "MML", "L",
+	 1.0f, 1.6f, 0.0f, 1.875f, -1, 0}
+};
+
+char const * LandName[LAND_COUNT] = {
+	"Clear", "Road", "Water", "Rock",
+	"Wall", "Tiberium", "Beach", "Rough",
+	"Ice", "Railroad", "Tunnel", "Weeds"
+};
+
+char const * SpeedName[SPEED_COUNT] = {
+	"Foot", "Track", "Wheel", "Hover",
+	"Winged", "Float", "Amphibious", "FloatBeach"
+};
+
+char const * LayerName[LAYER_COUNT] = {
+	"Underground", "Surface", "Ground", "Air",
+	"Top"
+};
+
+char const * const ArmorName[ARMOR_COUNT] = {
+	"none", "flak", "plate", "light",
+	"medium", "heavy", "wood", "steel",
+	"concrete", "special_1", "special_2"
+};
+
+char const * const CrateNames[CRATE_COUNT] = {
+	"Money", "Unit", "HealBase", "Cloak",
+	"Explosion", "Napalm", "Squad", "Darkness",
+	"Reveal", "Armor", "Speed", "Firepower",
+	"ICBM", "Invulnerability", "Veteran", "IonStorm",
+	"Gas", "Tiberium", "Pod"
+};
+
+namespace Powerups {
+int Weights[CRATE_COUNT] = {
+	50, 20, 1, 3, 5, 5, 20, 1, 1, 10, 10, 10, 1, 3, 1, 1, 1, 1, 1
+};
+AnimType Anims[CRATE_COUNT] = {
+	ANIM_NONE, ANIM_NONE, ANIM_NONE, ANIM_NONE, ANIM_NONE,
+	ANIM_NONE, ANIM_NONE, ANIM_NONE, ANIM_NONE, ANIM_NONE,
+	ANIM_NONE, ANIM_NONE, ANIM_NONE, ANIM_NONE, ANIM_NONE,
+	ANIM_NONE, ANIM_NONE, ANIM_NONE, ANIM_NONE
+};
+double Arguments[CRATE_COUNT];
+bool Naval[CRATE_COUNT];
+}
+
+GroundType Ground[LAND_COUNT];

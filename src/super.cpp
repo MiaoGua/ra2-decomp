@@ -42,7 +42,6 @@
 #include "stringtable.h"
 #include "lightstorm.h"
 
-extern Cell DAT_00B0C038[9];
 extern wchar_t DAT_00887734[];
 extern int CurrentSWType;
 
@@ -90,19 +89,12 @@ static inline void Release_Animation(SuperClass * super)
 // SYNTHETIC: GAMEMD 0x006CADE0 SYMBOL
 // _$E41
 
-// FUNCTION: GAMEMD 0x006CAE00
-void Init_006CAE00(void)
-{
-	DAT_00B0C038[0] = Cell(0, 0);
-	DAT_00B0C038[1] = Cell(1, 0);
-	DAT_00B0C038[2] = Cell(1, -1);
-	DAT_00B0C038[3] = Cell(0, -1);
-	DAT_00B0C038[4] = Cell(-1, -1);
-	DAT_00B0C038[5] = Cell(-1, 0);
-	DAT_00B0C038[6] = Cell(-1, 1);
-	DAT_00B0C038[7] = Cell(0, 1);
-	DAT_00B0C038[8] = Cell(1, 1);
-}
+// SYNTHETIC: GAMEMD 0x006CAE00 SYMBOL
+// _$E162
+static Cell const SuperWeaponCellOffsets[] = {
+	Cell(0, 0), Cell(1, 0), Cell(1, -1), Cell(0, -1), Cell(-1, -1),
+	Cell(-1, 0), Cell(-1, 1), Cell(0, 1), Cell(1, 1)
+};
 
 // FUNCTION: GAMEMD 0x006CAEC0
 SuperClass::SuperClass(void) :
@@ -629,7 +621,7 @@ void SuperClass::Launch(Cell const & cell, bool player)
 			new AnimClass(Rule->ChronoBlastDest, to + Coord(0, 0, 5), 0, 1, (ShapeFlags_Type)0x600, 0, false);
 			new AnimClass(Rule->ChronoBlast, from + Coord(0, 0, 5), 0, 1, (ShapeFlags_Type)0x600, 0, false);
 			for (int index = 0; index < 9; index++) {
-				Cell const & offset = DAT_00B0C038[index];
+				Cell const & offset = SuperWeaponCellOffsets[index];
 				ObjectClass * object;
 				if (Map[ChronoMapCoords + offset].IsUnderBridge) {
 					object = Map[ChronoMapCoords + offset].Cell_Bridge_Occupier();
@@ -745,7 +737,7 @@ void SuperClass::Launch(Cell const & cell, bool player)
 				}
 				RadarEventClass::Create(RADAREVENT_SUPERWEAPON_ACTIVATED, cell);
 				for (int index = 0; index < 9; index++) {
-					Cell const & offset = DAT_00B0C038[index];
+					Cell const & offset = SuperWeaponCellOffsets[index];
 					ObjectClass * object;
 					if (Map[cell + offset].IsUnderBridge) {
 						object = Map[cell + offset].Cell_Bridge_Occupier();
@@ -928,7 +920,7 @@ void SuperClass::Launch(Cell const & cell, bool player)
 					Explosion_Damage(coord, 10000, NULL, Rule->MutateExplosionWarhead, false, House);
 				} else {
 					for (int index = 0; index < 9; index++) {
-						Cell const & offset = DAT_00B0C038[index];
+						Cell const & offset = SuperWeaponCellOffsets[index];
 						ObjectClass * object = Map[cell + offset].IsUnderBridge ? Map[cell + offset].BridgeOccupierPtr : Map[cell + offset].OccupierPtr;
 						while (object != NULL) {
 							ObjectClass * next = object->Next;

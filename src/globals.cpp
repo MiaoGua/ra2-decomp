@@ -534,6 +534,43 @@ RGBClass DAT_008B40E0(255,0,255);
 // _$E433
 RGBClass DAT_00A8E980(255,255,0);
 
+bool DrawShapeShadows = true;
+bool AllowVoice = true;
+int BuildLevel = MPLAYER_BUILD_LEVEL_MAX;
+TheaterType LastTheater = THEATER_NONE;
+bool _special_dialog_flag = true;
+
+// Westwood's build stamp stores a DWORD and user name or a FILETIME at offset 28.
+// Yuri's Revenge 1.001 was stamped build 25 on 2001-10-30 at 17:31:36 UTC.
+char BuildNumber[64] = "Insert1Build2Number3Here4   " "\x19\0\0\0" "gsmallwoo\0" "                     ";
+char BuildDate[64] = "Insert1Build2Date3Here4     " "\x00\xCC\x83\xB9\x68\x61\xC1\x01" "                           ";
+int FPU_FLAG = 0x0E7F;
+
+char Debug_ScenarioName[128];
+bool ScenarioActive = false;
+bool Debug_ForceScenario = false;
+bool Debug_MotionCapture = false;
+bool Debug_IngameModeChange = false;
+bool Debug_Quiet = false;
+bool Debug_Map = false;
+bool Debug_Trap_Check_Heap = false;
+bool Debug_Print_Events = false;
+ParticleSystemClass * GasSystem = NULL;
+int NewINIFormat = 0;
+bool GameInFocus = false;
+bool MainWindowMinimized = false;
+int Frame = 0;
+int _dialog_count = 0;
+bool VisceroidsAsSnoBees = false;
+bool Just4Fun = false;
+int Seed = 0;
+int CustomSeed = 0;
+bool IgnoreInput = false;
+bool drag_select_aborted = false;
+SpecialDialogType SpecialDialog = SDLG_NONE;
+int ReadyToQuit = 0;
+bool SinglePlayerSpeedControl = false;
+
 // FUNCTION: GAMEMD 0x004E8240
 // TiberianSunClassFactory::AddRef
 

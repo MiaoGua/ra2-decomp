@@ -353,7 +353,7 @@ class MapClass: public GScreenClass
 
 	protected:
 
-		static int const RadiusCount[11];
+		static int const RadiusCount[12];
 		static Cell const RadiusOffset[];
 		static Cell const OcclusionOffset[];
 

@@ -59,7 +59,7 @@ extern AudioDevice * AudioGetDevice(void);
 extern int __fastcall FUN_004790A0(int timeout);
 extern void __cdecl FUN_004068E0(char const * format, ...);
 extern char DAT_00889F64[];
-extern char DAT_00B0F1F8[];
+char DAT_00B0F1F8[_MAX_FNAME + _MAX_EXT];
 extern bool DAT_00A8ED64;
 extern bool DAT_0089E3A0;
 extern AudioAttribs * AudioScoreAttribs;

@@ -94,6 +94,11 @@ extern HouseClass * DAT_00AC1198;
 extern int DAT_007ED3FC;
 ThreatType __fastcall FUN_00645BB0(QuarryType quarry);
 
+// IHouse interface identifier from the MIDL-generated ihouse_i.c.
+extern "C" const IID IID_IHouse = {
+	0x941582E0, 0x86DA, 0x11D1, {0xB7, 0x06, 0x00, 0xA0, 0x24, 0xDD, 0xAF, 0xD1}
+};
+
 // SYNTHETIC: GAMEMD 0x004F4EE0 SYMBOL
 // _$E2
 // SYNTHETIC: GAMEMD 0x004F4F00 SYMBOL

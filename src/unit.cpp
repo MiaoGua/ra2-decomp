@@ -86,7 +86,6 @@ namespace Unsorted { extern int CurrentFrame; extern bool MoveFeedback; }
 
 template class IndexClass<int, StaticBufferClass::Entry *>;
 
-extern int DAT_00B1CFA8, DAT_00B1CFAC, DAT_00B1CFB0, DAT_00B1CFB4;
 extern int __fastcall FUN_0050C170(char const * name);
 extern const double DAT_007E3570;
 
@@ -118,15 +117,6 @@ extern const double DAT_007E3570;
 // _$E38
 // SYNTHETIC: GAMEMD 0x00735370 SYMBOL
 // _$E41
-
-// FUNCTION: GAMEMD 0x00735390
-void FUN_00735390(void)
-{
-	UnitCompositeDirtyRect.X = DAT_00B1CFA8;
-	UnitCompositeDirtyRect.Y = DAT_00B1CFAC;
-	UnitCompositeDirtyRect.Width = DAT_00B1CFB0;
-	UnitCompositeDirtyRect.Height = DAT_00B1CFB4;
-}
 
 // FUNCTION: GAMEMD 0x007353C0
 UnitClass::UnitClass(UnitTypeClass const * type, HouseClass * house) :
@@ -5554,3 +5544,11 @@ DirType UnitClass::Turret_Facing(void) const
 // ?Is_Archive_Same@?$IndexClass@HPAUEntry@StaticBufferClass@@@@ABE_NABH@Z
 // FUNCTION: GAMEMD 0x004D03D0
 // DirType::operator>=
+
+// SYNTHETIC: GAMEMD 0x00735390 SYMBOL
+// _$E292
+Rect UnitCompositeDirtyRect = RECT_NONE;
+
+int UnitClass::Visceroid_Fire_List[FACING_COUNT] = {100, 105, 110, 115, 120, 125, 90, 95};
+int UnitClass::Harvester_Load_List[FACING_COUNT] = {4, 5, 6, 7, 0, 1, 2, 3};
+char const * const UnitClass::INI_NAME = "Units";

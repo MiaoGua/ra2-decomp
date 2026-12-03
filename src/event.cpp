@@ -68,16 +68,16 @@
 // SYNTHETIC: GAMEMD 0x004C6550 SYMBOL
 // _$E41
 
-extern int DAT_008209D8;
-extern unsigned char DAT_008A39FC;
+int EventSequenceFrame = -1;
+unsigned char EventSequenceIndex;
 
 // FUNCTION: GAMEMD 0x004C6570
 unsigned char FUN_004C6570(void)
 {
-	if (Frame != DAT_008209D8) {
-		DAT_008A39FC = 0;
+	if (Frame != EventSequenceFrame) {
+		EventSequenceIndex = 0;
 	}
-	return DAT_008A39FC++;
+	return EventSequenceIndex++;
 }
 
 // FUNCTION: GAMEMD 0x004C65A0
@@ -915,3 +915,69 @@ void EventClass::Execute(void)
 			break;
 	}
 }
+
+char const * EventClass::EventNames[LAST_EVENT] = {
+	"EMPTY", "POWERON", "POWEROFF", "ALLY",
+	"MEGAMISSION", "MEGAMISSION_F", "IDLE", "SCATTER",
+	"DESTRUCT", "DEPLOY", "DETONATE", "PLACE",
+	"OPTIONS", "GAMESPEED", "PRODUCE", "SUSPEND",
+	"ABANDON", "PRIMARY", "SPECIAL_PLACE", "EXIT",
+	"ANIMATION", "REPAIR", "SELL", "SELLCELL",
+	"SPECIAL", "FRAMESYNC", "MESSAGE", "RESPONSE_TIME",
+	"FRAMEINFO", "SAVEGAME", "ARCHIVE", "ADDPLAYER",
+	"TIMING", "PROCESS_TIME", "PAGEUSER", "REMOVEPLAYER",
+	"LATENCYFUDGE", "MEGAFRAMEINFO", "PACKETTIMING", "ABOUTTOEXIT",
+	"FALLBACKHOST", "ADDRESSCHANGE", "PLANCONNECT", "PLANCOMMIT",
+	"PLANNODEDELETE", "ALLCHEER", "ABANDON_ALL"
+};
+
+// Wire payload size for each EventType, excluding the packed event header.
+unsigned char EventClass::EventLength[LAST_EVENT] = {
+	0,	// EMPTY
+	size_of(EventClass, Data.Target),	// POWERON
+	size_of(EventClass, Data.Target),	// POWEROFF
+	size_of(EventClass, Data.General),	// ALLY
+	size_of(EventClass, Data.MegaMission),	// MEGAMISSION
+	size_of(EventClass, Data.MegaMission_F),	// MEGAMISSION_F
+	size_of(EventClass, Data.Target),	// IDLE
+	size_of(EventClass, Data.Target),	// SCATTER
+	0,	// DESTRUCT
+	size_of(EventClass, Data.Target),	// DEPLOY
+	size_of(EventClass, Data.Target),	// DETONATE
+	size_of(EventClass, Data.Place),	// PLACE
+	0,	// OPTIONS
+	size_of(EventClass, Data.General),	// GAMESPEED
+	size_of(EventClass, Data.Specific),	// PRODUCE
+	size_of(EventClass, Data.Specific),	// SUSPEND
+	size_of(EventClass, Data.Specific),	// ABANDON
+	size_of(EventClass, Data.Target),	// PRIMARY
+	size_of(EventClass, Data.Special),	// SPECIAL_PLACE
+	0,	// EXIT
+	size_of(EventClass, Data.Anim),	// ANIMATION
+	size_of(EventClass, Data.Target),	// REPAIR
+	size_of(EventClass, Data.Target),	// SELL
+	size_of(EventClass, Data.SellCell),	// SELLCELL
+	size_of(EventClass, Data.Options),	// SPECIAL
+	0,	// FRAMESYNC
+	0,	// MESSAGE
+	size_of(EventClass, Data.FrameInfo.Delay),	// RESPONSE_TIME
+	size_of(EventClass, Data.FrameInfo),	// FRAMEINFO
+	0,	// SAVEGAME
+	size_of(EventClass, Data.NavCom),	// ARCHIVE
+	size_of(EventClass, Data.Variable.Size),	// ADDPLAYER
+	size_of(EventClass, Data.Timing),	// TIMING
+	size_of(EventClass, Data.ProcessTime),	// PROCESS_TIME
+	0,	// PAGEUSER
+	size_of(EventClass, Data.General),	// REMOVEPLAYER
+	size_of(EventClass, Data.General),	// LATENCYFUDGE
+	size_of(EventClass, Data.DataBuffer),	// MEGAFRAMEINFO
+	64,	// PACKET_TIMING (eight 8-byte timing records)
+	0,	// ABOUT_TO_EXIT
+	size_of(EventClass, Data.General),	// FALLBACK_HOST
+	size_of(EventClass, Data.Address),	// ADDRESS_CHANGE
+	size_of(EventClass, Data.TarCom),	// PLAN_CONNECT
+	0,	// PLAN_COMMIT
+	size_of(EventClass, Data.Target),	// PLAN_NODE_DELETE
+	size_of(EventClass, Data.General),	// ALL_CHEER
+	size_of(EventClass, Data.Specific)	// ABANDON_ALL
+};

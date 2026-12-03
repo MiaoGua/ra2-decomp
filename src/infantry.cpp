@@ -79,6 +79,54 @@ struct DoStruct {
 	unsigned char Rate;
 };
 
+// YR added infantry sequences beyond the original DoType enum.
+// Interruptible, mobile, random start frame, animation rate.
+static DoStruct const InfantrySequenceControls[ARRAY_SIZE(((SequenceStruct *)0)->Sequences)] = {
+	{true, false, false, 0},	// Ready
+	{true, false, false, 0},	// Guard
+	{true, false, false, 6},	// Prone
+	{true, true, true, 3},	// Walk
+	{true, false, false, 1},	// FireUp
+	{false, true, false, 1},	// Down
+	{true, true, true, 1},	// Crawl
+	{false, false, false, 1},	// Up
+	{true, false, false, 1},	// FireProne
+	{true, false, false, 3},	// Idle1
+	{true, false, false, 3},	// Idle2
+	{false, false, false, 1},	// Die1
+	{false, false, false, 1},	// Die2
+	{false, false, false, 1},	// Die3
+	{false, false, false, 1},	// Die4
+	{false, false, false, 1},	// Die5
+	{true, false, false, 3},	// Tread
+	{true, true, true, 1},	// Swim
+	{true, false, false, 3},	// WetIdle1
+	{true, false, false, 3},	// WetIdle2
+	{false, false, false, 1},	// WetDie1
+	{false, false, false, 1},	// WetDie2
+	{true, false, false, 1},	// WetAttack
+	{true, true, false, 2},	// Hover
+	{true, true, false, 1},	// Fly
+	{true, true, false, 1},	// Tumble
+	{true, true, false, 1},	// FireFly
+	{false, false, false, 1},	// Deploy
+	{true, false, false, 1},	// Deployed
+	{true, false, false, 1},	// DeployedFire
+	{true, false, false, 1},	// DeployedIdle
+	{false, false, false, 1},	// Undeploy
+	{false, false, false, 3},	// Cheer
+	{true, false, false, 1},	// Paradrop
+	{false, false, false, 3},	// AirDeathStart
+	{false, false, false, 1},	// AirDeathFalling
+	{false, false, false, 3},	// AirDeathFinish
+	{true, true, true, 4},	// Panic
+	{true, false, false, 6},	// Shovel
+	{true, true, true, 3},	// Carry
+	{true, false, false, 1},	// SecondaryFire
+	{true, false, false, 1}	// SecondaryProne
+};
+
+
 // SYNTHETIC: GAMEMD 0x00517840 SYMBOL
 // _$E2
 // SYNTHETIC: GAMEMD 0x00517870 SYMBOL
@@ -1843,7 +1891,7 @@ void InfantryClass::Scatter(Coord const & threat, bool forced, bool nokidding)
 
 	if (!Class->IsFraidyCat && TarCom != NULL && !forced) return;
 
-	if (Doing != DO_NOTHING && Doing != 0x1f && !MasterDoControls[Doing].Interrupt) return;
+	if (Doing != DO_NOTHING && Doing != 0x1f && !InfantrySequenceControls[Doing].Interrupt) return;
 
 	if (!Rule->IsScatter && !Has_Ability(ABILITY_SCATTER) && !nokidding && House->FUN_0050B730() && !forced && Team == NULL) return;
 
@@ -1971,7 +2019,7 @@ bool InfantryClass::Do_Action(DoType todo, bool force, bool randomize)
 		return(false);
 	}
 
-	if (Doing != DO_NOTHING && !force && !MasterDoControls[Doing].Interrupt) {
+	if (Doing != DO_NOTHING && !force && !InfantrySequenceControls[Doing].Interrupt) {
 		return(false);
 	}
 
@@ -1993,9 +2041,9 @@ bool InfantryClass::Do_Action(DoType todo, bool force, bool randomize)
 	if (todo == 0x17) goto idle_rate;
 	if (todo == 0x20) {
 idle_rate:
-		Animation.Set_Rate(Options.Normalize_Delay(MasterDoControls[todo].Rate));
+		Animation.Set_Rate(Options.Normalize_Delay(InfantrySequenceControls[todo].Rate));
 	} else {
-		Animation.Set_Rate(MasterDoControls[todo].Rate);
+		Animation.Set_Rate(InfantrySequenceControls[todo].Rate);
 	}
 
 	if (randomize) {
@@ -3443,7 +3491,7 @@ bool InfantryClass::Ready_To_Next_Mission(void) const
 			if (Locomotion->Is_Moving_Now() && Mission != MISSION_GUARD && Mission != MISSION_HUNT && (Mission != MISSION_ATTACK || TarCom)) {
 				return(false);
 			}
-			if (Doing == DO_NOTHING || MasterDoControls[Doing].Interrupt) {
+			if (Doing == DO_NOTHING || InfantrySequenceControls[Doing].Interrupt) {
 				return(true);
 			}
 		}
@@ -4068,7 +4116,7 @@ FireErrorType InfantryClass::Can_Fire(AbstractClass * target, int which, bool ch
 	}
 	FireErrorType result = TechnoClass::Can_Fire(target, which, check_range);
 	if (result == FIRE_OK) {
-		if (Speed > 0.1 || (NavCom != NULL && Doing != DO_NOTHING && !MasterDoControls[Doing].Interrupt)) {
+		if (Speed > 0.1 || (NavCom != NULL && Doing != DO_NOTHING && !InfantrySequenceControls[Doing].Interrupt)) {
 			return FIRE_MOVING;
 		}
 		if (Is_JumpJet() && Class->JumpJetTurn && Locomotion->Is_Moving_Now()) {
@@ -4097,3 +4145,12 @@ FireErrorType InfantryClass::Can_Fire(AbstractClass * target, int which, bool ch
 	}
 	return result;
 }
+
+char const * const InfantryClass::INI_Name = "Infantry";
+
+int const InfantryClass::HumanShape[32] = {
+	7, 7, 6, 6, 6, 6, 5, 5,
+	5, 5, 4, 4, 4, 4, 3, 3,
+	3, 3, 2, 2, 2, 2, 1, 1,
+	1, 1, 0, 0, 0, 0, 7, 7
+};

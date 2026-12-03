@@ -39,6 +39,14 @@
 #include "warhead.h"
 #include "weapon.h"
 
+int BuildingTypeClass::SizeWidth[BSIZE_COUNT] = {
+	1, 2, 1, 2, 2, 3, 3, 3, 4, 3, 1, 3, 4, 1, 1, 2, 2, 5, 4, 3, 6, 0
+};
+
+int BuildingTypeClass::SizeHeight[BSIZE_COUNT] = {
+	1, 1, 2, 2, 3, 2, 3, 5, 2, 3, 3, 1, 3, 4, 5, 6, 5, 3, 4, 4, 4, 0
+};
+
 // SYNTHETIC: GAMEMD 0x0045AFA0 SYMBOL
 // _$E2
 // SYNTHETIC: GAMEMD 0x0045AFD0 SYMBOL

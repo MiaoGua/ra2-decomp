@@ -5,11 +5,21 @@
 
 #include "always.h"
 #include "zbuffer.h"
+#include "_zbuffer.h"
 #include "assert.h"
 #include "bsurface.h"
 #include <cstdlib>
 #define ZBUFFER_COLOR  0xFFFF
 #define ZBUFFER_BPP    2
+
+ZGradStruct ZGradients[ZGRAD_COUNT] = {
+	{1, 1,  1,  1, -1, true},
+	{2, 3,  2,  3, -1, true},
+	{1, 3,  1,  3,  1, false},
+	{1, 1, -1, -1, -1, true}
+};
+
+ZBuffer * DepthBuffer;
 
 // SYNTHETIC: GAMEMD 0x007BC950 SYMBOL
 // _$E2

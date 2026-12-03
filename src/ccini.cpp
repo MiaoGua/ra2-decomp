@@ -86,6 +86,22 @@ static inline int _Scale_To_256(int val)
 	return(val);
 }
 
+const char * _mzones[MZONE_COUNT] = {
+	"Normal",
+	"Crusher",
+	"Destroyer",
+	"AmphibiousDestroyer",
+	"AmphibiousCrusher",
+	"Amphibious",
+	"Subterannean",
+	"Infantry",
+	"InfantryDestroyer",
+	"Fly",
+	"Water",
+	"WaterBeach",
+	"CrusherAll",
+};
+
 static char const * _vhpscan[3] = {"None", "Normal", "Strong"};
 
 static struct
@@ -1488,3 +1504,25 @@ template class DynamicVectorClass<RGBClass>;
 // ??0?$VectorClass@VRGBClass@@@@QAE@HPBVRGBClass@@@Z
 // TEMPLATE: GAMEMD 0x004788E0
 // ??4?$VectorClass@VRGBClass@@@@QAEAAV0@ABV0@@Z
+
+char const * const ActionName[ACTION_COUNT] = {
+	"None", "Move", "NoMove", "Enter",
+	"Self", "Attack", "Harvest", "Select",
+	"ToggleSelect", "Capture", "Eaten", "Repair",
+	"Sell", "SellUnit", "NoSell", "NoRepair",
+	"Sabotage", "Tote", "DontUse2", "DontUse3",
+	"Nuke", "DontUse4", "DontUse5", "DontUse6",
+	"DontUse7", "DontUse8", "GuardArea", "Heal",
+	"Damage", "GRepair", "NoDeploy", "NoEnter",
+	"NoGRepair", "TogglePower", "NoTogglePower", "EnterTunnel",
+	"NoEnterTunnel", "IronCurtain", "LightningStorm", "ChronoSphere",
+	"ChronoWarp", "ParaDrop", "PlaceWaypoint", "TibSunBug",
+	"EnterWaypointMode", "FollowWaypoint", "SelectWaypoint", "LoopWaypointPath",
+	"DragWaypoint", "AttackWaypoint", "EnterWaypoint", "PatrolWaypoint",
+	"AreaAttack", "IvanBomb", "NoIvanBomb", "Detonate",
+	"DetonateAll", "DisarmBomb", "SelectNode", "AttackSupport",
+	"PlaceBeacon", "SelectBeacon", "AttackMoveNav", "AttackMoveTar",
+	"Demolish", "AmerParaDrop", "PsychicDominator", "SpyPlane",
+	"GeneticConverter", "ForceShield", "NoForceShield", "Airstrike",
+	"PsychicReveal"
+};

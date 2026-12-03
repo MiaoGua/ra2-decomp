@@ -112,11 +112,6 @@ none:
 // SYNTHETIC: GAMEMD 0x00633940 SYMBOL
 // _$E135
 
-// FUNCTION: GAMEMD 0x006339A0
-void __fastcall FUN_006339A0(void)
-{
-}
-
 // FUNCTION: GAMEMD 0x006339B0
 int __fastcall Planning_House(TechnoClass * techno)
 {
@@ -267,12 +262,12 @@ template class VectorClass<EventClass *>;
 template class DynamicVectorClass<PlanningMemberClass *>;
 template class DynamicVectorClass<PlanningBranchClass *>;
 
-extern INoticeSink * DAT_00AC4B80;
-extern PlanningNodeClass * DAT_00AC4CCC;
-extern PlanningNodeClass * DAT_00AC4C38;
-extern PlanningNodeClass * DAT_00AC4BF0;
+INoticeSink * DAT_00AC4B80;
+PlanningNodeClass * DAT_00AC4CCC;
+PlanningNodeClass * DAT_00AC4C38;
+PlanningNodeClass * DAT_00AC4BF0;
 extern bool DAT_00AC4CF5;
-extern int DAT_00AC4B84[24];
+int DAT_00AC4B84[24];
 
 void __fastcall Planning_Uncount(int slot);
 void __fastcall Planning_Queue_Node(PlanningNodeClass * node);
@@ -1430,7 +1425,9 @@ void PlanningTokenClass::Dec_Loop_Start(void)
 }
 
 extern bool DAT_00AC4CB0;
-extern Point2D PlanningMouseDown;
+// SYNTHETIC: GAMEMD 0x006339A0 SYMBOL
+// _$E147
+Point2D PlanningMouseDown;
 
 // FUNCTION: GAMEMD 0x00637060
 void __fastcall FUN_00637060(INoticeSink * value)
@@ -1459,13 +1456,13 @@ void __fastcall Planning_Shutdown(void)
 }
 
 extern bool DAT_00AC4CF6;
-extern int DAT_00AC4BF4[5];
+int DAT_00AC4BF4[5];
 extern bool DAT_00AC4CD0;
 extern bool DAT_00AC4CC8;
-extern int DAT_00AC4C3C;
-extern bool DAT_00AC4C08;
+int DAT_00AC4C3C;
+bool DAT_00AC4C08;
 void __fastcall FUN_006DA740(Tactical * tactical);
-extern int DAT_00AC4C90;
+int DAT_00AC4C90;
 extern int DAT_00A8ECC8;
 extern char * DAT_00AC4C1C;
 extern int DAT_00AC4C28;

@@ -138,6 +138,10 @@
 #include <ctime>
 #include <dos.h>
 
+int bignum::Error = 0;
+bool bignum::Carry = false;
+bool bignum::Borrow = false;
+
 // SYNTHETIC: GAMEMD 0x0052B7A0 SYMBOL
 // _$E2
 // SYNTHETIC: GAMEMD 0x0052B7C0 SYMBOL
@@ -223,9 +227,9 @@ void __fastcall Speech_Free_All(void);
 void Init_Game_Modes(void);
 int DAT_00840A70 = 1;
 extern RGBStruct DAT_00B2FB78[256];
-extern void * DAT_00A8F790;
-extern void * DAT_00A8F794;
-extern ConvertClass * DAT_00A8F798;
+void * DAT_00A8F790;
+void * DAT_00A8F794;
+ConvertClass * DAT_00A8F798;
 extern SHPStruct * DAT_00B0BCF0;
 extern bool DAT_00B0BCF4;
 
@@ -250,7 +254,7 @@ void FUN_005312A0(void);
 void Init_Campaigns(void);
 bool Init_Bulk_Data(void);
 bool Init_Rules(void);
-extern unsigned __int64 DAT_00A8F788;
+unsigned __int64 DAT_00A8F788;
 void Init_Commands(void);
 
 // FUNCTION: GAMEMD 0x0052BA60
@@ -759,7 +763,7 @@ BOOL CALLBACK FUN_0052D790(HWND window, UINT message, WPARAM wparam, LPARAM lpar
 	return(0);
 }
 
-extern int DAT_00825C80;
+int DAT_00825C80 = -1;
 
 // FUNCTION: GAMEMD 0x0052D870
 BOOL CALLBACK Movie_List_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
@@ -825,18 +829,17 @@ struct CampaignPick {
 };
 
 extern const char * DAT_00822774[];
-extern int DAT_00A8F7A8;
-extern HWND DAT_00A8F7B0;
-extern unsigned __int64 DAT_00A8F7A0;
-extern int DAT_00825C20;
-extern int DAT_00825C74;
-extern int DAT_00825C78;
-extern int DAT_00825C7C;
-extern const char * DAT_00825C68;
-extern const char * DAT_00825C6C;
-extern const char * DAT_00825C70;
-extern unsigned char DAT_00A8F7AD;
-extern AudioController DAT_00A8F300;
+int DAT_00A8F7A8;
+HWND DAT_00A8F7B0;
+unsigned __int64 DAT_00A8F7A0;
+int DAT_00825C20 = -1;
+int DAT_00825C74 = -1;
+int DAT_00825C78 = -1;
+int DAT_00825C7C = -1;
+const char * CampaignStartNames[3] = { "all1", "sov1", "tut1" };
+bool NoExceptionHandler = false;
+unsigned char DAT_00A8F7AD = 0;
+AudioController DAT_00A8F300;
 extern unsigned char DAT_00ABCE08;
 
 #include "ownertalk.h"
@@ -852,7 +855,12 @@ struct CheatEntryStruct {
 	bool IsAllowedInMP;
 };
 
-extern CheatEntryStruct OriginalCheats[4];
+CheatEntryStruct OriginalCheats[4] = {
+	{ &VisceroidsAsSnoBees, "PENGO", " PG", false },
+	{ &Just4Fun, "THETEAM", NULL, false },
+	{ &Options.AllowHiResModes, "HIRES", " RS", false },
+	{ &Debug_IngameModeChange, "TOGGLE", NULL, true },
+};
 
 #include "movieunlock.h"
 
@@ -875,7 +883,7 @@ void __fastcall FUN_0078ABF0(bool a, wchar_t const * text);
 void Planning_Reset_State(void);
 void FUN_004C3E30(void);
 extern unsigned char DAT_008A00A0;
-extern int DAT_00825C84;
+int DAT_00825C84 = -1;
 
 static void Cheat_Disable(void)
 {
@@ -1587,13 +1595,13 @@ BOOL CALLBACK Campaign_Choice_Dialog_Proc(HWND window, UINT message, WPARAM wpar
 					CampaignPick * pick = (CampaignPick *)GetWindowLong(window, 8);
 					if (pick) {
 						if (id == 0x6EA) {
-							pick->Choice = CampaignClass::From_Name(DAT_00825C68);
+							pick->Choice = CampaignClass::From_Name(CampaignStartNames[0]);
 							pick->Done = true;
 						} else if (id == 0x6EC) {
-							pick->Choice = CampaignClass::From_Name(DAT_00825C6C);
+							pick->Choice = CampaignClass::From_Name(CampaignStartNames[1]);
 							pick->Done = true;
 						} else if (id == 0x6EB) {
-							pick->Choice = CampaignClass::From_Name(DAT_00825C70);
+							pick->Choice = CampaignClass::From_Name(CampaignStartNames[2]);
 							pick->Done = true;
 						}
 						if (pick->Done) {
@@ -1772,7 +1780,7 @@ void Anim_Init(void)
 
 extern unsigned char DAT_00A8ED6B;
 extern int DAT_00840A70;
-extern int DAT_00A8F784;
+int DAT_00A8F784;
 extern unsigned char DAT_0089E3A0;
 extern unsigned char DAT_00B04880;
 extern unsigned char DAT_00A8EDDC;
@@ -2502,11 +2510,11 @@ bool Load_Recording_Values(CCFileClass & file)
 	return(true);
 }
 
-extern char DAT_00A8F314[];
-extern char DAT_00A8F4A0[];
-extern char DAT_00A8F420[];
-extern char DAT_00A8F520[];
-extern char DAT_00A8F394[];
+char DAT_00A8F314[128];
+char DAT_00A8F4A0[128];
+char DAT_00A8F420[128];
+char DAT_00A8F520[128];
+char DAT_00A8F394[128];
 
 // FUNCTION: GAMEMD 0x00531A00
 BOOL CALLBACK Version_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
@@ -2597,7 +2605,7 @@ void Version_Dialog(void)
 	}
 }
 
-extern char DAT_00A8F7B8[32];
+char DAT_00A8F7B8[32];
 void __fastcall FUN_004790B0(int disk);
 void __fastcall FUN_0052B9B0(HWND dialog);
 
@@ -2737,9 +2745,9 @@ void FUN_00532140(void)
 {
 }
 
-extern char DAT_00A8F5B4[];
-extern wchar_t DAT_00A8F654[];
-extern unsigned char DAT_00A8F7D8;
+char DAT_00A8F5B4[128];
+wchar_t DAT_00A8F654[128];
+unsigned char DAT_00A8F7D8 = 0;
 void __fastcall Group_Assign(int group);
 void __fastcall FUN_007311C0(int group);
 void __fastcall Group_Reselect(int group);
@@ -2765,7 +2773,7 @@ BuildingClass * FUN_007342A0(void);
 BuildingClass * FUN_007342B0(void);
 void __fastcall FUN_00752B70(unsigned char code);
 unsigned int __fastcall Compute_Name_CRC_W(wchar_t * name);
-extern int DAT_00825C88;
+int DAT_00825C88 = -1;
 namespace Unsorted { extern int MuteSWLaunches; }
 
 
@@ -4954,11 +4962,6 @@ ThemeType Fetch_Main_Menu_Theme(void)
 	return(Theme.From_Name("INTRO"));
 }
 
-extern char DAT_00A8F394[];
-extern char DAT_00A8F314[];
-extern char DAT_00A8F4A0[];
-extern char DAT_00A8F420[];
-extern char DAT_00A8F520[];
 extern IDirectDraw * DirectDrawObject;
 int DAT_00825C8C = -1;
 int FUN_004E6190(void);
@@ -5752,14 +5755,12 @@ template class VectorClass<CommandClass const *>;
 // ?Increase_Table_Size@?$IndexClass@HPBVCommandClass@@@@AAE_NH@Z
 template class IndexClass<int, CommandClass const *>;
 
-extern unsigned long DAT_00A8F7F8[64];
-void __fastcall XMP_Init(unsigned long * number, unsigned long value, int precision);
+struct AtlModule;
+__declspec(selectany) AtlModule * _pModule = NULL;
 
-// FUNCTION: GAMEMD 0x00538C10
-void FUN_00538C10(void)
-{
-	XMP_Init(DAT_00A8F7F8, 0, 64);
-}
+// SYNTHETIC: GAMEMD 0x00538C10 SYMBOL
+// _$E209
+bignum bignum::Remainder;
 
 
 

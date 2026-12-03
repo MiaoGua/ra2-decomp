@@ -2273,7 +2273,25 @@ static DriveLocomotionClass::TrackType const BunkerEntryTrack[] = {
 	{{0, 0}, DIR_NE}
 };
 
-extern DriveLocomotionClass::TrackType const BunkerExitTrack[17];
+extern DriveLocomotionClass::TrackType const BunkerExitTrack[17] = {
+	{{128, -128}, DIR_S},
+	{{124, -112}, (Dir256)132},
+	{{119, -96}, (Dir256)136},
+	{{115, -80}, (Dir256)140},
+	{{111, -64}, (Dir256)144},
+	{{106, -57}, (Dir256)148},
+	{{101, -50}, (Dir256)152},
+	{{96, -44}, (Dir256)156},
+	{{91, -37}, DIR_SW},
+	{{84, -32}, (Dir256)164},
+	{{77, -27}, (Dir256)168},
+	{{70, -22}, (Dir256)172},
+	{{64, -17}, (Dir256)176},
+	{{48, -12}, (Dir256)180},
+	{{32, -8}, (Dir256)184},
+	{{16, -4}, (Dir256)188},
+	{{0, 0}, DIR_W}
+};
 
 // Each raw track supplies the jump, entry, and cell processing indices.
 DriveLocomotionClass::RawTrackType const DriveLocomotionClass::RawTracks[15] = {
