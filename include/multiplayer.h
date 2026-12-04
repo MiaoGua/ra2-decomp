@@ -16,6 +16,9 @@ class CCINIClass;
 class NoInitClass;
 class HouseClass;
 class MultiMission;
+#ifdef RA2_MODERN_BUILD
+struct MPlayerScoreType;
+#endif
 
 class MultiplayerTeam
 {
@@ -80,13 +83,21 @@ class MultiplayerGameMode
 		virtual void PopulateTeamDropdownForPlayer(HWND hwnd, int index);
 		virtual bool AlwaysFalse(int index, DynamicVectorClass<int> picks);
 		virtual bool SetCampaignInfo(int index, DynamicVectorClass<int> picks, char const * map, char const * name);
+#ifdef RA2_MODERN_BUILD
+		virtual bool AddCampaignScore(unsigned a, unsigned b, MPlayerScoreType * stats);
+#else
 		virtual bool AddCampaignScore(unsigned a, unsigned b, unsigned c);
+#endif
 		virtual bool SendCampaignOptions(void);
 		virtual bool SendCampaignPlayerAssignments(void);
 		virtual bool ConfigureAIPlayers(void);
 		virtual int RandomHumanCountryIndex(void);
 		virtual int RandomAICountryIndex(void);
+#ifdef RA2_MODERN_BUILD
+		virtual void ReceiveCampaignPlayerAssignments(unsigned a, char * assignments);
+#else
 		virtual void ReceiveCampaignPlayerAssignments(unsigned a, unsigned b);
+#endif
 		virtual void UpdateCampaignDifficultySlider(HWND dialog);
 		virtual bool UnfixAlliances(void);
 		virtual bool StartingPositionsToHouseBaseCells(char unused);
@@ -107,7 +118,11 @@ class MultiplayerGameMode
 		virtual bool AllowsObservers(void);
 		virtual void CreateMPTeams(DynamicVectorClass<MultiplayerTeam *> * teams);
 		virtual Cell * AssignStartingPositionsToHouse(Cell * result, int house, DynamicVectorClass<Cell> * coords, unsigned char * satisfied);
+#ifdef RA2_MODERN_BUILD
+		virtual bool SpawnBaseUnits(HouseClass * house, int * unused);
+#else
 		virtual bool SpawnBaseUnits(HouseClass * house, unsigned unused);
+#endif
 		virtual bool GenerateStartingUnits(HouseClass * house, int & amount);
 
 		bool unknown_4;

@@ -6,6 +6,9 @@
 
 #include "objtype.h"
 #include "rgb.h"
+#ifdef RA2_MODERN_BUILD
+#include <cstdint>
+#endif
 #include "vector.h"
 
 #include "anim.hh"
@@ -62,11 +65,21 @@ class IsoTileSet
 
 		IsoTileRecord const * Fetch_Record_Pointer(int index) const
 		{
+#ifdef RA2_MODERN_BUILD
+			return Fetch_Record_Pointer_Unsafe(index % Tile_Count());
+#else
 			return(Tiles[index % Tile_Count()]);
+#endif
 		}
 		IsoTileRecord const * Fetch_Record_Pointer_Unsafe(int index) const
 		{
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+			std::uint32_t offset = TileOffsets[index];
+			return offset ? reinterpret_cast<IsoTileRecord const *>(
+				reinterpret_cast<unsigned char const *>(this) + offset) : nullptr;
+#else
 			return(Tiles[index]);
+#endif
 		}
 
 		int Map_Width(void) const { return(MapWidth); }
@@ -96,7 +109,11 @@ class IsoTileSet
 		int Width;
 		int Height;
 
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+		std::uint32_t TileOffsets[1];
+#else
 		IsoTileRecord *Tiles[1];
+#endif
 
 	private:
 		IsoTileSet(void) {};
@@ -104,6 +121,11 @@ class IsoTileSet
 		IsoTileSet const & operator = (IsoTileSet const & rvalue);
 };
 #pragma pack()
+
+#ifdef RA2_MODERN_BUILD
+static_assert(sizeof(IsoTileSet) == 20);
+static_assert(sizeof(IsoTileRecord) == 52);
+#endif
 
 class IsometricTileTypeClass : public ObjectTypeClass
 {

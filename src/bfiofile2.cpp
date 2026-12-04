@@ -78,6 +78,12 @@ static bool Bink_Load_From_Module(HMODULE mod, BinkApiTable & tbl)
 		Bink_Load_Proc(mod, "_BinkCopyToBuffer@28", "BinkCopyToBuffer", tbl.CopyToBuffer);
 }
 
+#ifdef _WIN64
+static bool Bink_Ensure_Loaded(void)
+{
+	return false;
+}
+#else
 static BOOL CALLBACK Bink_Init_Once_Callback(PINIT_ONCE, PVOID, PVOID *)
 {
 	// Load binkw32.dll lazily and require all exports before enabling playback.
@@ -100,6 +106,8 @@ static bool Bink_Ensure_Loaded(void)
 	InitOnceExecuteOnce(&g_bink_init_once, Bink_Init_Once_Callback, NULL, NULL);
 	return g_bink.Loaded;
 }
+
+#endif
 
 static int Bink_Surface_Copy_Flags(Surface * visible, Surface * draw)
 {
@@ -131,6 +139,9 @@ bool RA2_Bink_Is_Available(void)
 
 bool RA2_Bink_Probe_Module(char const * dll_name)
 {
+#ifdef _WIN64
+	return false;
+#else
 	if (!dll_name) {
 		return false;
 	}
@@ -142,6 +153,7 @@ bool RA2_Bink_Probe_Module(char const * dll_name)
 	bool ok = Bink_Load_From_Module(mod, tbl);
 	FreeLibrary(mod);
 	return ok;
+#endif
 }
 #else
 extern "C" {
@@ -237,9 +249,11 @@ bool BinkHandle::Open(char const * name)
 		DebugString("Bink unavailable: binkw32.dll not loaded\n");
 		return false;
 	}
+#ifndef _WIN64
 	if (Audio_Device_Available()) {
 		g_bink.SetSoundSystem(reinterpret_cast<void *>(g_bink.OpenDirectSound), reinterpret_cast<unsigned int>(GetDirectSoundObject()));
 	}
+#endif
 	bool exists = (RawFileClass(name).Is_Available(0) == 1);
 	if (exists) {
 		Bink = g_bink.Open(name, 0);

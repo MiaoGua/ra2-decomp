@@ -138,6 +138,11 @@ HRESULT STDMETHODCALLTYPE AbstractClass::Save(IStream * stream, BOOL cleardirty)
 		return(E_POINTER);
 	}
 
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+	HRESULT result = Write_Native_Object(stream, this, Fetch_Object_Size());
+	if (SUCCEEDED(result) && cleardirty) Dirty = false;
+	return result;
+#else
 	ULONG id = (ULONG)this;
 
 	HRESULT result = stream->Write(&id, sizeof(id), NULL);
@@ -152,6 +157,7 @@ HRESULT STDMETHODCALLTYPE AbstractClass::Save(IStream * stream, BOOL cleardirty)
 		return(result);
 	}
 	return(result);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00410380
@@ -161,6 +167,12 @@ HRESULT STDMETHODCALLTYPE AbstractClass::Load(IStream * stream)
 		return(E_POINTER);
 	}
 
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+	LONG ref = RefCount;
+	HRESULT result = Read_Native_Object(stream, this, Fetch_Object_Size(), &ID);
+	RefCount = ref;
+	return result;
+#else
 	ULONG id;
 
 	HRESULT result = stream->Read(&id, sizeof(id), NULL);
@@ -173,6 +185,7 @@ HRESULT STDMETHODCALLTYPE AbstractClass::Load(IStream * stream)
 		RefCount = ref;
 	}
 	return(result);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004103E0
@@ -182,7 +195,11 @@ HRESULT STDMETHODCALLTYPE AbstractClass::GetSizeMax(ULARGE_INTEGER *pcbSize)
 		return(E_POINTER);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	pcbSize->QuadPart = sizeof(uintptr_t) + Fetch_Object_Size();
+#else
 	pcbSize->QuadPart = sizeof(int) + Fetch_Object_Size();
+#endif
 	return(S_OK);
 }
 
@@ -272,7 +289,11 @@ void AbstractClass::AI(void)
 }
 
 // FUNCTION: GAMEMD 0x00410580
+#ifdef RA2_MODERN_BUILD
+bool AbstractClass::INoticeSink_Unknown(DWORD unknown, DWORD_PTR unknown2)
+#else
 bool AbstractClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
+#endif
 {
 	return(false);
 }

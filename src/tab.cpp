@@ -288,17 +288,28 @@ void TabClass::Init_IO(void)
 // FUNCTION: GAMEMD 0x006D04A0
 void TabClass::Add_Command_Buttons(void)
 {
+#ifdef RA2_MODERN_BUILD
+	for (ShapeButtonClass & button : CommandBarStatics::Buttons) {
+		button.Zap();
+		Add_A_Button(button);
+#else
 	for (int p = (int)CommandBarStatics::Buttons; p < (int)(CommandBarStatics::Buttons + 25); p += sizeof(ShapeButtonClass)) {
 		((ShapeButtonClass *)p)->Zap();
 		Add_A_Button(*(ShapeButtonClass *)p);
+#endif
 	}
 }
 
 // FUNCTION: GAMEMD 0x006D04D0
 void TabClass::Remove_Command_Buttons(void)
 {
+#ifdef RA2_MODERN_BUILD
+	for (ShapeButtonClass & button : CommandBarStatics::Buttons) {
+		Remove_A_Button(button);
+#else
 	for (int p = (int)CommandBarStatics::Buttons; p < (int)(CommandBarStatics::Buttons + 25); p += sizeof(ShapeButtonClass)) {
 		Remove_A_Button(*(ShapeButtonClass *)p);
+#endif
 	}
 }
 
@@ -418,7 +429,11 @@ void __fastcall SetToolTip(ShapeButtonClass * button, char const * text)
 	if (button) {
 		ToolTip tip;
 		tip.ID = button->ID;
+#ifdef RA2_MODERN_BUILD
+		tip.Text = text;
+#else
 		tip.Text = (int)text;
+#endif
 		tip.Region.X = button->X;
 		tip.Region.Y = button->Y;
 		tip.Region.Width = button->Width;
@@ -601,8 +616,13 @@ void __fastcall Init_Shape_Button(ShapeButtonClass * button, int id, int flags)
 // FUNCTION: GAMEMD 0x006D0FD0
 void TabClass::Setup_Command_Buttons(void)
 {
+#ifdef RA2_MODERN_BUILD
+	for (ShapeButtonClass & button : CommandBarStatics::Buttons) {
+		button.ShapeButtonClass::Set_Shape(NULL, 0, 0);
+#else
 	for (int p = (int)CommandBarStatics::Buttons; p < (int)(CommandBarStatics::Buttons + 25); p += sizeof(ShapeButtonClass)) {
 		((ShapeButtonClass *)p)->ShapeButtonClass::Set_Shape(NULL, 0, 0);
+#endif
 	}
 
 	Rect r = *Tab_CollapsedLeftEndCapRect;
@@ -738,7 +758,11 @@ void __fastcall ToggleClass_Turn_Off(ShapeButtonClass * button);
 #endif
 
 // FUNCTION: GAMEMD 0x006D1770
+#ifdef RA2_MODERN_BUILD
+bool TabClass::INoticeSink_Unknown(DWORD unknown, DWORD_PTR unknown2)
+#else
 bool TabClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
+#endif
 {
 	if (unknown == 0x11C7) {
 		ShapeButtonClass * b = Get_Button(Tab_PlanningModeCommandIndex);

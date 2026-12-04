@@ -46,14 +46,22 @@ char const * GameDifficultyNames[OptionsClass::MAX_DIFFICULTY_SETTING] = {
 };
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	HWND __fastcall BeginDialog(int id, DLGPROC proc, LPARAM extra);
+#else
 	HWND __fastcall BeginDialog(int id, DLGPROC proc, int extra);
+#endif
 	void __fastcall EndDialog(HWND window);
 }
 
 extern CCToolTip * ToolTips;
 extern bool SinglePlayerSpeedControl;
 extern int Audio_Device_Available(void);
+#ifdef RA2_MODERN_BUILD
+extern INT_PTR CALLBACK Game_Controls_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 extern BOOL CALLBACK Game_Controls_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 // SYNTHETIC: GAMEMD 0x004E1AF0 SYMBOL
 // _$E41
@@ -110,7 +118,11 @@ void GameControlsClass::Dialog(void)
 		_Dialog = UI::BeginDialog(245, (DLGPROC)Game_Controls_Dialog_Proc, 0);
 	}
 	if (_Dialog) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(_Dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&res));
+#else
 		SetWindowLong(_Dialog, DWL_USER, (LONG)&res);
+#endif
 		OwnerDraw::Display_Dialog(_Dialog);
 
 		while (res == -1) {
@@ -191,12 +203,20 @@ void GameControlsClass::Set(void)
 }
 
 // FUNCTION: GAMEMD 0x004E1FE0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Game_Controls_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Game_Controls_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	HWND handle;
 	HWND Tmp;
 
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	BOOL rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
@@ -279,7 +299,11 @@ BOOL CALLBACK Game_Controls_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 
 		case WM_COMMAND: {
 			int code = HIWORD(wparam);
+#ifdef RA2_MODERN_BUILD
+			int * retval = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 			int * retval = (int *)GetWindowLong(window, DWL_USER);
+#endif
 			switch (LOWORD(wparam)) {
 				case 0x52C:
 					if (code == 0 && GameActive == true) {
@@ -335,7 +359,11 @@ BOOL CALLBACK Game_Controls_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 // FUNCTION: GAMEMD 0x004E23C0
 void __fastcall Game_Controls_Dialog_On_COMMAND(HWND window, int id, int unused, int code)
 {
+#ifdef RA2_MODERN_BUILD
+	int * retval = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	int * retval = (int *)GetWindowLong(window, DWL_USER);
+#endif
 	switch (id) {
 		case 0x52C:
 			if (code == 0 && GameActive == true) {

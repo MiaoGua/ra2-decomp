@@ -79,7 +79,11 @@ bool UnholyAlliance::ApplyScenarioSelection(void)
 }
 
 // FUNCTION: GAMEMD 0x005CB440
+#ifdef RA2_MODERN_BUILD
+bool UnholyAlliance::SpawnBaseUnits(HouseClass * house, int * unused)
+#else
 bool UnholyAlliance::SpawnBaseUnits(HouseClass * house, unsigned unused)
+#endif
 {
 	bool failed = false;
 	for (int i = Rule->BaseUnit.Count() - 1; i >= 0; i--) {

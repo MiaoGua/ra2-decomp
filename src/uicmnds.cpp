@@ -847,7 +847,11 @@ void __fastcall For_Each_If(TechnoList * list, bool (__fastcall * test)(TechnoCl
 }
 
 // FUNCTION: GAMEMD 0x00732190
+#ifdef RA2_MODERN_BUILD
+bool __fastcall All_Of(TechnoList * list, bool (__fastcall * test)(TechnoClass *, intptr_t), intptr_t arg)
+#else
 bool __fastcall All_Of(TechnoList * list, bool (__fastcall * test)(TechnoClass *, int), int arg)
+#endif
 {
 	int count = list->Count();
 	for (int i = 0; i < count; i++) {
@@ -859,7 +863,11 @@ bool __fastcall All_Of(TechnoList * list, bool (__fastcall * test)(TechnoClass *
 }
 
 // FUNCTION: GAMEMD 0x007321D0
+#ifdef RA2_MODERN_BUILD
+bool __fastcall Any_Of(TechnoList * list, bool (__fastcall * test)(TechnoClass *, intptr_t), intptr_t arg)
+#else
 bool __fastcall Any_Of(TechnoList * list, bool (__fastcall * test)(TechnoClass *, int), int arg)
+#endif
 {
 	int count = list->Count();
 	for (int i = 0; i < count; i++) {
@@ -897,7 +905,11 @@ static inline TechnoList * Collect_Owned_Visible(void)
 	return list;
 }
 
+#ifdef RA2_MODERN_BUILD
+static bool __fastcall Is_Unselected_Combatant(TechnoClass * techno, intptr_t)
+#else
 static bool __fastcall Is_Unselected_Combatant(TechnoClass * techno, int)
+#endif
 {
 	return techno->Fetch_RTTI() != RTTI_BUILDING && techno->Techno_Type_Class()->IsSelectableCombatant &&
 	       techno->CanBeSelectedNow() && !techno->IsSelected;
@@ -1087,7 +1099,11 @@ void __fastcall Game::UICommands_TypeSelect_7327D0(char const * name)
 #endif
 }
 
+#ifdef RA2_MODERN_BUILD
+static bool __fastcall Named_Selection_Test(TechnoClass * techno, intptr_t context)
+#else
 static bool __fastcall Named_Selection_Test(TechnoClass * techno, int context)
+#endif
 {
 	bool selectable = Is_Named_Selectable(techno, (NameList *)context);
 	bool selected = techno->IsSelected;
@@ -1115,7 +1131,11 @@ void __fastcall SelectMatchingTypes(void)
 		list = Collect_Technos(Is_Owned_Active, 0);
 	} else {
 		list = Collect_Owned_Visible();
+#ifdef RA2_MODERN_BUILD
+		if (!Any_Of(list, Named_Selection_Test, reinterpret_cast<intptr_t>(names))) {
+#else
 		if (!Any_Of(list, Named_Selection_Test, (int)names)) {
+#endif
 			UICmd_SelectionAcrossMap = true;
 		}
 		if (UICmd_SelectionAcrossMap) {
@@ -1660,7 +1680,14 @@ void __fastcall CycleSelectionByTypeCost(bool redraw)
 	}
 	wchar_t const * name = NULL;
 	SmartPtr<TechnoList> all(Collect_Selected());
+#ifdef RA2_MODERN_BUILD
+	auto matches = [](TechnoClass * techno, intptr_t name) {
+		return IsSelectableTechnoOfType(techno, reinterpret_cast<char const *>(name)) != 0;
+	};
+	if (!All_Of(all, matches, reinterpret_cast<intptr_t>(type))) {
+#else
 	if (!All_Of(all, (bool (__fastcall *)(TechnoClass *, int))IsSelectableTechnoOfType, (int)type)) {
+#endif
 		name = StringTable::LoadString("MSG:Mixed", NULL, "D:\\ra2mdpost\\UICmnds.cpp", 0x6c3);
 	}
 	if (!name && CurrentObject.Count() > 0) {

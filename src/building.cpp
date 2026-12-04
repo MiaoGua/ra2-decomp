@@ -446,7 +446,11 @@ bool CaptureManagerClass_IsControllingSomething(CaptureManagerClass const * mana
 #endif
 
 // FUNCTION: GAMEMD 0x0043C2D0
+#ifdef RA2_MODERN_BUILD
+RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageType message, intptr_t & param)
+#else
 RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageType message, int & param)
+#endif
 {
 	switch (message) {
 
@@ -569,7 +573,11 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 					if (HasFreeLink((TechnoClass *)from)) goto roger;
 					return(RADIO_NEGATIVE);
 				}
+#ifdef RA2_MODERN_BUILD
+				param = reinterpret_cast<intptr_t>(&Map[Get_Coord()]);
+#else
 				param = (int)&Map[Get_Coord()];
+#endif
 				Transmit_Message(RADIO_MOVE_HERE, param, from);
 				return(RADIO_ROGER);
 			}
@@ -601,9 +609,17 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 			}
 
 			if (Transmit_Message(RADIO_NEED_TO_MOVE, from) == RADIO_ROGER || needs_to_move) {
+#ifdef RA2_MODERN_BUILD
+				param = reinterpret_cast<intptr_t>(this);
+#else
 				param = (int)this;
+#endif
 				if (Class->IsDockUnload || Class->IsWeeder) {
+#ifdef RA2_MODERN_BUILD
+					param = reinterpret_cast<intptr_t>(&Map[Get_Cell() + Cell(3, 1)]);
+#else
 					param = (int)&Map[Get_Cell() + Cell(3, 1)];
+#endif
 
 					if (Transmit_Message(RADIO_MOVE_HERE, param, from) == RADIO_YEA_NOW_WHAT) {
 						Transmit_Message(RADIO_TETHER, from);
@@ -612,7 +628,11 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 						}
 					}
 				} else if (Class->IsHelipad) {
+#ifdef RA2_MODERN_BUILD
+					param = reinterpret_cast<intptr_t>(this);
+#else
 					param = (int)this;
+#endif
 					if (Transmit_Message(RADIO_MOVE_HERE, param, from) == RADIO_YEA_NOW_WHAT) {
 						Transmit_Message(RADIO_TETHER);
 					}

@@ -583,8 +583,13 @@ void WaveClass::Draw_Sonic(Point2D const & point, Rect const & cliprect)
 			int width;
 			int index;
 			unsigned short base_z;
+#ifdef RA2_MODERN_BUILD
+			std::uintptr_t zoffset;
+			std::uintptr_t depth_address;
+#else
 			unsigned int zoffset;
 			unsigned int depth_address;
+#endif
 			Point2D * points;
 			Point2D depth_position;
 			if (Direction > FACING_NE && Direction < FACING_W) {
@@ -802,8 +807,13 @@ void WaveClass::Draw_Magnetic_Wave(Point2D const & point, Rect const & cliprect)
 			int width;
 			int index;
 			unsigned short base_z;
+#ifdef RA2_MODERN_BUILD
+			std::uintptr_t zoffset;
+			std::uintptr_t depth_address;
+#else
 			unsigned int zoffset;
 			unsigned int depth_address;
+#endif
 			Point2D * points;
 			Point2D depth_position;
 			if (Direction > FACING_NE && Direction < FACING_W) {
@@ -990,7 +1000,11 @@ void WaveClass::Draw_Laser(Point2D const & point, Rect const & cliprect)
 
 				unsigned short base_z = DepthBuffer->Get_Scroll_Delta(ystart);
 				unsigned short depth = base_z - zpix - 2;
+#ifdef RA2_MODERN_BUILD
+				std::uintptr_t zoff = DepthBuffer->Get_Buffer_Offset(
+#else
 				unsigned int zoff = DepthBuffer->Get_Buffer_Offset(
+#endif
 					Point2D(0, ystart - TacticalRect.Y));
 				int y;
 				int surfwidth = LogicalSurface->Get_Width();

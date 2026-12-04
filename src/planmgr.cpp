@@ -1519,7 +1519,11 @@ extern bool Plan_SelectingNodeMembers;
 int Plan_PlannerHelpShownCounters[5];
 extern bool Plan_PathSelectionHandled;
 extern bool Plan_LoopClosureHandled;
+#ifdef RA2_MODERN_BUILD
+PlanningNodeClass * Plan_RejectedHoverNode;
+#else
 int Plan_RejectedHoverNode;
+#endif
 bool Plan_RejectionShown;
 void __fastcall Clear_Tactical_Selection(Tactical * tactical);
 int Plan_OrderRejectionKind;
@@ -1981,7 +1985,11 @@ void __fastcall Planning_Clear_Drawn(void)
 }
 
 extern bool Plan_MouseButtonDown;
+#ifdef RA2_MODERN_BUILD
+extern PlanningNodeClass * Plan_RejectedHoverNode;
+#else
 extern int Plan_RejectedHoverNode;
+#endif
 extern bool Plan_RejectionShown;
 int __fastcall Planning_Selection_Node_State(PlanningNodeClass * node);
 void __fastcall Planning_Dump_Node_Branches(PlanningNodeClass * node);
@@ -2010,7 +2018,11 @@ void __fastcall Planning_Hover(void)
 					&& (Plan_SelectedNode == 0 || Plan_SelectedNode == node)
 					&& Planning_Selection_Node_State(node) == -1) {
 				} else {
+#ifdef RA2_MODERN_BUILD
+					Plan_RejectedHoverNode = node;
+#else
 					Plan_RejectedHoverNode = (int)node;
+#endif
 					node = 0;
 				}
 			}

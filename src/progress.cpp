@@ -212,7 +212,11 @@ ColorScheme * ProgressScreenClass::Player_Scheme(int index)
 
 // FUNCTION: GAMEMD 0x00642C20
 // ProgressScreenClass::Set_Graphic_Data
+#ifdef RA2_MODERN_BUILD
+void ProgressScreenClass::Set_Graphic_Data(char const * progbar, char const * background, ConvertClass * drawer)
+#else
 void ProgressScreenClass::Set_Graphic_Data(char const * progbar, char const * background, int string)
+#endif
 {
 	if (progbar != 0) {
 		if (Buffer != 0) {
@@ -225,10 +229,18 @@ void ProgressScreenClass::Set_Graphic_Data(char const * progbar, char const * ba
 		Buffer = FileSystem::LoadWholeFileEx(progbar, BufferOwned);
 		if (Buffer != 0) {
 			if (background != 0) {
+#ifdef RA2_MODERN_BUILD
+				Background = background;
+#else
 				Background = (int)background;
+#endif
 				Load_Title_Page(background, false);
 			}
+#ifdef RA2_MODERN_BUILD
+			Field74 = drawer;
+#else
 			Field74 = string;
+#endif
 		}
 	}
 }
@@ -401,7 +413,11 @@ void ProgressScreenClass::Draw_Bar(Point2D pos, double ratio, Surface * surface,
 		drawer = (ConvertClass *)scheme->Converter;
 	}
 	if (Field74 != 0) {
+#ifdef RA2_MODERN_BUILD
+		drawer = Field74;
+#else
 		drawer = (ConvertClass *)Field74;
+#endif
 	}
 	if (Field71) {
 		RGBClass color = scheme->HSV;
@@ -571,7 +587,11 @@ void ProgressScreenClass::Set_Progress_Percent(int index, double value, Point2D 
 		ProgressNotice notice;
 		Fill_Notice(notice, before, Get_Current_Progress());
 		if (Callback != 0 && IsActive) {
+#ifdef RA2_MODERN_BUILD
+			Callback->INoticeSink_Unknown(ProgressNotice::Message, reinterpret_cast<DWORD_PTR>(&notice));
+#else
 			Callback->INoticeSink_Unknown(ProgressNotice::Message, (DWORD)&notice);
+#endif
 		}
 		if (Dialog != 0) {
 			SendMessage((HWND)Dialog, WM_PAINT, 0, 0);
@@ -601,7 +621,11 @@ void ProgressScreenClass::Add_Progress_Percent(int index, double value, Point2D 
 	ProgressNotice notice;
 	Fill_Notice(notice, before, Get_Current_Progress());
 	if (Callback != 0) {
+#ifdef RA2_MODERN_BUILD
+		Callback->INoticeSink_Unknown(ProgressNotice::Message, reinterpret_cast<DWORD_PTR>(&notice));
+#else
 		Callback->INoticeSink_Unknown(ProgressNotice::Message, (DWORD)&notice);
+#endif
 	}
 }
 

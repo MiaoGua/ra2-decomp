@@ -26,7 +26,11 @@ class UDPInterfaceClass : public WinsockInterfaceClass {
 		virtual ProtocolEnum Get_Protocol (void) override;
 		virtual int Protocol_Event_Message (SOCKET socketnum) override;
 		virtual bool Open_Socket ( SOCKET socketnum ) override;
+#ifdef RA2_MODERN_BUILD
+		virtual int Message_Handler(HWND window, UINT message, WPARAM wParam, LPARAM lParam) override;
+#else
 		virtual int Message_Handler(HWND window, UINT message, UINT wParam, LONG lParam) override;
+#endif
 		virtual int Get_Num_Local_Addresses(void) override;
 		virtual unsigned char *Get_Local_Address(int index) override;
 

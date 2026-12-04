@@ -152,7 +152,11 @@ void TaskForceClass::Read_All(CCINIClass const & ini, INIScopeType scope)
 		}
 
 		TaskForceClass * tforce = TFind_Or_Make<TaskForceClass>(name, TaskForces);
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+		Swizzler.Announce_INI(name, tforce);
+#else
 		Swizzler.Here_I_Am(ahtoi(name), (void*)tforce);
+#endif
 
 		tforce->Read_INI((CCINIClass &)ini);
 		tforce->Scope = scope;

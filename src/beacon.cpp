@@ -480,6 +480,9 @@ struct BeaconPacket {
 	char Rest[456 - 0x3d];
 };
 #pragma pack(pop)
+#ifdef RA2_MODERN_BUILD
+static_assert(sizeof(BeaconPacket) == 456 && offsetof(BeaconPacket, ID) == 59);
+#endif
 
 // FUNCTION: GAMEMD 0x004311C0
 void BeaconManagerClass::DeleteBeacon(int house, int id)
@@ -557,6 +560,9 @@ struct BeaconTextPacket {
 	char Rest[456 - 0x131];
 };
 #pragma pack(pop)
+#ifdef RA2_MODERN_BUILD
+static_assert(sizeof(BeaconTextPacket) == 456 && offsetof(BeaconTextPacket, Text) == 49);
+#endif
 
 // FUNCTION: GAMEMD 0x00431450
 void BeaconManagerClass::EditBeaconMessage(wchar_t * message, int house, int id, bool broadcast)

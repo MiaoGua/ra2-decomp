@@ -130,7 +130,11 @@ class NormalDistribution
 NormalDistribution RMGGaussian(Random_Fraction);
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	HWND __fastcall BeginDialog(int resource, DLGPROC proc, LPARAM param);
+#else
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#endif
 #ifndef RA2_MODERN_BUILD
 	void __fastcall FocusOnWindow(HWND window);
 #endif
@@ -138,7 +142,11 @@ namespace UI {
 	bool Updated(void);
 }
 bool (*RMGCallback)() = MapGen_Call_Back;
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Map_Seed_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Map_Seed_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 char * CalcRandomMapDigest(void);
 void __fastcall Send_Preview_To_Guests(MapPreviewClass * preview);
 extern int IsStringTableLoaded(void);
@@ -2537,7 +2545,11 @@ int Do_Random_Map_Dialog(bool (*callback)())
 	if (dialog) {
 		RMGCallback = callback;
 		RandomMapGen.SeedData.Callback = callback;
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtrA(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&res));
+#else
 		SetWindowLongA(dialog, DWL_USER, (LONG)&res);
+#endif
 		SendMessageA(dialog, 0x4A9, 0, 1);
 #ifdef RA2_MODERN_BUILD
 		OwnerDraw::Display_Dialog(dialog);
@@ -2725,22 +2737,38 @@ void Do_Random_Map(HWND dialog, bool (*callback)())
 }
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 }
 char GetControlSkipDraw(HWND dialog);
 bool MapGen_RegenerateSeedPreview = true;
 
 // FUNCTION: GAMEMD 0x00596300
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Map_Seed_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Map_Seed_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	static int _unused = -1;
 
+#ifdef RA2_MODERN_BUILD
+	INT_PTR result = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	BOOL result = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (result) {
 		return(result);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	LONG * state = (LONG *)GetWindowLongPtrA(window, DWLP_USER);
+#else
 	LONG * state = (LONG *)GetWindowLongA(window, DWL_USER);
+#endif
 	HWND handle;
 	bool enable;
 

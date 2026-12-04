@@ -119,9 +119,15 @@ item_data TreeView_get_item_data(DWORD xy)
 	point.x = LOWORD(xy);
 	point.y = HIWORD(xy);
 
+#ifdef RA2_MODERN_BUILD
+	HWND hwnd1 = ChildWindowFromPoint((HWND)GetWindowLongPtr(TreeView_LastHandle, GWLP_HWNDPARENT), point);
+	HWND hwnd2 = (HWND)GetWindowLongPtr(hwnd1, GWLP_HWNDPARENT);
+	if (reinterpret_cast<LONG_PTR>(hwnd1) == GetWindowLongPtr(TreeView_LastHandle, GWLP_HWNDPARENT)) {
+#else
 	HWND hwnd1 = ChildWindowFromPoint((HWND)GetWindowLong(TreeView_LastHandle, GWL_HWNDPARENT), point);
 	HWND hwnd2 = (HWND)GetWindowLong(hwnd1, GWL_HWNDPARENT);
 	if ((LONG)hwnd1 == GetWindowLong(TreeView_LastHandle, GWL_HWNDPARENT)) {
+#endif
 		hwnd2 = hwnd1;
 	}
 
@@ -166,7 +172,11 @@ void TreeView_handle_item_drag(int timer_id)
 		if (i3 > 0) {
 			int time = 500 - 40 * i3;
 			time = MAX(time, 5);
+#ifdef RA2_MODERN_BUILD
+			SetTimer((HWND)GetWindowLongPtr(TreeView_LastHandle, GWLP_HWNDPARENT), 1, time, NULL);
+#else
 			SetTimer((HWND)GetWindowLong(TreeView_LastHandle, GWL_HWNDPARENT), 1, time, NULL);
+#endif
 			HTREEITEM item;
 			HTREEITEM visible;
 
@@ -286,14 +296,28 @@ BOOL On_WM_CONTEXTMENU(WPARAM window)
 
 	identifiers[3] = identifiers[2] = identifiers[1] = identifiers[0] = 0;
 
+#ifdef RA2_MODERN_BUILD
+	identifiers[0] = GetWindowLongPtr((HWND)window, GWLP_ID);
+#else
 	identifiers[0] = GetWindowLong((HWND)window, GWL_ID);
+#endif
 	identifiers[1] = GetWindowContextHelpId((HWND)window);
+#ifdef RA2_MODERN_BUILD
+	return(WinHelp((HWND)window, "SUN.HLP", HELP_CONTEXTMENU, reinterpret_cast<ULONG_PTR>(identifiers)));
+#else
 	return(WinHelp((HWND)window, "SUN.HLP", HELP_CONTEXTMENU, (ULONG)identifiers));
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007768F0
+#ifdef RA2_MODERN_BUILD
+BOOL CALLBACK read_view_from_ini(HWND window, LPARAM parameter)
+{
+	auto &ini = *reinterpret_cast<INIClass const *>(parameter);
+#else
 BOOL CALLBACK read_view_from_ini(HWND window, INIClass const &ini)
 {
+#endif
 	char buffer[64];
 	char const *section;
 
@@ -370,13 +394,23 @@ void read_views_from_ini(char const *section, HWND window, INIClass const &ini)
 
 		SetWindowPos(window, 0, x, y, 0, 0, SWP_NOSIZE|SWP_NOZORDER);
 		last_view_ini_section_name = section;
+#ifdef RA2_MODERN_BUILD
+		EnumChildWindows(window, read_view_from_ini, (LPARAM)&ini);
+#else
 		EnumChildWindows(window, (WNDENUMPROC)read_view_from_ini, (LPARAM)&ini);
+#endif
 	}
 }
 
 // FUNCTION: GAMEMD 0x00776B40
+#ifdef RA2_MODERN_BUILD
+BOOL CALLBACK write_view_to_ini(HWND window, LPARAM parameter)
+{
+	auto &ini = *reinterpret_cast<INIClass *>(parameter);
+#else
 BOOL CALLBACK write_view_to_ini(HWND window, INIClass &ini)
 {
+#endif
 	char buf[32];
 	char buffer[64];
 	char const *section;
@@ -436,7 +470,11 @@ void write_views_to_ini(char const *section, HWND window, INIClass &ini)
 		ini.Put_Int(section, "X", rcl.left);
 		ini.Put_Int(section, "Y", rcl.top);
 		last_view_ini_section_name = section;
+#ifdef RA2_MODERN_BUILD
+		EnumChildWindows(window, write_view_to_ini, (LPARAM)&ini);
+#else
 		EnumChildWindows(window, (WNDENUMPROC)write_view_to_ini, (LPARAM)&ini);
+#endif
 	}
 }
 
@@ -600,7 +638,11 @@ char *WindowsVersionInfo::Version_String(void)
 // FUNCTION: GAMEMD 0x00777060
 void Center_Window_Within_Window(HWND window)
 {
+#ifdef RA2_MODERN_BUILD
+	HWND parent = (HWND)GetWindowLongPtr(window, GWLP_HWNDPARENT);
+#else
 	HWND parent = (HWND)GetWindowLong(window, GWL_HWNDPARENT);
+#endif
 	if (parent != NULL) {
 		Center_Window_Within_Window(window, parent);
 	}
@@ -616,7 +658,7 @@ void Center_Window_Within_Window(HWND window, HWND parent)
 		max<LONG>(0, (area.right - (dialog.right - dialog.left)) / 2),
 		max<LONG>(0, (area.bottom - (dialog.bottom - dialog.top)) / 2)
 	};
-	HWND relative = (GetWindowLong(window, GWL_STYLE) & WS_CHILD) ? GetParent(window) : NULL;
+	HWND relative = (GetWindowLongPtr(window, GWL_STYLE) & WS_CHILD) ? GetParent(window) : NULL;
 	MapWindowPoints(parent, relative, &center, 1);
 	SetWindowPos(window, NULL, center.x, center.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 #else

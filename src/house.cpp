@@ -5930,8 +5930,14 @@ void HouseClass::Make_Base_Nodes(void)
 	}
 	for (index = 0; index < finalqueue.Count(); index++) {
 		BuildingTypeClass const * b = finalqueue[index];
+#ifdef RA2_MODERN_BUILD
+		intptr_t marker = reinterpret_cast<intptr_t>(b);
+		if (marker < 0 && marker >= -4) {
+			Base.Nodes.Add(BaseNodeClass(static_cast<StructType>(marker), Cell(0, 0)));
+#else
 		if ((int)b < 0 && (int)b >= -4) {
 			Base.Nodes.Add(BaseNodeClass((StructType)(int)b, Cell(0, 0)));
+#endif
 		} else {
 			Base.Nodes.Add(BaseNodeClass(b->HeapID, Cell(0, 0)));
 		}

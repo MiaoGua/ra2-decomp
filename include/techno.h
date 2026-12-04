@@ -658,7 +658,11 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 
 		virtual void AI(void) override;
 		virtual bool Revealed(HouseClass * house) override;
+#ifdef RA2_MODERN_BUILD
+		virtual RadioMessageType Receive_Message(RadioClass * from, RadioMessageType message, intptr_t & param) override;
+#else
 		virtual RadioMessageType Receive_Message(RadioClass * from, RadioMessageType message, int & param) override;
+#endif
 
 #ifdef _DEBUG
 		virtual void Debug_Dump(MonoClass *mono) const override;

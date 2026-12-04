@@ -50,7 +50,11 @@ class IPXGlobalConnClass : public IPXConnClass
 			IPXAddressClass *address, unsigned short port);
 		virtual int Get_Packet (void * buf, int *buflen,
 			IPXAddressClass *address, unsigned short *product_id);
+#ifdef RA2_MODERN_BUILD
+		virtual int Peek_Packet(int index, void *buf, int *buflen, IPXAddressClass *address, unsigned short *product_id, int *packet_id);
+#else
 		virtual int Peek_Packet(int index, int buf, int buflen, int address, int product_id, int packet_id);
+#endif
 		virtual void Mark_Packet_Read(int index);
 		virtual int Discard_Send_Packets_To(IPXAddressClass *address, unsigned short port);
 		virtual void Discard_Old_Receive_Packets(unsigned age);

@@ -60,12 +60,20 @@ bool IsometricTileClass::Mark(MarkType mark)
 				if (Map.In_Radar(cell)) {
 					CellClass *cptr = &Map[cell];
 					int subtile = Class->SubTile_Index(x, y);
+#ifdef RA2_MODERN_BUILD
+					if (set->Fetch_Record_Pointer_Unsafe(subtile) != NULL) {
+#else
 					if (set->Tiles[subtile] != NULL) {
+#endif
 						if (mark == MARK_UP) {
 							if (cptr->ITType == Class->HeapID && cptr->SubTile == subtile) {
 								cptr->ITType = TILE_NONE;
 								cptr->SubTile = 0;
+#ifdef RA2_MODERN_BUILD
+								cptr->Height -= set->Fetch_Record_Pointer_Unsafe(subtile)->Height;
+#else
 								cptr->Height -= set->Tiles[subtile]->Height;
+#endif
 							}
 						} else if (mark == MARK_DOWN || mark == MARK_DOWN_FORCED) {
 							const IsometricTileType tile_type = Class->HeapID;
@@ -130,7 +138,11 @@ bool IsometricTileClass::Mark(MarkType mark)
 							}
 							cptr->Overlay = OVERLAY_NONE;
 							cptr->OverlayData = 0;
+#ifdef RA2_MODERN_BUILD
+							cptr->Height += set->Fetch_Record_Pointer_Unsafe(subtile)->Height;
+#else
 							cptr->Height += set->Tiles[subtile]->Height;
+#endif
 							cptr->Fixup_LAT();
 							cptr->Adjacent_Cell(FACING_N).Fixup_LAT();
 							cptr->Adjacent_Cell(FACING_E).Fixup_LAT();

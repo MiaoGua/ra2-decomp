@@ -808,7 +808,11 @@ bool MultiplayerGameMode::AlwaysFalse(int index, DynamicVectorClass<int> picks)
 }
 
 // FUNCTION: GAMEMD 0x005C0ED0
+#ifdef RA2_MODERN_BUILD
+bool MultiplayerGameMode::AddCampaignScore(unsigned a, unsigned b, MPlayerScoreType * stats)
+#else
 bool MultiplayerGameMode::AddCampaignScore(unsigned a, unsigned b, unsigned c)
+#endif
 {
 	return(true);
 }
@@ -820,7 +824,11 @@ bool MultiplayerGameMode::ConfigureAIPlayers(void)
 }
 
 // FUNCTION: GAMEMD 0x005C0EF0
+#ifdef RA2_MODERN_BUILD
+void MultiplayerGameMode::ReceiveCampaignPlayerAssignments(unsigned a, char * assignments)
+#else
 void MultiplayerGameMode::ReceiveCampaignPlayerAssignments(unsigned a, unsigned b)
+#endif
 {
 }
 

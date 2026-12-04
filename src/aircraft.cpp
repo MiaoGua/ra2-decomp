@@ -2010,7 +2010,11 @@ AbstractClass * AircraftClass::New_LZ(AbstractClass * oldlz) const
 }
 
 // FUNCTION: GAMEMD 0x004190B0
+#ifdef RA2_MODERN_BUILD
+RadioMessageType AircraftClass::Receive_Message(RadioClass * from, RadioMessageType message, intptr_t & param)
+#else
 RadioMessageType AircraftClass::Receive_Message(RadioClass * from, RadioMessageType message, int & param)
+#endif
 {
 	AbstractClass * target;
 
@@ -2118,7 +2122,11 @@ proceed:
 					Door.Open_Door(Class->DeployTime);
 
 					if (Transmit_Message(RADIO_NEED_TO_MOVE, from) == RADIO_ROGER) {
+#ifdef RA2_MODERN_BUILD
+						param = reinterpret_cast<intptr_t>(this);
+#else
 						param = (int)this;
+#endif
 						if (Transmit_Message(RADIO_MOVE_HERE, param, from) != RADIO_ROGER) {
 							Transmit_Message(RADIO_OVER_OUT, from);
 							return(RADIO_ROGER);
@@ -2681,7 +2689,11 @@ BuildingClass * AircraftClass::TryNearestDockBuilding(TypeList<BuildingTypeClass
 extern BulletClass * __fastcall Create_Bullet(BulletTypeClass const * type, AbstractClass * target, TechnoClass * payback, int strength, WarheadTypeClass const * warhead, int max_speed, bool bright);
 
 // FUNCTION: GAMEMD 0x0041BC30
+#ifdef RA2_MODERN_BUILD
+bool AircraftClass::INoticeSink_Unknown(DWORD unknown, DWORD_PTR unknown2)
+#else
 bool AircraftClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
+#endif
 {
 	if (IsAttackedByLocomotor) {
 		int strength = Rule->CurrentStrengthDamage ? Strength : Class->MaxStrength;

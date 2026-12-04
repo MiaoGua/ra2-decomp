@@ -616,7 +616,11 @@ int OptionsClass::Normalize_Volume(int volume) const
 }
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 	void __fastcall GetKeyboardKeyString(unsigned short key, wchar_t * buffer);
 }
 
@@ -624,18 +628,30 @@ bool __fastcall Command_Allows_Modified_Key(CommandClass const * command, int ke
 bool __fastcall Command_Allows_Key(int key);
 
 // FUNCTION: GAMEMD 0x005FB320
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Hotkey_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Hotkey_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	wchar_t buffer[64];
 	int * retval;
 	static int current_selection = -1;
 
+#ifdef RA2_MODERN_BUILD
+	INT_PTR result = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int result = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (result) {
 		return(result);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	retval = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	retval = (int *)GetWindowLong(window, DWL_USER);
+#endif
 
 	switch (message) {
 		case 0x466: {
@@ -847,7 +863,11 @@ bool OptionsClass::Hotkey_Dialog(void)
 	HWND handle = OwnerDraw::Begin_Dialog(163, Hotkey_Dialog_Proc, 0);
 #endif
 	if (handle != NULL) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(handle, DWLP_USER, reinterpret_cast<LONG_PTR>(&res));
+#else
 		SetWindowLong(handle, DWL_USER, (LONG)&res);
+#endif
 		OwnerDraw::Display_Dialog(handle);
 		while (res < 0) {
 			if (UI::Updated() == true) {

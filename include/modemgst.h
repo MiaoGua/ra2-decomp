@@ -8,7 +8,11 @@
 
 class ModemGuest
 {
+#ifdef RA2_MODERN_BUILD
+	friend INT_PTR CALLBACK Modem_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	friend BOOL CALLBACK Modem_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 	public:
 		bool Dialog(void);

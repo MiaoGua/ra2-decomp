@@ -169,7 +169,11 @@ unsigned short FirewallHelperClass::Find_Mangled_Port(int packet_id, int time)
 		if (peek_packet >= Ipx.Global_Num_Receive()) {
 			peek_packet = 0;
 		}
+#ifdef RA2_MODERN_BUILD
+		if (Ipx.Global_Channel_Op(peek_packet, &packet, &packet_len, &address, &product_id, &id)) {
+#else
 		if (Ipx.Global_Channel_Op(peek_packet, (int)&packet, (int)&packet_len, (int)&address, (int)&product_id, (int)&id)) {
+#endif
 			if (product_id == 0xaa04 && packet.Command == NET_MANGLER_RESPONSE) {
 				int original_port = packet.ManglerData.OriginalPortNumber;
 				if (packet_id == id) {

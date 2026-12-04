@@ -805,12 +805,20 @@ bool VeinholeMonsterClass::Load_All(IStream * stream)
 	for (int i = 0; i < monster_count; i++) {
 		VeinholeMonsterClass * monster = (VeinholeMonsterClass *)new char[sizeof(VeinholeMonsterClass)];
 
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+		uintptr_t id;
+#else
 		LONG id;
+#endif
 		if (FAILED(stream->Read(&id, sizeof(id), NULL))) {
 			return(false);
 		}
 
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+		if (FAILED(Swizzler.Announce_Native(id, monster))) return false;
+#else
 		Swizzle_Here_I_Am(id, monster);
+#endif
 		if (FAILED(stream->Read(monster, sizeof(VeinholeMonsterClass), NULL))) {
 			return(false);
 		}
@@ -858,7 +866,11 @@ bool VeinholeMonsterClass::Save_All(IStream * stream)
 	}
 
 	for (int i = 0; i < monster_count; i++) {
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+		uintptr_t id = reinterpret_cast<uintptr_t>(VeinholeMonsters[i]);
+#else
 		LONG id = (LONG)VeinholeMonsters[i];
+#endif
 		if (FAILED(stream->Write(&id, sizeof(id), NULL))) {
 			return(false);
 		}

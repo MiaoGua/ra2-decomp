@@ -40,12 +40,20 @@ class MPCooperative : public MultiplayerGameMode
 		virtual void RefreshPlayerOptionControls(HWND dialog) override;
 		virtual void PopulateScenarioList(HWND hwnd, DynamicVectorClass<MultiMission const *> * maps, MultiMission const * map) override;
 		virtual void PopulateTeamDropdownForPlayer(HWND hwnd, int index) override;
+#ifdef RA2_MODERN_BUILD
+		virtual bool AddCampaignScore(unsigned a, unsigned b, MPlayerScoreType * stats) override;
+#else
 		virtual bool AddCampaignScore(unsigned a, unsigned b, unsigned c) override;
+#endif
 		virtual bool SendCampaignOptions(void) override;
 		virtual bool SendCampaignPlayerAssignments(void) override;
 		virtual int RandomHumanCountryIndex(void) override;
 		virtual int RandomAICountryIndex(void) override;
+#ifdef RA2_MODERN_BUILD
+		virtual void ReceiveCampaignPlayerAssignments(unsigned a, char * assignments) override;
+#else
 		virtual void ReceiveCampaignPlayerAssignments(unsigned a, unsigned b) override;
+#endif
 		virtual void UpdateCampaignDifficultySlider(HWND dialog) override;
 		virtual bool UnfixAlliances(void) override;
 		virtual bool AllowsRandomMaps(void) override;

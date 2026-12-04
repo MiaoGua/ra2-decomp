@@ -73,8 +73,16 @@ extern Wstring g_NickName;
 extern Wstring g_LoginPassword;
 extern WebBrowser *Web_ActiveBrowser;
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
+#ifdef RA2_MODERN_BUILD
+	HWND __fastcall BeginDialog(int resource, DLGPROC proc, LPARAM param);
+#else
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#endif
 #ifndef RA2_MODERN_BUILD
 	void __fastcall FocusOnWindow(HWND window);
 #endif
@@ -287,7 +295,11 @@ ULONG STDMETHODCALLTYPE WebBrowser::Release(void)
 HRESULT STDMETHODCALLTYPE WebBrowser::OnScriptQuit(void)
 {
 	if (Window) {
+#ifdef RA2_MODERN_BUILD
+		*(int *)GetWindowLongPtr(Window, DWLP_USER) = 1;
+#else
 		*(int *)GetWindowLong(Window, 8) = 1;
+#endif
 	}
 	return S_OK;
 }
@@ -405,9 +417,17 @@ HRESULT STDMETHODCALLTYPE WebBrowser::OnRegisterLogin(const wchar_t *nick, const
 }
 
 // FUNCTION: GAMEMD 0x00773E30
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Web_Page_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Web_Page_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	BOOL rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
@@ -433,7 +453,11 @@ void __fastcall Do_Web_Page_Dialog(const char *page)
 	}
 
 	int quit = 0;
+#ifdef RA2_MODERN_BUILD
+	SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&quit));
+#else
 	SetWindowLong(dialog, 8, (LONG)&quit);
+#endif
 	SetControlSkipDraw(dialog, true);
 #ifdef RA2_MODERN_BUILD
 	OwnerDraw::Display_Dialog(dialog);

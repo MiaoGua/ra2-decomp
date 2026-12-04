@@ -989,7 +989,11 @@ static inline bool Is_Foot_Object(AbstractClass const * object)
 }
 
 // FUNCTION: GAMEMD 0x006F4AB0
+#ifdef RA2_MODERN_BUILD
+RadioMessageType TechnoClass::Receive_Message(RadioClass * from, RadioMessageType message, intptr_t & param)
+#else
 RadioMessageType TechnoClass::Receive_Message(RadioClass * from, RadioMessageType message, int & param)
+#endif
 {
 	WeaponDataStruct const * weapon;
 	int cost;

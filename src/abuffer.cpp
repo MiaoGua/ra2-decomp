@@ -8,6 +8,9 @@
 #include "assert.h"
 #include "bsurface.h"
 #include <cstdlib>
+#ifdef RA2_MODERN_BUILD
+#include <algorithm>
+#endif
 #define ABUFFER_COLOR  0x007F
 #define ABUFFER_MAX    0x8000
 #define ABUFFER_BPP    2
@@ -21,14 +24,26 @@ ABuffer::ABuffer(Rect rect) :
 	BufferHeight(rect.Height)
 {
 	Bounds = rect;
+#ifdef RA2_MODERN_BUILD
+	BufferSize = static_cast<std::size_t>(BufferWidth) * BufferHeight * ABUFFER_BPP;
+#else
 	BufferSize = BufferWidth * BufferHeight * ABUFFER_BPP;
+#endif
 	SurfacePtr = new BSurface(BufferWidth, BufferHeight, ABUFFER_BPP);
 
 	Fill(ABUFFER_COLOR);
 
+#ifdef RA2_MODERN_BUILD
+	BufferStart = reinterpret_cast<std::uintptr_t>(SurfacePtr->Lock());
+#else
 	BufferStart = (unsigned int)(SurfacePtr->Lock());
+#endif
 	SurfaceOffset = 0;
+#ifdef RA2_MODERN_BUILD
+	BufferEnd = BufferStart + BufferSize;
+#else
 	BufferEnd = BufferStart + BufferWidth * BufferHeight * ABUFFER_BPP;
+#endif
 	ScrollOffset = ABUFFER_MAX;
 
 	SurfacePtr->Unlock();
@@ -49,7 +64,11 @@ void ABuffer::Copy_To(Surface *surface, Rect rect)
 				*surfbuffptr = *pixptr;
 				++surfbuffptr;
 				pixptr = (unsigned short *)((unsigned char *)pixptr + ABUFFER_BPP);
+#ifdef RA2_MODERN_BUILD
+				pixptr = Wrap_Overflow(pixptr);
+#else
 				pixptr = (unsigned short *)Wrap_Overflow((unsigned int)pixptr);
+#endif
 			}
 			surfbuffptr += steps;
 		}
@@ -65,6 +84,12 @@ void ABuffer::Release_Surface(void)
 }
 
 // FUNCTION: GAMEMD 0x00410E70
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+void ABuffer::Set(std::uintptr_t dst, int size, unsigned short value)
+{
+	std::fill_n(reinterpret_cast<unsigned short *>(dst), size, value);
+}
+#else
 void ABuffer::Set(unsigned int dst, int size, unsigned short value)
 {
 	if ((unsigned int)dst & 2) {
@@ -94,6 +119,7 @@ void ABuffer::Set(unsigned int dst, int size, unsigned short value)
 		}
 	}
 }
+#endif
 
 // FUNCTION: GAMEMD 0x00410ED0
 void ABuffer::Pan(int x, int y, unsigned short value)
@@ -116,9 +142,17 @@ void ABuffer::Pan(int x, int y, unsigned short value)
 
 			SurfaceOffset += x_delta * ABUFFER_BPP;
 
+#ifdef RA2_MODERN_BUILD
+			std::uintptr_t new_offset = Wrap_Underflow(SurfaceOffset + BufferStart);
+#else
 			unsigned int new_offset = Wrap_Underflow(SurfaceOffset + BufferStart);
+#endif
 			new_offset = Wrap_Overflow(new_offset);
+#ifdef RA2_MODERN_BUILD
+			SurfaceOffset = static_cast<int>(new_offset - BufferStart);
+#else
 			SurfaceOffset = new_offset - BufferStart;
+#endif
 
 			if (x_delta < 0) {
 				if (target_col < 0) {
@@ -151,9 +185,17 @@ void ABuffer::Pan(int x, int y, unsigned short value)
 
 			SurfaceOffset += y_delta * BufferWidth * ABUFFER_BPP;
 
+#ifdef RA2_MODERN_BUILD
+			std::uintptr_t new_offset = Wrap_Underflow(SurfaceOffset + BufferStart);
+#else
 			unsigned int new_offset = Wrap_Underflow(SurfaceOffset + BufferStart);
+#endif
 			new_offset = Wrap_Overflow(new_offset);
+#ifdef RA2_MODERN_BUILD
+			SurfaceOffset = static_cast<int>(new_offset - BufferStart);
+#else
 			SurfaceOffset = new_offset - BufferStart;
+#endif
 
 			if (y_delta < 0) {
 				if (target_row < 0) {
@@ -192,13 +234,21 @@ bool ABuffer::Fill(unsigned short value, Rect rect)
 // FUNCTION: GAMEMD 0x00411330
 void ABuffer::Update(Rect rect)
 {
+#ifdef RA2_MODERN_BUILD
+	std::uintptr_t buffptr = Get_Buffer_Offset(Point2D(rect.X, rect.Y));
+#else
 	unsigned int buffptr = Get_Buffer_Offset(Point2D(rect.X, rect.Y));
+#endif
 
 	for (int i = 0; i < rect.Height; ++i) {
 
 		unsigned int size;
 		if ((buffptr + rect.Width * ABUFFER_BPP) >= BufferEnd) {
+#ifdef RA2_MODERN_BUILD
+			size = static_cast<unsigned int>((BufferEnd - buffptr) / ABUFFER_BPP);
+#else
 			size = (BufferEnd - buffptr) / ABUFFER_BPP;
+#endif
 			Set(buffptr, size, ABUFFER_COLOR);
 			Set(BufferStart, rect.Width - size, ABUFFER_COLOR);
 		} else {
@@ -211,9 +261,17 @@ void ABuffer::Update(Rect rect)
 }
 
 // FUNCTION: GAMEMD 0x004114B0
+#ifdef RA2_MODERN_BUILD
+std::uintptr_t ABuffer::Get_Buffer_Offset(Point2D pos)
+#else
 unsigned int ABuffer::Get_Buffer_Offset(Point2D pos)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	std::uintptr_t buffptr = reinterpret_cast<std::uintptr_t>(SurfacePtr->Lock(pos));
+#else
 	unsigned int buffptr = (unsigned int)SurfacePtr->Lock(pos);
+#endif
 
 	SurfacePtr->Unlock();
 

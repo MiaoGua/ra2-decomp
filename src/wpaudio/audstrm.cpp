@@ -6,6 +6,10 @@
 #include "audstrm.h"
 #include "wwfile.h"
 #include <string.h>
+#ifdef RA2_MODERN_BUILD
+#include <climits>
+#include <cstdint>
+#endif
 
 void __cdecl DebugString(char const * format, ...);
 
@@ -238,11 +242,19 @@ STM_SBUFFER * __fastcall STM_SBufferCreate(int bytes, int align)
 {
 	STM_SBUFFER * buf;
 
+#ifdef RA2_MODERN_BUILD
+	if (bytes < 0 || align < 0 || align >= sizeof(uintptr_t) * CHAR_BIT) return nullptr;
+	const uintptr_t mask = (uintptr_t{1} << align) - 1;
+#endif
 	buf = (STM_SBUFFER *)operator new(sizeof(STM_SBUFFER));
 	memset(buf, 0, sizeof(STM_SBUFFER));
 	ListNodeInit(&buf->nd);
 
+#ifdef RA2_MODERN_BUILD
+	buf->buffer_memory = (unsigned char *)operator new(static_cast<size_t>(bytes) + mask);
+#else
 	buf->buffer_memory = (unsigned char *)operator new(bytes + (1 << align));
+#endif
 	if (!buf->buffer_memory) {
 		if (buf) {
 			STM_SBufferDestroy(buf);
@@ -251,7 +263,11 @@ STM_SBUFFER * __fastcall STM_SBufferCreate(int bytes, int align)
 	}
 
 	buf->align = align;
+#ifdef RA2_MODERN_BUILD
+	buf->data_region.Data = reinterpret_cast<unsigned char *>((reinterpret_cast<uintptr_t>(buf->buffer_memory) + mask) & ~mask);
+#else
 	buf->data_region.Data = (unsigned char *)(((unsigned)buf->buffer_memory + (1 << align) - 1) & (-1 << align));
+#endif
 	buf->data_region.Bytes = bytes;
 	return buf;
 }

@@ -783,7 +783,11 @@ void ObjectClass::Detach_All(bool all)
 }
 
 // FUNCTION: GAMEMD 0x005F5320
+#ifdef RA2_MODERN_BUILD
+RadioMessageType ObjectClass::Receive_Message(RadioClass *, RadioMessageType message, intptr_t & )
+#else
 RadioMessageType ObjectClass::Receive_Message(RadioClass *, RadioMessageType message, int & )
+#endif
 {
 	switch (message) {
 		case RADIO_REDRAW:

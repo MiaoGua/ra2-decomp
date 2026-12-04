@@ -318,6 +318,9 @@ bool CDControlClass::Unlock_CD_Drive_95(char drive)
 // FUNCTION: GAMEMD 0x0047A3F0
 bool CDControlClass::Unlock_Volume_95(HANDLE vwin32, char drive)
 {
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+	return false;
+#else
 	DIOC_REGISTERS regs = {0};
 	PARAMBLOCK unlock_params = {0};
 	bool result;
@@ -365,11 +368,15 @@ bool CDControlClass::Unlock_Volume_95(HANDLE vwin32, char drive)
 		if (!result) break;
 	}
 	return (result);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0047A560
 bool CDControlClass::Lock_Volume_95(HANDLE vwin32, char drive)
 {
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+	return false;
+#else
 	DIOC_REGISTERS regs = {0};
 	PARAMBLOCK unlock_params = {0};
 	bool result;
@@ -390,6 +397,7 @@ bool CDControlClass::Lock_Volume_95(HANDLE vwin32, char drive)
 
 	result = result && !(regs.reg_Flags & CARRY_FLAG);
 	return (result);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0047A620

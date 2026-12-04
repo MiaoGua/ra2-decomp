@@ -438,6 +438,12 @@ struct GlobalPacketType {
 	};
 };
 #pragma pack()
+#ifdef RA2_MODERN_BUILD
+static_assert(sizeof(NodeNameType) == 133);
+static_assert(sizeof(SerialPacketType) == 250);
+static_assert(sizeof(RemoteFileTransferType) == 487);
+static_assert(sizeof(GlobalPacketType) == 455 && offsetof(GlobalPacketType, BeaconText) == 47);
+#endif
 
 struct TrapObjectType {
 	union {

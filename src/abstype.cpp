@@ -52,8 +52,13 @@ AbstractTypeClass::AbstractTypeClass(char const * ininame) :
 	GivenName()
 {
 	if (ininame == NULL) {
+#ifdef RA2_MODERN_BUILD
+		char pstr[2 * sizeof(void *) + 1];
+		sprintf(pstr, "%p", static_cast<void *>(this));
+#else
 		char pstr[16];
 		sprintf(pstr, "%08X", (unsigned int)this);
+#endif
 		IniName = TStringID<24>(pstr);
 	} else {
 		IniName = TStringID<24>(ininame);

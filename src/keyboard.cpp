@@ -353,7 +353,11 @@ void WWKeyboardClass::Clear(void)
 }
 
 // FUNCTION: GAMEMD 0x0054F790
+#ifdef RA2_MODERN_BUILD
+int WWKeyboardClass::Message_Handler(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 int WWKeyboardClass::Message_Handler(HWND window, UINT message, UINT wParam, LONG lParam)
+#endif
 {
 	bool processed = false;
 

@@ -15,5 +15,9 @@ class UnholyAlliance : public MultiplayerGameMode
 		virtual bool InitializeLobbyOptions(void) override;
 		virtual bool ValidateGameOptions(WideWstring * message) override;
 		virtual bool ApplyScenarioSelection(void) override;
+#ifdef RA2_MODERN_BUILD
+		virtual bool SpawnBaseUnits(HouseClass * house, int * unused) override;
+#else
 		virtual bool SpawnBaseUnits(HouseClass * house, unsigned unused) override;
+#endif
 };

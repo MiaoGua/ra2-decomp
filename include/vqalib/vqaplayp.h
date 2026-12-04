@@ -610,10 +610,24 @@ struct VQAMSCInfo {
 };
 
 
+#ifdef RA2_MODERN_BUILD
+static_assert(sizeof(ChunkHeader) == 8 && sizeof(VQAHeader) == 42);
+static_assert(sizeof(ZAPHeader) == 4 && sizeof(VQAClipper) == 8);
+static_assert(sizeof(VQALoopInfo::HEADER) == 8 && sizeof(VQALoopInfo::DATA) == 4);
+static_assert(sizeof(VQACodebookInfo::HEADER) == 8 && sizeof(VQACodebookInfo::DATA) == 6);
+static_assert(sizeof(VQAPaletteInfo::HEADER) == 8 && sizeof(VQAPaletteInfo::DATA) == 2);
+static_assert(sizeof(VQAMFCInfo::HEADER) == 16 && sizeof(VQAMFCInfo::DATA) == 24 && sizeof(VQAMFCInfo::TABLE) == 16);
+static_assert(sizeof(VQAMSCInfo::HEADER) == 8 && sizeof(VQAMSCInfo::TABLE) == 16);
+#endif
+
 struct VQALoopCache {
 	char			*Ptr;
 	int				Size;
+#ifdef RA2_MODERN_BUILD
+	long			FileOffset;
+#else
 	char			*Buffer;
+#endif
 	int				Bytes;
 	int				Offset;
 	int				Min;
@@ -778,7 +792,11 @@ void VQA_PauseAudio(VQAHandleP *vqap);
 void VQA_StopAudio(VQAHandleP *vqap);
 long CopyAudio(VQAHandleP *vqap);
 long __cdecl VQA_AudioFillCallback(VQAHandleP *vqap);
+#ifdef RA2_MODERN_BUILD
+long __cdecl VQA_AudioDoneCallback(VQAHandleP *vqap, void *);
+#else
 long __cdecl VQA_AudioDoneCallback(VQAHandleP *vqap, unsigned long);
+#endif
 #endif
 
 /* Debugging system. */

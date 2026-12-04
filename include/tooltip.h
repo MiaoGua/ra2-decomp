@@ -22,7 +22,11 @@ public:
 
 	Rect Region;
 
+#ifdef RA2_MODERN_BUILD
+	char const * Text;
+#else
 	int Text;
+#endif
 
 	bool Flag;
 };

@@ -23,7 +23,11 @@ extern bool GScreen_SoundControlsReady;
 extern int Audio_Device_Available(void);
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	HWND __fastcall BeginDialog(int resource, DLGPROC proc, LPARAM param);
+#else
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#endif
 #ifndef RA2_MODERN_BUILD
 	void __fastcall FocusOnWindow(HWND window);
 #endif
@@ -46,7 +50,11 @@ void SoundControlsClass::Dialog(void)
 	}
 
 	if (dialog) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&rc));
+#else
 		SetWindowLong(dialog, DWL_USER, (LONG)&rc);
+#endif
 #ifdef RA2_MODERN_BUILD
 		OwnerDraw::Display_Dialog(dialog);
 #else
@@ -67,9 +75,17 @@ void SoundControlsClass::Dialog(void)
 }
 
 // FUNCTION: GAMEMD 0x006B6300
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK SoundControlsClass::Sound_Option_Dialog_Func(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK SoundControlsClass::Sound_Option_Dialog_Func(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 
 	if (rc == 0) {
 		switch (message) {
@@ -194,7 +210,11 @@ BOOL CALLBACK SoundControlsClass::Sound_Option_Dialog_Func(HWND window, UINT mes
 							if (button) {
 								Options.Set_Voice_Volume(Slider_GetPos(button) * 0.1, false);
 							}
+#ifdef RA2_MODERN_BUILD
+							int * res = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 							int * res = (int *)GetWindowLong(window, DWL_USER);
+#endif
 							*res = IDOK;
 						}
 						break;

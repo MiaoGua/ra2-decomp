@@ -1976,7 +1976,11 @@ bool FootClass::Restore_Mission(void)
 }
 
 // FUNCTION: GAMEMD 0x004D8FB0
+#ifdef RA2_MODERN_BUILD
+RadioMessageType FootClass::Receive_Message(RadioClass * from, RadioMessageType message, intptr_t & param)
+#else
 RadioMessageType FootClass::Receive_Message(RadioClass * from, RadioMessageType message, int & param)
+#endif
 {
 	BuildingClass const * building = NULL;
 	ObjectClass * object = NULL;
@@ -2015,7 +2019,11 @@ RadioMessageType FootClass::Receive_Message(RadioClass * from, RadioMessageType 
 			break;
 
 		case RADIO_NEED_TO_MOVE:
+#ifdef RA2_MODERN_BUILD
+			param = reinterpret_cast<intptr_t>(NavCom);
+#else
 			param = (int)NavCom;
+#endif
 			if (NavCom == NULL || !Locomotion->Is_Moving()) {
 				return(RADIO_ROGER);
 			}

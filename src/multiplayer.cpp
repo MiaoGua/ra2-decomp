@@ -627,7 +627,11 @@ bool MultiplayerGameMode::Create_Starting_Objects(void)
 		if (!house->Class->IsMultiplayPassive) {
 			if (!Is_Observer(house)) {
 				amount = credits;
+#ifdef RA2_MODERN_BUILD
+				if (!SpawnBaseUnits(house, &amount)) {
+#else
 				if (!SpawnBaseUnits(house, (unsigned)&amount)) {
+#endif
 					return(false);
 				}
 				if (!GenerateStartingUnits(house, amount)) {
@@ -650,7 +654,11 @@ bool MultiplayerGameMode::Create_Starting_Objects(void)
 int __fastcall Scan_Place_Object(ObjectClass * object, Cell const & cell, int flag);
 
 // FUNCTION: GAMEMD 0x005D7030
+#ifdef RA2_MODERN_BUILD
+bool MultiplayerGameMode::SpawnBaseUnits(HouseClass * house, int * unused)
+#else
 bool MultiplayerGameMode::SpawnBaseUnits(HouseClass * house, unsigned unused)
+#endif
 {
 	if (!Session.Options.Bases) {
 		return(true);

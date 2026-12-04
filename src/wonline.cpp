@@ -534,11 +534,19 @@ HWND GameoptWindow(void);
 #ifndef RA2_MODERN_BUILD
 int __fastcall WS_Wait_Dialog_Call(HWND window, bool (*callback)(void), int a, int b, int c);
 #endif
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Find_Page_Dialog_Proc(HWND win, UINT msg, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK WOL_Find_Page_Dialog_Proc(HWND win, UINT msg, WPARAM wparam, LPARAM lparam);
+#endif
 bool Update_Find_Page_Background(void);
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	HWND __fastcall BeginDialog(int id, DLGPROC proc, LPARAM extra);
+#else
 	HWND __fastcall BeginDialog(int id, DLGPROC proc, int extra);
+#endif
 	bool Updated(void);
 }
 
@@ -768,7 +776,11 @@ void __fastcall ViewHTML(const char * name, int no_ask)
 	fclose(file);
 
 	char exeName[MAX_PATH + 1];
+#ifdef RA2_MODERN_BUILD
+	INT_PTR result = reinterpret_cast<INT_PTR>(FindExecutable(filename, NULL, exeName));
+#else
 	int result = (int)FindExecutable(filename, NULL, exeName);
+#endif
 
 	_unlink(filename);
 
@@ -4196,7 +4208,11 @@ int Initialize_Wonline(void)
 }
 
 int __fastcall Run_Dialog_Control(int id, DLGPROC proc, OwnerDraw::DialogControl * control);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Select_WDT_Location_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Select_WDT_Location_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 int Select_WDT_Location(void);
 int g_LadderServerPort;
 char g_LadderServerHost[128];
@@ -4465,8 +4481,13 @@ void Load_WOL_Login_Art(void);
 void Free_WOL_Login_Art(void);
 void Load_WOL_Auto_Login_Query_Art(void);
 void Free_WOL_Auto_Login_Query_Art(void);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Wonline_Account_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+INT_PTR CALLBACK Wonline_Autologin_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Wonline_Account_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 BOOL CALLBACK Wonline_Autologin_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 bool WOL_PlayerOptionsRememberLoginIsEnabled;
 extern char Global_EmptyString[];
 namespace UI { void __fastcall EndDialog(HWND window); }
@@ -4560,7 +4581,11 @@ int Login_WOL(void)
 		int dialog_id = options.Is_Bit1_Clear() ? 0x10F : 0x11D;
 		Load_WOL_Login_Art();
 		Darken_Surface(NULL, true);
+#ifdef RA2_MODERN_BUILD
+		HWND window = UI::BeginDialog(dialog_id, Wonline_Account_Dialog_Proc, reinterpret_cast<LPARAM>(&control));
+#else
 		HWND window = UI::BeginDialog(dialog_id, Wonline_Account_Dialog_Proc, (int)&control);
+#endif
 		OwnerDraw::Display_Dialog(window);
 		if (g_NickName.length() > 0 && g_LoginPassword.length() == 0) {
 			Focus_Dialog_Item(window, 0x72C);
@@ -4629,7 +4654,11 @@ void __fastcall Set_Wait_Dialog_Text(wchar_t const * text);
 void __fastcall Close_Wonline_Wait(unsigned int mask);
 void Load_WOL_Custom_Match_Lobby_Art(void);
 void Free_WOL_Custom_Match_Lobby_Art(void);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Main_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK WOL_Main_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 static inline bool Is_WDT_Session(void)
 {
@@ -4851,7 +4880,11 @@ void __fastcall Darken_Surface(Surface * surface, bool flag);
 void __fastcall Set_Auto_Login_Persona(Wstring const & value);
 extern char Global_EmptyString[];
 int __fastcall Request_And_Wait_Server_List(int sku);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Wonline_Autologin_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Wonline_Autologin_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 static inline void Set_Lobby_Number(Channel & chan)
 {
@@ -4957,7 +4990,11 @@ int __fastcall Pick_Lobby(bool flag)
 
 void __fastcall Darken_Surface(Surface * surface, bool flag);
 int __fastcall Run_Dialog_Control(int id, DLGPROC proc, OwnerDraw::DialogControl * control);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Password_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK WOL_Password_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 #ifndef RA2_MODERN_BUILD
 extern int WOL_SystemChatColor;
 #endif
@@ -5041,8 +5078,13 @@ void Load_WOL_Begin_Nickname_Art(void);
 void Free_WOL_Begin_Nickname_Art(void);
 void Load_WOL_Registration_Art(void);
 void Free_WOL_Registration_Art(void);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Begin_Nick_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+INT_PTR CALLBACK WOL_New_Nick_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK WOL_Begin_Nick_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 BOOL CALLBACK WOL_New_Nick_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 extern int WOL_RegistrationBirthMonthIndex;
 int WOL_BirthDayFieldForNickRegistration;
 extern int WOL_RegistrationBirthYear;
@@ -5475,8 +5517,13 @@ class CreateGameDialogControl : public WonlineStringDialogControl
 		bool Flag13;
 };
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_New_Game_Dialog_Proc(HWND, UINT, WPARAM, LPARAM);
+INT_PTR CALLBACK WOL_Game_Options_Proc(HWND, UINT, WPARAM, LPARAM);
+#else
 BOOL CALLBACK WOL_New_Game_Dialog_Proc(HWND, UINT, WPARAM, LPARAM);
 BOOL CALLBACK WOL_Game_Options_Proc(HWND, UINT, WPARAM, LPARAM);
+#endif
 MultiplayerGameMode * First_Game_Mode(void);
 void __fastcall Clear_Vector(DynamicVectorClass<NodeNameType *> * vec);
 void __fastcall Seat_First_Player(int slot);
@@ -5691,7 +5738,11 @@ void __fastcall Set_WOL_Away_Message(bool flag, wchar_t const * text)
 }
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 }
 namespace OwnerDraw {
 #ifndef RA2_MODERN_BUILD
@@ -5725,14 +5776,26 @@ void __fastcall EnableDialogSideButtonBackdrop(HWND window);
 void Load_WOL_Options_Art(void);
 void Free_WOL_Options_Art(void);
 bool Create_WOL_Game(void);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK WOL_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 #include "tiprequest.h"
 
 // FUNCTION: GAMEMD 0x0078AC10
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Main_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Main_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
@@ -6399,10 +6462,18 @@ BOOL CALLBACK WOL_Main_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPA
 }
 
 // FUNCTION: GAMEMD 0x0078D120
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Find_Page_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Find_Page_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	User user;
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
@@ -6611,12 +6682,24 @@ BOOL CALLBACK WOL_Find_Page_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 }
 
 // FUNCTION: GAMEMD 0x0078DA30
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Download_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Download_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message == WM_INITDIALOG && lparam) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(window, DWLP_USER, reinterpret_cast<const UI::DialogInit *>(lparam)->param);
+#else
 		SetWindowLong(window, 8, ((int *)lparam)[1]);
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
@@ -6686,16 +6769,32 @@ extern int g_MaxPlayers;
 
 
 // FUNCTION: GAMEMD 0x0078DB70
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_New_Game_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_New_Game_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message == WM_INITDIALOG && lparam) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(window, DWLP_USER, reinterpret_cast<const UI::DialogInit *>(lparam)->param);
+#else
 		SetWindowLong(window, 8, ((int *)lparam)[1]);
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
+#ifdef RA2_MODERN_BUILD
+	CreateGameDialogControl * control = (CreateGameDialogControl *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	CreateGameDialogControl * control = (CreateGameDialogControl *)GetWindowLong(window, 8);
+#endif
 	switch (message) {
 		case WM_ERASEBKGND:
 			return TRUE;
@@ -6814,16 +6913,32 @@ BOOL CALLBACK WOL_New_Game_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 }
 
 // FUNCTION: GAMEMD 0x0078E030
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Password_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Password_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message == WM_INITDIALOG && lparam) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(window, DWLP_USER, reinterpret_cast<const UI::DialogInit *>(lparam)->param);
+#else
 		SetWindowLong(window, 8, ((int *)lparam)[1]);
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
+#ifdef RA2_MODERN_BUILD
+	WonlineStringDialogControl * control = (WonlineStringDialogControl *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	WonlineStringDialogControl * control = (WonlineStringDialogControl *)GetWindowLong(window, 8);
+#endif
 	switch (message) {
 		case WM_DRAWITEM:
 #ifdef RA2_MODERN_BUILD
@@ -6890,7 +7005,11 @@ extern int WOL_RegistrationBirthYear;
 extern int WOL_NewAccountNewsletterSubscriptionSelection;
 
 // FUNCTION: GAMEMD 0x0078E230
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Begin_Nick_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Begin_Nick_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	switch (message) {
 		case WM_DRAWITEM:
@@ -7021,7 +7140,11 @@ BOOL CALLBACK WOL_Begin_Nick_Dialog_Proc(HWND window, UINT message, WPARAM wpara
 }
 
 // FUNCTION: GAMEMD 0x0078E950
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_New_Nick_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_New_Nick_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	switch (message) {
 		case WM_DRAWITEM:
@@ -7141,10 +7264,18 @@ void __fastcall SoundControlsClass_Dialog(void * unused);
 #endif
 
 // FUNCTION: GAMEMD 0x0078EBC0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	bool play;
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
@@ -7521,7 +7652,11 @@ void __fastcall Leave_Channel_With_Message(HWND window)
 HWND WS_Create_Dialog(HINSTANCE instance, int id, HWND parent, DLGPROC proc, BOOL force_show);
 void Load_WOL_Waiting_Art(void);
 namespace UI { void __fastcall RegisterWindow(HWND window, int id); }
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Waiting_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK WOL_Waiting_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 // FUNCTION: GAMEMD 0x00792BE0
 void __fastcall Show_Wait_Window(int id, WideWstring const & text, char flag)
@@ -7575,7 +7710,11 @@ char TCPStateNames[13][32] = {
 void __fastcall EnableDialogSideButtonBackdrop(HWND window);
 
 // FUNCTION: GAMEMD 0x00792CF0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Waiting_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Waiting_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	switch (message) {
 		case WM_INITDIALOG:
@@ -7762,7 +7901,11 @@ void __fastcall Mark_Player_Checked(int index)
 	}
 }
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Readiness_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK WOL_Readiness_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 // FUNCTION: GAMEMD 0x00793250
 void Open_Readiness_Dialog(void)
@@ -7774,7 +7917,11 @@ void Open_Readiness_Dialog(void)
 }
 
 // FUNCTION: GAMEMD 0x00793280
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Readiness_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Readiness_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	switch (message) {
 		case WM_DRAWITEM:
@@ -7836,7 +7983,11 @@ BOOL CALLBACK WOL_Readiness_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 		case WM_CTLCOLORDLG:
 		case WM_CTLCOLORSCROLLBAR:
 		case WM_CTLCOLORSTATIC:
+#ifdef RA2_MODERN_BUILD
+			return reinterpret_cast<INT_PTR>(GetStockObject(BLACK_BRUSH));
+#else
 			return (BOOL)GetStockObject(BLACK_BRUSH);
+#endif
 
 		case 0x497:
 			{
@@ -8266,7 +8417,11 @@ unsigned char __fastcall Start_Talking_To(int partner, int tag, int retries)
 					if (peek_packet >= Ipx.Global_Num_Receive()) {
 						peek_packet = 0;
 					}
+#ifdef RA2_MODERN_BUILD
+					if (Ipx.Global_Channel_Op(peek_packet, &receive_packet, &packet_len, &address, &product_id, 0) && product_id == 0xaa04) {
+#else
 					if (Ipx.Global_Channel_Op(peek_packet, (int)&receive_packet, (int)&packet_len, (int)&address, (int)&product_id, 0) && product_id == 0xaa04) {
+#endif
 						if (receive_packet.Command == NET_PING || receive_packet.Command == NET_PORT_PROBE) {
 							if (receive_packet.Command == NET_PORT_PROBE) {
 								DebugString("Got NET_PORT_PROBE packet\n");
@@ -9206,7 +9361,11 @@ bool Handle_Preview_Download(void)
 	if (g_CurrentChannel.type != 0 && g_UserList.length() >= 2 && !Is_Channel_Owner() && !g_GameStarted && Ipx.Global_Num_Receive()) {
 		Call_Back();
 		packet_len = sizeof(packet);
+#ifdef RA2_MODERN_BUILD
+		if (Ipx.Global_Channel_Op(0, &packet, &packet_len, &sender_address, &product_id, 0) && packet.Command == NET_PREVIEW_MODE) {
+#else
 		if (Ipx.Global_Channel_Op(0, (int)&packet, (int)&packet_len, (int)&sender_address, (int)&product_id, 0) && packet.Command == NET_PREVIEW_MODE) {
+#endif
 			HWND dialog = WS_Find_Dialog(0xC9);
 			if (dialog) {
 				ShowWindow(GetDlgItem(dialog, 0x468), SW_SHOWNORMAL);
@@ -9267,7 +9426,11 @@ void Init_WDT(void)
 {
 }
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Select_WDT_Location_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Select_WDT_Location_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 // FUNCTION: GAMEMD 0x00796B30
 int Select_WDT_Location(void)
@@ -9283,19 +9446,35 @@ int Select_WDT_Location(void)
 void __fastcall On_WM_NCDESTROY(HWND window);
 
 // FUNCTION: GAMEMD 0x00796B90
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Select_WDT_Location_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Select_WDT_Location_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message == WM_INITDIALOG) {
 		if (lparam) {
+#ifdef RA2_MODERN_BUILD
+			SetWindowLongPtr(window, DWLP_USER, reinterpret_cast<const UI::DialogInit *>(lparam)->param);
+#else
 			SetWindowLong(window, 8, ((int *)lparam)[1]);
+#endif
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
 	int count;
+#ifdef RA2_MODERN_BUILD
+	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLong(window, 8);
+#endif
 	switch (message) {
 		case WM_DRAWITEM:
 #ifdef RA2_MODERN_BUILD
@@ -9896,16 +10075,32 @@ void Open_WOL_Community_Page(void)
 void __fastcall SetStaticControlImage(HWND item, Surface * surface);
 
 // FUNCTION: GAMEMD 0x007983E0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Welcome_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Welcome_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message == WM_INITDIALOG && lparam) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(window, DWLP_USER, reinterpret_cast<const UI::DialogInit *>(lparam)->param);
+#else
 		SetWindowLong(window, 8, ((int *)lparam)[1]);
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
+#ifdef RA2_MODERN_BUILD
+	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLong(window, 8);
+#endif
 	switch (message) {
 		case WM_ERASEBKGND:
 			return TRUE;
@@ -10051,16 +10246,32 @@ BOOL CALLBACK WOL_Welcome_Dialog_Proc(HWND window, UINT message, WPARAM wparam, 
 }
 
 // FUNCTION: GAMEMD 0x007988C0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Welcome_Profile_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Welcome_Profile_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message == WM_INITDIALOG && lparam) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(window, DWLP_USER, reinterpret_cast<const UI::DialogInit *>(lparam)->param);
+#else
 		SetWindowLong(window, 8, ((int *)lparam)[1]);
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
+#ifdef RA2_MODERN_BUILD
+	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLong(window, 8);
+#endif
 	switch (message) {
 		case WM_ERASEBKGND:
 			return TRUE;
@@ -10276,7 +10487,11 @@ extern char g_LadderServerHost[];
 extern int g_LadderServerPort;
 void Load_WOL_My_Information_Art(void);
 void Free_WOL_My_Information_Art(void);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Persona_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK WOL_Persona_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 Wstring __fastcall Get_Auto_Login_Persona(void);
 Wstring __fastcall Get_Last_Valid_Persona(void);
@@ -10285,18 +10500,34 @@ int __fastcall GetComboBoxItemTextWide(HWND combo, int index, WideWstring * out)
 void Init_Color_Entries(void);
 
 // FUNCTION: GAMEMD 0x00799080
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Persona_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Persona_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message == WM_INITDIALOG) {
 		if (lparam) {
+#ifdef RA2_MODERN_BUILD
+			SetWindowLongPtr(window, DWLP_USER, reinterpret_cast<const UI::DialogInit *>(lparam)->param);
+#else
 			SetWindowLong(window, 8, ((int *)lparam)[1]);
+#endif
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
+#ifdef RA2_MODERN_BUILD
+	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLong(window, 8);
+#endif
 	switch (message) {
 		case WM_DRAWITEM:
 #ifdef RA2_MODERN_BUILD
@@ -10632,16 +10863,32 @@ extern bool WOL_PlayerOptionsRememberLoginIsEnabled;
 int __fastcall GetComboBoxItemTextNarrow(HWND combo, int index, Wstring * out);
 
 // FUNCTION: GAMEMD 0x00799EA0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Wonline_Account_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Wonline_Account_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message == WM_INITDIALOG && lparam) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(window, DWLP_USER, reinterpret_cast<const UI::DialogInit *>(lparam)->param);
+#else
 		SetWindowLong(window, 8, ((int *)lparam)[1]);
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
+#ifdef RA2_MODERN_BUILD
+	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLong(window, 8);
+#endif
 	switch (message) {
 		case WM_ERASEBKGND:
 			return TRUE;
@@ -10977,16 +11224,32 @@ void __fastcall Set_Ask_Auto_Login(bool value);
 void __fastcall Set_Auto_Login_Persona(Wstring const & value);
 
 // FUNCTION: GAMEMD 0x0079AE00
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Wonline_Autologin_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Wonline_Autologin_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message == WM_INITDIALOG && lparam) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(window, DWLP_USER, reinterpret_cast<const UI::DialogInit *>(lparam)->param);
+#else
 		SetWindowLong(window, 8, ((int *)lparam)[1]);
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
+#ifdef RA2_MODERN_BUILD
+	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLong(window, 8);
+#endif
 	switch (message) {
 		case WM_ERASEBKGND:
 			return TRUE;
@@ -11023,7 +11286,11 @@ BOOL CALLBACK Wonline_Autologin_Dialog_Proc(HWND window, UINT message, WPARAM wp
 	return FALSE;
 }
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Buddy_Page_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK WOL_Buddy_Page_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 bool __fastcall Find_Channel(Wstring * name, ArrayList<Channel> * channels, Channel * result);
 
@@ -11589,9 +11856,17 @@ void Request_WOL_Buddy_List(void)
 }
 
 // FUNCTION: GAMEMD 0x0079D720
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Page_Buddy_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Page_Buddy_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
@@ -11715,9 +11990,17 @@ static inline void Set_Item_Text(HWND item, Wstring const & text)
 }
 
 // FUNCTION: GAMEMD 0x0079DB50
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Buddy_Page_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Buddy_Page_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
@@ -11841,16 +12124,32 @@ BOOL CALLBACK WOL_Buddy_Page_Dialog_Proc(HWND window, UINT message, WPARAM wpara
 }
 
 // FUNCTION: GAMEMD 0x0079DFE0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Add_Buddy_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Add_Buddy_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message == WM_INITDIALOG && lparam) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(window, DWLP_USER, reinterpret_cast<const UI::DialogInit *>(lparam)->param);
+#else
 		SetWindowLong(window, 8, ((int *)lparam)[1]);
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
+#ifdef RA2_MODERN_BUILD
+	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLong(window, 8);
+#endif
 	switch (message) {
 		case WM_COMMAND:
 			switch (LOWORD(wparam)) {
@@ -11918,16 +12217,32 @@ BOOL CALLBACK WOL_Add_Buddy_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 }
 
 // FUNCTION: GAMEMD 0x0079E520
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Buddy_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Buddy_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message == WM_INITDIALOG && lparam) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(window, DWLP_USER, reinterpret_cast<const UI::DialogInit *>(lparam)->param);
+#else
 		SetWindowLong(window, 8, ((int *)lparam)[1]);
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
+#ifdef RA2_MODERN_BUILD
+	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLong(window, 8);
+#endif
 	switch (message) {
 		case WM_ERASEBKGND:
 			return TRUE;
@@ -12125,7 +12440,11 @@ bool __fastcall Find_Channel(Wstring * name, ArrayList<Channel> * channels, Chan
 	return false;
 }
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Buddy_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Buddy_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 bool __fastcall Create_WOL_Game(void);
 void Load_WOL_Buddy_List_Art(void);
 void Free_WOL_Buddy_List_Art(void);
@@ -12147,7 +12466,11 @@ int Run_Buddy_Game_Lobby(bool first_time)
 		Load_WOL_Buddy_List_Art();
 		SimpleWonlineDialogControl control;
 		Reset_Wait_Events();
+#ifdef RA2_MODERN_BUILD
+		HWND dialog = UI::BeginDialog(0x116, Buddy_Dialog_Proc, reinterpret_cast<LPARAM>(&control));
+#else
 		HWND dialog = UI::BeginDialog(0x116, Buddy_Dialog_Proc, (int)&control);
+#endif
 		OwnerDraw::Display_Dialog(dialog);
 		while (!control.F2()) {
 			DWORD index;
@@ -12355,8 +12678,13 @@ void Queue_User_Pings(void);
 bool Send_Matchmaking_Request(void);
 void Service_Pending_Player_Pings(void);
 bool Start_Match(void);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Match_Wait_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+INT_PTR CALLBACK WOL_Match_Map_Progress_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK WOL_Match_Wait_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 BOOL CALLBACK WOL_Match_Map_Progress_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 // FUNCTION: GAMEMD 0x0079FC40
 int Run_Quick_Match(void)
@@ -13093,7 +13421,11 @@ void Append_Progress_Dot(void);
 bool Get_Ask_Add_Match_Buddies(void);
 
 // FUNCTION: GAMEMD 0x007A2110
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Match_Wait_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Match_Wait_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	switch (message) {
 		case WM_DESTROY:
@@ -13157,6 +13489,15 @@ BOOL CALLBACK WOL_Match_Wait_Dialog_Proc(HWND window, UINT message, WPARAM wpara
 
 
 // FUNCTION: GAMEMD 0x007A2230
+#ifdef RA2_MODERN_BUILD
+void __fastcall Set_Player_Endpoint(char *name, char *ip, char *second_text, char *third_text)
+{
+	if (!name || !ip || !second_text || !third_text) return;
+	unsigned second = 0, third = 0, third_value = 0;
+	sscanf(ip, "%X", &second);
+	sscanf(second_text, "%X", &third);
+	sscanf(third_text, "%X", &third_value);
+#else
 void __fastcall Set_Player_Endpoint(char * name, char * ip, unsigned long second, unsigned long third)
 {
 	if (!name || !ip || !second || !third) {
@@ -13171,6 +13512,7 @@ void __fastcall Set_Player_Endpoint(char * name, char * ip, unsigned long second
 	sscanf(ip, "%X", &second);
 	sscanf(second_text, "%X", &third);
 	sscanf(third_text, "%X", &third_value);
+#endif
 	for (int i = 0; i < 8; i++) {
 		if (stricmp(name, Wide_To_Narrow(Session.Slots[i]->Name)) == 0) {
 			unsigned long net = 0;
@@ -13191,9 +13533,17 @@ void __fastcall Set_Player_Endpoint(char * name, char * ip, unsigned long second
 void __fastcall DrawPendingCloseAnimation(HWND window);
 
 // FUNCTION: GAMEMD 0x007A2600
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Match_Map_Progress_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Match_Map_Progress_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	BOOL rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
@@ -13327,7 +13677,11 @@ void __fastcall Kick_Channel_User_Wide(wchar_t const * wide)
 	}
 }
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Buddy_Dialog(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Buddy_Dialog(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 // FUNCTION: GAMEMD 0x007A2970
 void Open_Buddy_Dialog(void)
@@ -13344,16 +13698,32 @@ void Open_Buddy_Dialog(void)
 void __fastcall Set_Ask_Add_Match_Buddies(bool value);
 
 // FUNCTION: GAMEMD 0x007A29E0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Buddy_Dialog(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Buddy_Dialog(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message == WM_INITDIALOG && lparam) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(window, DWLP_USER, reinterpret_cast<const UI::DialogInit *>(lparam)->param);
+#else
 		SetWindowLong(window, 8, ((int *)lparam)[1]);
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
+#ifdef RA2_MODERN_BUILD
+	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	SimpleWonlineDialogControl * control = (SimpleWonlineDialogControl *)GetWindowLong(window, 8);
+#endif
 	wchar_t buffer[128];
 	switch (message) {
 		case WM_ERASEBKGND:
@@ -16202,7 +16572,11 @@ void Display_Game_Mode_Name(HWND dialog, MultiplayerGameMode *mode);
 void __fastcall Set_Skirmish_Dialog_Text(HWND dialog);
 int __fastcall Control_Slot(int id);
 wchar_t const *__fastcall Entry_Type_Name(NodeNameType *slot);
+#ifdef RA2_MODERN_BUILD
+LRESULT __fastcall Get_Combo_Selection_Data(HWND dialog, int id, int index);
+#else
 int __fastcall Get_Combo_Selection_Data(HWND dialog, int id, int index);
+#endif
 void __fastcall Set_Slot_Country(HWND dialog, int combo);
 void __fastcall Apply_Slot_Color_Selection(HWND dialog, int combo);
 void __fastcall Set_Slot_Color(HWND dialog, int combo);
@@ -16235,10 +16609,18 @@ void __fastcall Enable_Lobby_Slot_Options(HWND dialog, int slot, bool enabled);
 void __fastcall Update_Lobby_Ready_Icons(HWND dialog);
 
 // FUNCTION: GAMEMD 0x0078F7F0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Game_Options_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Game_Options_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	int i;
+#ifdef RA2_MODERN_BUILD
+	INT_PTR handled = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int handled = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (handled)
 		return handled;
 	if (!g_GameStarted) {
@@ -17088,9 +17470,17 @@ BOOL CALLBACK WOL_Game_Options_Proc(HWND window, UINT message, WPARAM wparam, LP
 }
 
 // FUNCTION: GAMEMD 0x00791B10
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK WOL_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK WOL_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR result = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int result = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (result) return result;
 	switch (message) {
 	case WM_NCHITTEST: {
@@ -18093,7 +18483,11 @@ void __fastcall Apply_Endpoint_Map(char * options) {
 	char * ip = strtok(NULL, ",");
 	char * second = strtok(NULL, ",");
 	char * third = strtok(NULL, ",");
+#ifdef RA2_MODERN_BUILD
+	Set_Player_Endpoint(name, ip, second, third);
+#else
 	Set_Player_Endpoint(name, ip, (unsigned long)second, (unsigned long)third);
+#endif
 	Assign_House_And_Color(name, country, color, -2, -2);
 	char * name2 = strtok(NULL, ",");
 	char * country2_text = strtok(NULL, ",");
@@ -18103,7 +18497,11 @@ void __fastcall Apply_Endpoint_Map(char * options) {
 	char * ip2 = strtok(NULL, ",");
 	char * second2 = strtok(NULL, ",");
 	char * third2 = strtok(NULL, ",");
+#ifdef RA2_MODERN_BUILD
+	Set_Player_Endpoint(name2, ip2, second2, third2);
+#else
 	Set_Player_Endpoint(name2, ip2, (unsigned long)second2, (unsigned long)third2);
+#endif
 	Assign_House_And_Color(name2, country2, color2, -2, -2);
 	RandomMapGen.SeedData.NumPlayers = 4;
 	strcpy(Session.ScenarioFileName, "RandMap.Sed");

@@ -20,7 +20,11 @@
 #include "stringtable.h"
 #include "geometry.h"
 
+#ifdef RA2_MODERN_BUILD
+namespace UI { INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam); }
+#else
 namespace UI { int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam); }
+#endif
 
 // SYNTHETIC: GAMEMD 0x005C5E70 SYMBOL
 // _$E9
@@ -52,13 +56,25 @@ namespace UI { int __fastcall StandardWndProc(HWND window, UINT message, WPARAM 
 // _$E66
 
 // FUNCTION: GAMEMD 0x005C6080
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Surrender_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Surrender_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 
 	if (rc == 0) {
 		if (message == WM_COMMAND) {
+#ifdef RA2_MODERN_BUILD
+			*(int *)GetWindowLongPtr(window, DWLP_USER) = LOWORD(wparam);
+#else
 			*(int *)GetWindowLong(window, DWL_USER) = LOWORD(wparam);
+#endif
 		}
 		return 0;
 	}

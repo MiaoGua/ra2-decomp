@@ -556,7 +556,11 @@ extern int WOL_SelfChatColor;
 extern wchar_t MP_EmptyWideString[];
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 }
 namespace OwnerDraw {
 	BOOL CALLBACK SetUserData2(HWND window, LPARAM lparam);
@@ -656,16 +660,28 @@ inline void _Send_Message(HWND window, int printcolor, int color)
 }
 
 // FUNCTION: GAMEMD 0x0046DFD0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Campaign_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Campaign_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	wchar_t text[32];
 	HWND item;
 	int i;
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc != 0) {
 		return rc;
 	}
+#ifdef RA2_MODERN_BUILD
+	int * result = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	int * result = (int *)GetWindowLong(window, DWL_USER);
+#endif
 	switch (message) {
 		case 0x497:
 			CampScore_DifficultyInputReady = false;
@@ -1079,7 +1095,11 @@ void __fastcall SetPlayerColorCombo(HWND dialog, int combo, int value);
 void __fastcall Select_Color_Combo(HWND dialog, int combo, int value);
 void __fastcall SetStaticControlImage(HWND item, Surface * surface);
 void __fastcall Darken_Surface(Surface * surface, bool flag);
+#ifdef RA2_MODERN_BUILD
+INT_PTR __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus);
+#else
 int __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus);
+#endif
 void Call_Back(void);
 
 // FUNCTION: GAMEMD 0x0046F8F0
@@ -1182,7 +1202,11 @@ bool Campaign_Score_Service(void)
 int CampScore_RowCountForListedPlayers;
 int CampScore_DialogStartConfirmedCount;
 wchar_t CampScore_CooperativeCampaignName[32];
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Campaign_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Campaign_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 void __fastcall Load_Mission_Score_Art(int side);
 void Free_Mission_Score_Art(void);
 #ifndef RA2_MODERN_BUILD
@@ -1195,7 +1219,11 @@ unsigned int __fastcall Compute_Name_CRC_W(wchar_t * name);
 void __cdecl PMessagePrintf(int color, wchar_t const * text, ...);
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	HWND __fastcall BeginDialog(int resource, DLGPROC proc, LPARAM param);
+#else
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#endif
 #ifndef RA2_MODERN_BUILD
 	void __fastcall FocusOnWindow(HWND window);
 #endif
@@ -1231,7 +1259,11 @@ void CampaignScoreClass::Show(DynamicVectorClass<MPlayerScoreType *> list, int a
 	HWND dialog = UI::BeginDialog(0xbc6, Campaign_Score_Dialog_Proc, 0);
 	int result = 0;
 	if (dialog != NULL) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&result));
+#else
 		SetWindowLong(dialog, DWL_USER, (LONG)&result);
+#endif
 #ifdef RA2_MODERN_BUILD
 		OwnerDraw::Display_Dialog(dialog);
 #else
@@ -1466,7 +1498,11 @@ void __fastcall Format_Campaign_End_Score_Time(wchar_t * buffer, int seconds)
 #include "scheme.h"
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 }
 namespace OwnerDraw {
 	void __fastcall Paint(HWND window);
@@ -1477,16 +1513,28 @@ wchar_t CampScore_EndCampaignTitleText[32];
 int CampScore_EndCampaignDisplayNumber;
 
 // FUNCTION: GAMEMD 0x00470D30
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Campaign_End_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 int CALLBACK Campaign_End_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	wchar_t text[32];
 	HWND item;
 	int i;
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc != 0) {
 		return rc;
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR * result = (INT_PTR *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	int * result = (int *)GetWindowLong(window, DWL_USER);
+#endif
 	switch (message) {
 		case WM_INITDIALOG:
 			text[0] = 0;
@@ -1609,7 +1657,11 @@ void __fastcall Load_Mission_Score_Art(int side);
 void __fastcall Load_Multiplayer_Score_Art(int side);
 void Free_Multiplayer_Score_Art(void);
 void Free_Mission_Score_Art(void);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Campaign_End_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 int CALLBACK Campaign_End_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 // FUNCTION: GAMEMD 0x00471420
 void CampaignEndScoreClass::Show(DynamicVectorClass<MPlayerScoreType *> list, int a6, int a7, int a8, wchar_t const * name)

@@ -286,7 +286,11 @@ void __fastcall Fill_Observer_Combo(HWND dialog, int id)
 }
 
 extern NodeNameType * LobbyObserverEntry;
+#ifdef RA2_MODERN_BUILD
+LRESULT __fastcall Get_Combo_Selection_Data(HWND dialog, int slot, int arg);
+#else
 int __fastcall Get_Combo_Selection_Data(HWND dialog, int slot, int arg);
+#endif
 
 // FUNCTION: GAMEMD 0x004E3B90
 void __fastcall Fill_Side_Combos(HWND dialog)

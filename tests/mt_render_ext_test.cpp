@@ -34,6 +34,12 @@
 #include "unit.h"
 #include "unittype.h"
 #include "wave.h"
+#ifdef _WIN64
+#include "ahandle.h"
+#include "isotype.h"
+#include "vqa.h"
+#include "vqaplayp.h"
+#endif
 #include "zbuffer.h"
 
 #include <algorithm>
@@ -50,6 +56,12 @@ extern short SineTable[500];
 extern short SineTable2[496];
 extern int IntensityTable[13];
 
+#ifdef _WIN64
+void * __cdecl VQA_Memory_Handler(VQAHandle *, long, void *, long);
+void * __cdecl VQAEventHandler(VQAHandle *, long, void *, long);
+void VQA_UnVQFrame(VQAHandleP *, VQAFrameNode *);
+#endif
+
 namespace {
 
 #define TEST_CHECK(cond, msg)                                                                  \
@@ -59,6 +71,61 @@ namespace {
 			return false;                                                                      \
 		}                                                                                      \
 	} while (0)
+
+#ifdef _WIN64
+bool Test_Native_Media_Pointers()
+{
+	VQAHandleP handle{};
+	auto *opaque = reinterpret_cast<VQAHandle *>(&handle);
+	handle.Config.MemoryHandler = VQA_Memory_Handler;
+	handle.Config.EventHandler = VQAEventHandler;
+	static unsigned char *surface;
+	static bool unlocked;
+	surface = static_cast<unsigned char *>(handle.Config.MemoryHandler(opaque, VQAMEM_ALLOC, nullptr, 16));
+	TEST_CHECK(surface != nullptr, "Allocate a VQA surface");
+	auto const address = reinterpret_cast<std::uintptr_t>(surface);
+	void *locked = handle.Config.MemoryHandler(opaque, VQAMEM_LOCK, surface, 16);
+	VQAClass movie("test.vqa", 0, []() -> void * { return surface; },
+		[]() { unlocked = true; return true; }, nullptr);
+	handle.Config.Owner = &movie;
+	surface[3] = 0;
+	handle.Drawer.ScreenOffset = 3;
+	VQACBNode codebook{};
+	VQAFrameNode frame{};
+	frame.Codebook = &codebook;
+	handle.UnVQ1 = [](unsigned char *, unsigned char *, unsigned char *output, unsigned long, unsigned long, unsigned long) {
+		*output = 0x57;
+	};
+	unlocked = false;
+	VQA_UnVQFrame(&handle, &frame);
+	bool const drawn = surface[3] == 0x57 && unlocked;
+
+	AhandleInitParams params{};
+	params.Callback2 = VQA_AudioDoneCallback;
+	handle.Audio.Buffer = surface;
+	handle.Audio.PlayPosition = 3;
+	handle.Audio.Block2 = 0;
+	short repeats[] = {1};
+	handle.Audio.BlockRepeats = repeats;
+	bool const audio_done = params.Callback2(&handle, surface + 3) == VQAERR_NONE && repeats[0] == 0;
+	bool const wrong_audio = params.Callback2(&handle, surface + 4) == VQAERR_AUDSYNC;
+	bool const high_lock = address > 0x100000000ULL && locked == surface;
+	handle.Config.MemoryHandler(opaque, VQAMEM_FREE, surface, 0);
+	surface = nullptr;
+	TEST_CHECK(high_lock && drawn, "VQA allocation, lock, decoder write and unlock preserve a high address");
+	TEST_CHECK(audio_done && wrong_audio, "VQA completion callback distinguishes adjacent audio buffers");
+
+	constexpr std::uint32_t record_offset = 16 + 2 * sizeof(std::uint32_t);
+	alignas(4) unsigned char tile_bytes[record_offset + sizeof(IsoTileRecord)]{};
+	std::uint32_t const tile_header[] = {2, 1, 60, 30, 0, record_offset};
+	std::memcpy(tile_bytes, tile_header, sizeof(tile_header));
+	auto const *set = reinterpret_cast<IsoTileSet const *>(tile_bytes);
+	auto const *record = reinterpret_cast<IsoTileRecord const *>(tile_bytes + record_offset);
+	TEST_CHECK(set->Fetch_Record_Pointer(0) == nullptr && set->Fetch_Record_Pointer(1) == record &&
+		set->Fetch_Record_Pointer(3) == record, "Packed TMP table preserves missing and present tiles");
+	return true;
+}
+#endif
 
 // In-memory DSurface subclass to exercise DSurface::Draw_Depth_*_Line without DirectDraw.
 class MemDSurface final : public DSurface
@@ -175,6 +242,7 @@ std::vector<unsigned char> Build_Test_SHP(int width, int height, bool compressed
 		}
 	}
 
+	static_assert(sizeof(SHPStruct) == 8 && sizeof(SHPFrame) == 24 && offsetof(SHPFrame, Offset) == 20);
 	std::size_t const header_size = sizeof(SHPStruct) + sizeof(SHPFrame);
 	std::vector<unsigned char> blob(header_size + payload.size(), 0);
 	SHPStruct * hdr = reinterpret_cast<SHPStruct *>(blob.data());
@@ -794,7 +862,7 @@ bool Test_Batched_Draw_Objects_Primitives_And_Waves(ConvertClass & conv)
 		unsigned short * buf = static_cast<unsigned short *>(surf.Lock());
 		unsigned short const base_z = DepthBuffer->Get_Scroll_Delta(start_y);
 		unsigned short depth = static_cast<unsigned short>(base_z - zpix - 2);
-		unsigned int const zoff = DepthBuffer->Get_Buffer_Offset(Point2D(0, start_y - tac_y));
+		auto const zoff = DepthBuffer->Get_Buffer_Offset(Point2D(0, start_y - tac_y));
 		bool const unwrapped = (zoff + static_cast<unsigned int>(2 * (surf.Get_Width() + (end_y - start_y + 1) * DepthBuffer->Get_Buffer_Width())) < DepthBuffer->Get_Buffer_End());
 		int const top = unwrapped ? clip.Y : (clip.Y + 2);
 		int const bottom = unwrapped ? (clip.Y + clip.Height) : (clip.Y + clip.Height - 2);
@@ -823,7 +891,7 @@ bool Test_Batched_Draw_Objects_Primitives_And_Waves(ConvertClass & conv)
 
 	auto serial_wave_distort = [&](MemDSurface & surf, Rect const & clip, Point2D const * spans, int start_y, int end_y, int xoff, int yoff, int zpix, int dir, int wave_ec, Point2D mid, int const off[13], bool mag, int tac_y) {
 		unsigned short * buf = static_cast<unsigned short *>(surf.Lock());
-		unsigned int const zoff = DepthBuffer->Get_Buffer_Offset(Point2D(0, start_y - tac_y));
+		auto const zoff = DepthBuffer->Get_Buffer_Offset(Point2D(0, start_y - tac_y));
 		bool const unwrapped = (zoff + static_cast<unsigned int>(2 * (surf.Get_Width() + (end_y - start_y + 1) * DepthBuffer->Get_Buffer_Width())) < DepthBuffer->Get_Buffer_End());
 		int const top = unwrapped ? (clip.Y + 3) : (clip.Y + 2);
 		int const bottom = unwrapped ? (clip.Y + clip.Height - 3) : (clip.Y + clip.Height - 2);
@@ -1097,6 +1165,9 @@ int main(void)
 	_controlfp(_RC_CHOP, _MCW_RC);
 #endif
 
+#ifdef _WIN64
+	if (!Test_Native_Media_Pointers()) return 1;
+#endif
 	PaletteClass pal;
 	Init_Color_Mode_And_Palette(pal);
 

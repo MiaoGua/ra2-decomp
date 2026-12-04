@@ -284,14 +284,22 @@ void AlphaShapeClass::Draw_In_Area(
 								*alphaptr = BrightnessTable[pixel][*alphaptr];
 							}
 							alphaptr++;
+#ifdef RA2_MODERN_BUILD
+							alphaptr = AlphaBuffer->Wrap_Overflow(alphaptr);
+#else
 							alphaptr = (unsigned short *)
 								AlphaBuffer->Wrap_Overflow((unsigned)alphaptr);
+#endif
 						}
 						shapeptr += shape_skip;
 						maskptr += mask_skip;
 						alphaptr += alpha_skip;
+#ifdef RA2_MODERN_BUILD
+						alphaptr = AlphaBuffer->Wrap_Overflow(alphaptr);
+#else
 						alphaptr = (unsigned short *)
 							AlphaBuffer->Wrap_Overflow((unsigned)alphaptr);
+#endif
 					}
 				} else {
 					for (int i = top; i < bottom; i++) {
@@ -357,11 +365,19 @@ void AlphaShapeClass::Draw_All(Rect const & cliprect)
 							pixel = *shapeptr++;
 							*alphaptr = BrightnessTable[pixel][*alphaptr];
 							alphaptr++;
+#ifdef RA2_MODERN_BUILD
+							alphaptr = AlphaBuffer->Wrap_Overflow(alphaptr);
+#else
 							alphaptr = (unsigned short *)AlphaBuffer->Wrap_Overflow((unsigned)alphaptr);
+#endif
 						}
 						shapeptr += shape_skip;
 						alphaptr += alpha_skip;
+#ifdef RA2_MODERN_BUILD
+						alphaptr = AlphaBuffer->Wrap_Overflow(alphaptr);
+#else
 						alphaptr = (unsigned short *)AlphaBuffer->Wrap_Overflow((unsigned)alphaptr);
+#endif
 					}
 				} else {
 					for (int i = top; i < bottom; i++) {

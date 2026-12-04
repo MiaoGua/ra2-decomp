@@ -445,7 +445,11 @@ char Wstring::replace(char const* replaceThis, char const* withThis)
 		foundStr = strstr(src, replaceThis);
 		if (foundStr)
 		{
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+			len = static_cast<unsigned int>(foundStr - src);
+#else
 			len = (unsigned int)foundStr - (unsigned int)src;
+#endif
 			if (len)
 			{
 				if (!dest.cat(len, src))
@@ -1130,7 +1134,11 @@ char WideWstring::replace(wchar_t const* replaceThis, wchar_t const* withThis)
 		foundStr = wcsstr(src, replaceThis);
 		if (foundStr)
 		{
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+			len = static_cast<unsigned int>(foundStr - src);
+#else
 			len = (unsigned int)foundStr - (unsigned int)src;
+#endif
 			if (len)
 			{
 				if (!dest.cat(len, src))

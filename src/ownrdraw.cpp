@@ -262,7 +262,11 @@ bool Is_Owner_Draw_Message(unsigned int msg);
 bool __fastcall Is_Owner_Draw_Subset_Message_Out_Of_Line(unsigned int msg);
 #endif
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Custom_Message_Box_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 LRESULT CALLBACK Custom_Message_Box_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 MovieHandle *__fastcall OwnerDraw_InitMovieHandle(char const *, Surface *, Rect *);
 
@@ -277,7 +281,11 @@ int ODColorToHiColor(COLORREF color);
 
 int WINAPI ODUpdateWindowRect(HWND window, RECT *rect);
 
+#ifdef RA2_MODERN_BUILD
+BOOL CALLBACK ODAddWindowToList(HWND window, LPARAM parameter);
+#else
 BOOL CALLBACK ODAddWindowToList(HWND window, ArrayList<HWND> * list);
+#endif
 
 // SYNTHETIC: GAMEMD 0x00600340 SYMBOL
 // _$E57
@@ -374,13 +382,22 @@ OwnerDraw::CellData::CellData(void)
 // FUNCTION: GAMEMD 0x00600660
 unsigned int Hash_HWND(HWND &key)
 {
+#ifdef RA2_MODERN_BUILD
+	const uint64_t address = reinterpret_cast<uintptr_t>(key);
+	return static_cast<unsigned>(address ^ (address >> 32));
+#else
 	return(*(unsigned int*)&key);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00600670
 unsigned int Hash_CtrlMsg(OwnerDraw::CtrlMsgData &key)
 {
+#ifdef RA2_MODERN_BUILD
+	return key.message * Hash_HWND(key.window);
+#else
 	return((unsigned int)((int)key.message * (int)key.window));
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00600680
@@ -990,7 +1007,11 @@ bool IsTypewriterTextControl(HWND dialog, HWND control)
 	int type;
 
 	if (OwnerDraw::Dialogs.getPointer(dialog, &data) && data != NULL) {
+#ifdef RA2_MODERN_BUILD
+		type = data->DialogID;
+#else
 		type = *(int *)((char *)data + 0x6c);
+#endif
 	} else {
 		type = 0;
 	}
@@ -1492,7 +1513,11 @@ extern SHPStruct *OwnerDraw_MissionScoreAnimationShape;
 extern SHPStruct *OwnerDraw_WOLWaitingShape;
 
 // FUNCTION: GAMEMD 0x00603810
+#ifdef RA2_MODERN_BUILD
+Surface *GetDefaultStaticControlImage(HWND dialog, HWND control)
+#else
 int GetDefaultStaticControlImage(HWND dialog, HWND control)
+#endif
 {
 	OwnerDraw::WinData *data = NULL;
 	OwnerDraw::Dialogs.getPointer(dialog, &data);
@@ -3060,7 +3085,11 @@ bool IsBottomSidebarControl(HWND dialog, HWND control);
 
 inline bool Is_Plain_Control(HWND window)
 {
+#ifdef RA2_MODERN_BUILD
+	if ((GetWindowLongPtr(window, GWL_STYLE) & BS_OWNERDRAW) == BS_OWNERDRAW) {
+#else
 	if ((GetWindowLong(window, GWL_STYLE) & BS_OWNERDRAW) == BS_OWNERDRAW) {
+#endif
 		HWND key = window;
 		OwnerDraw::WinData *data = NULL;
 		OwnerDraw::Dialogs.getPointer(key, &data);
@@ -4186,7 +4215,11 @@ bool __fastcall IsSidebarRowControl(HWND parent, HWND child)
 // FUNCTION: GAMEMD 0x006096A0
 bool IsSidebarRowButton(HWND parent, HWND child)
 {
+#ifdef RA2_MODERN_BUILD
+	if ((GetWindowLongPtr(child, GWL_STYLE) & BS_OWNERDRAW) == BS_OWNERDRAW) {
+#else
 	if ((GetWindowLong(child, GWL_STYLE) & BS_OWNERDRAW) == BS_OWNERDRAW) {
+#endif
 		HWND key = child;
 		OwnerDraw::WinData *data = NULL;
 		OwnerDraw::Dialogs.getPointer(key, &data);
@@ -4399,7 +4432,11 @@ BOOL CALLBACK CountVisibleSidebarRowButtonProc(HWND window, LPARAM lparam)
 	HWND parent = GetParent(window);
 	OwnerDraw::WinData *data = NULL;
 
+#ifdef RA2_MODERN_BUILD
+	if ((GetWindowLongPtr(window, GWL_STYLE) & 0xb) == 0xb) {
+#else
 	if ((GetWindowLong(window, GWL_STYLE) & 0xb) == 0xb) {
+#endif
 		HWND key = window;
 		if (OwnerDraw::Dialogs.getPointer(key, &data) && data != NULL && data->ControlType == 0) {
 			if (IsSidebarRowControl(parent, window) && IsWindowVisible(window)) {
@@ -4424,7 +4461,11 @@ BOOL CALLBACK CountVisibleBottomSidebarButtonProc(HWND window, LPARAM lparam)
 	HWND parent = GetParent(window);
 	OwnerDraw::WinData *data = NULL;
 
+#ifdef RA2_MODERN_BUILD
+	if ((GetWindowLongPtr(window, GWL_STYLE) & 0xb) == 0xb) {
+#else
 	if ((GetWindowLong(window, GWL_STYLE) & 0xb) == 0xb) {
+#endif
 		HWND key = window;
 		if (OwnerDraw::Dialogs.getPointer(key, &data) && data != NULL && data->ControlType == 0) {
 			if (IsBottomSidebarControl(parent, window) && IsWindowVisible(window)) {
@@ -5246,6 +5287,86 @@ void __fastcall LoadNotInGameResources(HWND dialog)
 	if (data == NULL) {
 		return;
 	}
+#ifdef RA2_MODERN_BUILD
+	int type = data->DialogID;
+	if (type == 0x94) {
+		data->StaticShapeDrawer = Get_Campaign_Choice_Background_Convert();
+		data->DialogBackground = Shell_CampaignChoiceBackgroundShape;
+		data->DialogBackgroundEx = Shell_CampaignChoiceBackgroundShape;
+	} else if (type == 0x103) {
+		data->StaticShapeDrawer = Get_Mission_Score_Convert();
+		data->DialogBackground = Shell_MissionScoreBackgroundArt;
+		data->DialogBackgroundEx = Shell_MissionScoreBackgroundArt;
+	} else if (type == 0x108) {
+		data->StaticShapeDrawer = Get_Multiplayer_Score_Convert();
+		data->DialogBackground = Shell_MultiplayerScoreBackgroundShape;
+		data->DialogBackgroundEx = Shell_MultiplayerScoreBackgroundShape;
+	} else if (type == 0xbc6) {
+		data->StaticShapeDrawer = Get_Mission_Score_Convert();
+		data->DialogBackground = Shell_MissionScoreBackgroundArt;
+		data->DialogBackgroundEx = Shell_MissionScoreBackgroundArt;
+	} else if (type == 0xbc7) {
+		data->StaticShapeDrawer = Get_Mission_Score_Convert();
+		data->DialogBackground = Shell_MissionScoreBackgroundArt;
+		data->DialogBackgroundEx = Shell_MissionScoreBackgroundArt;
+	} else if (type == 0x6b) {
+		data->StaticShapeDrawer = Get_Customize_Battle_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_CustomizeBattleBackgroundShape;
+	} else if (type == 0x102 || type == 0xbc || type == 0xbd || type == 0xc2 || type == 0xc9) {
+		data->StaticShapeDrawer = Get_Game_Setup_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_CoopGameSetupBackgroundShape;
+	} else if (type == 0x113) {
+		data->StaticShapeDrawer = Get_WOL_Custom_Match_Lobby_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_WOLCustomMatchLobbyBackgroundShape;
+	} else if (type == 0x114) {
+		data->StaticShapeDrawer = Get_WOL_My_Information_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_WOLMyInformationBackgroundShape;
+	} else if (type == 0x10e || type == 0x11c) {
+		data->StaticShapeDrawer = Get_WOL_Multiplayer_Selection_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_WOLMultiplayerSelectionBackgroundShape;
+	} else if (type == 0x10f || type == 0x11d) {
+		data->StaticShapeDrawer = Get_WOL_Login_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_WOLLoginBackgroundShape;
+	} else if (type == 0xe6 || type == 0xf3 || type == 0xf4) {
+		data->StaticShapeDrawer = Get_WOL_Registration_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_WOLRegistrationBackgroundShape;
+	} else if (type == 0xe7) {
+		data->StaticShapeDrawer = Get_WOL_Begin_Nickname_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_WOLBeginNicknameBackgroundShape;
+	} else if (type == 0x116) {
+		data->StaticShapeDrawer = Get_WOL_Buddy_List_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_WOLBuddyListBackgroundShape;
+	} else if (type == 0x117) {
+		data->StaticShapeDrawer = Get_WOL_Quick_Match_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_WOLQuickMatchBackgroundShape;
+	} else if (type == 0x112) {
+		data->StaticShapeDrawer = Get_WOL_Auto_Login_Query_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_WOLAutoLoginQueryBackgroundShape;
+	} else if (type == 0x2bc) {
+		data->StaticShapeDrawer = Get_WOL_Options_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_WOLOptionsBackgroundShape;
+	} else if (type == 0xd6) {
+		data->StaticShapeDrawer = Get_WOL_Sound_Options_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_WOLSoundOptionsBackgroundShape;
+	} else {
+		data->StaticShapeDrawer = Get_Shell_Convert();
+		data->DialogBackground = Shell_MainScreenSmallBackgroundShape;
+		data->DialogBackgroundEx = Shell_MainScreenLargeBackgroundShape;
+	}
+#else
 	char *p = (char *)data;
 	int type = *(int *)(p + 0x6c);
 	if (type == 0x94) {
@@ -5325,6 +5446,7 @@ void __fastcall LoadNotInGameResources(HWND dialog)
 		*(int *)(p + 0xe0) = (int)Shell_MainScreenSmallBackgroundShape;
 		*(int *)(p + 0xe4) = (int)Shell_MainScreenLargeBackgroundShape;
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0060D2C0
@@ -5345,18 +5467,35 @@ int __fastcall GetDialogID(HWND dialog)
 
 void __fastcall InitMainMenuTitleControl(HWND dialog);
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	HWND __fastcall BeginDialog(int resource, DLGPROC proc, LPARAM param);
+#else
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#endif
 	void __fastcall EndDialog(HWND window);
 }
 
 // FUNCTION: GAMEMD 0x0060D380
+#ifdef RA2_MODERN_BUILD
+INT_PTR __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus)
+#else
 int __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR result;
+	HWND dialog = UI::BeginDialog(resource, proc, 0);
+#else
 	int result;
 	HWND dialog = UI::BeginDialog(resource, proc, 0);
+#endif
 	result = 0;
 	if (dialog != NULL) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&result));
+#else
 		SetWindowLong(dialog, 8, (LONG)&result);
+#endif
 		ShowWindow(dialog, 1);
 		SetForegroundWindow(dialog);
 		Keyboard->Clear();
@@ -5440,8 +5579,13 @@ struct NewEditLink {
 // FUNCTION: GAMEMD 0x0060F320
 BOOL CALLBACK ReplaceEditWithListboxProc(HWND edit, LPARAM lparam)
 {
+#ifdef RA2_MODERN_BUILD
+	LONG style = GetWindowLongPtr(edit, GWL_STYLE);
+	SetWindowLongPtr(edit, GWLP_USERDATA, 0);
+#else
 	LONG style = GetWindowLong(edit, GWL_STYLE);
 	SetWindowLong(edit, GWL_USERDATA, 0);
+#endif
 	if ((style & WS_VISIBLE) && !(style & WS_DISABLED)) {
 		char name[128];
 		GetClassName(edit, name, sizeof(name));
@@ -5460,15 +5604,26 @@ BOOL CALLBACK ReplaceEditWithListboxProc(HWND edit, LPARAM lparam)
 			HWND list = CreateWindowEx(0, "ListBox", NULL, flags, x, y, rect.right - rect.left, rect.bottom - rect.top, parent, NULL, ProgramInstance, NULL);
 			NewEditLink *link = new NewEditLink;
 			link->className = "NewEdit";
+#ifdef RA2_MODERN_BUILD
+			link->style = GetWindowLongPtr(edit, GWL_STYLE);
+			SetWindowLongPtr(list, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(link));
+#else
 			link->style = GetWindowLong(edit, GWL_STYLE);
 			SetWindowLong(list, GWL_USERDATA, (LONG)link);
+#endif
 			EnableWindow(edit, FALSE);
 			ShowWindow(edit, SW_HIDE);
 			EnableWindow(list, TRUE);
 			ShowWindow(list, SW_SHOWNORMAL);
+#ifdef RA2_MODERN_BUILD
+			LONG_PTR id = GetWindowLongPtr(edit, GWLP_ID);
+			SetWindowLongPtr(edit, GWLP_ID, GetWindowLongPtr(list, GWLP_ID));
+			SetWindowLongPtr(list, GWLP_ID, id);
+#else
 			LONG id = GetWindowLong(edit, GWL_ID);
 			SetWindowLong(edit, GWL_ID, GetWindowLong(list, GWL_ID));
 			SetWindowLong(list, GWL_ID, id);
+#endif
 		}
 	}
 	return TRUE;
@@ -5530,7 +5685,11 @@ BOOL CALLBACK InitializeCtrl(HWND window, LPARAM lparam)
 {
 	char class_name[128];
 	GetClassName(window, class_name, sizeof(class_name));
+#ifdef RA2_MODERN_BUILD
+	LONG style = GetWindowLongPtr(window, GWL_STYLE);
+#else
 	LONG style = GetWindowLong(window, GWL_STYLE);
+#endif
 	RECT rect1;
 	Get_Display_Rect(window, &rect1);
 	RECT rect2;
@@ -5544,7 +5703,11 @@ BOOL CALLBACK InitializeCtrl(HWND window, LPARAM lparam)
 	}
 	WNDPROC customProc = NULL;
 	int controlType = 11;
+#ifdef RA2_MODERN_BUILD
+	NewEditLink *link = (NewEditLink *)GetWindowLongPtr(window, GWLP_USERDATA);
+#else
 	NewEditLink *link = (NewEditLink *)GetWindowLong(window, GWL_USERDATA);
+#endif
 	if (link) {
 		strcpy(class_name, link->className);
 	}
@@ -5597,7 +5760,11 @@ BOOL CALLBACK InitializeCtrl(HWND window, LPARAM lparam)
 	} else {
 		customProc = SysListViewHandler;
 	}
+#ifdef RA2_MODERN_BUILD
+	WNDPROC originalProc = (WNDPROC)SetWindowLongPtr(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(DefaultHandler));
+#else
 	WNDPROC originalProc = (WNDPROC)SetWindowLong(window, GWL_WNDPROC, (LONG)DefaultHandler);
+#endif
 	if (!SubclassProcs.contains(window)) {
 		SubclassProcs.add(window, customProc);
 	}
@@ -5660,11 +5827,19 @@ BOOL CALLBACK ODRemoveFromDict(HWND window, LPARAM lparam)
 	OwnerDraw::Dialogs.remove(window);
 	OwnerDraw::SubclassProcs.remove(window);
 
+#ifdef RA2_MODERN_BUILD
+	void *userdata = (void *)GetWindowLongPtr(window, GWLP_USERDATA);
+#else
 	void *userdata = (void *)GetWindowLong(window, GWL_USERDATA);
+#endif
 	if (userdata != NULL) {
 		delete userdata;
 	}
+#ifdef RA2_MODERN_BUILD
+	SetWindowLongPtr(window, GWLP_USERDATA, 0);
+#else
 	SetWindowLong(window, GWL_USERDATA, 0);
+#endif
 	Unregister_Playback_Window(window);
 	return TRUE;
 }
@@ -5810,7 +5985,11 @@ extern int CachedSurfaceCount;
 extern HWND ComboDropActiveDropHwnd;
 extern HWND ComboDropActiveParentHwnd;
 int __fastcall ServiceIMEMessage(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#ifdef RA2_MODERN_BUILD
+LRESULT GetIMEResult(void);
+#else
 int GetIMEResult(void);
+#endif
 void CancelIMEComposition(void);
 void UpdateIMECompositionString(void);
 #ifndef RA2_MODERN_BUILD
@@ -5879,7 +6058,11 @@ LRESULT CALLBACK OwnerDraw::DefaultHandler(HWND window, UINT message, WPARAM wpa
 		if (GetParent(window) == NULL) {
 			allow = TRUE;
 		}
+#ifdef RA2_MODERN_BUILD
+		if (GetWindowLongPtr(window, GWLP_ID) <= 0) {
+#else
 		if (GetWindowLong(window, GWL_ID) <= 0) {
+#endif
 			allow = TRUE;
 		}
 
@@ -6237,7 +6420,11 @@ LRESULT CALLBACK OwnerDraw::DefaultHandler(HWND window, UINT message, WPARAM wpa
 
 						HWND owner = window;
 						while (owner) {
+#ifdef RA2_MODERN_BUILD
+							if (GetWindowLongPtr(owner, DWLP_DLGPROC) != 0) {
+#else
 							if (GetWindowLong(owner, DWL_DLGPROC) != 0) {
+#endif
 								break;
 							}
 							owner = GetParent(owner);
@@ -6268,7 +6455,11 @@ LRESULT CALLBACK OwnerDraw::DefaultHandler(HWND window, UINT message, WPARAM wpa
 							}
 
 							ArrayList<HWND> children;
+#ifdef RA2_MODERN_BUILD
+							EnumChildWindows(window, ODAddWindowToList, (LPARAM)&children);
+#else
 							EnumChildWindows(window, (WNDENUMPROC)ODAddWindowToList, (LPARAM)&children);
+#endif
 
 							HWND child = NULL;
 							HWND combo_owner = NULL;
@@ -6311,7 +6502,11 @@ LRESULT CALLBACK OwnerDraw::DefaultHandler(HWND window, UINT message, WPARAM wpa
 								if (sibling == NULL) {
 									break;
 								}
+#ifdef RA2_MODERN_BUILD
+								if (GetWindowLongPtr(sibling, DWLP_DLGPROC)) {
+#else
 								if (GetWindowLong(sibling, DWL_DLGPROC)) {
+#endif
 									Get_Display_Rect(sibling, &sibling_rect);
 									if (IntersectRect(&intersect, &disp_rect, &sibling_rect)) {
 										InvalidateRect(sibling, NULL, FALSE);
@@ -6342,7 +6537,11 @@ LRESULT CALLBACK OwnerDraw::DefaultHandler(HWND window, UINT message, WPARAM wpa
 	ctrlmessages.remove(key);
 
 	if (data && is_paint) {
+#ifdef RA2_MODERN_BUILD
+		if (GetWindowLongPtr(window, DWLP_DLGPROC)) {
+#else
 		if (GetWindowLong(window, DWL_DLGPROC)) {
+#endif
 			if (num_rect_updates > 1) {
 				data->animState = 2;
 			}
@@ -6357,7 +6556,11 @@ LRESULT CALLBACK OwnerDraw::DefaultHandler(HWND window, UINT message, WPARAM wpa
 
 				if (data->animState == 1) {
 					data->animState = 2;
+#ifdef RA2_MODERN_BUILD
+					if (GetWindowLongPtr(window, DWLP_DLGPROC) && RunOpenAnimationIfNeeded(window)) {
+#else
 					if (GetWindowLong(window, DWL_DLGPROC) && RunOpenAnimationIfNeeded(window)) {
+#endif
 						data->animState = 3;
 					}
 
@@ -6372,7 +6575,11 @@ LRESULT CALLBACK OwnerDraw::DefaultHandler(HWND window, UINT message, WPARAM wpa
 					VisibleSurface->Unlock();
 
 					ArrayList<HWND> children;
+#ifdef RA2_MODERN_BUILD
+					EnumChildWindows(window, ODAddWindowToList, (LPARAM)&children);
+#else
 					EnumChildWindows(window, (WNDENUMPROC)ODAddWindowToList, (LPARAM)&children);
+#endif
 					HWND child = NULL;
 					for (int index = 0; index < children.length(); index++) {
 						children.get(child, index);
@@ -6714,7 +6921,11 @@ LRESULT CALLBACK OwnerDraw::OwnerDrawButtonHandler(HWND window, UINT message, WP
 	}
 
 	int state = data->Button.state;
+#ifdef RA2_MODERN_BUILD
+	LONG style = GetWindowLongPtr(window, GWL_STYLE);
+#else
 	LONG style = GetWindowLong(window, GWL_STYLE);
+#endif
 
 	switch (message) {
 	case WM_TIMER:
@@ -6980,7 +7191,11 @@ LRESULT CALLBACK OwnerDraw::EditHandler(HWND window, UINT message, WPARAM wparam
 		SetFocus(MainWindow);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	LONG style = GetWindowLongPtr(window, GWL_STYLE);
+#else
 	LONG style = GetWindowLong(window, GWL_STYLE);
+#endif
 	char class_name[32];
 	char narrow[0x800];
 	wchar_t wide[0x800];
@@ -7009,7 +7224,11 @@ LRESULT CALLBACK OwnerDraw::EditHandler(HWND window, UINT message, WPARAM wparam
 		if (style & WS_TABSTOP) {
 			data->Edit.hadTabStop = 1;
 			style &= ~WS_TABSTOP;
+#ifdef RA2_MODERN_BUILD
+			SetWindowLongPtr(window, GWL_STYLE, style);
+#else
 			SetWindowLong(window, GWL_STYLE, style);
+#endif
 		}
 		return(0);
 	}
@@ -7058,7 +7277,11 @@ LRESULT CALLBACK OwnerDraw::EditHandler(HWND window, UINT message, WPARAM wparam
 				CallWindowProc(proc, window, WM_SETTEXT, 0, (LPARAM)text);
 				delete[] text;
 
+#ifdef RA2_MODERN_BUILD
+				WPARAM command = (unsigned short)GetWindowLongPtr(window, GWLP_ID) | 0x5010000;
+#else
 				WPARAM command = (unsigned short)GetWindowLong(window, GWL_ID) | 0x5010000;
+#endif
 				SendMessage(GetParent(window), WM_COMMAND, command, (LPARAM)window);
 				return(0);
 			}
@@ -7085,7 +7308,11 @@ LRESULT CALLBACK OwnerDraw::EditHandler(HWND window, UINT message, WPARAM wparam
 		}
 		if (data->Edit.hadTabStop) {
 			style |= WS_TABSTOP;
+#ifdef RA2_MODERN_BUILD
+			SetWindowLongPtr(window, GWL_STYLE, style);
+#else
 			SetWindowLong(window, GWL_STYLE, style);
+#endif
 		}
 		return(0);
 	}
@@ -7127,7 +7354,11 @@ LRESULT CALLBACK OwnerDraw::EditHandler(HWND window, UINT message, WPARAM wparam
 			text_rect.Width = display_rect.right - display_rect.left + 1;
 			text_rect.Height = display_rect.bottom - display_rect.top + 1;
 
+#ifdef RA2_MODERN_BUILD
+			LONG text_style = GetWindowLongPtr(window, GWL_STYLE);
+#else
 			LONG text_style = GetWindowLong(window, GWL_STYLE);
+#endif
 			DrawEditTextAndCaret(AlternateSurface, &text_rect, _buffer, cursor, data->Font, OwnerDraw::PrimaryTextColor, &data->scrollStart, data->hasFocus, (text_style & ES_PASSWORD) != 0, 0, 0);
 
 			ValidateRect(window, NULL);
@@ -7235,9 +7466,17 @@ LRESULT CALLBACK OwnerDraw::NewEditHandler(HWND window, UINT message, WPARAM wpa
 		client_rect.bottom - 2, SWP_SHOWWINDOW);
 		return 0;
 	} else if (message == EM_LIMITTEXT) {
+#ifdef RA2_MODERN_BUILD
+		data->textLimit = static_cast<int>(wparam > INT_MAX ? INT_MAX : wparam);
+#else
 		data->textLimit = wparam;
+#endif
 		if (wparam) {
+#ifdef RA2_MODERN_BUILD
+			data->editText->truncate(static_cast<unsigned>(data->textLimit));
+#else
 			data->editText->truncate(wparam);
+#endif
 		}
 	} else if (message == WM_USER + 181 || message == WM_USER + 179 || message == WM_GETTEXTLENGTH) {
 		if (message == WM_GETTEXTLENGTH) {
@@ -7274,7 +7513,11 @@ LRESULT CALLBACK OwnerDraw::NewEditHandler(HWND window, UINT message, WPARAM wpa
 				SendMessage(parent, WM_USER + 218, 0, (LPARAM)window);
 				if (data->styleFlags & ES_MULTILINE) {
 					*data->editText += L"\r\n";
+#ifdef RA2_MODERN_BUILD
+					WPARAM command = (unsigned short)GetWindowLongPtr(window, GWLP_ID) | 0x5010000;
+#else
 					WPARAM command = (unsigned short)GetWindowLong(window, GWL_ID) | 0x5010000;
+#endif
 					SendMessage(parent, WM_COMMAND, command, (LPARAM)window);
 				}
 				return 0;
@@ -7401,7 +7644,11 @@ LRESULT CALLBACK OwnerDraw::NewEditHandler(HWND window, UINT message, WPARAM wpa
 			handled = 1;
 		}
 		if (changed) {
+#ifdef RA2_MODERN_BUILD
+			int id = (unsigned short)GetWindowLongPtr(window, GWLP_ID);
+#else
 			int id = (unsigned short)GetWindowLong(window, GWL_ID);
+#endif
 			SendMessage(parent, WM_COMMAND, id | (EN_CHANGE << 16), (LPARAM)window);
 			SendMessage(parent, WM_COMMAND, id | (EN_UPDATE << 16), (LPARAM)window);
 		}
@@ -7440,7 +7687,11 @@ LRESULT CALLBACK OwnerDraw::CheckBoxButtonHandler(HWND window, UINT message, WPA
 			Rect drect = Rect_From_RECT(disprect);
 			drect.Width = 18;
 			drect.Height = 18;
+#ifdef RA2_MODERN_BUILD
+			int style = GetWindowLongPtr(window, GWL_STYLE);
+#else
 			int style = GetWindowLong(window, GWL_STYLE);
+#endif
 			int state = data->CheckBox.checkState;
 			unsigned char skinned = data->skinned;
 			unsigned char variant = data->variant;
@@ -7498,7 +7749,11 @@ LRESULT CALLBACK OwnerDraw::CheckBoxButtonHandler(HWND window, UINT message, WPA
 			InvalidateRect(window, NULL, FALSE);
 			VocClass::PlayGlobal(Rule->GUICheckboxSound, 1.0f, 0x2000);
 			HWND parent = GetParent(window);
+#ifdef RA2_MODERN_BUILD
+			SendMessage(parent, WM_COMMAND, MAKEWPARAM(GetWindowLongPtr(window, GWLP_ID), checked), (LPARAM)window);
+#else
 			SendMessage(parent, WM_COMMAND, MAKEWPARAM(GetWindowLong(window, GWL_ID), checked), (LPARAM)window);
+#endif
 			return(0);
 		} else {
 			return(0);
@@ -7579,7 +7834,11 @@ LRESULT CALLBACK OwnerDraw::AutoRadioButtonHandler(HWND window, UINT message, WP
 	GetClientRect(window, &crect);
 
 	int state = data->CheckBox.checkState;
+#ifdef RA2_MODERN_BUILD
+	LONG style = GetWindowLongPtr(window, GWL_STYLE);
+#else
 	LONG style = GetWindowLong(window, GWL_STYLE);
+#endif
 
 	switch (message) {
 	case WM_PAINT: {
@@ -7852,7 +8111,11 @@ LRESULT CALLBACK OwnerDraw::ComboBoxHandler(HWND window, UINT message, WPARAM wp
 		} else {
 			SendMessage(window, 0x4B4, 0, (LPARAM)Global_EmptyString);
 		}
+#ifdef RA2_MODERN_BUILD
+		if ((GetWindowLongPtr(window, GWL_STYLE) & 3) == CBS_DROPDOWN) {
+#else
 		if ((GetWindowLong(window, GWL_STYLE) & 3) == CBS_DROPDOWN) {
+#endif
 			pass_on = false;
 		}
 		InvalidateRect(window, NULL, FALSE);
@@ -7960,7 +8223,11 @@ LRESULT CALLBACK OwnerDraw::ComboBoxHandler(HWND window, UINT message, WPARAM wp
 
 	case WM_COMMAND:
 		if (HIWORD(wparam) == EN_CHANGE) {
+#ifdef RA2_MODERN_BUILD
+			if ((GetWindowLongPtr(window, GWL_STYLE) & 3) != 3) {
+#else
 			if ((GetWindowLong(window, GWL_STYLE) & 3) != 3) {
+#endif
 				SendMessage(GetParent(window), message, MAKEWPARAM(GetDlgCtrlID(window), CBN_EDITCHANGE), (LPARAM)window);
 				pass_on = false;
 			}
@@ -8092,7 +8359,11 @@ LRESULT CALLBACK OwnerDraw::ComboBoxHandler(HWND window, UINT message, WPARAM wp
 	case 0x4B3:
 	case 0x4B4:
 	case 0x4B5: {
+#ifdef RA2_MODERN_BUILD
+		if ((GetWindowLongPtr(window, GWL_STYLE) & 3) == 3) {
+#else
 		if ((GetWindowLong(window, GWL_STYLE) & 3) == 3) {
+#endif
 			break;
 		}
 		HWND child = GetWindow(window, GW_CHILD);
@@ -8265,7 +8536,11 @@ LRESULT CALLBACK OwnerDraw::ComboBoxHandler(HWND window, UINT message, WPARAM wp
 		OwnerDraw::CopyDimmedBackground(rect, window, data->alpha);
 		ODFillRectTrans(&rect, AlternateSurface, 0, data->alpha);
 
+#ifdef RA2_MODERN_BUILD
+		LONG style = GetWindowLongPtr(window, GWL_STYLE);
+#else
 		LONG style = GetWindowLong(window, GWL_STYLE);
+#endif
 		int color;
 		if (data->disabled) {
 			color = ODColorToHiColor(OwnerDraw::AltBorderColor);
@@ -8297,7 +8572,11 @@ LRESULT CALLBACK OwnerDraw::ComboBoxHandler(HWND window, UINT message, WPARAM wp
 			HWND owner = window;
 			WNDPROC item_proc = Find_Original_Proc(owner);
 			_buffer[0] = 0;
+#ifdef RA2_MODERN_BUILD
+			LRESULT item = CallWindowProc(item_proc, owner, 0x199, sel, 0);
+#else
 			int item = CallWindowProc(item_proc, owner, 0x199, sel, 0);
+#endif
 			if (item == -1 || item == 0) {
 				item = CallWindowProc(item_proc, owner, CB_GETITEMDATA, sel, 0);
 			}
@@ -8923,7 +9202,11 @@ LRESULT CALLBACK OwnerDraw::TrackBarHandler(HWND window, UINT message, WPARAM wp
 			RECT paint_rect;
 			Get_Display_Rect(window, &paint_rect);
 			Rect disp_rect(paint_rect.left, paint_rect.top, paint_rect.right - paint_rect.left, paint_rect.bottom - paint_rect.top);
+#ifdef RA2_MODERN_BUILD
+			LONG style = GetWindowLongPtr(window, GWL_STYLE);
+#else
 			LONG style = GetWindowLong(window, GWL_STYLE);
+#endif
 
 			if (data->cachedSurface == NULL) {
 				RECT disp_copy;
@@ -9995,7 +10278,11 @@ void OwnerDraw::Draw_Item(LPDRAWITEMSTRUCT drawit)
 		RECT rect2;
 		GetClientRect(drawit->hwndItem, &rect2);
 
+#ifdef RA2_MODERN_BUILD
+		if (GetWindowLongPtr(drawit->hwndItem, GWL_STYLE) & WS_BORDER) {
+#else
 		if (GetWindowLong(drawit->hwndItem, GWL_STYLE) & WS_BORDER) {
+#endif
 			int x = GetSystemMetrics(SM_CXBORDER);
 			int y = GetSystemMetrics(SM_CYBORDER);
 			rect1.left += x;
@@ -10392,8 +10679,14 @@ int WINAPI ODUpdateWindowRect(HWND window, RECT *rect)
 }
 
 // FUNCTION: GAMEMD 0x00622470
+#ifdef RA2_MODERN_BUILD
+BOOL CALLBACK ODAddWindowToList(HWND window, LPARAM parameter)
+{
+	auto *list = reinterpret_cast<ArrayList<HWND> *>(parameter);
+#else
 BOOL CALLBACK ODAddWindowToList(HWND window, ArrayList<HWND> * list)
 {
+#endif
 	if (list != NULL) {
 		list->add(window, list->length());
 	}
@@ -10441,10 +10734,18 @@ extern int CurrentDialogResource;
 void __fastcall Add_Modeless_Dialog(HWND dialog);
 
 // FUNCTION: GAMEMD 0x00622650
+#ifdef RA2_MODERN_BUILD
+HWND __fastcall UI::BeginDialog(int resource, DLGPROC proc, LPARAM param)
+#else
 HWND __fastcall UI::BeginDialog(int resource, DLGPROC proc, int param)
+#endif
 {
 	unsigned short id = resource;
+#ifdef RA2_MODERN_BUILD
+	LPCDLGTEMPLATE templ = (LPCDLGTEMPLATE)Fetch_Resource(MAKEINTRESOURCE(id), RT_DIALOG);
+#else
 	LPCDLGTEMPLATE templ = (LPCDLGTEMPLATE)Fetch_Resource((LPCSTR)id, RT_DIALOG);
+#endif
 	if (templ == NULL) {
 		return NULL;
 	}
@@ -10461,10 +10762,14 @@ HWND __fastcall UI::BeginDialog(int resource, DLGPROC proc, int param)
 	DialogStackCount++;
 #endif
 
+#ifdef RA2_MODERN_BUILD
+	DialogInit init;
+#else
 	struct {
 		unsigned short id;
 		int param;
 	} init;
+#endif
 	init.id = (unsigned short)resource;
 	init.param = param;
 
@@ -10603,10 +10908,18 @@ void __fastcall UI::RegisterWindow(HWND window, int type)
 }
 
 
+#ifdef RA2_MODERN_BUILD
+namespace UI { INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam); }
+#else
 namespace UI { int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam); }
+#endif
 
 // FUNCTION: GAMEMD 0x00622B50
+#ifdef RA2_MODERN_BUILD
+INT_PTR __fastcall UI::StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 int __fastcall UI::StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	switch (message) {
 		case WM_DESTROY:
@@ -10653,7 +10966,11 @@ int __fastcall UI::StandardWndProc(HWND window, UINT message, WPARAM wparam, LPA
 		case WM_CTLCOLORDLG:
 		case WM_CTLCOLORSCROLLBAR:
 		case WM_CTLCOLORSTATIC:
+#ifdef RA2_MODERN_BUILD
+			return reinterpret_cast<INT_PTR>(GetStockObject(BLACK_BRUSH));
+#else
 			return (int)GetStockObject(BLACK_BRUSH);
+#endif
 
 		case WM_NCHITTEST: {
 			HWND tip = GetDlgItem(window, 0x695);
@@ -10747,14 +11064,22 @@ int OwnerDraw::Move_Dialog(HWND window, int x, int y)
 	return(MoveWindow(window, rect2.left, rect2.top, rect2.right, rect2.bottom, FALSE));
 }
 
+#ifdef RA2_MODERN_BUILD
+namespace UI { INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam); }
+#else
 namespace UI { int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam); }
+#endif
 
 // FUNCTION: GAMEMD 0x00623230
 HWND OwnerDraw::Custom_Message_Box(wchar_t const * btn1txt, wchar_t const * btn2txt, bool * cancelled)
 {
 	HWND dlg = UI::BeginDialog(0xF0, (DLGPROC)Custom_Message_Box_Proc, 0);
 	if (dlg != NULL) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dlg, DWLP_USER, reinterpret_cast<LONG_PTR>(cancelled));
+#else
 		SetWindowLong(dlg, 8, (LONG)cancelled);
+#endif
 		HWND label = GetDlgItem(dlg, 0x5B0);
 		SendMessage(label, WM_USER + 178, 0, (LPARAM)btn1txt);
 		if (btn2txt) {
@@ -10768,12 +11093,20 @@ HWND OwnerDraw::Custom_Message_Box(wchar_t const * btn1txt, wchar_t const * btn2
 }
 
 // FUNCTION: GAMEMD 0x006232B0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Custom_Message_Box_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 LRESULT CALLBACK Custom_Message_Box_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	LRESULT res = UI::StandardWndProc(window, message, wparam, lparam);
 	if (res == 0) {
 		if (message == WM_COMMAND && wparam == 0x5C0) {
+#ifdef RA2_MODERN_BUILD
+			bool * cancelled = (bool *)GetWindowLongPtr(window, DWLP_USER);
+#else
 			bool * cancelled = (bool *)GetWindowLong(window, 8);
+#endif
 			if (cancelled) {
 				Keyboard->Put(KN_ESC);
 				*cancelled = true;
@@ -10810,7 +11143,11 @@ OwnerDraw::WinData::WinData(void)
 // FUNCTION: GAMEMD 0x00623420
 OwnerDraw::WinNode * OwnerDraw::WinData::Add_Node(int length)
 {
+#ifdef RA2_MODERN_BUILD
+	WinNode * node = (WinNode *)operator new(sizeof(WinNode) + (static_cast<size_t>(length) + 1) * sizeof(wchar_t));
+#else
 	WinNode * node = (WinNode *)operator new(length * 2 + 0x12);
+#endif
 	if (node != NULL) {
 		node->text = (wchar_t *)(node + 1);
 		node->next = nodes;
@@ -10927,8 +11264,16 @@ int __fastcall DeleteAllComboBoxItems(HWND list)
 	return 0;
 }
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK OkCancelDialogProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 int CALLBACK OkCancelDialogProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
+#ifdef RA2_MODERN_BUILD
+namespace UI { INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam); }
+#else
 namespace UI { int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam); }
+#endif
 
 namespace OwnerDraw {
 extern wchar_t IMECompositionString[];
@@ -11106,7 +11451,11 @@ int __fastcall ShowOkCancelDialog(wchar_t const * text)
 	if (dialog != NULL) {
 		HWND item = GetDlgItem(dialog, 0x5b0);
 		SendMessage(item, 0x4b2, 0, (LPARAM)text);
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&result));
+#else
 		SetWindowLong(dialog, 8, (LONG)&result);
+#endif
 		ShowWindow(dialog, 1);
 		SetForegroundWindow(dialog);
 		Keyboard->Clear();
@@ -11124,13 +11473,25 @@ int __fastcall ShowOkCancelDialog(wchar_t const * text)
 }
 
 // FUNCTION: GAMEMD 0x00623DA0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK OkCancelDialogProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 int CALLBACK OkCancelDialogProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR handled = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int handled = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (handled) {
 		return handled;
 	}
+#ifdef RA2_MODERN_BUILD
+	int *result = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	int *result = (int *)GetWindowLong(window, 8);
+#endif
 	if (message == WM_COMMAND) {
 		int id = wparam & 0xffff;
 		if (id >= 0x5c0 && id <= 0x5c1) {
@@ -11300,7 +11661,11 @@ void __fastcall Title_Screen_Restore(bool force);
 // FUNCTION: GAMEMD 0x006241F0
 int __fastcall Run_Dialog_Control(int resource, DLGPROC proc, OwnerDraw::DialogControl *control)
 {
+#ifdef RA2_MODERN_BUILD
+	HWND dialog = UI::BeginDialog(resource, proc, reinterpret_cast<LPARAM>(control));
+#else
 	HWND dialog = UI::BeginDialog(resource, proc, (int)control);
+#endif
 	if (dialog == NULL) {
 		control->F1(NULL, 0);
 		return 0;
@@ -11340,7 +11705,11 @@ bool __fastcall IsEditableDialogControl(HWND control)
 		}
 	}
 	if (strcmp(name, "ComboBox") == 0) {
+#ifdef RA2_MODERN_BUILD
+		return (GetWindowLongPtr(key, GWL_STYLE) & 3) != 3;
+#else
 		return (GetWindowLong(key, GWL_STYLE) & 3) != 3;
+#endif
 	}
 	return false;
 }
@@ -11529,7 +11898,11 @@ LRESULT CALLBACK OwnerDraw::ComboDropWindowHandler(HWND window, UINT message, WP
 		need_scrollbar = item_count * item_height > client.bottom - client.top;
 		max_top = item_count - (client.bottom - client.top) / item_height;
 		if (data) {
+#ifdef RA2_MODERN_BUILD
+			if (reinterpret_cast<UINT_PTR>(data->attachedWindow) > 1) {
+#else
 			if ((unsigned int)data->attachedWindow > 1) {
+#endif
 				SCROLLINFO info;
 				info.fMask = 5;
 				info.nMin = 0;
@@ -11654,7 +12027,11 @@ LRESULT CALLBACK OwnerDraw::ComboDropWindowHandler(HWND window, UINT message, WP
 				clamped = max_index;
 			}
 			SendMessageA(OwnerDraw_OwnerComboHandle, 0x14e, clamped, 0);
+#ifdef RA2_MODERN_BUILD
+			int id = GetWindowLongPtrA(OwnerDraw_OwnerComboHandle, GWLP_ID);
+#else
 			int id = GetWindowLongA(OwnerDraw_OwnerComboHandle, -12);
+#endif
 			if (need_scrollbar) {
 				DestroyWindow(data->attachedWindow);
 			}
@@ -11815,7 +12192,11 @@ LRESULT CALLBACK OwnerDraw::ComboDropWindowHandler(HWND window, UINT message, WP
 	if (need_scrollbar == 1) {
 		if (data && !data->attachedWindow) {
 			data->attachedWindow = (HWND)1;
+#ifdef RA2_MODERN_BUILD
+			GetWindowLongPtrA(window, GWLP_ID);
+#else
 			GetWindowLongA(window, -12);
+#endif
 			parent = GetParent(window);
 			RECT parent_display;
 			Get_Display_Rect(parent, &parent_display);
@@ -11912,7 +12293,11 @@ BOOL CALLBACK ResetControlDrawModeAndTimerProc(HWND window, LPARAM lparam)
 
 		if (!animated) {
 			if (data->image == NULL) {
+#ifdef RA2_MODERN_BUILD
+				data->image = GetDefaultStaticControlImage(parent, window);
+#else
 				data->image = (Surface *)GetDefaultStaticControlImage(parent, window);
+#endif
 			}
 		} else {
 			if (data->StaticShape == NULL) {
@@ -12023,7 +12408,11 @@ LRESULT CALLBACK OwnerDraw::StaticHandler(HWND window, UINT message, WPARAM wpar
 		bool typewriter = data->StaticDrawMode == 1;
 		if (text || typewriter) {
 			if (data->text != NULL && (text || (typewriter && data->StaticAnimationRunning))) {
+#ifdef RA2_MODERN_BUILD
+				LONG style = GetWindowLongPtr(window, GWL_STYLE);
+#else
 				LONG style = GetWindowLong(window, GWL_STYLE);
+#endif
 				int draw_flags = 16;
 				if (style & SS_CENTER) {
 					draw_flags = 17;
@@ -12358,7 +12747,11 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 		}
 		needs_scrollbar = (count * item_height > client_rect.bottom - client_rect.top);
 		max_position = count - (client_rect.bottom - client_rect.top) / item_height;
+#ifdef RA2_MODERN_BUILD
+		if (reinterpret_cast<UINT_PTR>(data->attachedWindow) > 1) {
+#else
 		if ((unsigned int)data->attachedWindow > 1) {
+#endif
 			SCROLLINFO info;
 			info.fMask = SIF_RANGE | SIF_POS;
 			info.nMin = 0;
@@ -12460,7 +12853,11 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 				selections->replace(selected, row);
 			}
 			parent = GetParent(window);
+#ifdef RA2_MODERN_BUILD
+			SendMessage(parent, WM_COMMAND, MAKEWPARAM(GetWindowLongPtr(window, GWLP_ID), LBN_SELCHANGE), (LPARAM)window);
+#else
 			SendMessage(parent, WM_COMMAND, MAKEWPARAM(GetWindowLong(window, GWL_ID), LBN_SELCHANGE), (LPARAM)window);
+#endif
 			return(0);
 		}
 
@@ -12704,7 +13101,11 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 				sel_states->replace(selected, index);
 			}
 			HWND owner = GetParent(window);
+#ifdef RA2_MODERN_BUILD
+			SendMessage(owner, WM_COMMAND, MAKEWPARAM(GetWindowLongPtr(window, GWLP_ID), LBN_SELCHANGE), (LPARAM)window);
+#else
 			SendMessage(owner, WM_COMMAND, MAKEWPARAM(GetWindowLong(window, GWL_ID), LBN_SELCHANGE), (LPARAM)window);
+#endif
 			InvalidateRect(window, NULL, FALSE);
 			return(0);
 		}
@@ -12775,7 +13176,11 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 				}
 			}
 			HWND owner = GetParent(window);
+#ifdef RA2_MODERN_BUILD
+			SendMessage(owner, WM_COMMAND, MAKEWPARAM(GetWindowLongPtr(window, GWLP_ID), LBN_SELCHANGE), (LPARAM)window);
+#else
 			SendMessage(owner, WM_COMMAND, MAKEWPARAM(GetWindowLong(window, GWL_ID), LBN_SELCHANGE), (LPARAM)window);
+#endif
 			InvalidateRect(window, NULL, FALSE);
 			return(0);
 		}
@@ -12805,7 +13210,11 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 		}
 
 		case WM_LBUTTONDBLCLK:
+#ifdef RA2_MODERN_BUILD
+			PostMessage(parent, WM_COMMAND, MAKEWPARAM(GetWindowLongPtr(window, GWLP_ID), LBN_DBLCLK), (LPARAM)window);
+#else
 			PostMessage(parent, WM_COMMAND, MAKEWPARAM(GetWindowLong(window, GWL_ID), LBN_DBLCLK), (LPARAM)window);
+#endif
 			return(0);
 
 		case WM_LBUTTONDOWN: {
@@ -12815,7 +13224,11 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 			if (index >= SendMessage(window, LB_GETCOUNT, 0, 0)) {
 				return(0);
 			}
+#ifdef RA2_MODERN_BUILD
+			LONG style = GetWindowLongPtr(window, GWL_STYLE);
+#else
 			LONG style = GetWindowLong(window, GWL_STYLE);
+#endif
 			SetFocus(window);
 			LRESULT paint_disabled = SendMessage(window, OD_DISABLEPAINT, 0, TRUE);
 			if (style & LBS_MULTIPLESEL) {
@@ -12829,16 +13242,28 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 			SendMessage(window, OD_DISABLEPAINT, 0, paint_disabled);
 			InvalidateRect(window, NULL, FALSE);
 			HWND owner = GetParent(window);
+#ifdef RA2_MODERN_BUILD
+			SendMessage(owner, WM_COMMAND, MAKEWPARAM(GetWindowLongPtr(window, GWLP_ID), LBN_SELCHANGE), (LPARAM)window);
+#else
 			SendMessage(owner, WM_COMMAND, MAKEWPARAM(GetWindowLong(window, GWL_ID), LBN_SELCHANGE), (LPARAM)window);
+#endif
 			return(0);
 		}
 
 		case WM_RBUTTONDOWN:
+#ifdef RA2_MODERN_BUILD
+			if (GetWindowLongPtr(window, GWL_STYLE) & LBS_MULTIPLESEL) {
+#else
 			if (GetWindowLong(window, GWL_STYLE) & LBS_MULTIPLESEL) {
+#endif
 				SendMessage(window, LB_SETSEL, 0, -1);
 				SendMessage(window, LB_SETCURSEL, (WPARAM)-1, 0);
 				HWND owner = GetParent(window);
+#ifdef RA2_MODERN_BUILD
+				SendMessage(owner, WM_COMMAND, MAKEWPARAM(GetWindowLongPtr(window, GWLP_ID), LBN_SELCHANGE), (LPARAM)window);
+#else
 				SendMessage(owner, WM_COMMAND, MAKEWPARAM(GetWindowLong(window, GWL_ID), LBN_SELCHANGE), (LPARAM)window);
+#endif
 				InvalidateRect(window, NULL, FALSE);
 				return(0);
 			}
@@ -12962,7 +13387,11 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 			RECT update_rect;
 			if (GetUpdateRect(window, &update_rect, FALSE)) {
 				int count = SendMessage(window, LB_GETCOUNT, 0, 0);
+#ifdef RA2_MODERN_BUILD
+				LONG style = GetWindowLongPtr(window, GWL_STYLE);
+#else
 				LONG style = GetWindowLong(window, GWL_STYLE);
+#endif
 				const int top = SendMessage(window, LB_GETTOPINDEX, 0, 0);
 				for (index = top; index < count; ++index) {
 					RECT item_rect;
@@ -13140,7 +13569,11 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 				data->ListBox.columns = NULL;
 			} else {
 				HWND owner = GetParent(window);
+#ifdef RA2_MODERN_BUILD
+				SendMessage(owner, WM_COMMAND, MAKEWPARAM(GetWindowLongPtr(window, GWLP_ID), LBN_SELCHANGE), (LPARAM)window);
+#else
 				SendMessage(owner, WM_COMMAND, MAKEWPARAM(GetWindowLong(window, GWL_ID), LBN_SELCHANGE), (LPARAM)window);
+#endif
 			}
 			break;
 		}
@@ -13149,7 +13582,11 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 	if (needs_scrollbar == 1) {
 		if (data->attachedWindow == NULL) {
 			data->attachedWindow = (HWND)1;
+#ifdef RA2_MODERN_BUILD
+			GetWindowLongPtr(window, GWLP_ID);
+#else
 			GetWindowLong(window, GWL_ID);
+#endif
 			parent = GetParent(window);
 			RECT parent_display;
 			RECT win_display;

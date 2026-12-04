@@ -82,7 +82,11 @@ wchar_t * __fastcall wcstrim(wchar_t * buffer);
 // SYNTHETIC: GAMEMD 0x005B4990 SYMBOL
 // _$E80
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Modem_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Modem_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 // FUNCTION: GAMEMD 0x005B49B0
 bool ModemGuest::Dialog(void)
@@ -99,7 +103,11 @@ bool ModemGuest::Dialog(void)
 #endif
 
 	if (_Dialog != NULL) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(_Dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(this));
+#else
 		SetWindowLong(_Dialog, DWL_USER, (LONG)this);
+#endif
 
 		InitDialog();
 		OwnerDraw::Display_Dialog(_Dialog);
@@ -149,12 +157,24 @@ bool ModemGuest::Dialog(void)
 }
 
 // FUNCTION: GAMEMD 0x005B4B10
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Modem_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Modem_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 
 	if (rc == 0) {
+#ifdef RA2_MODERN_BUILD
+		ModemGuest * _this = (ModemGuest *)GetWindowLongPtr(window, DWLP_USER);
+#else
 		ModemGuest * _this = (ModemGuest *)GetWindowLong(window, DWL_USER);
+#endif
 
 		switch (message) {
 			case WM_COMMAND: {

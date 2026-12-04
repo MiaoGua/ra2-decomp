@@ -652,9 +652,13 @@ AudioEventClass * __fastcall bucketGetWeaker(int pri)
 		for (v = 0; v < NUM_BUCKETS_VOL; v++) {
 			node = ListFirstItem(&ecb->bucketVol[v]);
 			if (node) {
+#ifdef RA2_MODERN_BUILD
+				return reinterpret_cast<AudioEventClass *>(reinterpret_cast<char *>(node) - offsetof(AudioEventClass, nodeVol));
+#else
 				AudioEventClass * event = (AudioEventClass *)node;
 				event = (AudioEventClass *)((unsigned)event - ((unsigned)&event->nodeVol - (unsigned)event));
 				return event;
+#endif
 			}
 		}
 	}

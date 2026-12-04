@@ -535,14 +535,21 @@ bool MPCooperative::SetCampaignInfo(int index, DynamicVectorClass<int> picks, ch
 }
 
 // FUNCTION: GAMEMD 0x005C2100
+#ifdef RA2_MODERN_BUILD
+bool MPCooperative::AddCampaignScore(unsigned a, unsigned b, MPlayerScoreType * stats)
+#else
 bool MPCooperative::AddCampaignScore(unsigned a, unsigned b, unsigned c)
+#endif
 {
 	if (Current == NULL) {
 		return(false);
 	}
 	int index;
 	Current->Get_Current_Map(&index);
+#ifdef RA2_MODERN_BUILD
+#else
 	MPlayerScoreType * stats = (MPlayerScoreType *)c;
+#endif
 	bool result = Current->Add_Score(a, b, stats[0], stats[1]);
 	if (index != (int)a || Field340) {
 		HWND dialog = GameoptWindow();
@@ -820,12 +827,20 @@ bool MPCooperative::SendCampaignPlayerAssignments(void)
 }
 
 // FUNCTION: GAMEMD 0x005C2A60
+#ifdef RA2_MODERN_BUILD
+void MPCooperative::ReceiveCampaignPlayerAssignments(unsigned a, char * assignments)
+#else
 void MPCooperative::ReceiveCampaignPlayerAssignments(unsigned a, unsigned b)
+#endif
 {
 	if (a != 1) {
 		return;
 	}
+#ifdef RA2_MODERN_BUILD
+	char * token = strtok(assignments, ",");
+#else
 	char * token = strtok((char *)b, ",");
+#endif
 	if (token == NULL) {
 		return;
 	}

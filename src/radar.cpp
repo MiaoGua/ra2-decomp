@@ -912,9 +912,17 @@ void RadarClass::Reposition_Sidebar(void)
 
 	ToolTip tip;
 	tip.ID = 242;
+#ifdef RA2_MODERN_BUILD
+	tip.Text = "Tip:BriefingButton";
+#else
 	tip.Text = (int)"Tip:BriefingButton";
+#endif
 	if (Session.Type != GAME_NORMAL) {
+#ifdef RA2_MODERN_BUILD
+		tip.Text = "Tip:DiplomacyButton";
+#else
 		tip.Text = (int)"Tip:DiplomacyButton";
+#endif
 	}
 	tip.Region.X = RadarStatics::Radar_BriefingControl.X;
 	tip.Region.Y = RadarStatics::Radar_BriefingControl.Y;
@@ -924,7 +932,11 @@ void RadarClass::Reposition_Sidebar(void)
 	ToolTips->Add(&tip);
 
 	tip.ID = 243;
+#ifdef RA2_MODERN_BUILD
+	tip.Text = "Tip:OptionsButton";
+#else
 	tip.Text = (int)"Tip:OptionsButton";
+#endif
 	tip.Region.X = RadarStatics::Radar_ShowMenuGadget.X;
 	tip.Region.Y = RadarStatics::Radar_ShowMenuGadget.Y;
 	tip.Region.Width = RadarStatics::Radar_ShowMenuGadget.Width;
@@ -1361,7 +1373,12 @@ Point2D RadarClass::Coord_To_Radar_Pixel(Coord const & coord, bool clip)
 // FUNCTION: GAMEMD 0x00655890
 int RadarTrackingStruct::Hash_Old(RadarTrackingStruct const & s)
 {
+#ifdef RA2_MODERN_BUILD
+	const unsigned __int64 address = reinterpret_cast<UINT_PTR>(s.Object);
+	return static_cast<unsigned>(address ^ (address >> 32)) + 251u * s.Position.X;
+#else
 	return(((unsigned int)s.Object) + 251 * s.Position.X);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x006558B0
@@ -2179,7 +2196,11 @@ int PlayerFlagControlID(int side);
 LRESULT SetCheckBoxArtVariant(HWND window, bool allied);
 namespace UI
 {
+#ifdef RA2_MODERN_BUILD
+INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 int StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 }
 void QueueAllianceChange(int);
 LRESULT EnableCheckBoxExtendedArt(HWND window, bool enabled);
@@ -2225,7 +2246,11 @@ INT_PTR CALLBACK Diplomacy_Dialog_Proc(HWND dialog, UINT message, WPARAM wparam,
 LRESULT CALLBACK Diplomacy_Dialog_Proc(HWND dialog, UINT message, WPARAM wparam, LPARAM lparam)
 #endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR handled = UI::StandardWndProc(dialog, message, wparam, lparam);
+#else
 	int handled = UI::StandardWndProc(dialog, message, wparam, lparam);
+#endif
 	if (handled) {
 		return handled;
 	}
@@ -2323,7 +2348,11 @@ LRESULT CALLBACK Diplomacy_Dialog_Proc(HWND dialog, UINT message, WPARAM wparam,
 		if (id == 0x423) {
 			if (!HIWORD(wparam)) {
 				KillTimer(dialog, 0);
+#ifdef RA2_MODERN_BUILD
+				*(int *)GetWindowLongPtr(dialog, DWLP_USER) = 0x423;
+#else
 				*(int *)GetWindowLong(dialog, DWL_USER) = 0x423;
+#endif
 			}
 		} else if (Is_Diplomacy_Control(DiplomacyAllianceIDs, id)) {
 			int code = HIWORD(wparam);
@@ -2493,7 +2522,11 @@ void RadarClass::Show_Diplomacy_Dialog(void)
 #endif
 	Keyboard->Clear();
 	if (dialog) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&result));
+#else
 		SetWindowLong(dialog, DWL_USER, (LONG)&result);
+#endif
 #ifdef RA2_MODERN_BUILD
 		OwnerDraw::Display_Dialog(dialog);
 #else

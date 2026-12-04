@@ -167,8 +167,14 @@ class EventClass
 			} FrameInfo;
 
 			struct {
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+				unsigned int Reserved;
+				unsigned int Size;
+				void * Pointer;
+#else
 				void * Pointer;
 				unsigned int Size;
+#endif
 			} Variable;
 
 			struct {
@@ -204,6 +210,20 @@ class EventClass
 		EventClass(int index, AnimType anim, HousesType owner, Coord const & coord);
 		EventClass(int index, unsigned char type, void *ptr, unsigned int size);
 
+#ifdef RA2_MODERN_BUILD
+#ifdef _WIN64
+		EventClass Wire_Image() const
+		{
+			EventClass result = *this;
+			if (Type == ADDPLAYER) {
+				memset(&result.Data, 0, sizeof(result.Data));
+				result.Data.Variable.Size = Data.Variable.Size;
+			}
+			return result;
+		}
+#endif
+#endif
+
 		void Execute(void);
 		void Schedule_Event_At_Head(void);
 
@@ -215,3 +235,10 @@ class EventClass
 		static char const * EventNames[LAST_EVENT];
 };
 #pragma pack(pop)
+
+#ifdef RA2_MODERN_BUILD
+static_assert(sizeof(EventClass) == 111 && offsetof(EventClass, Data) == 7);
+static_assert(sizeof(EventClass::EventData::MegaMissionData) == 23);
+static_assert(sizeof(EventClass::Data.FrameInfo) == 7);
+static_assert(offsetof(EventClass, Data.Variable.Size) == 11);
+#endif

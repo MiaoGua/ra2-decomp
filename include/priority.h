@@ -8,6 +8,9 @@
 #include "dbgprint.h"
 
 #include <climits>
+#ifdef RA2_MODERN_BUILD
+#include <cstdint>
+#endif
 #include <objidl.h>
 
 #define PARENT(index) (index >> 1)
@@ -49,15 +52,24 @@ class PriorityQueueClass
 
 		T ** Heap;
 
+#ifdef RA2_MODERN_BUILD
+		uintptr_t MaxNodePointer;
+		uintptr_t MinNodePointer;
+#else
 		unsigned MaxNodePointer;
 		unsigned MinNodePointer;
+#endif
 };
 
 template<typename T>
 PriorityQueueClass<T>::PriorityQueueClass(int size)
 {
 	MaxNodePointer = 0;
+#ifdef RA2_MODERN_BUILD
+	MinNodePointer = UINTPTR_MAX;
+#else
 	MinNodePointer = UINT_MAX;
+#endif
 	ActiveCount = 0;
 	Size = size;
 	Heap = new T * [size + 1]();
@@ -104,12 +116,22 @@ inline bool PriorityQueueClass<T>::Insert(T & node)
 	Heap[index] = &node;
 	ActiveCount++;
 
+#ifdef RA2_MODERN_BUILD
+	if (reinterpret_cast<uintptr_t>(&node) > MaxNodePointer) {
+		MaxNodePointer = reinterpret_cast<uintptr_t>(&node);
+#else
 	if ((unsigned)&node > MaxNodePointer) {
 		MaxNodePointer = (unsigned)&node;
+#endif
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (reinterpret_cast<uintptr_t>(&node) < MinNodePointer) {
+		MinNodePointer = reinterpret_cast<uintptr_t>(&node);
+#else
 	if ((unsigned)&node < MinNodePointer) {
 		MinNodePointer = (unsigned)&node;
+#endif
 	}
 
 	return(true);
@@ -173,7 +195,11 @@ inline bool PriorityQueueClass <T>::Remove_Matching(T const & item)
 					}
 					Heap[index] = last;
 					for (int i = 1; i <= ActiveCount; i++) {
+#ifdef RA2_MODERN_BUILD
+						if (reinterpret_cast<uintptr_t>(Heap[i]) < MinNodePointer || reinterpret_cast<uintptr_t>(Heap[i]) > MaxNodePointer) {
+#else
 						if ((unsigned)Heap[i] < MinNodePointer || (unsigned)Heap[i] > MaxNodePointer) {
+#endif
 							volatile int div_zero = 0;
 							div_zero = 1 / div_zero;
 						}
@@ -182,7 +208,11 @@ inline bool PriorityQueueClass <T>::Remove_Matching(T const & item)
 					Heap[index] = last;
 					Heapify(index);
 					for (int i = 1; i <= ActiveCount; i++) {
+#ifdef RA2_MODERN_BUILD
+						if (reinterpret_cast<uintptr_t>(Heap[i]) < MinNodePointer || reinterpret_cast<uintptr_t>(Heap[i]) > MaxNodePointer) {
+#else
 						if ((unsigned)Heap[i] < MinNodePointer || (unsigned)Heap[i] > MaxNodePointer) {
+#endif
 							volatile int div_zero = 0;
 							div_zero = 1 / div_zero;
 						}

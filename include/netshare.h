@@ -14,7 +14,11 @@ class HouseClass;
 
 int ODMessageBox(const wchar_t *text, int type, bool (*callback)(void), bool large = false);
 int ODMessageBox(const char *text, int type, bool (*callback)(void), bool large = false);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK ODMessageBox_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 int CALLBACK ODMessageBox_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 #ifdef RA2_MODERN_BUILD
 void __fastcall Enable_Local_Lobby_Options(HWND dialog, bool enable);

@@ -65,8 +65,16 @@ void __fastcall Update_Visible_Surface_Call(bool flag, Surface * surface, bool o
 void __fastcall Load_Mission_Score_Art(int side);
 void Free_Mission_Score_Art(void);
 void __fastcall Draw_Mission_Score_Screen(Surface * surface, Rect const * rect);
+#ifdef RA2_MODERN_BUILD
+INT_PTR __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus);
+#else
 int __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus);
+#endif
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 #ifndef RA2_MODERN_BUILD
 int __fastcall UI_StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 #endif
@@ -133,17 +141,25 @@ extern HouseClass ** House_ArrayItems;
 extern int House_ArrayCount;
 
 // FUNCTION: GAMEMD 0x006C8FF0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 #ifdef RA2_MODERN_BUILD
-	int handled = UI::StandardWndProc(window, message, wparam, lparam);
+	INT_PTR handled = UI::StandardWndProc(window, message, wparam, lparam);
 #else
 	int handled = UI_StandardWndProc(window, message, wparam, lparam);
 #endif
 	if (handled) {
 		return handled;
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR * result = (INT_PTR *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	int * result = (int *)GetWindowLong(window, 8);
+#endif
 	switch (message) {
 	case WM_COMMAND:
 		if (LOWORD(wparam) == 0x423) {

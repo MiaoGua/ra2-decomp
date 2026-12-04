@@ -33,12 +33,20 @@
 #define LS(name, line) StringTable::LoadString(name, NULL, "D:\\ra2mdpost\\PhoneEd.cpp", line)
 wchar_t * __fastcall wcstrim(wchar_t * buffer);
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 }
 extern int __cdecl Phone_Compare(const void *p1, const void *p2);
 class PhoneEntryEdit
 {
+#ifdef RA2_MODERN_BUILD
+		friend INT_PTR CALLBACK Edit_Phone_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 		friend BOOL CALLBACK Edit_Phone_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 	public:
 		PhoneEntryEdit(void) {};
 		bool Dialog(PhoneEntryClass *phone);
@@ -51,8 +59,13 @@ class PhoneEntryEdit
 		PhoneEntryClass * Phone;
 		SerialSettingsType TempSettings;
 };
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Phone_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+INT_PTR CALLBACK Edit_Phone_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Phone_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 BOOL CALLBACK Edit_Phone_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 // SYNTHETIC: GAMEMD 0x00630980 SYMBOL
 // _$E9
 
@@ -95,7 +108,11 @@ bool PhoneEdit::Dialog(void)
 
 		Changed = false;
 		RC = -1;
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(_Dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(this));
+#else
 		SetWindowLong(_Dialog, DWL_USER, (LONG)this);
+#endif
 
 		Build_Phone_Listbox();
 
@@ -121,14 +138,26 @@ bool PhoneEdit::Dialog(void)
 }
 
 // FUNCTION: GAMEMD 0x00630C10
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Phone_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Phone_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	HWND handle;
 
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 
 	if (rc == 0) {
+#ifdef RA2_MODERN_BUILD
+		PhoneEdit * _this = (PhoneEdit *)GetWindowLongPtr(window, DWLP_USER);
+#else
 		PhoneEdit * _this = (PhoneEdit *)GetWindowLong(window, DWL_USER);
+#endif
 
 		switch (message) {
 		case OD_SUBCLASSED:
@@ -464,7 +493,11 @@ bool PhoneEntryEdit::Dialog(PhoneEntryClass *phone)
 
 		Phone = phone;
 		RC = -1;
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(_Dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(this));
+#else
 		SetWindowLong(_Dialog, DWL_USER, (LONG)this);
+#endif
 
 		Init();
 
@@ -485,16 +518,28 @@ bool PhoneEntryEdit::Dialog(PhoneEntryClass *phone)
 }
 
 // FUNCTION: GAMEMD 0x00631760
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Edit_Phone_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Edit_Phone_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	wchar_t buffer[64];
 
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc;
 
 	rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 
 	if (rc == 0) {
+#ifdef RA2_MODERN_BUILD
+		PhoneEntryEdit * _this = (PhoneEntryEdit *)GetWindowLongPtr(window, DWLP_USER);
+#else
 		PhoneEntryEdit * _this = (PhoneEntryEdit *)GetWindowLong(window, DWL_USER);
+#endif
 
 		switch (message) {
 		case OD_SUBCLASSED:

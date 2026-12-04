@@ -46,7 +46,11 @@ long __cdecl Play_Audio_Handler(VQAHandleP *vqap);
 long __cdecl Pause_Audio_Handler(VQAHandleP *vqap);
 long __cdecl Resume_Audio_Handler(VQAHandleP *vqap);
 long __cdecl Load_Audio_Handler(VQAHandleP *vqap, void *buffer, long nbytes);
+#ifdef RA2_MODERN_BUILD
+void CALLBACK AudioCallback(UINT uTimerID, UINT, DWORD_PTR dwUser, DWORD_PTR, DWORD_PTR);
+#else
 void CALLBACK AudioCallback(UINT uTimerID, UINT, DWORD dwUser, DWORD, DWORD);
+#endif
 
 inline unsigned long Get_Playback_Position(VQAHandle *vqa, Ahandle *audio, VQAConfig *config)
 {
@@ -298,13 +302,22 @@ long __cdecl Open_Audio_Handler(VQAHandleP *vqap, AhandleInitParams *params, lon
 		handle->Channels = params->Channels;
 		handle->BitsPerSample = params->BitsPerSample;
 		handle->InitFlags = params->Flags;
+#ifdef RA2_MODERN_BUILD
+		_AHandleCallbackFunc1 = params->Callback1;
+		_AHandleCallbackFunc2 = params->Callback2;
+#else
 		_AHandleCallbackFunc1 = (AHANDLE_CALLBACK_1)params->Callback1;
 		_AHandleCallbackFunc2 = (AHANDLE_CALLBACK_2)params->Callback2;
+#endif
 
 		DebugString("Calling timeBeginPeriod\n");
 		if (timeBeginPeriod(1000/VQA_TIMETICKS) != TIMERR_NOCANDO) {
 			DebugString("Creating VQ audio timer thread\n");
+#ifdef RA2_MODERN_BUILD
+			handle->TimerHandle = timeSetEvent ( 1000/VQA_TIMETICKS , 1 , AudioCallback , reinterpret_cast<DWORD_PTR>(vqap) , TIME_PERIODIC);
+#else
 			handle->TimerHandle = timeSetEvent ( 1000/VQA_TIMETICKS , 1 , AudioCallback , (DWORD)vqap , TIME_PERIODIC);
+#endif
 			DebugString("VQ audio handler opened OK\n");
 			if (handle->TimerHandle != 0) {
 				return(VQAERR_NONE);
@@ -390,8 +403,13 @@ long __cdecl Start_Audio_Handler(VQAHandleP *vqap)
 		return(VQAERR_AUDIO);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	_AHandleCallbackFunc1(vqap);
+	_AHandleCallbackFunc1(vqap);
+#else
 	_AHandleCallbackFunc1((VQAHandle *)vqap);
 	_AHandleCallbackFunc1((VQAHandle *)vqap);
+#endif
 	audio->AudioBufWriteIndex = 0;
 	audio->EndLastAudioChunk = 0;
 	audio->ChunksMovedToAudioBuffer = 0;
@@ -516,7 +534,11 @@ long __cdecl Stop_Audio_Handler(VQAHandleP *vqap)
 }
 
 // FUNCTION: GAMEMD 0x004123A0
+#ifdef RA2_MODERN_BUILD
+void CALLBACK AudioCallback ( UINT uTimerID, UINT, DWORD_PTR dwUser, DWORD_PTR, DWORD_PTR )
+#else
 void CALLBACK AudioCallback ( UINT uTimerID, UINT, DWORD dwUser, DWORD, DWORD )
+#endif
 {
 	Ahandle  	*audio;
 	DWORD			play_cursor;
@@ -573,14 +595,22 @@ void CALLBACK AudioCallback ( UINT uTimerID, UINT, DWORD dwUser, DWORD, DWORD )
 	}
 
 	if (write_more == true) {
+#ifdef RA2_MODERN_BUILD
+		_AHandleCallbackFunc2(vqap, audio->AudioBuf[audio->AudioBufWriteIndex]);
+#else
 		_AHandleCallbackFunc2((VQAHandle *)vqa, audio->AudioBuf[audio->AudioBufWriteIndex]);
+#endif
 		audio->ChunksMovedToAudioBuffer++;
 		int index = audio->AudioBufWriteIndex + 1;
 		if (index >= Ahandle::MAX_BUFFERS) {
 			index = 0;
 		}
 		audio->AudioBufInUse[audio->AudioBufWriteIndex] = FALSE;
+#ifdef RA2_MODERN_BUILD
+		_AHandleCallbackFunc1(vqap);
+#else
 		_AHandleCallbackFunc1((VQAHandle *)vqa);
+#endif
 
 		if (audio->AudioBufInUse[index]) {
 			audio->AudioBufWriteIndex = index;

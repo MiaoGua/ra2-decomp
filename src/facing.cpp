@@ -80,7 +80,11 @@ static bool Any_Locked(void)
 void Dump_Exception_Info(EXCEPTION_POINTERS * e_info);
 
 // FUNCTION: GAMEMD 0x004C83E0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Exception_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 int CALLBACK Exception_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	switch (message) {
 		case WM_INITDIALOG:
@@ -177,9 +181,87 @@ int Exception_Dialog(void)
 #include "globals.h"
 #include "geometry.h"
 #include <imagehlp.h>
+#ifdef RA2_MODERN_BUILD
+#ifdef _WIN64
+#include <cstdio>
+#endif
+#endif
 
 const char * Get_CPU_Type_Name(void);
 
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+static void Add_Txt(char const *txt);
+
+static void Dump_Exception_x64(EXCEPTION_POINTERS const & exception, char const *description)
+{
+	HANDLE process = GetCurrentProcess();
+	CONTEXT context = *exception.ContextRecord;
+	char line[1024];
+	Add_Txt(description);
+	Add_Txt("\r\n");
+	if (exception.ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION &&
+		exception.ExceptionRecord->NumberParameters >= 2) {
+		auto const *info = exception.ExceptionRecord->ExceptionInformation;
+		auto access = info[0] == 8 ? "executed" : (info[0] == 1 ? "written" : "read");
+		snprintf(line, sizeof(line), "Access address: %016llX (%s)\r\n", info[1], access);
+		Add_Txt(line);
+	}
+	snprintf(line, sizeof(line),
+		"Version %s\r\nRIP:%016llX RSP:%016llX RBP:%016llX\r\n"
+		"RAX:%016llX RBX:%016llX RCX:%016llX RDX:%016llX\r\n"
+		"RSI:%016llX RDI:%016llX R8:%016llX R9:%016llX\r\n"
+		"R10:%016llX R11:%016llX R12:%016llX R13:%016llX\r\n"
+		"R14:%016llX R15:%016llX EFlags:%08lX\r\n",
+		Version_Name(), context.Rip, context.Rsp, context.Rbp,
+		context.Rax, context.Rbx, context.Rcx, context.Rdx,
+		context.Rsi, context.Rdi, context.R8, context.R9,
+		context.R10, context.R11, context.R12, context.R13,
+		context.R14, context.R15, context.EFlags);
+	Add_Txt(line);
+
+	HMODULE library = LoadLibraryExW(L"dbghelp.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+	if (!library) return;
+	auto initialize = reinterpret_cast<decltype(&SymInitialize)>(GetProcAddress(library, "SymInitialize"));
+	auto cleanup = reinterpret_cast<decltype(&SymCleanup)>(GetProcAddress(library, "SymCleanup"));
+	auto resolve = reinterpret_cast<decltype(&SymFromAddr)>(GetProcAddress(library, "SymFromAddr"));
+	auto walk = reinterpret_cast<decltype(&StackWalk64)>(GetProcAddress(library, "StackWalk64"));
+	auto table = reinterpret_cast<decltype(&SymFunctionTableAccess64)>(GetProcAddress(library, "SymFunctionTableAccess64"));
+	auto base = reinterpret_cast<decltype(&SymGetModuleBase64)>(GetProcAddress(library, "SymGetModuleBase64"));
+	if (initialize && cleanup && initialize(process, nullptr, TRUE)) {
+		STACKFRAME64 frame{};
+		frame.AddrPC = {context.Rip, 0, AddrModeFlat};
+		frame.AddrStack = {context.Rsp, 0, AddrModeFlat};
+		frame.AddrFrame = {context.Rbp, 0, AddrModeFlat};
+		Add_Txt("Stack:\r\n");
+		auto append_frame = [&](DWORD64 pc) {
+			SYMBOL_INFO_PACKAGE symbol{};
+			symbol.si.SizeOfStruct = sizeof(SYMBOL_INFO);
+			symbol.si.MaxNameLen = MAX_SYM_NAME;
+			DWORD64 offset = 0;
+			if (resolve && resolve(process, pc, &offset, &symbol.si)) {
+				snprintf(line, sizeof(line), "%016llX  %s + %llX\r\n", pc, symbol.si.Name, offset);
+			} else {
+				snprintf(line, sizeof(line), "%016llX\r\n", pc);
+			}
+			Add_Txt(line);
+		};
+		append_frame(frame.AddrPC.Offset);
+		for (int depth = 0; depth < 64 && walk && table && base; ++depth) {
+			DWORD64 pc = frame.AddrPC.Offset;
+			DWORD64 sp = frame.AddrStack.Offset;
+			if (!walk(IMAGE_FILE_MACHINE_AMD64, process, GetCurrentThread(), &frame,
+				&context, nullptr, table, base, nullptr) || !frame.AddrPC.Offset) break;
+			if (frame.AddrPC.Offset == pc && frame.AddrStack.Offset == sp) {
+				if (depth == 0) continue;
+				break;
+			}
+			append_frame(frame.AddrPC.Offset);
+		}
+		cleanup(process);
+	}
+	FreeLibrary(library);
+}
+#else
 typedef BOOL  (WINAPI *SymCleanupType) (HANDLE hProcess);
 typedef BOOL  (WINAPI *SymGetSymFromAddrType) (HANDLE hProcess, DWORD Address, LPDWORD Displacement, PIMAGEHLP_SYMBOL Symbol);
 typedef BOOL  (WINAPI *SymInitializeType) (HANDLE hProcess, LPSTR UserSearchPath, BOOL fInvadeProcess);
@@ -216,12 +298,15 @@ static char const *ImagehelpFunctionNames[] =
 	NULL
 };
 
+#endif
+
 static void Add_Txt(char const *txt)
 {
 	if (lstrlen(ExceptionText) + lstrlen(txt) < EH_BUFFER_SIZE - 1) {
 		lstrcat(ExceptionText, txt);
 	}
 }
+
 
 // FUNCTION: GAMEMD 0x004C85E0
 void Dump_Exception_Info(EXCEPTION_POINTERS *e_info)
@@ -276,6 +361,12 @@ void Dump_Exception_Info(EXCEPTION_POINTERS *e_info)
 
 	DebugString("Dump exception info\n");
 
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+	ExceptionText[0] = 0;
+	size_t code = 0;
+	while (_codes[code] != 0xffffffff && _codes[code] != e_info->ExceptionRecord->ExceptionCode) ++code;
+	Dump_Exception_x64(*e_info, _code_txt[code]);
+#else
 	char scrap[256];
 
 	memset(ExceptionText, 0, sizeof(ExceptionText));
@@ -499,6 +590,7 @@ void Dump_Exception_Info(EXCEPTION_POINTERS *e_info)
 	}
 
 	Add_Txt("\r\n\r\n");
+#endif
 }
 
 
@@ -524,7 +616,11 @@ int Exception_Handler(int exception_code, EXCEPTION_POINTERS *e_info)
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (Any_Locked() && WinVersion.Is_Win9x() || GetCurrentThreadId() != MainThread) {
+#else
 	if (Any_Locked() && WinVersion.Is_Win9x() || GetCurrentThreadId() != (DWORD)MainThread) {
+#endif
 		DebugString("Can't bring up exception dialog due to Win16 mutex or threading issues\n");
 		return(EXCEPTION_CONTINUE_SEARCH);
 	}

@@ -54,7 +54,11 @@ void Send_Join_Queries(int gamenow, int playernow, int chatnow, int init = 0);
 
 static void Get_Join_Responses(void);
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK MPlayer_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK MPlayer_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 bool Net2ReadyToGo(int load_game);
 
@@ -707,7 +711,11 @@ namespace UI {
 	void RegisterWindow(HWND window, int id);
 }
 namespace Game { extern int ObserverMode; }
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK MPlayer_Game_List_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK MPlayer_Game_List_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 #ifndef RA2_MODERN_BUILD
 bool __fastcall Set_Scenario_Info_From_Index_Out_Of_Line(int slot);
 #endif
@@ -718,7 +726,11 @@ int __fastcall Peek_Windows_Message(MSG * msg, HWND window, unsigned int filter_
 void __cdecl DebugString(char const * format, ...);
 int __fastcall Request_To_Join(int index, char flag);
 void __fastcall Unjoin_Game(int game_index);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 void Load_Game_Setup_Art(void);
 void Free_Game_Setup_Art(void);
 void Send_Start_Reminder(void);
@@ -1388,7 +1400,11 @@ extern wchar_t Net_LobbyCommaDelimiter[];
 extern bool NetDlg_HostAsObserver;
 
 // FUNCTION: GAMEMD 0x005DDBD0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK MPlayer_Game_List_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK MPlayer_Game_List_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	switch (message) {
 	case OD_SUBCLASSED: {
@@ -1676,7 +1692,11 @@ void __fastcall SendPublicGameopts(char const * options);
 int __fastcall Control_Slot(int id);
 wchar_t const * __fastcall GetPlayerColorTooltip(int color);
 wchar_t const * __fastcall Side_Name(int side);
+#ifdef RA2_MODERN_BUILD
+LRESULT __fastcall Get_Combo_Selection_Data(HWND dialog, int id, int index);
+#else
 int __fastcall Get_Combo_Selection_Data(HWND dialog, int id, int index);
+#endif
 wchar_t const * __fastcall Entry_Type_Name(NodeNameType * slot);
 extern bool MP_LobbyCanAcceptMap;
 extern bool Net2GameStarted;
@@ -1707,7 +1727,11 @@ void Send_Slot_Names(void);
 namespace UI { void __fastcall CenterWindow(HWND window); }
 void __fastcall PumpGameopts(bool force, bool now);
 namespace Randomizer { extern Random2Class Global; }
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 extern int MP_ObserverSlotIndex;
 extern bool IsRandomMap;
 
@@ -1720,7 +1744,11 @@ static inline int Net2_Spot_Limit(int count)
 }
 
 // FUNCTION: GAMEMD 0x005DE520
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message != OD_SUBCLASSED) {
 		Options_Dialog_Proc(window, message, wparam, lparam);
@@ -2032,7 +2060,11 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 }
 
 // FUNCTION: GAMEMD 0x005DF180
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (!Net2GameStarted) {
 		switch (message) {
@@ -3068,7 +3100,11 @@ static void Get_Join_Responses(void)
 HWND WS_Top_Window(void);
 
 // FUNCTION: GAMEMD 0x005E1CA0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK MPlayer_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK MPlayer_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	switch (message) {
 	case WM_DESTROY:

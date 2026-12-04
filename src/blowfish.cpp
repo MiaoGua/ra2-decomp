@@ -146,7 +146,7 @@ bool Bit_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 			if (DepthBuffer != NULL) {
 #ifdef RA2_MODERN_BUILD
 				zbuffer_offset = (zbuffer_offset + static_cast<uintptr_t>(2 * srect.Height)) - static_cast<uintptr_t>(2 * DepthBuffer->Get_Buffer_Width());
-				zbuffer_offset = DepthBuffer->Wrap_Overflow(static_cast<unsigned int>(zbuffer_offset));
+				zbuffer_offset = DepthBuffer->Wrap_Overflow(zbuffer_offset);
 #else
 				zbuffer_offset = (zbuffer_offset + 2 * srect.Height) - 2 * DepthBuffer->Get_Buffer_Width();
 				zbuffer_offset = DepthBuffer->Wrap_Overflow(zbuffer_offset);
@@ -156,7 +156,7 @@ bool Bit_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 			if (AlphaBuffer != NULL) {
 #ifdef RA2_MODERN_BUILD
 				abuffer_offset = (abuffer_offset + static_cast<uintptr_t>(2 * srect.Height)) - static_cast<uintptr_t>(2 * AlphaBuffer->Get_Buffer_Width());
-				abuffer_offset = AlphaBuffer->Wrap_Overflow(static_cast<unsigned int>(abuffer_offset));
+				abuffer_offset = AlphaBuffer->Wrap_Overflow(abuffer_offset);
 #else
 				abuffer_offset = (abuffer_offset + 2 * srect.Height) - 2 * AlphaBuffer->Get_Buffer_Width();
 				abuffer_offset = AlphaBuffer->Wrap_Overflow(abuffer_offset);
@@ -177,7 +177,7 @@ bool Bit_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 				if (DepthBuffer != NULL) {
 #ifdef RA2_MODERN_BUILD
 					zbuffer_offset += static_cast<uintptr_t>(static_cast<intptr_t>(2 * zbuffer_pitch));
-					zbuffer_offset = DepthBuffer->Wrap_Underflow(static_cast<unsigned int>(zbuffer_offset));
+					zbuffer_offset = DepthBuffer->Wrap_Underflow(zbuffer_offset);
 #else
 					zbuffer_offset += 2 * zbuffer_pitch;
 					zbuffer_offset = DepthBuffer->Wrap_Underflow(zbuffer_offset);
@@ -191,7 +191,7 @@ bool Bit_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 				if (AlphaBuffer != NULL) {
 #ifdef RA2_MODERN_BUILD
 					abuffer_offset += static_cast<uintptr_t>(static_cast<intptr_t>(2 * abuffer_pitch));
-					abuffer_offset = AlphaBuffer->Wrap_Underflow(static_cast<unsigned int>(abuffer_offset));
+					abuffer_offset = AlphaBuffer->Wrap_Underflow(abuffer_offset);
 #else
 					abuffer_offset += 2 * abuffer_pitch;
 					abuffer_offset = AlphaBuffer->Wrap_Underflow(abuffer_offset);
@@ -211,7 +211,7 @@ bool Bit_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 				if (DepthBuffer != NULL) {
 #ifdef RA2_MODERN_BUILD
 					zbuffer_offset += static_cast<uintptr_t>(static_cast<intptr_t>(2 * zbuffer_pitch));
-					zbuffer_offset = DepthBuffer->Wrap_Overflow(static_cast<unsigned int>(zbuffer_offset));
+					zbuffer_offset = DepthBuffer->Wrap_Overflow(zbuffer_offset);
 #else
 					zbuffer_offset += 2 * zbuffer_pitch;
 					zbuffer_offset = DepthBuffer->Wrap_Overflow(zbuffer_offset);
@@ -225,7 +225,7 @@ bool Bit_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 				if (AlphaBuffer != NULL) {
 #ifdef RA2_MODERN_BUILD
 					abuffer_offset += static_cast<uintptr_t>(static_cast<intptr_t>(2 * abuffer_pitch));
-					abuffer_offset = AlphaBuffer->Wrap_Overflow(static_cast<unsigned int>(abuffer_offset));
+					abuffer_offset = AlphaBuffer->Wrap_Overflow(abuffer_offset);
 #else
 					abuffer_offset += 2 * abuffer_pitch;
 					abuffer_offset = AlphaBuffer->Wrap_Overflow(abuffer_offset);
@@ -360,7 +360,7 @@ bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 		if (DepthBuffer != NULL) {
 #ifdef RA2_MODERN_BUILD
 			zbuffer_offset += static_cast<uintptr_t>(2 * zbuffer_pitch);
-			zbuffer_offset = DepthBuffer->Wrap_Overflow(static_cast<unsigned int>(zbuffer_offset));
+			zbuffer_offset = DepthBuffer->Wrap_Overflow(zbuffer_offset);
 #else
 			zbuffer_offset += 2 * zbuffer_pitch;
 			zbuffer_offset = DepthBuffer->Wrap_Overflow(zbuffer_offset);
@@ -376,7 +376,7 @@ bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect, Surfa
 			}
 #ifdef RA2_MODERN_BUILD
 			abuffer_offset += static_cast<uintptr_t>(2 * abuffer_pitch);
-			abuffer_offset = AlphaBuffer->Wrap_Overflow(static_cast<unsigned int>(abuffer_offset));
+			abuffer_offset = AlphaBuffer->Wrap_Overflow(abuffer_offset);
 #else
 			abuffer_offset += 2 * abuffer_pitch;
 			abuffer_offset = AlphaBuffer->Wrap_Overflow(abuffer_offset);

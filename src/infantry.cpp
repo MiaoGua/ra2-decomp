@@ -3905,7 +3905,11 @@ void InfantryClass::No_Op(int)
 }
 
 // FUNCTION: GAMEMD 0x00522A60
+#ifdef RA2_MODERN_BUILD
+bool InfantryClass::INoticeSink_Unknown(DWORD unknown, DWORD_PTR unknown2)
+#else
 bool InfantryClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
+#endif
 {
 	if ((Class->BalloonHover || Class->JumpJet) && unknown == 0x117b && HasAnyLink()) {
 		Transmit_Message((RadioMessageType)8);

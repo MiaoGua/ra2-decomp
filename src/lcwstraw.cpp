@@ -130,7 +130,11 @@ unsigned long __cdecl LCW_Uncompress (void * source, void * dest, unsigned long 
 					word_data  = (word_data << 24) + (word_data << 16) + (word_data << 8) + word_data;
 					source_ptr += 3;
 
+#ifdef RA2_MODERN_BUILD
+					copy_ptr = dest_ptr + 4 - (reinterpret_cast<uintptr_t>(dest_ptr) & 0x3);
+#else
 					copy_ptr = dest_ptr + 4 - ((unsigned) dest_ptr & 0x3);
+#endif
 					count -= (copy_ptr - dest_ptr);
 					while (dest_ptr < copy_ptr) *dest_ptr++ = data;
 

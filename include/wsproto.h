@@ -79,7 +79,11 @@ class WinsockInterfaceClass {
 			return(false);
 		};
 
+#ifdef RA2_MODERN_BUILD
+		virtual int Message_Handler(HWND, UINT, WPARAM, LPARAM) {
+#else
 		virtual int Message_Handler(HWND, UINT, UINT, LONG) {
+#endif
 			return(1);
 		}
 

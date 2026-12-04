@@ -85,7 +85,11 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual DirType Fire_Direction(void) const override;
 		virtual FireErrorType Can_Fire(AbstractClass * target, int which, bool check_range) const override;
 		virtual bool Should_Delete_Off_Map(void) override;
+#ifdef RA2_MODERN_BUILD
+		virtual bool INoticeSink_Unknown(DWORD unknown, DWORD_PTR unknown2) override;
+#else
 		virtual bool INoticeSink_Unknown(DWORD unknown, DWORD unknown2) override;
+#endif
 
 		AbstractClass * New_LZ(AbstractClass * oldlz) const;
 
@@ -112,7 +116,11 @@ class AircraftClass : public FootClass, public IFlyControl
 		void Drop_Off_Cargo(void);
 		virtual void AI(void) override;
 		virtual bool Enter_Idle_Mode(bool initial = false, bool = true) override;
+#ifdef RA2_MODERN_BUILD
+		virtual RadioMessageType Receive_Message(RadioClass * from, RadioMessageType message, intptr_t & param) override;
+#else
 		virtual RadioMessageType Receive_Message(RadioClass * from, RadioMessageType message, int & param) override;
+#endif
 		virtual void Scatter(Coord const & threat, bool forced=false, bool nokidding=false) override;
 
 #ifdef _DEBUG

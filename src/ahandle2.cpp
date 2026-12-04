@@ -259,7 +259,11 @@ HRESULT AircraftTrackerClass::Load(IStream * stream)
 			TrackerVectors[i].Add(techno);
 		}
 		for (j = 0; j < count; j++) {
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+			Swizzle_Pointer(&TrackerVectors[i][j]);
+#else
 			Swizzler.Swizzle((void **)&TrackerVectors[i][j]);
+#endif
 		}
 	}
 	return(S_OK);

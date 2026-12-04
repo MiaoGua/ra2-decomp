@@ -49,7 +49,11 @@ class AbstractClass : public IPersistStream, public IRTTITypeInfo, public INotic
 		unsigned char : 8;
 		unsigned char : 8;
 		unsigned char : 8;
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+		void *unknown_18;
+#else
 		int unknown_18;
+#endif
 
 		LONG RefCount;
 
@@ -71,7 +75,11 @@ class AbstractClass : public IPersistStream, public IRTTITypeInfo, public INotic
 		virtual int STDMETHODCALLTYPE What_Am_I(void) const override;
 		virtual int STDMETHODCALLTYPE Fetch_ID(void) const override;
 		virtual void STDMETHODCALLTYPE Create_ID(void) override;
+#ifdef RA2_MODERN_BUILD
+		virtual bool INoticeSink_Unknown(DWORD unknown, DWORD_PTR unknown2) override;
+#else
 		virtual bool INoticeSink_Unknown(DWORD unknown, DWORD unknown2) override;
+#endif
 		virtual void Set_Callback(INoticeSink * callback) override;
 
 		virtual void Init(void);

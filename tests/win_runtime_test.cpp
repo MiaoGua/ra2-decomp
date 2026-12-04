@@ -7,6 +7,14 @@
 #include "audplay.h"
 #include "audtimer.h"
 #include "blowfish.h"
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+#include "abuffer.h"
+#include "zbuffer.h"
+#include "event.h"
+#include "fly.h"
+#include <memory>
+LRESULT CALLBACK Windows_Procedure(HWND, UINT, WPARAM, LPARAM);
+#endif
 #include "cd.h"
 #include "cdfile.h"
 #include "gametime.h"
@@ -427,7 +435,11 @@ bool Test_LAA_HighBit_Pointer_Safety(void)
 	LONG fetched_id = 0;
 	void * high_ptr = reinterpret_cast<void *>(static_cast<uintptr_t>(0x9ABCDEF0U));
 	TEST_CHECK(swizzler.Fetch_Swizzle_ID(high_ptr, &fetched_id) == S_OK, "Fetch_Swizzle_ID failed");
+#ifdef _WIN64
+	TEST_CHECK(fetched_id != 0, "Fetch_Swizzle_ID returned the null ID");
+#else
 	TEST_CHECK(static_cast<DWORD>(fetched_id) == 0x9ABCDEF0U, "Fetch_Swizzle_ID mangled high-bit address");
+#endif
 
 	// Verify unsigned HWND > 1 check passes for high-bit handles.
 	HWND high_hwnd = reinterpret_cast<HWND>(static_cast<uintptr_t>(0x80012340U));
@@ -436,6 +448,150 @@ bool Test_LAA_HighBit_Pointer_Safety(void)
 	std::printf("  PASS\n");
 	return true;
 }
+
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+struct ReleasePage {
+	void operator()(void *page) const { VirtualFree(page, 0, MEM_RELEASE); }
+};
+
+template<class Ring>
+bool Check_High_Ring()
+{
+	Ring ring(Rect(0, 0, 8, 4));
+	uintptr_t start = ring.Get_Buffer_Offset(Point2D(0, 0));
+	uintptr_t end = ring.Get_Buffer_End();
+	TEST_CHECK(start > 0x100000000ULL && end - start == 64, "Ring allocation must be above 4 GiB");
+	TEST_CHECK(ring.Wrap_Overflow(end + 2) == start + 2 && ring.Wrap_Underflow(start - 2) == end - 2,
+		"Ring address wrap lost high bits");
+	ring.Set(end - 4, 2, 0x35da);
+	TEST_CHECK(*reinterpret_cast<unsigned short *>(end - 4) == 0x35da &&
+		*reinterpret_cast<unsigned short *>(end - 2) == 0x35da, "Ring write lost address or width");
+	ring.Pan(0, -1, 0x4617);
+	TEST_CHECK(ring.Get_Buffer_Offset(Point2D(0, 0)) == end - 16 &&
+		*reinterpret_cast<unsigned short *>(end - 2) == 0x4617, "Ring negative pan failed");
+	return true;
+}
+
+bool Test_Native64_Pointers()
+{
+	std::printf("[TEST 10] Native x64 >4 GiB swizzle, ring buffers, WNDPROC and wire layout...\n");
+
+	using Page = std::unique_ptr<void, ReleasePage>;
+	Page first(VirtualAlloc(nullptr, 4096, MEM_RESERVE | MEM_COMMIT | MEM_TOP_DOWN, PAGE_READWRITE));
+	uintptr_t high = reinterpret_cast<uintptr_t>(first.get());
+	constexpr uintptr_t step = 0x100000000ULL;
+	TEST_CHECK(high > step, "Allocate a real page above 4 GiB");
+	Page second;
+	for (uintptr_t i = 1; i <= 64 && high > (i + 1) * step && !second; ++i) {
+		second.reset(VirtualAlloc(reinterpret_cast<void *>(high - i * step), 4096,
+			MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+	}
+	TEST_CHECK(second && static_cast<DWORD>(high) == static_cast<DWORD>(reinterpret_cast<uintptr_t>(second.get())),
+		"Allocate two pages above 4 GiB with identical low 32 bits");
+
+	SwizzleManagerClass writer;
+	LONG first_id, second_id, repeated;
+	TEST_CHECK(writer.Fetch_Swizzle_ID(first.get(), &first_id) == S_OK &&
+		writer.Fetch_Swizzle_ID(second.get(), &second_id) == S_OK &&
+		writer.Fetch_Swizzle_ID(first.get(), &repeated) == S_OK &&
+		first_id && second_id && first_id != second_id && repeated == first_id, "Stable distinct COM save IDs");
+	SwizzleManagerClass reader;
+	void *slots[] = { first.get(), second.get(), first.get(),
+		reinterpret_cast<void *>(static_cast<uintptr_t>(first_id)),
+		reinterpret_cast<void *>(static_cast<uintptr_t>(second_id)) };
+	for (void *&slot : slots) {
+		TEST_CHECK(reader.Swizzle(&slot) == S_OK && slot == nullptr, "Queue a native or compact fixup");
+	}
+	TEST_CHECK(reader.Announce_Native(reinterpret_cast<uintptr_t>(second.get()), first.get()) == S_OK &&
+		reader.Announce_Native(high, second.get()) == S_OK &&
+		reader.Here_I_Am(second_id, first.get()) == S_OK && reader.Here_I_Am(first_id, second.get()) == S_OK,
+		"Announce native and compact IDs in reverse order");
+	TEST_CHECK(reader.Reset() == S_OK && slots[0] == second.get() && slots[1] == first.get() &&
+		slots[2] == second.get() && slots[3] == second.get() && slots[4] == first.get(), "Full-width fixups");
+
+	Page low;
+	for (uintptr_t address = 0x10000000; address < 0x11000000 && !low; address += 0x10000) {
+		low.reset(VirtualAlloc(reinterpret_cast<void *>(address), 4096, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+	}
+	TEST_CHECK(low, "Allocate a low-VA native page in the COM ID range");
+	uintptr_t low_address = reinterpret_cast<uintptr_t>(low.get());
+	void *native = low.get();
+	void *compact = low.get();
+	void *ini = first.get();
+	char hex_id[17];
+	std::snprintf(hex_id, sizeof(hex_id), "%p", first.get());
+	TEST_CHECK(reader.Swizzle_Native(&native) == S_OK && reader.Swizzle(&compact) == S_OK &&
+		reader.Swizzle_Native(&ini) == S_OK && reader.Announce_INI(hex_id, low.get()) == S_OK &&
+		reader.Here_I_Am(static_cast<LONG>(low_address), second.get()) == S_OK &&
+		reader.Announce_Native(low_address, first.get()) == S_OK && reader.Reset() == S_OK &&
+		native == first.get() && compact == second.get() && ini == low.get(),
+		"Overlapping compact and native IDs and full-width INI keys stay independent");
+	void *missing = second.get();
+	TEST_CHECK(reader.Swizzle_Native(&missing) == S_OK && FAILED(reader.Reset()) && missing == nullptr,
+		"Missing native IDs fail without applying stale fixups");
+	void *discarded = first.get();
+	TEST_CHECK(reader.Swizzle_Native(&discarded) == S_OK, "Queue a fixup for an abandoned load");
+	reader.Discard();
+	TEST_CHECK(reader.Announce_Native(high, second.get()) == S_OK && reader.Reset() == S_OK && discarded == nullptr,
+		"Abandoned loads discard all pending references");
+
+	TEST_CHECK(Check_High_Ring<ABuffer>() && Check_High_Ring<ZBuffer>(), "Both high-address pixel rings");
+	HWND window = CreateWindowExA(0, "STATIC", "native64", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
+	TEST_CHECK(window, "Create message-only callback test window");
+	LONG_PTR previous = SetWindowLongPtrA(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&Windows_Procedure));
+	LRESULT copied = previous ? SendMessageA(window, WM_GETTEXT, 32, reinterpret_cast<LPARAM>(first.get())) : 0;
+	if (previous) SetWindowLongPtrA(window, GWLP_WNDPROC, previous);
+	DestroyWindow(window);
+	TEST_CHECK(copied == 8 && std::strcmp(static_cast<char *>(first.get()), "native64") == 0,
+		"Game WNDPROC forwarded the full LPARAM buffer to DefWindowProc");
+
+	EventClass event;
+	event.Type = EventClass::ADDPLAYER;
+	event.Data.Variable.Size = 0x01020304;
+	event.Data.Variable.Pointer = first.get();
+	EventClass wire = event.Wire_Image();
+	const unsigned char expected[] = {0, 0, 0, 0, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0};
+	TEST_CHECK(std::memcmp(wire.Data.DataBuffer, expected, sizeof(expected)) == 0 &&
+		event.Data.Variable.Pointer == first.get(), "ADDPLAYER keeps the x86 wire size field and omits native addresses");
+
+	std::printf("  PASS (pages %p and %p)\n", first.get(), second.get());
+	return true;
+}
+
+bool Test_Native64_Object_Stream()
+{
+	std::printf("[TEST 11] Native x64 object stream and reference fixup...\n");
+	auto source = std::make_unique<FlyLocomotionClass>();
+	auto loaded = std::make_unique<FlyLocomotionClass>();
+	IStreamPtr stream;
+	TEST_CHECK(CreateStreamOnHGlobal(nullptr, TRUE, &stream) == S_OK, "Create object stream");
+	TEST_CHECK(source->Save(stream, TRUE) == S_OK && source->IsDirty() == S_FALSE, "Save native object");
+	ULARGE_INTEGER size;
+	STATSTG stat = {};
+	TEST_CHECK(source->GetSizeMax(&size) == S_OK && stream->Stat(&stat, STATFLAG_NONAME) == S_OK &&
+		size.QuadPart == stat.cbSize.QuadPart && size.QuadPart == sizeof(uintptr_t) + sizeof(*source),
+		"Object size includes its full-width key");
+	LARGE_INTEGER start = {};
+	uintptr_t key = 0;
+	TEST_CHECK(stream->Seek(start, STREAM_SEEK_SET, nullptr) == S_OK &&
+		stream->Read(&key, sizeof(key), nullptr) == S_OK && key == reinterpret_cast<uintptr_t>(source.get()) &&
+		key > 0x100000000ULL, "Read high-address object key");
+	void *vptrs[2] = {};
+	TEST_CHECK(stream->Write(vptrs, sizeof(vptrs), nullptr) == S_OK, "Simulate unusable saved vptrs");
+	void *reference = source.get();
+	TEST_CHECK(Swizzler.Swizzle(&reference) == S_OK && stream->Seek(start, STREAM_SEEK_SET, nullptr) == S_OK &&
+		loaded->Load(stream) == S_OK && Swizzler.Reset() == S_OK && reference == loaded.get(),
+		"Load and resolve to a new real object");
+	IPersistStream *persist = loaded.get();
+	ILocomotion *locomotion = loaded.get();
+	TEST_CHECK(persist->IsDirty() == S_OK && locomotion->Is_Powered(), "Both live interface vptrs survived load");
+	--size.QuadPart;
+	TEST_CHECK(stream->SetSize(size) == S_OK && stream->Seek(start, STREAM_SEEK_SET, nullptr) == S_OK &&
+		FAILED(loaded->Load(stream)) && persist->IsDirty() == S_OK, "Reject short native image before mutating object");
+	std::printf("  PASS\n");
+	return true;
+}
+#endif
 
 bool Test_Audio_Streamer_Lifecycle(void)
 {
@@ -544,6 +700,10 @@ int main(void)
 	ok = Test_Com_Map_Identity_And_Lifetime() && ok;
 #ifdef RA2_MODERN_BUILD
 	ok = Test_Packed_Wide_Strings() && ok;
+#ifdef _WIN64
+	ok = Test_Native64_Pointers() && ok;
+	ok = Test_Native64_Object_Stream() && ok;
+#endif
 #endif
 
 	if (!ok) {

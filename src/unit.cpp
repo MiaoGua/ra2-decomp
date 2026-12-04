@@ -791,7 +791,11 @@ static inline bool _Has_Room(int maxpass, CargoClass const & cargo, RadioClass *
 }
 
 // FUNCTION: GAMEMD 0x00737430
+#ifdef RA2_MODERN_BUILD
+RadioMessageType UnitClass::Receive_Message(RadioClass * from, RadioMessageType message, intptr_t & param)
+#else
 RadioMessageType UnitClass::Receive_Message(RadioClass * from, RadioMessageType message, int & param)
+#endif
 {
 	int maxpass;
 
@@ -910,7 +914,11 @@ RadioMessageType UnitClass::Receive_Message(RadioClass * from, RadioMessageType 
 
 				if (!Locomotion->Is_Moving() && !IsRotating && !IsTethered) {
 					if (Transmit_Message(RADIO_NEED_TO_MOVE, from) == RADIO_ROGER) {
+#ifdef RA2_MODERN_BUILD
+						param = reinterpret_cast<intptr_t>(this);
+#else
 						param = (int)this;
+#endif
 						if (Transmit_Message(RADIO_MOVE_HERE, param, from) != RADIO_ROGER) {
 							Transmit_Message(RADIO_OVER_OUT, from);
 						}
@@ -5232,7 +5240,11 @@ bool UnitClass::AStarAttempt(Cell const * from, Cell const * to)
 
 extern BulletClass * __fastcall Create_Bullet(BulletTypeClass const * type, AbstractClass * target, TechnoClass * payback, int strength, WarheadTypeClass const * warhead, int max_speed, bool bright);
 // FUNCTION: GAMEMD 0x00746100
+#ifdef RA2_MODERN_BUILD
+bool UnitClass::INoticeSink_Unknown(DWORD unknown, DWORD_PTR unknown2)
+#else
 bool UnitClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
+#endif
 {
 	if ((Class->BalloonHover || Class->JumpJet) && unknown == 0x117b && HasAnyLink()) {
 		Transmit_Message((RadioMessageType)8);

@@ -93,7 +93,11 @@ class InfantryClass : public FootClass
 		virtual bool CanAttackOnTheMove(void) const override;
 		virtual bool CanCheer(void) const override;
 		virtual void Cheer(bool force) override;
+#ifdef RA2_MODERN_BUILD
+		virtual bool INoticeSink_Unknown(DWORD unknown, DWORD_PTR unknown2) override;
+#else
 		virtual bool INoticeSink_Unknown(DWORD unknown, DWORD unknown2) override;
+#endif
 		virtual bool IsDisguisedAs(HouseClass * house) const override;
 		virtual ObjectTypeClass * GetDisguise(bool against_allies) const override;
 		virtual HouseClass * GetDisguiseHouse(bool against_allies) const override;

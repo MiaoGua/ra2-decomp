@@ -252,7 +252,11 @@ extern bool							drag_select_aborted;
 
 extern GroundType  				Ground[LAND_COUNT];
 
+#ifdef RA2_MODERN_BUILD
+extern intptr_t LParam;
+#else
 extern int LParam;
+#endif
 
 extern char const *							LandName[LAND_COUNT];
 extern char const *							SpeedName[SPEED_COUNT];

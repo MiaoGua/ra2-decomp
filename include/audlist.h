@@ -4,7 +4,12 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 #pragma once
 
+#ifdef RA2_MODERN_BUILD
+#include <cstdint>
+typedef std::intptr_t Priority;
+#else
 typedef int Priority;
+#endif
 
 struct ListNode
 {

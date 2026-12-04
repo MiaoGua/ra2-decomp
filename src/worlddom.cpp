@@ -186,15 +186,31 @@ int __fastcall Run_Dialog_Control(int resource, DLGPROC proc, OwnerDraw::DialogC
 void DrawPendingCloseAnimation(HWND dialog);
 
 // FUNCTION: GAMEMD 0x007AF6C0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Faction_Select_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Faction_Select_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (message == WM_INITDIALOG && lparam != 0) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(window, DWLP_USER, reinterpret_cast<const UI::DialogInit *>(lparam)->param);
+#else
 		SetWindowLong(window, DWL_USER, ((LONG *)lparam)[1]);
+#endif
 	}
 
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc == 0) {
+#ifdef RA2_MODERN_BUILD
+		WorldDominationTour::FactionSelectDialogControl * control = (WorldDominationTour::FactionSelectDialogControl *)GetWindowLongPtr(window, DWLP_USER);
+#else
 		WorldDominationTour::FactionSelectDialogControl * control = (WorldDominationTour::FactionSelectDialogControl *)GetWindowLong(window, DWL_USER);
+#endif
 
 		switch (message) {
 			case WM_NCHITTEST: {

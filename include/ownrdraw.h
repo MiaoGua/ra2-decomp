@@ -23,9 +23,17 @@ int Is_Owner_Draw_Subset_Message(unsigned int msg);
 #endif
 namespace UI {
 #ifdef RA2_MODERN_BUILD
-	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+	struct DialogInit {
+		unsigned short id;
+		LPARAM param;
+	};
+	HWND __fastcall BeginDialog(int resource, DLGPROC proc, LPARAM param);
 #endif
+#ifdef RA2_MODERN_BUILD
+	INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 	void __fastcall EndDialog(HWND window);
 	bool Updated(void);
 }
@@ -115,8 +123,13 @@ namespace OwnerDraw {
 	};
 
 	struct WinNode {
+#ifdef RA2_MODERN_BUILD
+		WinNode *next;
+		LPARAM id;
+#else
 		WinNode *next;
 		int id;
+#endif
 		wchar_t *text;
 		int data;
 	};

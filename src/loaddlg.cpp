@@ -29,8 +29,16 @@
 
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
+#ifdef RA2_MODERN_BUILD
+	HWND __fastcall BeginDialog(int resource, DLGPROC proc, LPARAM param);
+#else
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#endif
 #ifndef RA2_MODERN_BUILD
 	void __fastcall FocusOnWindow(HWND window);
 #endif
@@ -128,7 +136,11 @@ bool LoadOptionsClass::Delete(void)
 // FUNCTION: GAMEMD 0x00558860
 void LoadOptionsClass::Load_Dialog_On_WM_COMMAND(HWND window, WPARAM wparam, LPARAM lparam, int id)
 {
+#ifdef RA2_MODERN_BUILD
+	LoadOptionsClass * _this = (LoadOptionsClass *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	LoadOptionsClass * _this = (LoadOptionsClass *)GetWindowLong(window, DWL_USER);
+#endif
 	switch ((int)wparam) {
 		case 0x525:
 			if (id == 2 && ListBox_GetCount((HWND)lparam) > 0) {
@@ -151,7 +163,11 @@ void LoadOptionsClass::Load_Dialog_On_WM_COMMAND(HWND window, WPARAM wparam, LPA
 // FUNCTION: GAMEMD 0x005588E0
 void LoadOptionsClass::Save_Dialog_On_WM_COMMAND(HWND window, WPARAM wparam, LPARAM lparam, int id)
 {
+#ifdef RA2_MODERN_BUILD
+	LoadOptionsClass * _this = (LoadOptionsClass *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	LoadOptionsClass * _this = (LoadOptionsClass *)GetWindowLong(window, DWL_USER);
+#endif
 	switch ((int)wparam) {
 		case 0x527:
 			if (id == 1 && ListBox_GetCount((HWND)lparam) > 0) {
@@ -192,7 +208,11 @@ void LoadOptionsClass::Save_Dialog_On_WM_COMMAND(HWND window, WPARAM wparam, LPA
 // FUNCTION: GAMEMD 0x005589F0
 void LoadOptionsClass::Delete_Dialog_On_WM_COMMAND(HWND window, WPARAM wparam, LPARAM lparam, int id)
 {
+#ifdef RA2_MODERN_BUILD
+	LoadOptionsClass * _this = (LoadOptionsClass *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	LoadOptionsClass * _this = (LoadOptionsClass *)GetWindowLong(window, DWL_USER);
+#endif
 	switch ((int)wparam) {
 		case 0x686:
 			if (id == 0) {
@@ -209,9 +229,17 @@ void LoadOptionsClass::Delete_Dialog_On_WM_COMMAND(HWND window, WPARAM wparam, L
 }
 
 // FUNCTION: GAMEMD 0x00558A30
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK LoadOptionsClass::Load_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 LRESULT CALLBACK LoadOptionsClass::Load_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 
 	if (rc == 0) {
 
@@ -239,9 +267,17 @@ LRESULT CALLBACK LoadOptionsClass::Load_Dialog_Proc(HWND window, UINT message, W
 }
 
 // FUNCTION: GAMEMD 0x00558B90
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK LoadOptionsClass::Save_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 LRESULT CALLBACK LoadOptionsClass::Save_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 
 	if (rc == 0) {
 
@@ -258,7 +294,11 @@ LRESULT CALLBACK LoadOptionsClass::Save_Dialog_Proc(HWND window, UINT message, W
 				break;
 
 			case 0x4DA:
+#ifdef RA2_MODERN_BUILD
+				((LoadOptionsClass *)GetWindowLongPtr(window, DWLP_USER))->State = (LoadDialogState)1;
+#else
 				((LoadOptionsClass *)GetWindowLong(window, DWL_USER))->State = (LoadDialogState)1;
+#endif
 				return(FALSE);
 
 			case OD_SUBCLASSED:
@@ -274,9 +314,17 @@ LRESULT CALLBACK LoadOptionsClass::Save_Dialog_Proc(HWND window, UINT message, W
 }
 
 // FUNCTION: GAMEMD 0x00558CB0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK LoadOptionsClass::Delete_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 LRESULT CALLBACK LoadOptionsClass::Delete_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 
 	if (rc == 0) {
 
@@ -364,7 +412,11 @@ bool LoadOptionsClass::Dialog(void)
 
 	if (dialog) {
 
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(this));
+#else
 		SetWindowLong(dialog, DWL_USER, (LONG)this);
+#endif
 
 		if (list != 0) {
 			Fill_List(list);

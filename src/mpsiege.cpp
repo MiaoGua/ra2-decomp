@@ -189,7 +189,11 @@ void MultiplayerSiege::CreateMPTeams(DynamicVectorClass<MultiplayerTeam *> * tea
 }
 
 // FUNCTION: GAMEMD 0x005CAAC0
+#ifdef RA2_MODERN_BUILD
+bool MultiplayerSiege::SpawnBaseUnits(HouseClass * house, int * unused)
+#else
 bool MultiplayerSiege::SpawnBaseUnits(HouseClass * house, unsigned unused)
+#endif
 {
 	int i = 0;
 	while (i < Session.Players.Count()) {

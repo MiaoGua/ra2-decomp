@@ -123,7 +123,11 @@ template<class T>
 inline int VectorClass<T>::ID(T const * ptr)
 {
 	if (!IsValid) return(0);
+#ifdef RA2_MODERN_BUILD
+	return static_cast<int>(ptr - Vector);
+#else
 	return(((unsigned int)ptr - (unsigned int)&(*this)[0]) / sizeof(T));
+#endif
 }
 
 template<class T>

@@ -231,7 +231,11 @@ inline int Skirmish_Spot_Limit(int count)
 // FUNCTION: GAMEMD 0x006ACEE0
 void __fastcall Skirmish_On_WM_COMMAND(HWND window, int id, LPARAM lparam, int code)
 {
+#ifdef RA2_MODERN_BUILD
+	int * rc = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	int * rc = (int *)GetWindowLong(window, DWL_USER);
+#endif
 	wchar_t buffer[256];
 	wchar_t name[20];
 	HWND handle;
@@ -651,13 +655,21 @@ void __fastcall Hide_Skirmish_AI_Slots(HWND dialog, int first)
 
 class Surface;
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Skirmish_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Skirmish_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 void Load_Game_Setup_Art(void);
 void Free_Game_Setup_Art(void);
 void __fastcall Darken_Surface(Surface * surface, bool flag);
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	HWND __fastcall BeginDialog(int resource, DLGPROC proc, LPARAM param);
+#else
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#endif
 #ifndef RA2_MODERN_BUILD
 	void __fastcall FocusOnWindow(HWND window);
 #endif
@@ -681,7 +693,11 @@ bool Skirmish_Mode_Dialog(void)
 	HWND dialog = UI::BeginDialog(0x102, Skirmish_Dialog_Proc, 0);
 	if (dialog) {
 		SkirmishDialog = dialog;
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&result));
+#else
 		SetWindowLong(dialog, DWL_USER, (LONG)&result);
+#endif
 #ifdef RA2_MODERN_BUILD
 		OwnerDraw::Display_Dialog(dialog);
 #else
@@ -714,7 +730,11 @@ bool Skirmish_Mode_Dialog(void)
 }
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 }
 
 void __fastcall Skirmish_On_WM_COMMAND(HWND window, int id, LPARAM lparam, int code);
@@ -731,9 +751,17 @@ wchar_t const * __fastcall Side_Name(int side);
 wchar_t const * __fastcall GetPlayerColorTooltip(int color);
 
 // FUNCTION: GAMEMD 0x006AE3F0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Skirmish_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Skirmish_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR result = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	BOOL result = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (result) {
 		return result;
 	}

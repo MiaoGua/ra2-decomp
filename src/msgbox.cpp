@@ -21,17 +21,29 @@ class Surface;
 void __fastcall Darken_Surface(Surface * surface, bool flag);
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	HWND __fastcall BeginDialog(int resource, DLGPROC proc, LPARAM param);
+#else
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#endif
 #ifndef RA2_MODERN_BUILD
 	void __fastcall FocusOnWindow(HWND window);
 #endif
 	void __fastcall EndDialog(HWND window);
 	bool Updated(void);
+#ifdef RA2_MODERN_BUILD
+	INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 }
 
 bool On_WM_MOVING(HWND window, WPARAM wparam, LPARAM lparam);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Message_Box_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Message_Box_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 void __fastcall Message_Box_On_WM_COMMAND(HWND window, int id, int control, int notify_code);
 
 // FUNCTION: GAMEMD 0x005D3490
@@ -58,7 +70,11 @@ int WWMessageBox::Process(wchar_t const * msg, wchar_t const * b1txt, wchar_t co
 
 	HWND dialog = UI::BeginDialog(id, Message_Box_Proc, 0);
 	if (dialog != NULL) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&retval));
+#else
 		SetWindowLong(dialog, DWL_USER, (LONG)&retval);
+#endif
 
 		if (hasmsg) {
 			HWND item = GetDlgItem(dialog, 0x5B0);
@@ -113,9 +129,17 @@ int WWMessageBox::Process(wchar_t const * msg, wchar_t const * b1txt, wchar_t co
 }
 
 // FUNCTION: GAMEMD 0x005D36A0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Message_Box_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Message_Box_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	BOOL rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 
 	if (rc == FALSE) {
 		switch (message) {
@@ -140,7 +164,11 @@ BOOL CALLBACK Message_Box_Proc(HWND window, UINT message, WPARAM wparam, LPARAM 
 // FUNCTION: GAMEMD 0x005D3760
 void __fastcall Message_Box_On_WM_COMMAND(HWND window, int id, int control, int notify_code)
 {
+#ifdef RA2_MODERN_BUILD
+	int * retval = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	int * retval = (int *)GetWindowLong(window, DWL_USER);
+#endif
 
 	switch (id) {
 		case 1:

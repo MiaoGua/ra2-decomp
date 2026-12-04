@@ -70,7 +70,11 @@ extern void __fastcall Unregister_Playback_Window(HWND);
 extern void __fastcall Register_Playback_Window(HWND);
 extern int MotLib_ButtonFaceColor;
 extern int MotLib_WindowTextColor;
+#ifdef RA2_MODERN_BUILD
+extern INT_PTR CALLBACK MonoWindowDialogProc(HWND, UINT, WPARAM, LPARAM);
+#else
 extern BOOL CALLBACK MonoWindowDialogProc(HWND, UINT, WPARAM, LPARAM);
+#endif
 
 // SYNTHETIC: GAMEMD 0x005BC140 SYMBOL
 // _$E35
@@ -255,7 +259,11 @@ extern void Audio_Stop_All(void);
 AudioStreamer * MotLib_TestAudioStreams[5];
 
 // FUNCTION: GAMEMD 0x005BC6E0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	if (msg == WM_PAINT) {
 		InvalidateRect(hwnd, NULL, TRUE);

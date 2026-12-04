@@ -34,7 +34,11 @@ class WWKeyboardClass
 		char Get_Text_Input_Character(unsigned short key);
 		bool Down(unsigned short key);
 
+#ifdef RA2_MODERN_BUILD
+		int Message_Handler(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+#else
 		int Message_Handler(HWND hwnd, UINT message, UINT wParam, LONG lParam);
+#endif
 
 		int MouseQX;
 		int MouseQY;

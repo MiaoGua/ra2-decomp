@@ -13,21 +13,19 @@ if(NOT WIN32 OR NOT MSVC)
     message(FATAL_ERROR "ra2_gamemd requires Windows with MSVC (cl.exe).")
 endif()
 
-if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-    message(FATAL_ERROR
-        "ra2_gamemd currently targets 32-bit x86 (Win32) for 32-bit engine struct/savegame ABI.\n"
-        "Configure with '-A Win32' for Visual Studio generators, or run under an x86 MSVC environment "
-        "(see CMakePresets.json / build-modern.ps1)."
-    )
-endif()
-
 set(RA2_CXX_STANDARD 20 CACHE STRING "C++ standard version for modern build")
 option(RA2_LARGE_ADDRESS_AWARE "Enable /LARGEADDRESSAWARE (up to 4 GB VA on 64-bit Windows)" ON)
 option(RA2_DETERMINISTIC_BASE "Link with fixed/non-ASLR 0x400000 base for easier debugging" ON)
 option(RA2_BUILD_MT_TESTS "Build pure-C++ runtime and multithreaded test suites" ON)
 option(RA2_BUILD_ASM_DIFF_TESTS "Enable legacy MASM assembly and differential ASM-vs-C++ tests" OFF)
 
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4 AND NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "The modern build requires a 32-bit or 64-bit target.")
+endif()
 if(RA2_BUILD_ASM_DIFF_TESTS)
+    if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+        message(FATAL_ERROR "The legacy MASM differential tests require the x86 target.")
+    endif()
     enable_language(ASM_MASM)
 endif()
 
@@ -137,7 +135,7 @@ target_compile_options(ra2_common_opts INTERFACE
     # /GR  - enable RTTI
     # /EHsc - standard C++ exception handling for modern STL / threading
     # /MP  - parallel TUs under MSBuild
-    $<$<COMPILE_LANGUAGE:CXX>:/Gr>
+    $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<EQUAL:${CMAKE_SIZEOF_VOID_P},4>>:/Gr>
     $<$<COMPILE_LANGUAGE:CXX>:/GR>
     $<$<COMPILE_LANGUAGE:CXX>:/EHsc>
     $<$<COMPILE_LANGUAGE:CXX>:/permissive->
@@ -151,13 +149,17 @@ target_compile_options(ra2_common_opts INTERFACE
 
 # Shared link options and Win32 system libraries for engine and console test executables.
 add_library(ra2_common_link INTERFACE)
-target_link_options(ra2_common_link INTERFACE
-    /MACHINE:X86
-    /OPT:NOICF
-    $<$<NOT:$<BOOL:${RA2_BUILD_ASM_DIFF_TESTS}>>:/SAFESEH>
-    $<$<BOOL:${RA2_BUILD_ASM_DIFF_TESTS}>:/SAFESEH:NO>
-    $<$<BOOL:${RA2_LARGE_ADDRESS_AWARE}>:/LARGEADDRESSAWARE>
-)
+target_link_options(ra2_common_link INTERFACE /OPT:NOICF)
+if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+    target_link_options(ra2_common_link INTERFACE
+        /MACHINE:X86
+        $<$<NOT:$<BOOL:${RA2_BUILD_ASM_DIFF_TESTS}>>:/SAFESEH>
+        $<$<BOOL:${RA2_BUILD_ASM_DIFF_TESTS}>:/SAFESEH:NO>
+        $<$<BOOL:${RA2_LARGE_ADDRESS_AWARE}>:/LARGEADDRESSAWARE>
+    )
+else()
+    target_link_options(ra2_common_link INTERFACE /MACHINE:X64 /DYNAMICBASE /HIGHENTROPYVA)
+endif()
 target_link_libraries(ra2_common_link INTERFACE
     wsock32
     ddraw
@@ -234,11 +236,10 @@ set_target_properties(gamemd PROPERTIES
 target_include_directories(gamemd PRIVATE
     "${RA2_GEN_RES_DIR}"
 )
-target_link_options(gamemd PRIVATE
-    /SUBSYSTEM:WINDOWS
-    $<$<BOOL:${RA2_DETERMINISTIC_BASE}>:/DYNAMICBASE:NO>
-    $<$<BOOL:${RA2_DETERMINISTIC_BASE}>:/BASE:0x400000>
-)
+target_link_options(gamemd PRIVATE /SUBSYSTEM:WINDOWS)
+if(CMAKE_SIZEOF_VOID_P EQUAL 4 AND RA2_DETERMINISTIC_BASE)
+    target_link_options(gamemd PRIVATE /DYNAMICBASE:NO /BASE:0x400000)
+endif()
 target_link_libraries(gamemd PRIVATE ra2_common_link)
 
 function(ra2_add_console_test target_name source_file)

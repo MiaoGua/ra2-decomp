@@ -123,7 +123,11 @@ long VQA_LoadFrame(VQAHandleP *vqap, long flags)
 		cache = &vqap->LoopCache;
 		if (frame == vqap->LoopStartFrame0 && vqap->LoopID != cache->ID) {
 			if (frame != cache->Min) {
+#ifdef RA2_MODERN_BUILD
+				cache->FileOffset = foffset;
+#else
 				cache->Buffer = (char *)foffset;
+#endif
 				cache->Bytes = 0;
 				cache->Offset = 0;
 			}
@@ -155,7 +159,11 @@ long VQA_LoadFrame(VQAHandleP *vqap, long flags)
 		}
 		if ( frame >= cache->Min && frame <= cache->Max )
 		{
+#ifdef RA2_MODERN_BUILD
+			if (foffset == cache->FileOffset + cache->Bytes) {
+#else
 			if (foffset == (long)cache->Buffer + cache->Bytes) {
+#endif
 				if (frame < vqap->NumFrames - 1) {
 					tocache = VQAFRAME_OFFSET(foff[frame + 1]) - foffset;
 				} else {
@@ -177,10 +185,18 @@ long VQA_LoadFrame(VQAHandleP *vqap, long flags)
 				}
 			}
 
+#ifdef RA2_MODERN_BUILD
+			if ( foffset < cache->FileOffset + cache->Bytes )
+#else
 			if ( foffset < (long)cache->Buffer + cache->Bytes )
+#endif
 			{
 				restore_handler = true;
+#ifdef RA2_MODERN_BUILD
+				cache->Offset = foffset - cache->FileOffset;
+#else
 				cache->Offset = foffset - (long)cache->Buffer;
+#endif
 				oldhandler = config->StreamHandler;
 				config->StreamHandler = Memory_VQA_Stream_Handler;
 			}
@@ -766,7 +782,11 @@ long VQA_SeekLoop(VQAHandleP *vqap, long framenum, long flags)
 	foff = vqap->Foff;
 
 	if ((vqap->AltBufferFlags & VQAABUFF_ALTLOOP) && framenum == cache->Min && cache->Bytes != 0) {
+#ifdef RA2_MODERN_BUILD
+		if (cache->FileOffset + cache->Bytes <= VQAFRAME_OFFSET(foff[vqap->LoopEndFrameMode2])) {
+#else
 		if ((long)(unsigned char *)cache->Buffer + cache->Bytes <= (long)(unsigned char *)VQAFRAME_OFFSET(foff[vqap->LoopEndFrameMode2])) {
+#endif
 			needs_seek = true;
 		}
 		cache->Offset = 0;
@@ -779,7 +799,11 @@ long VQA_SeekLoop(VQAHandleP *vqap, long framenum, long flags)
 	}
 
 	if (rc == VQAERR_NONE) {
+#ifdef RA2_MODERN_BUILD
+		if (needs_seek && vqap->Config.StreamHandler((VQAHandle *)vqap, VQACMD_SEEKPEEK, 0, cache->FileOffset + cache->Bytes) != 0) {
+#else
 		if (needs_seek && vqap->Config.StreamHandler((VQAHandle *)vqap, VQACMD_SEEKPEEK, 0, long((int)cache->Buffer + cache->Bytes)) != 0) {
+#endif
 			return(VQAERR_SEEK);
 		}
 	}

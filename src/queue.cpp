@@ -994,7 +994,12 @@ static int Add_Uncompressed_Events(void *buf, int bufsize, int frame_delay, int 
 		}
 
 		if (OutList.First().Type == EventClass::ADDPLAYER) {
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+			EventClass wire = OutList.First().Wire_Image();
+			memcpy(static_cast<char *>(buf) + size, &wire, sizeof(wire));
+#else
 			memcpy(((char *)buf) + size, &OutList.First(), sizeof(EventClass));
+#endif
 			size += sizeof(EventClass);
 			memcpy(((char *)buf) + size,
 				OutList.First().Data.Variable.Pointer,
@@ -1343,9 +1348,17 @@ int Queue_NetworkPingTimerTicks;
 extern char g_GameServerHost[];
 
 // FUNCTION: GAMEMD 0x0064AE50
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Reconnect_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Reconnect_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	int * rc = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	int * rc = (int *)GetWindowLong(window, DWL_USER);
+#endif
 
 	switch (message) {
 		case WM_DESTROY:
@@ -1443,7 +1456,11 @@ BOOL CALLBACK Reconnect_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LP
 		case WM_CTLCOLORDLG:
 		case WM_CTLCOLORSCROLLBAR:
 		case WM_CTLCOLORSTATIC:
+#ifdef RA2_MODERN_BUILD
+			return(reinterpret_cast<INT_PTR>(GetStockObject(BLACK_BRUSH)));
+#else
 			return((BOOL)GetStockObject(BLACK_BRUSH));
+#endif
 
 		case 0x497: {
 			Add_Modeless_Dialog(window);
@@ -2030,7 +2047,12 @@ void __fastcall Queue_Record(void)
 	Session.RecordFile.Write(&j, sizeof(j));
 	for (i = 0; i < DoList.Count; i++) {
 		if (Frame == DoList[i].Frame && !DoList[i].IsExecuted) {
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+			EventClass wire = DoList[i].Wire_Image();
+			Session.RecordFile.Write(&wire, sizeof(wire));
+#else
 			Session.RecordFile.Write(&DoList[i], sizeof(EventClass));
+#endif
 			j--;
 		}
 	}
@@ -2863,6 +2885,11 @@ static void Queue_Playback(void)
 	if (Session.RecordFile.Read(&numevents, sizeof(numevents)) == sizeof(numevents)) {
 		for (i = 0; i < numevents; i++) {
 			if (Session.RecordFile.Read(&event, sizeof(EventClass)) == sizeof(EventClass)) {
+#ifdef RA2_MODERN_BUILD
+#ifdef _WIN64
+				if (event.Type == EventClass::ADDPLAYER) event.Data.Variable.Pointer = nullptr;
+#endif
+#endif
 				event.IsExecuted = 0;
 				DoList.Add(event);
 			}
@@ -3669,6 +3696,10 @@ struct PacketTiming {
 	unsigned short : 16;
 };
 #pragma pack(pop)
+#ifdef RA2_MODERN_BUILD
+static_assert(sizeof(MegaFrameInfo) == 13 && offsetof(MegaFrameInfo, Flags) == 12);
+static_assert(sizeof(PacketTiming) == 8 && offsetof(PacketTiming, ResponseTime) == 2);
+#endif
 
 // FUNCTION: GAMEMD 0x0064A0C0
 int __fastcall Process_Receive_Packet(ConnManClass * net, char * multi_packet_buf, int id, int packetlen,
@@ -3810,9 +3841,16 @@ static int Extract_Uncompressed_Events(void * buf, int bufsize)
 		if (event->Type != EventClass::FRAMESYNC) {
 			event->IsExecuted = 0;
 			if (event->Type == EventClass::ADDPLAYER) {
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+				if (event->Data.Variable.Size > static_cast<unsigned>(leftover) - sizeof(EventClass)) return -1;
+				event->Data.Variable.Pointer = new char[event->Data.Variable.Size];
+				memcpy(event->Data.Variable.Pointer, static_cast<char *>(buf) + pos + sizeof(EventClass),
+					event->Data.Variable.Size);
+#else
 				event->Data.Variable.Pointer = new char[event->Data.Variable.Size];
 				memcpy(event->Data.Variable.Pointer, ((char *)buf) + sizeof(EventClass),
 					   event->Data.Variable.Size);
+#endif
 				pos += event->Data.Variable.Size;
 				leftover -= event->Data.Variable.Size;
 			}
@@ -4219,7 +4257,11 @@ static inline int Process_Reconnect_Dialog(ConnManClass *net, CDTimerClass<Syste
 		Queue_DisconnectDialog = (HWND)WS_Create_Dialog(ProgramInstance, 0xEA, MainWindow,
 			Reconnect_Dialog_Proc, 0);
 		if (Queue_DisconnectDialog) {
+#ifdef RA2_MODERN_BUILD
+			SetWindowLongPtrA(Queue_DisconnectDialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&Queue_DisconnectDialogResult));
+#else
 			SetWindowLongA(Queue_DisconnectDialog, 8, (long)&Queue_DisconnectDialogResult);
+#endif
 			UI::RegisterWindow(Queue_DisconnectDialog, 0xEA);
 			ShowWindow(Queue_DisconnectDialog, SW_SHOWNORMAL);
 			SendMessageA(Queue_DisconnectDialog, 0x4A9, 0, 1);

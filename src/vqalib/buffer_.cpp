@@ -645,6 +645,25 @@ long VQA_Configure_Buffer(VQAHandleP *vqap)
 }
 
 // FUNCTION: GAMEMD 0x007BE5D0
+#ifdef RA2_MODERN_BUILD
+void * __cdecl VQA_Memory_Handler(VQAHandle *, long action, void *buffer, long nbytes)
+{
+	switch (action) {
+		case VQAMEM_ALLOC:
+			return malloc(nbytes);
+		case VQAMEM_FREE:
+			free(buffer);
+			break;
+		case VQAMEM_LOCK:
+		case VQAMEM_UNLOCK:
+			return buffer;
+		case VQAMEM_QUERYSIZE:
+			*static_cast<long *>(buffer) = -1;
+			break;
+	}
+	return nullptr;
+}
+#else
 long __cdecl VQA_Memory_Handler(VQAHandle *vqa, long action, void *buffer, long nbytes)
 {
 	long error = 0;
@@ -678,3 +697,4 @@ long __cdecl VQA_Memory_Handler(VQAHandle *vqa, long action, void *buffer, long 
 	}
 	return(error);
 }
+#endif

@@ -60,7 +60,11 @@ int Session_PreviousMousePositionX;
 int Session_RecordingPreviousMouseY;
 int Session_WindowInputReplayMode;
 int Session_InputReplayStreamReady;
+#ifdef RA2_MODERN_BUILD
+HWND * Session_ReplayWindowHandles;
+#else
 int * Session_ReplayWindowHandles;
+#endif
 int Session_ActiveReplayWindowCount;
 int Session_RecordingCriticalSectionsReady;
 int Session_InputReplayThreadRunning;
@@ -69,7 +73,11 @@ STM_ACCESS * Session_PlaybackInputStreamWriter;
 STM_ACCESS * Session_PlaybackInputStreamReadAccess;
 FILE * Session_ReplayFile;
 int Session_ReplayFileReadDone;
+#ifdef RA2_MODERN_BUILD
+HWND Session_RecordingCachedWindow;
+#else
 int Session_RecordingCachedWindow;
+#endif
 int Session_LastReplayWindowIndex;
 int Session_InputPlaybackRecordHeaderPending;
 
@@ -86,11 +94,29 @@ struct MouseRecord {
 	int Y;
 };
 
+#ifdef RA2_MODERN_BUILD
+struct ReplayMessage {
+	int WindowIndex;
+	UINT Message;
+	DWORD WParam;
+	LONG LParam;
+	DWORD Time;
+	POINT Position;
+};
+static_assert(sizeof(ReplayMessage) == 28);
+
+#endif
 struct MessageRecord {
 	int Frame;
 	int Counter;
 	int Type;
+#ifdef RA2_MODERN_BUILD
+	ReplayMessage Message;
+	DWORD WParamHigh;
+	DWORD LParamHigh;
+#else
 	MSG Message;
+#endif
 };
 
 extern void __cdecl DebugString(char const * fmt, ...);
@@ -109,9 +135,18 @@ int __fastcall Audio_File_Init(int count, int size)
 	Session_RecordingCriticalSectionsReady = 1;
 	if (count > 0) {
 		if (size < 0x2800) size = 0x2800;
+#ifdef RA2_MODERN_BUILD
+		Session_ReplayWindowHandles = new HWND[count]();
+#else
 		Session_ReplayWindowHandles = new int[count];
+#endif
 		if (Session_ReplayWindowHandles) {
+#ifdef RA2_MODERN_BUILD
+			Session_RecordingCachedWindow = nullptr;
+			Session_LastReplayWindowIndex = -1;
+#else
 			memset(Session_ReplayWindowHandles, 0, count * 4);
+#endif
 			Session_ActiveReplayWindowCount = 0;
 			Session_ReplayWindowLimit = count;
 			Session_InputReplayThreadData.Stop = 0;
@@ -229,7 +264,11 @@ void __fastcall Audio_File_Shutdown(void)
 		Audio_File_Close_Stream();
 	}
 	if (Session_ReplayWindowHandles) {
+#ifdef RA2_MODERN_BUILD
+		delete[] Session_ReplayWindowHandles;
+#else
 		delete Session_ReplayWindowHandles;
+#endif
 		Session_ReplayWindowHandles = 0;
 	}
 	Session_ActiveReplayWindowCount = 0;
@@ -272,17 +311,30 @@ void __fastcall Audio_File_Shutdown(void)
 void __fastcall Register_Playback_Window(HWND window)
 {
 	if (Session_InputReplayStreamReady && window) {
+#ifdef RA2_MODERN_BUILD
+		HWND * slot = Session_ReplayWindowHandles;
+		HWND * empty = nullptr;
+#else
 		int * slot = Session_ReplayWindowHandles;
 		int * empty = 0;
+#endif
 		for (int i = 1; i < Session_ReplayWindowLimit; i++, slot++) {
 			if (!*slot) {
 				if (!empty) empty = slot;
+#ifdef RA2_MODERN_BUILD
+			} else if (*slot == window) {
+#else
 			} else if (*slot == (int)window) {
+#endif
 				return;
 			}
 		}
 		if (empty) {
+#ifdef RA2_MODERN_BUILD
+			*empty = window;
+#else
 			*empty = (int)window;
+#endif
 			Session_ActiveReplayWindowCount++;
 		}
 	}
@@ -293,10 +345,23 @@ void __fastcall Unregister_Playback_Window(HWND window)
 {
 	if (Session_InputReplayStreamReady && window) {
 		int count = Session_ReplayWindowLimit;
+#ifdef RA2_MODERN_BUILD
+		HWND * slot = Session_ReplayWindowHandles;
+#else
 		int * slot = Session_ReplayWindowHandles;
+#endif
 		for (int i = 1; i < count; i++, slot++) {
+#ifdef RA2_MODERN_BUILD
+			if (*slot == window) {
+				*slot = nullptr;
+				if (Session_RecordingCachedWindow == window) {
+					Session_RecordingCachedWindow = nullptr;
+					Session_LastReplayWindowIndex = -1;
+				}
+#else
 			if (*slot == (int)window) {
 				*slot = 0;
+#endif
 				Session_ActiveReplayWindowCount--;
 				return;
 			}
@@ -305,11 +370,20 @@ void __fastcall Unregister_Playback_Window(HWND window)
 }
 
 // FUNCTION: GAMEMD 0x0053E470
+#ifdef RA2_MODERN_BUILD
+int __fastcall Audio_File_Find(HWND value)
+#else
 int __fastcall Audio_File_Find(int value)
+#endif
 {
 	if (Session_InputReplayStreamReady) {
+#ifdef RA2_MODERN_BUILD
+		HWND cached = Session_RecordingCachedWindow;
+		HWND * table = Session_ReplayWindowHandles;
+#else
 		int cached = Session_RecordingCachedWindow;
 		int * table = Session_ReplayWindowHandles;
+#endif
 		if (value == cached) return Session_LastReplayWindowIndex;
 		int count = Session_ReplayWindowLimit;
 		for (int i = 0; i < count; i++) {
@@ -324,7 +398,11 @@ int __fastcall Audio_File_Find(int value)
 }
 
 // FUNCTION: GAMEMD 0x0053E4C0
+#ifdef RA2_MODERN_BUILD
+HWND __fastcall Audio_File_Window(int index)
+#else
 int __fastcall Audio_File_Window(int index)
+#endif
 {
 	if (Session_InputReplayStreamReady && index >= 0 && index < Session_ReplayWindowLimit) return Session_ReplayWindowHandles[index];
 	return 0;
@@ -372,6 +450,10 @@ void __fastcall Audio_File_Close_Stream(void)
 		if (Session_ReplayFile) {
 			fclose(Session_ReplayFile);
 			Session_ReplayFile = 0;
+#ifdef RA2_MODERN_BUILD
+			Session_InputPlaybackRecordHeaderPending = 0;
+			STM_StreamReset(Session_ReplayStream);
+#endif
 		}
 		LeaveCriticalSection(&Session_ReplayStreamLock);
 	}
@@ -462,11 +544,26 @@ top:
 					}
 					continue;
 				}
+#ifdef RA2_MODERN_BUILD
+				if (avail < sizeof(PlaybackHeader)) {
+					if (Session_ReplayFileReadDone) Audio_File_Close_Stream();
+					return 0;
+				}
+#else
 				if (avail < 0xc) continue;
+#endif
 				STM_AccessTransfer(Session_PlaybackInputStreamReadAccess, &PlaybackHeader, sizeof(PlaybackHeader));
 				Session_InputPlaybackRecordHeaderPending = 1;
 			}
 			if (PlaybackHeader.Counter > (unsigned int)MessageLoopCount) return 0;
+#ifdef RA2_MODERN_BUILD
+			unsigned bytes = PlaybackHeader.Type == 1 ? sizeof(POINT) : sizeof(ReplayMessage);
+			if (PlaybackHeader.Type == 2) bytes += 2 * sizeof(DWORD);
+			if (STM_AccessTotalBytes(Session_PlaybackInputStreamReadAccess) < bytes) {
+				if (Session_ReplayFileReadDone) Audio_File_Close_Stream();
+				return 0;
+			}
+#endif
 			Session_InputPlaybackRecordHeaderPending = 0;
 			if (PlaybackHeader.Type == 1) {
 				STM_AccessTransfer(Session_PlaybackInputStreamReadAccess, &pt, 8);
@@ -476,8 +573,29 @@ top:
 				if (MouseCursor) MouseCursor->Set_Mouse_Point(pt.x, pt.y);
 				LeaveCriticalSection(&Session_RecordedMouseLock);
 			} else {
+#ifdef RA2_MODERN_BUILD
+				auto & record = rec.message;
+				STM_AccessTransfer(Session_PlaybackInputStreamReadAccess, &record.Message, bytes);
+				auto & wire = record.Message;
+				*msg = {};
+				msg->hwnd = Audio_File_Window(wire.WindowIndex);
+				msg->message = wire.Message;
+				msg->wParam = wire.WParam;
+				msg->lParam = wire.LParam;
+#ifdef _WIN64
+				if (PlaybackHeader.Type == 2) {
+					msg->wParam |= static_cast<WPARAM>(record.WParamHigh) << 32;
+					msg->lParam = static_cast<LPARAM>((static_cast<UINT64>(record.LParamHigh) << 32) | static_cast<DWORD>(wire.LParam));
+				}
+#else
+				if (PlaybackHeader.Type == 2) continue;
+#endif
+				msg->time = wire.Time;
+				msg->pt = wire.Position;
+#else
 				STM_AccessTransfer(Session_PlaybackInputStreamReadAccess, msg, 0x1c);
 				msg->hwnd = (HWND)Audio_File_Window((int)msg->hwnd);
+#endif
 				if (msg->hwnd) {
 					result = 1;
 					break;
@@ -489,7 +607,11 @@ top:
 	}
 
 	if (Session_WindowInputReplayMode == 1 && result) {
+#ifdef RA2_MODERN_BUILD
+		int index = Audio_File_Find(msg->hwnd);
+#else
 		int index = Audio_File_Find((int)msg->hwnd);
+#endif
 		if (index < 0) {
 			if (!remove) PeekMessageA(msg, window, filter_min, filter_max, 1);
 			goto top;
@@ -501,9 +623,25 @@ top:
 #else
 		rec.message.Frame = Unsorted::CurrentFrame;
 #endif
+#ifdef RA2_MODERN_BUILD
+		auto & record = rec.message;
+		record.Message = {index, msg->message, static_cast<DWORD>(msg->wParam),
+			static_cast<LONG>(msg->lParam), msg->time, msg->pt};
+		unsigned bytes = sizeof(PlaybackRecordHeader) + sizeof(ReplayMessage);
+#ifdef _WIN64
+		if (msg->wParam != record.Message.WParam || msg->lParam != record.Message.LParam) {
+			record.Type = 2;
+			record.WParamHigh = static_cast<DWORD>(msg->wParam >> 32);
+			record.LParamHigh = static_cast<DWORD>(static_cast<UINT64>(msg->lParam) >> 32);
+			bytes = sizeof(record);
+		}
+#endif
+		STM_AccessTransfer(Session_PlaybackInputStreamWriter, &record, bytes);
+#else
 		rec.message.Message = *msg;
 		rec.message.Message.hwnd = (HWND)index;
 		STM_AccessTransfer(Session_PlaybackInputStreamWriter, &rec, 0x28);
+#endif
 	}
 	return result;
 }

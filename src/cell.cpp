@@ -1446,12 +1446,12 @@ void CellClass::Draw_Shroud_Or_Fog_Shape_CPP(Point2D const & drawpoint, Rect con
 	for (int y = inter_top; y < inter_bottom; ++y) {
 		unsigned char const * src = pixels + static_cast<size_t>(src_y) * shaperect.Width + src_x;
 		std::uintptr_t address = row_address;
-		unsigned int remaining = static_cast<unsigned int>(inter_right - inter_left);
+		std::size_t remaining = static_cast<std::size_t>(inter_right - inter_left);
 		while (remaining != 0) {
-			unsigned int const until_end = (buffer_end - address) / sizeof(unsigned short);
-			unsigned int const count = MIN(remaining, until_end);
+			std::size_t const until_end = (buffer_end - address) / sizeof(unsigned short);
+			std::size_t const count = MIN(remaining, until_end);
 			unsigned short * dst = reinterpret_cast<unsigned short *>(address);
-			for (unsigned int x = 0; x < count; ++x) {
+			for (std::size_t x = 0; x < count; ++x) {
 				unsigned char const pixel = *src++;
 				if (pixel != Cell_ShroudSkipPixel) dst[x] = pixel;
 			}
@@ -1517,11 +1517,19 @@ void CellClass::Draw_Fog_Shape(Point2D const & drawpoint, Rect const & cliprect,
 					}
 				}
 				alphaptr++;
+#ifdef RA2_MODERN_BUILD
+				alphaptr = AlphaBuffer->Wrap_Overflow(alphaptr);
+#else
 				alphaptr = (unsigned short *)AlphaBuffer->Wrap_Overflow((unsigned)alphaptr);
+#endif
 			}
 			shapeptr += shape_skip;
 			alphaptr += alpha_skip;
+#ifdef RA2_MODERN_BUILD
+			alphaptr = AlphaBuffer->Wrap_Overflow(alphaptr);
+#else
 			alphaptr = (unsigned short *)AlphaBuffer->Wrap_Overflow((unsigned)alphaptr);
+#endif
 		}
 	} else {
 		for (int i = inter_top; i < inter_bottom; i++) {
@@ -2462,7 +2470,11 @@ int CellClass::Tiberium_Adjust(bool pregame)
 
 			int value = tiberium->CreditValue;
 			if (pregame) {
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+				Overlay = static_cast<OverlayType>(tiberium->Overlay->HeapID + Random_Pick(0, tiberium->Variety - 1));
+#else
 				Overlay = (OverlayType)Random_Pick((int)tiberium->Overlay, (int)&tiberium->Overlay[tiberium->Variety - 1]);
+#endif
 			}
 
 			for (FacingType face = FACING_FIRST; face < FACING_COUNT; face++) {

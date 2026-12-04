@@ -439,20 +439,40 @@ int ODMessageBox(const wchar_t * text, int type, bool (*callback)(void), bool la
 		UI::RegisterWindow(dialog, id);
 		if (type == 0) {
 			HWND ok = GetDlgItem(dialog, 1);
+#ifdef RA2_MODERN_BUILD
+			SetWindowLongPtr(ok, GWL_STYLE, GetWindowLongPtr(ok, GWL_STYLE) | WS_VISIBLE);
+#else
 			SetWindowLong(ok, GWL_STYLE, GetWindowLong(ok, GWL_STYLE) | WS_VISIBLE);
+#endif
 			if (large) {
 				PositionBottomSidebarButton(ok);
 			}
 		} else if (type == 1) {
 			HWND ok = GetDlgItem(dialog, 1);
+#ifdef RA2_MODERN_BUILD
+			SetWindowLongPtr(ok, GWL_STYLE, GetWindowLongPtr(ok, GWL_STYLE) | WS_VISIBLE);
+#else
 			SetWindowLong(ok, GWL_STYLE, GetWindowLong(ok, GWL_STYLE) | WS_VISIBLE);
+#endif
 			HWND cancel = GetDlgItem(dialog, 2);
+#ifdef RA2_MODERN_BUILD
+			SetWindowLongPtr(cancel, GWL_STYLE, GetWindowLongPtr(cancel, GWL_STYLE) | WS_VISIBLE);
+#else
 			SetWindowLong(cancel, GWL_STYLE, GetWindowLong(cancel, GWL_STYLE) | WS_VISIBLE);
+#endif
 		} else if (type == 4) {
 			HWND yes = GetDlgItem(dialog, 6);
+#ifdef RA2_MODERN_BUILD
+			SetWindowLongPtr(yes, GWL_STYLE, GetWindowLongPtr(yes, GWL_STYLE) | WS_VISIBLE);
+#else
 			SetWindowLong(yes, GWL_STYLE, GetWindowLong(yes, GWL_STYLE) | WS_VISIBLE);
+#endif
 			HWND no = GetDlgItem(dialog, 7);
+#ifdef RA2_MODERN_BUILD
+			SetWindowLongPtr(no, GWL_STYLE, GetWindowLongPtr(no, GWL_STYLE) | WS_VISIBLE);
+#else
 			SetWindowLong(no, GWL_STYLE, GetWindowLong(no, GWL_STYLE) | WS_VISIBLE);
+#endif
 		}
 		HWND label = GetDlgItem(dialog, 0x5b0);
 		SendMessage(label, 0x4b2, 0, (LPARAM)text);
@@ -467,7 +487,11 @@ int ODMessageBox(const wchar_t * text, int type, bool (*callback)(void), bool la
 }
 
 // FUNCTION: GAMEMD 0x005E2E40
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK ODMessageBox_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 int CALLBACK ODMessageBox_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	switch (message) {
 		case WM_DRAWITEM:
@@ -1208,7 +1232,11 @@ bool DecodePubGameopt(char * options, char * name)
 					if (MultiplayerGameMode::Get(m) != NULL) {
 						DebugString("Setting Campaign info for Mode %d: %s\n", m, Wide_To_Narrow(MultiplayerGameMode::Get(m)->UIName.text()));
 						if (MultiplayerGameMode::Get(m)->SetCampaignInfo(index, picks, map, mapname)) {
+#ifdef RA2_MODERN_BUILD
+							MultiplayerGameMode::Get(m)->AddCampaignScore(a, b, stats);
+#else
 							MultiplayerGameMode::Get(m)->AddCampaignScore(a, b, (unsigned)stats);
+#endif
 						}
 					}
 				}
@@ -1221,7 +1249,11 @@ bool DecodePubGameopt(char * options, char * name)
 							free(string);
 							return(false);
 						}
+#ifdef RA2_MODERN_BUILD
+						MultiplayerGameMode::Get(m)->ReceiveCampaignPlayerAssignments(string[1] - '0', &string[2]);
+#else
 						MultiplayerGameMode::Get(m)->ReceiveCampaignPlayerAssignments(string[1] - '0', (unsigned)&string[2]);
+#endif
 					}
 				}
 			}
@@ -1697,7 +1729,11 @@ void LBSaveSelections(HWND win, Dictionary<WideWstring,bool> & lbdict)
 	if (count == 0) {
 		return;
 	}
+#ifdef RA2_MODERN_BUILD
+	int style = GetWindowLongPtr(win, GWL_STYLE);
+#else
 	int style = GetWindowLong(win, GWL_STYLE);
+#endif
 	if (style & LBS_MULTIPLESEL) {
 		for (int i = 0; i < count; i++) {
 			if (ListBox_GetSel(win, i) != 0) {
@@ -1734,7 +1770,11 @@ void LBRestoreSelections(HWND win, Dictionary<WideWstring,bool> & lbdict)
 	bool value;
 
 	if (count) {
+#ifdef RA2_MODERN_BUILD
+		int style = GetWindowLongPtr(win, GWL_STYLE);
+#else
 		int style = GetWindowLong(win, GWL_STYLE);
+#endif
 		if (style & LBS_MULTIPLESEL) {
 			for (int i = 0; i < count; i++) {
 				LBGetText(win, i, wide, narrow);
@@ -1855,7 +1895,11 @@ void __fastcall Update_Network_Dialog_Preview_Out_Of_Line(HWND dialog);
 #endif
 void Store_Scenario_Start_Points(void);
 bool WOL_Wait_Callback(void);
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Scenario_DlgProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 int CALLBACK Scenario_DlgProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 void __fastcall Darken_Surface(Surface * surface, bool flag);
 void Load_Customize_Battle_Art(void);
 void Free_Customize_Battle_Art(void);
@@ -2040,7 +2084,11 @@ static inline void Populate_Scenario_List(HWND window, MultiplayerGameMode * mod
 }
 
 // FUNCTION: GAMEMD 0x005E6920
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Scenario_DlgProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 int CALLBACK Scenario_DlgProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	switch (message) {
 	case WM_DRAWITEM:
@@ -3537,7 +3585,11 @@ wchar_t const * __fastcall Entry_Type_Name(NodeNameType * slot)
 }
 
 // FUNCTION: GAMEMD 0x005E9AA0
+#ifdef RA2_MODERN_BUILD
+void __fastcall Select_Combo_By_Data(HWND dialog, int id, LPARAM data)
+#else
 void __fastcall Select_Combo_By_Data(HWND dialog, int id, int data)
+#endif
 {
 	HWND item = GetDlgItem(dialog, id);
 	ShowWindow(item, SW_HIDE);
@@ -3552,12 +3604,20 @@ void __fastcall Select_Combo_By_Data(HWND dialog, int id, int data)
 }
 
 // FUNCTION: GAMEMD 0x005E9B20
+#ifdef RA2_MODERN_BUILD
+LRESULT __fastcall Get_Combo_Selection_Data(HWND dialog, int id, int index)
+#else
 int __fastcall Get_Combo_Selection_Data(HWND dialog, int id, int index)
+#endif
 {
 	if (index == -1) {
 		index = SendDlgItemMessage(dialog, id, CB_GETCURSEL, 0, 0);
 	}
+#ifdef RA2_MODERN_BUILD
+	LRESULT data = SendDlgItemMessage(dialog, id, CB_GETITEMDATA, index, 0);
+#else
 	int data = SendDlgItemMessage(dialog, id, CB_GETITEMDATA, index, 0);
+#endif
 	return((data == -1) ? 0 : data);
 }
 
@@ -4470,7 +4530,11 @@ void __fastcall Expand_Lobby_Slots(HWND dialog, int start, int count)
 		int id = Slot_Control_Id(i);
 		int selected = SendDlgItemMessage(dialog, id, CB_GETCURSEL, 0, 0);
 		NodeNameType * node = (NodeNameType *)SendDlgItemMessage(dialog, id, CB_GETITEMDATA, selected, 0);
+#ifdef RA2_MODERN_BUILD
+		if (reinterpret_cast<INT_PTR>(node) != CB_ERR && node && node != LobbyOpenEntry && node != LobbyClosedEntry && node != LobbyObserverEntry && node != LobbyWaitingEntry) {
+#else
 		if ((int)node != -1 && node && node != LobbyOpenEntry && node != LobbyClosedEntry && node != LobbyObserverEntry && node != LobbyWaitingEntry) {
+#endif
 			Change_Lobby_Slot_Entry(dialog, id, node, false);
 		} else if (i != MP_ObserverSlotIndex) {
 			if (i < limit) {
@@ -4639,7 +4703,11 @@ bool __fastcall Slots_Need_Confirm(HWND dialog, int limit, bool arg1, bool arg2)
 	for (int i = 0; i < 8; i++) {
 		int id = Slot_Control_Id(i);
 		int selected = SendDlgItemMessage(dialog, id, CB_GETCURSEL, 0, 0);
+#ifdef RA2_MODERN_BUILD
+		LRESULT data = SendDlgItemMessage(dialog, id, CB_GETITEMDATA, selected, 0);
+#else
 		int data = SendDlgItemMessage(dialog, id, CB_GETITEMDATA, selected, 0);
+#endif
 		NodeNameType * node;
 		if (data == -1) {
 			node = NULL;
@@ -4709,14 +4777,22 @@ void __fastcall Change_Lobby_Slot_Entry(HWND dialog, int id, NodeNameType * node
 			if (Is_AI_Entry(node)) {
 				node = LobbyClosedEntry;
 			}
+#ifdef RA2_MODERN_BUILD
+			Select_Combo_By_Data(dialog, id, reinterpret_cast<LPARAM>(node));
+#else
 			Select_Combo_By_Data(dialog, id, (int)node);
+#endif
 		}
 	} else if (wanted == LobbyObserverEntry) {
 		bool booted = false;
 		for (int i = 0; i < 8; i++) {
 			if (i != slot && Is_AI_Entry(Session.Slots[i])) {
 				int other = Slot_Control_Id(i);
+#ifdef RA2_MODERN_BUILD
+				Select_Combo_By_Data(dialog, other, reinterpret_cast<LPARAM>(LobbyClosedEntry));
+#else
 				Select_Combo_By_Data(dialog, other, (int)LobbyClosedEntry);
+#endif
 				Change_Lobby_Slot_Entry(dialog, other, LobbyClosedEntry, 0);
 				booted = true;
 			}
@@ -4886,7 +4962,11 @@ void __fastcall Save_Lobby_Options(HWND dialog, SessionOptionsClass * out)
 	for (int i = 1; i < 8; i++) {
 		int id = Slot_Control_Id(i);
 		int selected = SendDlgItemMessage(dialog, id, CB_GETCURSEL, 0, 0);
+#ifdef RA2_MODERN_BUILD
+		LRESULT data = SendDlgItemMessage(dialog, id, CB_GETITEMDATA, selected, 0);
+#else
 		int data = SendDlgItemMessage(dialog, id, CB_GETITEMDATA, selected, 0);
+#endif
 		NodeNameType * node;
 		if (data == -1) {
 			node = NULL;

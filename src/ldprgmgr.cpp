@@ -622,7 +622,11 @@ void LoadProgressMgr::ReleaseLoadScreenResources(void)
 }
 
 // FUNCTION: GAMEMD 0x00554400
+#ifdef RA2_MODERN_BUILD
+bool LoadProgressMgr::INoticeSink_Unknown(DWORD message, DWORD_PTR extra)
+#else
 bool LoadProgressMgr::INoticeSink_Unknown(DWORD message, DWORD extra)
+#endif
 {
 	if (message == 0x11ae) {
 		BlitProgressSurface(HiddenSurface);

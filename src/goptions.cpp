@@ -25,8 +25,13 @@
 #include <math.h>
 
 
+#ifdef RA2_MODERN_BUILD
+extern INT_PTR CALLBACK Game_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+extern INT_PTR CALLBACK Abort_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 extern BOOL CALLBACK Game_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 extern BOOL CALLBACK Abort_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 extern void __fastcall Restate_Mission(ScenarioClass * scen);
 // SYNTHETIC: GAMEMD 0x004F0ED0 SYMBOL
 // _$E2
@@ -93,7 +98,11 @@ void Game_Options_Dialog(void)
 	}
 
 	if (dialog) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&rc));
+#else
 		SetWindowLong(dialog, DWL_USER, (LONG)&rc);
+#endif
 		OwnerDraw::Display_Dialog(dialog);
 		while (rc == 0) {
 			if (UI::Updated() == true) {
@@ -130,7 +139,11 @@ static BOOL Game_Options_On_COMMAND(HWND window, WPARAM wparam)
 	HWND handle;
 
 	int code = HIWORD(wparam);
+#ifdef RA2_MODERN_BUILD
+	int * retval = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	int * retval = (int *)GetWindowLong(window, DWL_USER);
+#endif
 
 	static CDTimerClass<SystemTimerClass> SpeedTimer;
 	static CDTimerClass<SystemTimerClass> LatencyTimer;
@@ -254,9 +267,17 @@ static BOOL Game_Options_On_COMMAND(HWND window, WPARAM wparam)
 }
 
 // FUNCTION: GAMEMD 0x004F11B0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Game_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Game_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	BOOL rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 
 	HWND handle;
 
@@ -356,7 +377,11 @@ int Abort_Dialog(void)
 #endif
 
 	if (dialog) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&rc));
+#else
 		SetWindowLong(dialog, DWL_USER, (LONG)&rc);
+#endif
 		OwnerDraw::Display_Dialog(dialog);
 		while (rc == 0) {
 			if (UI::Updated() == true) {
@@ -373,19 +398,31 @@ int GScreen_RestartAction;
 extern void __fastcall SetDialogTooltipVariant(HWND dialog, int value);
 
 // FUNCTION: GAMEMD 0x004F18B0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Abort_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Abort_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	HWND leave;
 	HWND restart;
 
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	BOOL rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc) {
 		return rc;
 	}
 
 	switch (message) {
 	case WM_COMMAND: {
+#ifdef RA2_MODERN_BUILD
+		int * retval = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 		int * retval = (int *)GetWindowLong(window, DWL_USER);
+#endif
 		if (HIWORD(wparam) == 0) {
 			switch (LOWORD(wparam)) {
 				case 1:

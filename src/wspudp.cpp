@@ -427,7 +427,11 @@ void UDPInterfaceClass::Close_All_Port_Sockets (void)
 }
 
 // FUNCTION: GAMEMD 0x007B3AA0
+#ifdef RA2_MODERN_BUILD
+int UDPInterfaceClass::Message_Handler(HWND, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 int UDPInterfaceClass::Message_Handler(HWND, UINT message, UINT wParam, LONG lParam)
+#endif
 {
 	struct sockaddr_in addr;
 	int rc;

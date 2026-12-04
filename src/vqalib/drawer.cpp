@@ -467,12 +467,20 @@ STATIC long Select_Frame(VQAHandleP *vqap)
 
 		if (config->EventHandler != NULL) {
 			if (curframe->Flags & VQAFRMF_LOOPED) {
+#ifdef RA2_MODERN_BUILD
+				config->EventHandler((VQAHandle *)vqap, VQAEVENT_LOOPED, reinterpret_cast<void *>(static_cast<std::intptr_t>(curframe->FrameNum)), vqap->LoopID);
+#else
 				config->EventHandler((VQAHandle *)vqap, VQAEVENT_LOOPED, (void *)curframe->FrameNum, vqap->LoopID);
+#endif
 				curframe->Flags &= ~VQAFRMF_LOOPED;
 			}
 
 			if (curframe->Flags & VQAFRMF_LOOPJMP) {
+#ifdef RA2_MODERN_BUILD
+				config->EventHandler((VQAHandle *)vqap, VQAEVENT_LOOPJUMP, reinterpret_cast<void *>(static_cast<std::intptr_t>(curframe->FrameNum)), vqap->LoopID);
+#else
 				config->EventHandler((VQAHandle *)vqap, VQAEVENT_LOOPJUMP, (void *)curframe->FrameNum, vqap->LoopID);
+#endif
 				curframe->Flags &= ~VQAFRMF_LOOPJMP;
 			}
 

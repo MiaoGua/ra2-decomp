@@ -152,7 +152,11 @@ void TagTypeClass::Read_All(CCINIClass & ini)
 			continue;
 		}
 		TagTypeClass * tag = TFind_Or_Make<TagTypeClass>(entry, TagTypes);
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+		Swizzler.Announce_INI(entry, tag);
+#else
 		Swizzler.Here_I_Am(ahtoi(entry), (void*)tag);
+#endif
 		tag->Read_INI(ini);
 	}
 }

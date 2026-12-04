@@ -198,6 +198,11 @@ HRESULT STDMETHODCALLTYPE LocomotionClass::Save(IStream * stream, BOOL cleardirt
 		return(E_POINTER);
 	}
 
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+	HRESULT result = Write_Native_Object(stream, this, Fetch_Object_Size());
+	if (SUCCEEDED(result) && cleardirty) Dirty = false;
+	return result;
+#else
 	ULONG id = (ULONG)(this);
 
 	HRESULT result = stream->Write(&id, sizeof(id), NULL);
@@ -211,6 +216,7 @@ HRESULT STDMETHODCALLTYPE LocomotionClass::Save(IStream * stream, BOOL cleardirt
 		return(result);
 	}
 	return(result);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0055AAC0
@@ -220,6 +226,16 @@ HRESULT STDMETHODCALLTYPE LocomotionClass::Load(IStream * stream)
 		return(E_POINTER);
 	}
 
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+	LONG ref = RefCount;
+	HRESULT result = Read_Native_Object(stream, this, Fetch_Object_Size(), &Owner);
+	RefCount = ref;
+	if (SUCCEEDED(result)) {
+		Swizzle_Pointer(&LinkedTo);
+		Swizzle_Pointer(&Owner);
+	}
+	return result;
+#else
 	ULONG id;
 	HRESULT result = stream->Read(&id, sizeof(id), NULL);
 	if (SUCCEEDED(result)) {
@@ -235,6 +251,7 @@ HRESULT STDMETHODCALLTYPE LocomotionClass::Load(IStream * stream)
 		return(result);
 	}
 	return(result);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0055AB40

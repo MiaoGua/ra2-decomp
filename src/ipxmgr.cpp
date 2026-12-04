@@ -547,11 +547,19 @@ int IPXManagerClass::Get_Global_Message(void *buf, int *buflen,
 }
 
 // FUNCTION: GAMEMD 0x005413B0
+#ifdef RA2_MODERN_BUILD
+int IPXManagerClass::Global_Channel_Op(int index, void *buf, int *buflen, IPXAddressClass *address, unsigned short *product_id, int *packet_id)
+#else
 int IPXManagerClass::Global_Channel_Op(int a1, int a2, int a3, int a4, int a5, int a6)
+#endif
 {
 	if (!IPXStatus || !Listening) return 0;
 
+#ifdef RA2_MODERN_BUILD
+	return GlobalChannel->Peek_Packet(index, buf, buflen, address, product_id, packet_id);
+#else
 	return GlobalChannel->Peek_Packet(a1, a2, a3, a4, a5, a6);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005413F0

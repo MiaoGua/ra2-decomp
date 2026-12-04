@@ -18,14 +18,23 @@
 #include <dsound.h>
 #include <windows.h>
 
+#ifdef RA2_MODERN_BUILD
+struct _VQAHandleP;
+#endif
+
 struct AhandleInitParams
 {
 	unsigned short SampleRate;
 	unsigned char Channels;
 	unsigned char BitsPerSample;
 	unsigned long Flags;
+#ifdef RA2_MODERN_BUILD
+	long (__cdecl *Callback1)(_VQAHandleP *);
+	long (__cdecl *Callback2)(_VQAHandleP *, void *);
+#else
 	void *Callback1;
 	void *Callback2;
+#endif
 };
 
 
@@ -76,5 +85,10 @@ long __cdecl Unlock_Audio_Handler(void);
 long __cdecl Stream_Audio_Handler(VQAHandle *vqa, long action, void *buffer, long nbytes);
 
 
+#ifdef RA2_MODERN_BUILD
+using AHANDLE_CALLBACK_1 = decltype(AhandleInitParams::Callback1);
+using AHANDLE_CALLBACK_2 = decltype(AhandleInitParams::Callback2);
+#else
 typedef long (__cdecl *AHANDLE_CALLBACK_1)(VQAHandle *vqa);
 typedef long (__cdecl *AHANDLE_CALLBACK_2)(VQAHandle *vqa, void *buffer);
+#endif

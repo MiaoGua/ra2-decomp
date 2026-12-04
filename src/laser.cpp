@@ -507,7 +507,11 @@ bool ViewHTML(char const * name)
 			WriteFile(file, "<title>ViewHTML</title>", strlen("<title>ViewHTML</title>"), &written, NULL);
 			CloseHandle(file);
 
+#ifdef RA2_MODERN_BUILD
+			INT_PTR result = reinterpret_cast<INT_PTR>(FindExecutable(tempfile, NULL, exename));
+#else
 			int result = (int)FindExecutable(tempfile, NULL, exename);
+#endif
 			DeleteFile(tempfile);
 			if (result > 32) {
 				sprintf(command, "[open] %s", name);

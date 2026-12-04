@@ -8,7 +8,11 @@
 class INoticeSink
 {
 	public:
+#ifdef RA2_MODERN_BUILD
+		virtual bool INoticeSink_Unknown(DWORD unknown, DWORD_PTR unknown2) = 0;
+#else
 		virtual bool INoticeSink_Unknown(DWORD unknown, DWORD unknown2) = 0;
+#endif
 };
 
 class INoticeSource

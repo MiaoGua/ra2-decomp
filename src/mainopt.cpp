@@ -77,11 +77,23 @@
 GameOptionsClass TempOptions;
 
 // FUNCTION: GAMEMD 0x0055F980
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Mode_Prompt_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Mode_Prompt_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc == 0) {
+#ifdef RA2_MODERN_BUILD
+		int * result = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 		int * result = (int *)GetWindowLong(window, DWL_USER);
+#endif
 		switch (message) {
 			case WM_COMMAND:
 				switch (LOWORD(wparam)) {
@@ -108,7 +120,11 @@ BOOL CALLBACK Mode_Prompt_Dialog_Proc(HWND window, UINT message, WPARAM wparam, 
 }
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	HWND __fastcall BeginDialog(int id, DLGPROC proc, LPARAM extra);
+#else
 	HWND __fastcall BeginDialog(int id, DLGPROC proc, int extra);
+#endif
 	void __fastcall EndDialog(HWND window);
 }
 
@@ -119,7 +135,11 @@ bool Mode_Prompt_Dialog(void)
 
 	HWND dialog = UI::BeginDialog(0xD9, (DLGPROC)Mode_Prompt_Dialog_Proc, 0);
 	if (dialog != NULL) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&res));
+#else
 		SetWindowLong(dialog, DWL_USER, (LONG)&res);
+#endif
 		OwnerDraw::Display_Dialog(dialog);
 
 		while (res < 0) {
@@ -194,8 +214,13 @@ void Apply_Game_Settings(HWND window)
 	}
 }
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Main_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+INT_PTR CALLBACK IPX_Options_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Main_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 BOOL CALLBACK IPX_Options_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 // FUNCTION: GAMEMD 0x0055FC80
 void Main_Options_Dialog(void)
@@ -213,7 +238,11 @@ void Main_Options_Dialog(void)
 			rc = -1;
 			handle = UI::BeginDialog(0xD5, (DLGPROC)Main_Options_Dialog_Proc, 0);
 		} while (handle == NULL);
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(handle, DWLP_USER, reinterpret_cast<LONG_PTR>(&rc));
+#else
 		SetWindowLong(handle, DWL_USER, (LONG)&rc);
+#endif
 		OwnerDraw::Display_Dialog(handle);
 
 		while (rc < 0) {
@@ -232,7 +261,11 @@ void Main_Options_Dialog(void)
 				Session.Read_MultiPlayer_Settings();
 				handle = UI::BeginDialog(0xD7, (DLGPROC)IPX_Options_Proc, 0);
 				if (handle) {
+#ifdef RA2_MODERN_BUILD
+					SetWindowLongPtr(handle, DWLP_USER, reinterpret_cast<LONG_PTR>(&in_rc));
+#else
 					SetWindowLong(handle, DWL_USER, (LONG)&in_rc);
+#endif
 					OwnerDraw::Display_Dialog(handle);
 
 					while (in_rc < 0) {
@@ -259,7 +292,11 @@ void Main_Options_Dialog(void)
 }
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 }
 char const * Opt_DetailLabels[3] = {
 	"TXT_LOW",
@@ -286,14 +323,26 @@ char const * Opt_GameSpeedLabels[7] = {
 extern int Audio_Device_Available(void);
 
 // FUNCTION: GAMEMD 0x0055FDB0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Main_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Main_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	static int * _modes = NULL;
 	static int _current_mode = -1;
 	static bool _initialized = false;
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc == 0) {
+#ifdef RA2_MODERN_BUILD
+		int * result = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 		int * result = (int *)GetWindowLong(window, DWL_USER);
+#endif
 		switch (message) {
 			case WM_COMMAND:
 				switch (LOWORD(wparam)) {
@@ -307,7 +356,11 @@ BOOL CALLBACK Main_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 						if (HIWORD(wparam) == 0) {
 							delete [] _modes;
 							_modes = NULL;
+#ifdef RA2_MODERN_BUILD
+							*(int *)GetWindowLongPtr(window, DWLP_USER) = 0x5CB;
+#else
 							*(int *)GetWindowLong(window, DWL_USER) = 0x5CB;
+#endif
 						}
 						break;
 					case 0x6ED:
@@ -462,7 +515,11 @@ extern CCINIClass INI_RA2MD;
 bool __fastcall Focus_Next_Tab_Item(HWND window, bool previous);
 
 // FUNCTION: GAMEMD 0x00560480
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK IPX_Options_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK IPX_Options_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	static int _current_ipx = -1;
 
@@ -473,10 +530,18 @@ BOOL CALLBACK IPX_Options_Proc(HWND window, UINT message, WPARAM wparam, LPARAM 
 	char socket_string[16];
 	char addr_string[32];
 
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 
 	if (rc == 0) {
+#ifdef RA2_MODERN_BUILD
+		result = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 		result = (int *)GetWindowLong(window, DWL_USER);
+#endif
 
 		switch (message) {
 			case 0x497: {
@@ -769,7 +834,11 @@ bool Change_Display_Mode(int width, int height)
 		DebugString("Setting new window size to %dx%d\n", width, height);
 		RECT windowrect;
 		SetRect(&windowrect, 0, 0, width, height);
+#ifdef RA2_MODERN_BUILD
+		AdjustWindowRectEx(&windowrect, GetWindowLongPtr(MainWindow, GWL_STYLE), GetMenu(MainWindow) != 0, GetWindowLongPtr(MainWindow, GWL_EXSTYLE));
+#else
 		AdjustWindowRectEx(&windowrect, GetWindowLong(MainWindow, GWL_STYLE), GetMenu(MainWindow) != 0, GetWindowLong(MainWindow, GWL_EXSTYLE));
+#endif
 		MoveWindow(MainWindow, 0, 0, windowrect.right - windowrect.left, windowrect.bottom - windowrect.top, TRUE);
 	}
 
@@ -819,7 +888,11 @@ bool Change_Display_Mode(int width, int height)
 	return(true);
 }
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Confirm_Mode_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Confirm_Mode_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 void __fastcall Darken_Surface(Surface * surface, bool flag);
 
 // FUNCTION: GAMEMD 0x00561180
@@ -843,7 +916,11 @@ bool Test_Display_Mode_Dialog(int width, int height)
 
 	HWND dialog = UI::BeginDialog(0xD9, (DLGPROC)Confirm_Mode_Dialog_Proc, 0);
 	if (dialog) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&rc));
+#else
 		SetWindowLong(dialog, DWL_USER, (LONG)&rc);
+#endif
 		OwnerDraw::Display_Dialog(dialog);
 
 		CDTimerClass<SystemTimerClass> timer = 10 * TIMER_SECOND;
@@ -873,11 +950,23 @@ bool Test_Display_Mode_Dialog(int width, int height)
 }
 
 // FUNCTION: GAMEMD 0x00561350
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Confirm_Mode_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Confirm_Mode_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc == 0) {
+#ifdef RA2_MODERN_BUILD
+		int * result = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 		int * result = (int *)GetWindowLong(window, DWL_USER);
+#endif
 		switch (message) {
 			case WM_COMMAND:
 				switch (LOWORD(wparam)) {
@@ -905,7 +994,11 @@ BOOL CALLBACK Confirm_Mode_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 
 
 // FUNCTION: GAMEMD 0x00561400
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Display_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Display_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	enum {
 		MIN_WIDTH = 640,
@@ -921,12 +1014,20 @@ BOOL CALLBACK Display_Options_Dialog_Proc(HWND window, UINT message, WPARAM wpar
 	static int _previous_mode = -1;
 	static bool _initialized = true;
 
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc != 0) {
 		return(rc);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	int * result = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	int * result = (int *)GetWindowLong(window, DWL_USER);
+#endif
 	switch (message) {
 		case WM_COMMAND:
 			switch (LOWORD(wparam)) {

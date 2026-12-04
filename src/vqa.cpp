@@ -32,8 +32,13 @@
 
 long __cdecl VQAMixFileHandler(VQAHandle * vqa, long action, void * buffer, long nbytes);
 long __cdecl VQACCFileHandler(VQAHandle * vqa, long action, void * buffer, long nbytes);
+#ifdef RA2_MODERN_BUILD
+void * __cdecl VQAEventHandler(VQAHandle * vqa, long action, void * buffer, long nbytes);
+void * __cdecl VQA_Memory_Handler(VQAHandle * vqa, long action, void * buffer, long nbytes);
+#else
 long __cdecl VQAEventHandler(VQAHandle * vqa, long action, void * buffer, long nbytes);
 long __cdecl VQAMemoryHandler(VQAHandle * vqa, long action, void * buffer, long nbytes);
+#endif
 
 
 // SYNTHETIC: GAMEMD 0x00758F70 SYMBOL
@@ -164,7 +169,11 @@ VQAClass::VQAClass(char const * filename, int flags, VQA_SURF_LOCK_CALLBACK surf
 		Config.StreamHandler = VQACCFileHandler;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	Config.MemoryHandler = VQA_Memory_Handler;
+#else
 	Config.MemoryHandler = VQAMemoryHandler;
+#endif
 	Config.EventHandler = VQAEventHandler;
 
 	if (Get_Option(OPTION_SIMPLE_TIMER_CALLBACK) == true) {
@@ -277,7 +286,11 @@ long VQAClass::CacheHandler(long action, void * buffer, long nbytes)
 			break;
 
 		case VQACMD_SEEK:
+#ifdef RA2_MODERN_BUILD
+			switch (VQA_Seek_Origin(buffer)) {
+#else
 			switch ((int)buffer) {
+#endif
 				case 1:
 					Cache.file_buffer_pos += nbytes;
 					rc = 0;
@@ -741,16 +754,28 @@ long VQAClass::CCFileHandler(long action, void * buffer, long nbytes)
 			error = 1;
 			break;
 		case VQACMD_SEEK:
+#ifdef RA2_MODERN_BUILD
+			error = (FileHandle.Seek(nbytes, VQA_Seek_Origin(buffer)) == 0);
+#else
 			error = (FileHandle.Seek(nbytes, (int)buffer) == 0);
+#endif
 			break;
 		case VQACMD_SEEKPEEK:
 			if (nbytes > 0) {
+#ifdef RA2_MODERN_BUILD
+				error = FileHandle.Seek(nbytes - sizeof(tmp), VQA_Seek_Origin(buffer)) == 0;
+#else
 				error = FileHandle.Seek(nbytes - sizeof(tmp), (int)buffer) == 0;
+#endif
 				if (error == 0) {
 					error = FileHandle.Read(&tmp, sizeof(tmp)) != sizeof(tmp);
 				}
 			} else {
+#ifdef RA2_MODERN_BUILD
+				error = FileHandle.Seek(nbytes, VQA_Seek_Origin(buffer)) == 0;
+#else
 				error = FileHandle.Seek(nbytes, (int)buffer) == 0;
+#endif
 				if (error == 0) {
 					error = FileHandle.Read(&tmp, sizeof(tmp)) != sizeof(tmp);
 					if (error == 0) {
@@ -818,16 +843,28 @@ long VQAClass::MixFileHandler(long action, void * buffer, long nbytes)
 			error = 1;
 			break;
 		case VQACMD_SEEK:
+#ifdef RA2_MODERN_BUILD
+			error = (FileHandle.Seek(nbytes, VQA_Seek_Origin(buffer)) == 0);
+#else
 			error = (FileHandle.Seek(nbytes, (int)buffer) == 0);
+#endif
 			break;
 		case VQACMD_SEEKPEEK:
 			if (nbytes > 0) {
+#ifdef RA2_MODERN_BUILD
+				error = FileHandle.Seek(nbytes - sizeof(tmp), VQA_Seek_Origin(buffer)) == 0;
+#else
 				error = FileHandle.Seek(nbytes - sizeof(tmp), (int)buffer) == 0;
+#endif
 				if (error == 0) {
 					error = FileHandle.Read(&tmp, sizeof(tmp)) != sizeof(tmp);
 				}
 			} else {
+#ifdef RA2_MODERN_BUILD
+				error = FileHandle.Seek(nbytes, VQA_Seek_Origin(buffer)) == 0;
+#else
 				error = FileHandle.Seek(nbytes, (int)buffer) == 0;
+#endif
 				if (error == 0) {
 					error = FileHandle.Read(&tmp, sizeof(tmp)) != sizeof(tmp);
 					if (error == 0) {
@@ -878,6 +915,7 @@ long             VQACacheHandler(VQAHandle * vqa, long action, void * buffer, lo
 }
 
 // FUNCTION: GAMEMD 0x0075A2F0
+#ifndef RA2_MODERN_BUILD
 long __cdecl VQAMemoryHandler(VQAHandle * vqa, long action, void * buffer, long nbytes)
 {
 	long error = 0;
@@ -908,6 +946,7 @@ long __cdecl VQAMemoryHandler(VQAHandle * vqa, long action, void * buffer, long 
 	}
 	return(error);
 }
+#endif
 
 static void VQAScalePalette(unsigned char *palette)
 {
@@ -917,13 +956,21 @@ static void VQAScalePalette(unsigned char *palette)
 }
 
 // FUNCTION: GAMEMD 0x0075A350
+#ifdef RA2_MODERN_BUILD
+void * __cdecl VQAEventHandler(VQAHandle * vqa, long action, void * buffer, long nbytes)
+#else
 long __cdecl VQAEventHandler(VQAHandle * vqa, long action, void * buffer, long nbytes)
+#endif
 {
 	VQAHandleP *vqap = (VQAHandleP *)vqa;
 	VQAConfig *config = &vqap->Config;
 	VQAClass *_this = config->Owner;
 
+#ifdef RA2_MODERN_BUILD
+	void *error = nullptr;
+#else
 	long error = 0;
+#endif
 
 	switch (action) {
 		case VQAEVENT_PALETTE:
@@ -938,7 +985,11 @@ long __cdecl VQAEventHandler(VQAHandle * vqa, long action, void * buffer, long n
 			break;
 
 		case VQAEVENT_LOCK:
+#ifdef RA2_MODERN_BUILD
+			error = _this->Handle_Lock_Event();
+#else
 			error = (int)_this->Handle_Lock_Event();
+#endif
 			break;
 
 		case VQAEVENT_UNLOCK:

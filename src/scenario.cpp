@@ -793,7 +793,11 @@ bool Read_Scenario(char const * fname)
 		LoadProgressMgr::Create()->Load_Mixes();
 
 		if (Session.Type == GAME_NORMAL) {
+#ifdef RA2_MODERN_BUILD
+			Progress.Set_Graphic_Data("SPLDBR.SHP", NULL, Get_Singleplayer_Load_Bar_Convert());
+#else
 			Progress.Set_Graphic_Data("SPLDBR.SHP", NULL, (int)Get_Singleplayer_Load_Bar_Convert());
+#endif
 		} else {
 			Progress.Set_Graphic_Data("PROGBARM.SHP", NULL, 0);
 		}

@@ -16,7 +16,11 @@ class IPXInterfaceClass : public WinsockInterfaceClass {
 
 		IPXInterfaceClass (void);
 		int Get_Network_Card_Address (int card_number, SOCKADDR_IPX *addr);
+#ifdef RA2_MODERN_BUILD
+		virtual int Message_Handler(HWND window, UINT message, WPARAM wParam, LPARAM lParam) override;
+#else
 		virtual int Message_Handler(HWND window, UINT message, UINT wParam, LONG lParam) override;
+#endif
 		virtual bool Open_Socket ( SOCKET socketnum ) override;
 
 		virtual ProtocolEnum Get_Protocol (void) override {

@@ -235,7 +235,7 @@ std::vector<unsigned char> Build_Test_IsoTileSet(bool with_extra)
 	int const extra_h = 54;
 	int const extra_pixels = with_extra ? (extra_w * extra_h) : 0;
 
-	std::size_t const set_header_bytes = 16 + sizeof(IsoTileRecord *);
+	std::size_t const set_header_bytes = sizeof(IsoTileSet);
 	std::size_t const rec_offset = set_header_bytes;
 	std::size_t const img_offset = rec_offset + sizeof(IsoTileRecord);
 	std::size_t const z_offset = img_offset + diamond_pixels;
@@ -251,7 +251,11 @@ std::vector<unsigned char> Build_Test_IsoTileSet(bool with_extra)
 	set_ints[3] = 30;
 
 	IsoTileRecord * rec = reinterpret_cast<IsoTileRecord *>(buf.data() + rec_offset);
+#ifdef _WIN64
+	*reinterpret_cast<std::uint32_t *>(buf.data() + 16) = static_cast<std::uint32_t>(rec_offset);
+#else
 	*reinterpret_cast<IsoTileRecord **>(buf.data() + 16) = rec;
+#endif
 
 	rec->X = 0;
 	rec->Y = 0;

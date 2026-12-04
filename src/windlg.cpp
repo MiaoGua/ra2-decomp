@@ -36,7 +36,11 @@ extern int MessageLoopCount;
 int __fastcall Peek_Windows_Message(MSG *msg, HWND wnd, UINT min, UINT max, UINT flags);
 bool RunCloseAnimationIfNeeded(HWND dialog);
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Resize_Dialog_Proc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
+#else
 BOOL CALLBACK Resize_Dialog_Proc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
+#endif
 
 struct EzFont {
 	char FaceName[128];
@@ -77,7 +81,11 @@ HWND WS_Create_Dialog(HINSTANCE instance, int id, HWND parent, DLGPROC proc, BOO
 	g_Dialogs[g_DialogCount].handle = 0;
 	g_Dialogs[g_DialogCount].id = 0;
 
+#ifdef RA2_MODERN_BUILD
+	LPCDLGTEMPLATE templ = (LPCDLGTEMPLATE)Fetch_Resource(MAKEINTRESOURCE(id), (LPCSTR)RT_DIALOG);
+#else
 	LPCDLGTEMPLATE templ = (LPCDLGTEMPLATE)Fetch_Resource((LPCSTR)id, (LPCSTR)RT_DIALOG);
+#endif
 
 	if (templ == NULL) {
 		return(NULL);
@@ -280,18 +288,30 @@ WPARAM WS_Last_Response(void)
 }
 
 // FUNCTION: GAMEMD 0x00775B40
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Resize_Dialog_Proc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 BOOL CALLBACK Resize_Dialog_Proc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
+#endif
 {
 	return(FALSE);
 }
 
 // FUNCTION: GAMEMD 0x00775B50
+#ifdef RA2_MODERN_BUILD
+BOOL Get_Dialog_Resolution(unsigned short template_id, DLGPROC dialog_proc, int, POINT &pt)
+#else
 BOOL Get_Dialog_Resolution(unsigned short template_id, BOOL (__stdcall *dialog_proc)(HWND, UINT, WPARAM, LPARAM), int, POINT &pt)
+#endif
 {
 	HWND window;
 	tagRECT rcl;
 
+#ifdef RA2_MODERN_BUILD
+	window = CreateDialogParam(ProgramInstance, MAKEINTRESOURCE(template_id), 0, dialog_proc, 0);
+#else
 	window = CreateDialogParam(ProgramInstance, (LPCSTR)template_id, 0, dialog_proc, 0);
+#endif
 	GetClientRect(window, &rcl);
 	DestroyWindow(window);
 	pt.x = rcl.right;
@@ -328,7 +348,11 @@ BOOL CALLBACK Resize_Dialog(HWND window, LPARAM lParam)
 	}
 
 	if (lParam) {
+#ifdef RA2_MODERN_BUILD
+		HWND win = (HWND)GetWindowLongPtr(window, GWLP_HWNDPARENT);
+#else
 		HWND win = (HWND)GetWindowLong(window, GWL_HWNDPARENT);
+#endif
 		GetWindowRect(win, &wrcl);
 		rcl.left -= wrcl.left;
 		rcl.right -= wrcl.left;

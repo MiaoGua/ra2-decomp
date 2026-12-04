@@ -223,7 +223,11 @@ class FootClass : public TechnoClass
 
 		virtual void Compute_CRC(CRCEngine &) const override;
 		virtual Coord Destination_Coord(TechnoClass * docker = NULL) const override;
+#ifdef RA2_MODERN_BUILD
+		virtual RadioMessageType Receive_Message(RadioClass * from, RadioMessageType message, intptr_t & param) override;
+#else
 		virtual RadioMessageType Receive_Message(RadioClass * from, RadioMessageType message, int & param) override;
+#endif
 		virtual bool Can_Demolish(void) const override;
 		bool Is_Recruitable(HouseClass const * house=NULL) const;
 		bool Is_On_Priority_Mission(void) const;

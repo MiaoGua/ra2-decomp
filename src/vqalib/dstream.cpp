@@ -37,17 +37,29 @@ long __cdecl Disk_VQA_Stream_Handler(VQAHandle *vqa, long action, void *buffer, 
 			break;
 
 		case VQACMD_SEEK:
+#ifdef RA2_MODERN_BUILD
+			error = (lseek(fh, nbytes, VQA_Seek_Origin(buffer)) == -1);
+#else
 			error = (lseek(fh, nbytes, (long)buffer) == -1);
+#endif
 			break;
 
 		case VQACMD_SEEKPEEK:
 			if (nbytes > 0) {
+#ifdef RA2_MODERN_BUILD
+				error = lseek(fh, nbytes - 1, VQA_Seek_Origin(buffer)) == -1;
+#else
 				error = lseek(fh, nbytes - 1, (int)buffer) == -1;
+#endif
 				if (error == 0) {
 					error = read(fh, &temp, 1) != 1;
 				}
 			} else {
+#ifdef RA2_MODERN_BUILD
+				error = lseek(fh, nbytes, VQA_Seek_Origin(buffer)) == -1;
+#else
 				error = lseek(fh, nbytes, (int)buffer) == -1;
+#endif
 				if (error == 0) {
 					error = read(fh, &temp, 1) != 1;
 				}
@@ -107,14 +119,22 @@ long __cdecl Memory_VQA_Stream_Handler(VQAHandle *vqa, long action, void *buffer
 
 		case VQACMD_SEEK:
 		case VQACMD_SEEKPEEK:
+#ifdef RA2_MODERN_BUILD
+			switch (VQA_Seek_Origin(buffer)) {
+#else
 			switch ((long)buffer) {
+#endif
 				case 1:
 					cache->Offset += nbytes;
 					error = 0;
 					break;
 
 				case 0:
+#ifdef RA2_MODERN_BUILD
+					p = cache->FileOffset;
+#else
 					p = (int)cache->Buffer;
+#endif
 					if (nbytes >= p) {
 						cache->Offset = nbytes - p;
 						break;

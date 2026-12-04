@@ -60,7 +60,11 @@
 // SYNTHETIC: GAMEMD 0x005EF4C0 SYMBOL
 // _$E105
 
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Select_Serial_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Select_Serial_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 void Select_Serial_On_INITDIALOG(HWND window);
 void Modem_Echo(char c);
 bool Reconnect_Null_Modem(void);
@@ -91,7 +95,11 @@ GameType Select_Serial_Dialog(void)
 #endif
 
 	if (dialog) {
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&rc));
+#else
 		SetWindowLong(dialog, DWL_USER, (LONG)&rc);
+#endif
 		OwnerDraw::Move_Dialog(dialog, -1, ((HiddenSurface->Get_Height() - 400) / 2) + 147);
 		OwnerDraw::Display_Dialog(dialog);
 
@@ -260,14 +268,26 @@ GameType Select_Serial_Dialog(void)
 }
 
 // FUNCTION: GAMEMD 0x005EFF00
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Select_Serial_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Select_Serial_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	int *retval;
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc == 0) {
 		switch (message) {
 			case WM_COMMAND:
+#ifdef RA2_MODERN_BUILD
+				retval = (int *)GetWindowLongPtr(window, DWLP_USER);
+#else
 				retval = (int *)GetWindowLong(window, DWL_USER);
+#endif
 				if (wparam == 2 || wparam > IDC_DISCONNECT_MESSAGES && wparam <= IDC_SERIAL_NULLMODEM) {
 					*retval = wparam;
 				}
@@ -399,7 +419,16 @@ static int Test_Null_Modem(void)
 	if (process == true) {
 		SendPacket.Command = SERIAL_CONNECT;
 		SendPacket.ScenarioInfo.Seed = TickCount;
+#ifdef RA2_MODERN_BUILD
+#ifdef _WIN64
+		GUID tie_breaker{};
+		SendPacket.ID = SUCCEEDED(CoCreateGuid(&tie_breaker)) ? tie_breaker.Data1 : GetCurrentProcessId();
+#else
 		SendPacket.ID = (int) buffer;
+#endif
+#else
+		SendPacket.ID = (int) buffer;
+#endif
 
 		NullModem.Send_Message(&SendPacket, sizeof(SendPacket), 1);
 

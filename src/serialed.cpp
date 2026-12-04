@@ -51,7 +51,11 @@ static wchar_t const *baudname[] = {
 	L"57600",
 	L"115200",
 };
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Com_Settings_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 BOOL CALLBACK Com_Settings_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 // SYNTHETIC: GAMEMD 0x006954E0 SYMBOL
 // _$E33
 // SYNTHETIC: GAMEMD 0x00695510 SYMBOL
@@ -90,7 +94,11 @@ bool SerialEdit::Dialog(SerialSettingsType *settings)
 #endif
 	if (_Dialog) {
 
+#ifdef RA2_MODERN_BUILD
+		SetWindowLongPtr(_Dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(this));
+#else
 		SetWindowLong(_Dialog, DWL_USER, (LONG)this);
+#endif
 
 		Init(settings);
 
@@ -116,16 +124,28 @@ bool SerialEdit::Dialog(SerialSettingsType *settings)
 }
 
 // FUNCTION: GAMEMD 0x00695760
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Com_Settings_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 BOOL CALLBACK Com_Settings_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc != 0) {
 		return(rc);
 	}
 
 	HWND handle;
 	int i;
+#ifdef RA2_MODERN_BUILD
+	SerialEdit * _this = (SerialEdit *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	SerialEdit * _this = (SerialEdit *)GetWindowLong(window, DWL_USER);
+#endif
 
 	switch (message) {
 		case OD_SUBCLASSED:

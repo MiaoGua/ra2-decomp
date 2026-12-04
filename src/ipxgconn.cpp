@@ -233,7 +233,11 @@ int IPXGlobalConnClass::Get_Packet (void * buf, int *buflen,
 }
 
 // FUNCTION: GAMEMD 0x0053FFA0
+#ifdef RA2_MODERN_BUILD
+int IPXGlobalConnClass::Peek_Packet(int index, void *buf, int *buflen, IPXAddressClass *address, unsigned short *product_id, int *packet_id)
+#else
 int IPXGlobalConnClass::Peek_Packet(int index, int buf, int buflen, int address, int product_id, int packet_id)
+#endif
 {
 	ReceiveQueueType *rec_entry;
 	GlobalHeaderType *packet;

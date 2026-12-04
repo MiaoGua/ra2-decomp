@@ -40,7 +40,11 @@ class ProgressScreenClass : private INoticeSource
 		ColorScheme * Loading_Scheme(void) const;
 
 		ColorScheme * Player_Scheme(int index);
+#ifdef RA2_MODERN_BUILD
+		void Set_Graphic_Data(char const * progbar, char const * background, ConvertClass * drawer);
+#else
 		void Set_Graphic_Data(char const * progbar, char const * background, int string);
+#endif
 		void Set_Layout(Point2D pt, wchar_t const * title, bool usedialog, bool flag);
 		void Set_Field78(int value);
 		void Bar_Size(int * width, int * height);
@@ -69,7 +73,11 @@ class ProgressScreenClass : private INoticeSource
 		wchar_t const * String;
 		void * Buffer;
 		bool BufferOwned;
+#ifdef RA2_MODERN_BUILD
+		char const * Background;
+#else
 		int Background;
+#endif
 		bool IsActive;
 		char PlayerCount;
 		bool Field62;
@@ -77,7 +85,11 @@ class ProgressScreenClass : private INoticeSource
 		Point2D Pos;
 		bool Field70;
 		bool Field71;
+#ifdef RA2_MODERN_BUILD
+		ConvertClass * Field74;
+#else
 		int Field74;
+#endif
 		int Field78;
 		int Percentage;
 		int Side;

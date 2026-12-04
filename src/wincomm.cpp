@@ -668,7 +668,11 @@ int WinModemClass::Get_Modem_Result(int delay, char *buffer, int buffer_len, int
 			}
 
 			if (cr_ptr != buffer){
+#ifdef RA2_MODERN_BUILD
+				copy_bytes = static_cast<int>(cr_ptr - buffer);
+#else
 				copy_bytes = (int)cr_ptr - (int)buffer;
+#endif
 				memmove(buffer, cr_ptr, buffer_len - copy_bytes);
 				dest_ptr -= copy_bytes;
 			}

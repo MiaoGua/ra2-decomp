@@ -325,16 +325,16 @@ struct RenderViewState {
 	int TargetWidth{0};
 	int TargetHeight{0};
 
-	unsigned int ZOrigin{0};
-	unsigned int ZEnd{0};
-	unsigned int ZSize{0};
+	std::uintptr_t ZOrigin{0};
+	std::uintptr_t ZEnd{0};
+	std::uintptr_t ZSize{0};
 	int ZWidth{0};
 	int ZHeight{0};
 	int ZBoundsY{0};
 
-	unsigned int AOrigin{0};
-	unsigned int AEnd{0};
-	unsigned int ASize{0};
+	std::uintptr_t AOrigin{0};
+	std::uintptr_t AEnd{0};
+	std::uintptr_t ASize{0};
 	int AWidth{0};
 	int ABoundsY{0};
 
@@ -348,7 +348,7 @@ struct RenderViewState {
 		return TargetBase + y * TargetPitch + x * TargetBpp;
 	}
 
-	inline unsigned int Wrap_Z_Addr(unsigned int addr) const
+	inline std::uintptr_t Wrap_Z_Addr(std::uintptr_t addr) const
 	{
 		if (addr >= ZEnd) {
 			addr -= ZSize;
@@ -356,7 +356,7 @@ struct RenderViewState {
 		return addr;
 	}
 
-	inline unsigned int Wrap_A_Addr(unsigned int addr) const
+	inline std::uintptr_t Wrap_A_Addr(std::uintptr_t addr) const
 	{
 		if (addr >= AEnd) {
 			addr -= ASize;
@@ -364,15 +364,15 @@ struct RenderViewState {
 		return addr;
 	}
 
-	inline unsigned int Z_Addr(int x, int y_rel) const
+	inline std::uintptr_t Z_Addr(int x, int y_rel) const
 	{
-		unsigned int const raw = ZOrigin + static_cast<unsigned int>((y_rel * ZWidth + x) * 2);
+		std::uintptr_t const raw = ZOrigin + (static_cast<std::intptr_t>(y_rel) * ZWidth + x) * 2;
 		return Wrap_Z_Addr(raw);
 	}
 
-	inline unsigned int A_Addr(int x, int y_rel) const
+	inline std::uintptr_t A_Addr(int x, int y_rel) const
 	{
-		unsigned int const raw = AOrigin + static_cast<unsigned int>((y_rel * AWidth + x) * 2);
+		std::uintptr_t const raw = AOrigin + (static_cast<std::intptr_t>(y_rel) * AWidth + x) * 2;
 		return Wrap_A_Addr(raw);
 	}
 };
@@ -454,23 +454,23 @@ struct MTRenderState {
 		View.ZEnd = DepthBuffer->Get_Buffer_End();
 		View.ZWidth = static_cast<int>(DepthBuffer->Get_Buffer_Width());
 		View.ZHeight = DepthBuffer->Get_Buffer_Height();
-		View.ZSize = static_cast<unsigned int>(View.ZWidth * View.ZHeight * 2);
+		View.ZSize = static_cast<std::size_t>(View.ZWidth) * View.ZHeight * 2;
 		View.ZBoundsY = DepthBuffer->Bounds.Y;
 
-		unsigned int const z_start = reinterpret_cast<unsigned int>(ZSurface->Lock(Point2D(0, 0)));
+		std::uintptr_t const z_start = reinterpret_cast<std::uintptr_t>(ZSurface->Lock(Point2D(0, 0)));
 		ZSurface->Unlock();
-		ZMemLo = static_cast<std::uintptr_t>(z_start);
-		ZMemHi = static_cast<std::uintptr_t>(View.ZEnd);
+		ZMemLo = z_start;
+		ZMemHi = View.ZEnd;
 
 		View.AOrigin = AlphaBuffer->Get_Buffer_Offset(Point2D(0, 0));
 		View.AEnd = AlphaBuffer->Get_Buffer_End();
 		View.AWidth = static_cast<int>(AlphaBuffer->Get_Buffer_Width());
 		View.ABoundsY = AlphaBuffer->Bounds.Y;
-		unsigned int const a_start = reinterpret_cast<unsigned int>(ASurface->Lock(Point2D(0, 0)));
+		std::uintptr_t const a_start = reinterpret_cast<std::uintptr_t>(ASurface->Lock(Point2D(0, 0)));
 		ASurface->Unlock();
 		View.ASize = View.AEnd - a_start;
-		AMemLo = static_cast<std::uintptr_t>(a_start);
-		AMemHi = static_cast<std::uintptr_t>(View.AEnd);
+		AMemLo = a_start;
+		AMemHi = View.AEnd;
 	}
 
 	bool Overlaps_Pass_Storage(std::uintptr_t lo, std::uintptr_t hi) const
@@ -544,7 +544,7 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 	if (cmd.UseZ) {
 		unsigned short * const row_depth0 = reinterpret_cast<unsigned short *>(view.Z_Addr(cmd.LockX, cmd.LockY - view.ZBoundsY));
 		unsigned short * row_depth = row_depth0 + row_begin * view.ZWidth;
-		bool const may_wrap_z = reinterpret_cast<unsigned int>(row_depth0)
+		bool const may_wrap_z = reinterpret_cast<std::uintptr_t>(row_depth0)
 			+ static_cast<unsigned int>((cmd.SpanWidth + 2 + cmd.SpanHeight * view.ZWidth) * 2) >= view.ZEnd;
 
 		if (may_wrap_z) {
@@ -552,14 +552,14 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 				for (int row = row_begin; row < row_end; ++row) {
 					int const start = *row_start_col;
 					unsigned short * dptr = row_dest + start;
-					unsigned short * zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<unsigned int>(row_depth + start)));
+					unsigned short * zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<std::uintptr_t>(row_depth + start)));
 					int run = *row_run_len;
 					while (run > 0) {
 						*zptr = static_cast<unsigned short>(cmd.FillDepth);
 						*dptr = static_cast<unsigned short>(cmd.FogColor);
 						++dptr;
 						++zptr;
-						zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<unsigned int>(zptr)));
+						zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<std::uintptr_t>(zptr)));
 						--run;
 					}
 					row_dest = reinterpret_cast<unsigned short *>(reinterpret_cast<char *>(row_dest) + view.TargetPitch);
@@ -570,12 +570,12 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 			} else if (cmd.DepthOnly) {
 				for (int row = row_begin; row < row_end; ++row) {
 					int const start = *row_start_col;
-					unsigned short * zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<unsigned int>(row_depth + start)));
+					unsigned short * zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<std::uintptr_t>(row_depth + start)));
 					int run = *row_run_len;
 					while (run > 0) {
 						*zptr = static_cast<unsigned short>(cmd.FillDepth);
 						++zptr;
-						zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<unsigned int>(zptr)));
+						zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<std::uintptr_t>(zptr)));
 						--run;
 					}
 					row_depth += view.ZWidth;
@@ -588,7 +588,7 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 					for (int row = row_begin; row < row_end; ++row) {
 						int const start = *row_start_col;
 						unsigned short * dptr = row_dest + start;
-						unsigned short * zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<unsigned int>(row_depth + start)));
+						unsigned short * zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<std::uintptr_t>(row_depth + start)));
 						int run = *row_run_len;
 						int checker = (fixed_off + row + cmd.ClipTop) & 1;
 						while (run > 0) {
@@ -599,7 +599,7 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 							checker = (checker == 0);
 							++dptr;
 							++zptr;
-							zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<unsigned int>(zptr)));
+							zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<std::uintptr_t>(zptr)));
 							--run;
 						}
 						row_dest = reinterpret_cast<unsigned short *>(reinterpret_cast<char *>(row_dest) + view.TargetPitch);
@@ -611,7 +611,7 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 					for (int row = row_begin; row < row_end; ++row) {
 						int const start = *row_start_col;
 						unsigned short * dptr = row_dest + start;
-						unsigned short * zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<unsigned int>(row_depth + start)));
+						unsigned short * zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<std::uintptr_t>(row_depth + start)));
 						int run = *row_run_len;
 						while (run > 0) {
 							if (*zptr > static_cast<int>(cmd.FillDepth)) {
@@ -620,7 +620,7 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 							*zptr = 0;
 							++dptr;
 							++zptr;
-							zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<unsigned int>(zptr)));
+							zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<std::uintptr_t>(zptr)));
 							--run;
 						}
 						row_dest = reinterpret_cast<unsigned short *>(reinterpret_cast<char *>(row_dest) + view.TargetPitch);
@@ -636,8 +636,8 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 					unsigned char const * sdep = cmd.DepthBase + rowoff;
 					int const start = *row_start_col;
 					unsigned short * dptr = row_dest + start;
-					unsigned short * zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<unsigned int>(row_depth + start)));
-					unsigned short * aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<unsigned int>(row_alpha + start)));
+					unsigned short * zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<std::uintptr_t>(row_depth + start)));
+					unsigned short * aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<std::uintptr_t>(row_alpha + start)));
 					int run = *row_run_len;
 					while (run > 0) {
 						unsigned short const zval = static_cast<unsigned short>(cmd.BaseDepth + *sdep);
@@ -649,9 +649,9 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 						++spix;
 						++dptr;
 						++zptr;
-						zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<unsigned int>(zptr)));
+						zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<std::uintptr_t>(zptr)));
 						++aptr;
-						aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<unsigned int>(aptr)));
+						aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<std::uintptr_t>(aptr)));
 						--run;
 					}
 					row_dest = reinterpret_cast<unsigned short *>(reinterpret_cast<char *>(row_dest) + view.TargetPitch);
@@ -663,7 +663,7 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 				}
 			}
 		} else {
-			bool const may_wrap_a = reinterpret_cast<unsigned int>(row_alpha0)
+			bool const may_wrap_a = reinterpret_cast<std::uintptr_t>(row_alpha0)
 				+ static_cast<unsigned int>((cmd.SpanWidth + 2 + cmd.SpanHeight * view.AWidth) * 2) >= view.AEnd;
 
 			if (cmd.Fill) {
@@ -750,7 +750,7 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 					unsigned short * dptr = row_dest + start;
 					unsigned short * zptr = row_depth + start;
 					unsigned short * aptr = may_wrap_a
-						? reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<unsigned int>(row_alpha + start)))
+						? reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<std::uintptr_t>(row_alpha + start)))
 						: (row_alpha + start);
 					int run = *row_run_len;
 					while (run > 0) {
@@ -765,7 +765,7 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 						++zptr;
 						++aptr;
 						if (may_wrap_a) {
-							aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<unsigned int>(aptr)));
+							aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<std::uintptr_t>(aptr)));
 						}
 						--run;
 					}
@@ -779,7 +779,7 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 			}
 		}
 	} else {
-		bool const may_wrap_a = reinterpret_cast<unsigned int>(row_alpha0)
+		bool const may_wrap_a = reinterpret_cast<std::uintptr_t>(row_alpha0)
 			+ static_cast<unsigned int>((cmd.SpanWidth + 2 + cmd.SpanHeight * view.AWidth) * 2) >= view.AEnd;
 
 		if (may_wrap_a) {
@@ -787,14 +787,14 @@ void Execute_Iso_Diamond(IsoDiamondPayload const & cmd, RenderViewState const & 
 				unsigned char const * spix = cmd.ImageBase + *row_src_off;
 				int const start = *row_start_col;
 				unsigned short * dptr = row_dest + start;
-				unsigned short * aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<unsigned int>(row_alpha + start)));
+				unsigned short * aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<std::uintptr_t>(row_alpha + start)));
 				int run = *row_run_len;
 				while (run > 0) {
 					*dptr = cmd.PixelTranslate[*spix | cmd.LightRemap[*aptr]];
 					++dptr;
 					++spix;
 					++aptr;
-					aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<unsigned int>(aptr)));
+					aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<std::uintptr_t>(aptr)));
 					--run;
 				}
 				row_dest = reinterpret_cast<unsigned short *>(reinterpret_cast<char *>(row_dest) + view.TargetPitch);
@@ -847,9 +847,9 @@ void Execute_Iso_Extra(IsoExtraPayload const & cmd, RenderViewState const & view
 		unsigned short * const z0 = reinterpret_cast<unsigned short *>(view.Z_Addr(cmd.LockX, cmd.LockY - view.ZBoundsY));
 		unsigned short * zptr = reinterpret_cast<unsigned short *>(view.Z_Addr(cmd.LockX, cmd.LockY + row_begin - view.ZBoundsY));
 		int const z_row_step = view.ZWidth - cmd.SpanWidth;
-		bool const may_wrap = reinterpret_cast<unsigned int>(z0)
+		bool const may_wrap = reinterpret_cast<std::uintptr_t>(z0)
 			+ static_cast<unsigned int>((cmd.SpanWidth + view.ZWidth + cmd.SpanHeight * view.ZWidth) * 2) >= view.ZEnd
-			|| reinterpret_cast<unsigned int>(aptr)
+			|| reinterpret_cast<std::uintptr_t>(aptr)
 			+ static_cast<unsigned int>((cmd.SpanWidth + view.AWidth + (row_end - row_begin) * view.AWidth) * 2) >= view.AEnd;
 
 		if (may_wrap) {
@@ -866,15 +866,15 @@ void Execute_Iso_Extra(IsoExtraPayload const & cmd, RenderViewState const & view
 					++spix;
 					++sdep;
 					++zptr;
-					zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<unsigned int>(zptr)));
+					zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<std::uintptr_t>(zptr)));
 					++aptr;
-					aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<unsigned int>(aptr)));
+					aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<std::uintptr_t>(aptr)));
 				}
 				dptr = reinterpret_cast<unsigned short *>(reinterpret_cast<char *>(dptr) + surf_row_step);
 				spix += image_row_step;
 				sdep += image_row_step;
-				zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<unsigned int>(zptr + z_row_step)));
-				aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<unsigned int>(aptr + a_row_step)));
+				zptr = reinterpret_cast<unsigned short *>(view.Wrap_Z_Addr(reinterpret_cast<std::uintptr_t>(zptr + z_row_step)));
+				aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<std::uintptr_t>(aptr + a_row_step)));
 			}
 		} else {
 			for (int row = row_begin; row < row_end; ++row) {
@@ -900,7 +900,7 @@ void Execute_Iso_Extra(IsoExtraPayload const & cmd, RenderViewState const & view
 			}
 		}
 	} else {
-		bool const may_wrap_a = reinterpret_cast<unsigned int>(aptr)
+		bool const may_wrap_a = reinterpret_cast<std::uintptr_t>(aptr)
 			+ static_cast<unsigned int>((cmd.SpanWidth + view.AWidth + (row_end - row_begin) * view.AWidth) * 2) >= view.AEnd;
 
 		if (may_wrap_a) {
@@ -911,11 +911,11 @@ void Execute_Iso_Extra(IsoExtraPayload const & cmd, RenderViewState const & view
 					}
 					++dptr;
 					++aptr;
-					aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<unsigned int>(aptr)));
+					aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<std::uintptr_t>(aptr)));
 					++spix;
 				}
 				dptr = reinterpret_cast<unsigned short *>(reinterpret_cast<char *>(dptr) + surf_row_step);
-				aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<unsigned int>(aptr + a_row_step)));
+				aptr = reinterpret_cast<unsigned short *>(view.Wrap_A_Addr(reinterpret_cast<std::uintptr_t>(aptr + a_row_step)));
 				spix += image_row_step;
 			}
 		} else {
@@ -974,8 +974,8 @@ void Execute_Rle_Sprite(
 	}
 
 	unsigned char * dbuffer = view.Target_Row_Bytes(cmd.AbsX, cmd.AbsY + row_begin);
-	unsigned int z_addr = view.Z_Addr(cmd.AbsX, cmd.AbsY + row_begin - view.ZBoundsY);
-	unsigned int a_addr = view.A_Addr(cmd.AbsX, cmd.AbsY + row_begin - view.ABoundsY);
+	std::uintptr_t z_addr = view.Z_Addr(cmd.AbsX, cmd.AbsY + row_begin - view.ZBoundsY);
+	std::uintptr_t a_addr = view.A_Addr(cmd.AbsX, cmd.AbsY + row_begin - view.ABoundsY);
 
 	for (int r = row_begin; r < row_end; ++r) {
 		void const * row_rle = reinterpret_cast<unsigned short const *>(sbuffer) + 1;
@@ -1059,8 +1059,8 @@ void Execute_Bit_Sprite(
 	}
 
 	unsigned char * dbuffer = view.Target_Row_Bytes(cmd.AbsX, cmd.AbsY + row_begin);
-	unsigned int z_addr = view.Z_Addr(cmd.AbsX, cmd.AbsY + row_begin - view.ZBoundsY);
-	unsigned int a_addr = view.A_Addr(cmd.AbsX, cmd.AbsY + row_begin - view.ABoundsY);
+	std::uintptr_t z_addr = view.Z_Addr(cmd.AbsX, cmd.AbsY + row_begin - view.ZBoundsY);
+	std::uintptr_t a_addr = view.A_Addr(cmd.AbsX, cmd.AbsY + row_begin - view.ABoundsY);
 
 	for (int r = row_begin; r < row_end; ++r) {
 		if (cmd.Tint != 0) {
@@ -1771,8 +1771,8 @@ void MTRenderQueue::Begin_Pass(Surface * target, Rect const & viewport)
 		}
 	}
 
-	unsigned int const a_start = reinterpret_cast<unsigned int>(locked_a);
-	unsigned int const a_end = AlphaBuffer->Get_Buffer_End();
+	std::uintptr_t const a_start = reinterpret_cast<std::uintptr_t>(locked_a);
+	std::uintptr_t const a_end = AlphaBuffer->Get_Buffer_End();
 	if (a_end <= a_start) {
 		InternalLockScope guard;
 		a_surf->Unlock();
@@ -2938,7 +2938,7 @@ bool MTRenderQueue::Try_Enqueue_Wave_Laser(
 	}
 	MTRenderState & st = State();
 
-	unsigned int zoff = 0;
+	std::uintptr_t zoff = 0;
 	{
 		InternalLockScope guard;
 		zoff = DepthBuffer->Get_Buffer_Offset(Point2D(0, start_y - tactical_y));
@@ -3033,7 +3033,7 @@ bool MTRenderQueue::Try_Enqueue_Wave_Distort(
 	}
 	MTRenderState & st = State();
 
-	unsigned int zoff = 0;
+	std::uintptr_t zoff = 0;
 	{
 		InternalLockScope guard;
 		zoff = DepthBuffer->Get_Buffer_Offset(Point2D(0, start_y - tactical_y));

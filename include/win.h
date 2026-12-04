@@ -43,7 +43,11 @@
 #include <winuser.h>
 
 extern int			ShowCommand;
+#ifdef RA2_MODERN_BUILD
+extern DWORD		MainThread;
+#else
 extern HANDLE		MainThread;
+#endif
 extern HINSTANCE	ProgramInstance;
 extern HWND			MainWindow;
 extern HWND			UnusedWindow;

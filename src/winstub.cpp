@@ -78,7 +78,11 @@
 // SYNTHETIC: GAMEMD 0x00777380 SYMBOL
 // _$E100
 
+#ifdef RA2_MODERN_BUILD
+DWORD MainThread;
+#else
 HANDLE MainThread;
+#endif
 HINSTANCE ProgramInstance;
 HWND MainWindow;
 HWND UnusedWindow;
@@ -193,7 +197,11 @@ namespace Game { bool __fastcall IsMoviePlaying(void); void __fastcall BlitMovie
 #endif
 bool _MouseWheel;
 extern bool MainWindowMinimized;
+#ifdef RA2_MODERN_BUILD
+LRESULT IMEResult;
+#else
 int IMEResult;
+#endif
 wchar_t IMEResultString[256];
 #ifndef RA2_MODERN_BUILD
 extern WWMouseClass * Win_WWMouseCursor;
@@ -212,8 +220,8 @@ RECT Window_Frame(HWND hwnd, int width, int height)
 	HMODULE user32 = GetModuleHandleA("user32.dll");
 	auto dpi = reinterpret_cast<decltype(&GetDpiForWindow)>(GetProcAddress(user32, "GetDpiForWindow"));
 	auto adjust = reinterpret_cast<decltype(&AdjustWindowRectExForDpi)>(GetProcAddress(user32, "AdjustWindowRectExForDpi"));
-	DWORD style = GetWindowLong(hwnd, GWL_STYLE);
-	DWORD ex_style = GetWindowLong(hwnd, GWL_EXSTYLE);
+	DWORD style = GetWindowLongPtr(hwnd, GWL_STYLE);
+	DWORD ex_style = GetWindowLongPtr(hwnd, GWL_EXSTYLE);
 	if (!dpi || !adjust || !adjust(&frame, style, FALSE, ex_style, dpi(hwnd))) {
 		AdjustWindowRectEx(&frame, style, FALSE, ex_style);
 	}
@@ -223,7 +231,11 @@ RECT Window_Frame(HWND hwnd, int width, int height)
 
 #endif
 // FUNCTION: GAMEMD 0x007775C0
+#ifdef RA2_MODERN_BUILD
+LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lParam)
+#endif
 {
 	if (PacketTransport) {
 		if (message == (UINT) PacketTransport->Protocol_Event_Message(INVALID_SOCKET) || message == 0x475) {
@@ -236,7 +248,7 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 	}
 
 #ifdef RA2_MODERN_BUILD
-	LONG map_param = lParam;
+	LPARAM map_param = lParam;
 	if (MouseCursor && (message == WM_LBUTTONDOWN || message == WM_LBUTTONUP ||
 		message == WM_RBUTTONDOWN || message == WM_RBUTTONUP)) {
 		POINT screen{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
@@ -870,12 +882,24 @@ int __stdcall ImmSetOpenStatus_Thunk(void * context, int enable);
 #endif
 
 namespace OwnerDraw {
+#ifdef RA2_MODERN_BUILD
+	LRESULT GetIMEResult(void);
+#else
 	int GetIMEResult(void);
+#endif
+#ifdef RA2_MODERN_BUILD
+	wchar_t ConvertIMECharToWide(WPARAM wparam, LPARAM lparam);
+#else
 	wchar_t ConvertIMECharToWide(unsigned int wparam, long lparam);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00778120
+#ifdef RA2_MODERN_BUILD
+LRESULT OwnerDraw::GetIMEResult(void)
+#else
 int OwnerDraw::GetIMEResult(void)
+#endif
 {
 	return(IMEResult);
 }
@@ -932,7 +956,11 @@ void Disassociate_Main_Window_IME_Context(void)
 }
 
 // FUNCTION: GAMEMD 0x007781B0
+#ifdef RA2_MODERN_BUILD
+wchar_t OwnerDraw::ConvertIMECharToWide(WPARAM wparam, LPARAM lparam)
+#else
 wchar_t OwnerDraw::ConvertIMECharToWide(unsigned int wparam, long lparam)
+#endif
 {
 	char mb[4];
 #ifdef RA2_MODERN_BUILD

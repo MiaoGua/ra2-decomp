@@ -8,7 +8,11 @@
 
 class PhoneEdit
 {
+#ifdef RA2_MODERN_BUILD
+		friend INT_PTR CALLBACK Phone_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 		friend BOOL CALLBACK Phone_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 	public:
 		PhoneEdit(void) {}
 		bool Dialog(void);

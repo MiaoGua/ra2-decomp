@@ -256,7 +256,11 @@ long __cdecl VQA_AudioFillCallback(VQAHandleP *vqap)
 }
 
 // FUNCTION: GAMEMD 0x007BD5C0
+#ifdef RA2_MODERN_BUILD
+long __cdecl VQA_AudioDoneCallback(VQAHandleP *vqap, void *buffer)
+#else
 long __cdecl VQA_AudioDoneCallback(VQAHandleP *vqap, unsigned long buffer)
+#endif
 {
 	VQAConfig *config;
 	VQAAudio *audio;
@@ -265,7 +269,11 @@ long __cdecl VQA_AudioDoneCallback(VQAHandleP *vqap, unsigned long buffer)
 	audio = &vqap->Audio;
 	config = &vqap->Config;
 
+#ifdef RA2_MODERN_BUILD
+	if (buffer == audio->Buffer + audio->PlayPosition || buffer == audio->HMIBuffer) {
+#else
 	if ((void *)buffer == audio->Buffer + audio->PlayPosition || (void *)buffer == audio->HMIBuffer) {
+#endif
 		block = audio->Block2;
 
 		if (block != -1) {

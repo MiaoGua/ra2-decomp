@@ -66,8 +66,16 @@ void __fastcall Draw_Multiplayer_Score_Screen(Surface * surface, Rect const * re
 #ifndef RA2_MODERN_BUILD
 void __fastcall Update_Visible_Surface_Call(bool flag, Surface * surface, bool other);
 #endif
+#ifdef RA2_MODERN_BUILD
+INT_PTR __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus);
+#else
 int __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus);
+#endif
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 MPlayerScoreType * MPScore_DialogSortedScores[8];
 extern int MPScore_FirstResetValue;
@@ -221,7 +229,11 @@ int __cdecl Sort_Scores(void const * a, void const * b)
 #include "scheme.h"
 
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 }
 #ifndef RA2_MODERN_BUILD
 struct OwnerDraw {
@@ -249,18 +261,30 @@ static const int MPScore_HeaderArtworkControlIDs[2] = { 0x790, 0x791 };
 static const int MPScore_PlayerFlagControlIDs[8] = { 0x78f, 0x792, 0x793, 0x794, 0x795, 0x796, 0x797, 0x798 };
 
 // FUNCTION: GAMEMD 0x005C9B10
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	wchar_t text[32];
 	RECT first;
 	RECT last;
 	HWND item;
 	int i;
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc != 0) {
 		return rc;
 	}
+#ifdef RA2_MODERN_BUILD
+	INT_PTR * result = (INT_PTR *)GetWindowLongPtr(window, DWLP_USER);
+#else
 	int * result = (int *)GetWindowLong(window, DWL_USER);
+#endif
 	switch (message) {
 		case 0x497:
 			Theme.Play_Song(Theme.From_Name("SCORE"));

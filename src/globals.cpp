@@ -1606,7 +1606,11 @@ unsigned int ScenarioCRC;
 int ScenarioInit;
 SpecialClass Special;
 bool GameActive;
+#ifdef RA2_MODERN_BUILD
+intptr_t LParam;
+#else
 int LParam;
+#endif
 int TargetScan;
 bool PlayerLoses;
 bool Debug_Create_Maps = false;

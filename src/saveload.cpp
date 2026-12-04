@@ -129,6 +129,9 @@
 
 #define	SAVE_BLOCK_SIZE	4096
 #define	SAVEGAME_VERSION		(DESCRIP_MAX + 0x01000006)
+#ifdef RA2_MODERN_BUILD
+static constexpr unsigned Native64SaveVersion = 0x6402B898;
+#endif
 
 
 // SYNTHETIC: GAMEMD 0x0067C670 SYMBOL
@@ -309,9 +312,13 @@ bool Save_Game(char const * file_name, wchar_t const * descr, bool bargraph)
 	}
 
 	ILinkStreamPtr link;
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+	if (FAILED(link.CreateInstance(CLSID_CompressStream, NULL, CLSCTX_INPROC | CLSCTX_LOCAL_SERVER))) return false;
+#else
 	link.CreateInstance(
 		CLSID_CompressStream, NULL,
 		CLSCTX_INPROC | CLSCTX_LOCAL_SERVER);
+#endif
 
 	error = link->Link_Stream(content);
 	if (SUCCEEDED(error) == false) {
@@ -687,8 +694,19 @@ bool Load_Game(const char * file_name)
 		return(false);
 	}
 
+#ifdef RA2_MODERN_BUILD
+#ifdef _WIN64
+	if (info.Get_Internal_Version() != ExpectedGameVersion) return false;
+#else
+	if (info.Get_Internal_Version() == Native64SaveVersion) return false;
+#endif
+#endif
 	Session.Type = (GameType)info.Get_Game_Type();
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+	Swizzler.Discard();
+#else
 	Swizzler.Reset();
+#endif
 
 	IStoragePtr storage = NULL;
 	MultiByteToWideChar(0, 0, file_name, -1, name, (sizeof(name) / sizeof(WCHAR)));
@@ -703,16 +721,31 @@ bool Load_Game(const char * file_name)
 	}
 
 	ILinkStreamPtr link;
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+	if (FAILED(link.CreateInstance(CLSID_CompressStream, NULL, CLSCTX_INPROC | CLSCTX_LOCAL_SERVER)) ||
+		FAILED(link->Link_Stream(content))) return false;
+#else
 	link.CreateInstance(CLSID_CompressStream, NULL, CLSCTX_INPROC | CLSCTX_LOCAL_SERVER);
 	link->Link_Stream(content);
+#endif
 	IStreamPtr stream(link);
 
 	Progress.Initialize(100.0, 0, 0);
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+	bool loaded = stream && Get_All(stream, false);
+	HRESULT unlinked = link->Unlink_Stream(NULL);
+	if (!loaded || FAILED(unlinked)) {
+		Swizzler.Discard();
+		return false;
+	}
+	if (FAILED(Swizzler.Reset())) return false;
+#else
 	Get_All(stream, false);
 
 	link->Unlink_Stream(NULL);
 
 	Swizzler.Reset();
+#endif
 
 	Post_Load_Game();
 
@@ -1531,7 +1564,11 @@ template HRESULT Save_Vector<RadSiteClass *>(IStream *, const DynamicVectorClass
 // TEMPLATE: GAMEMD 0x00680F70
 // ?_QueryInterface@?$_com_ptr_t@V?$_com_IIID@UIStream@@$1?_GUID_0000000c_0000_0000_c000_000000000046@@3U__s_GUID@@A@@@@AAEJABV?$_com_ptr_t@V?$_com_IIID@UILinkStream@@$1?_GUID_0d5cd78e_6470_11d2_9b74_00104b972fe8@@3U__s_GUID@@A@@@@@Z
 
+#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+unsigned int ExpectedGameVersion = Native64SaveVersion;
+#else
 unsigned int ExpectedGameVersion = 0x2B898;
+#endif
 
 unsigned int CoopCampUniqueID;
 bool CoopCampLoaded;

@@ -360,7 +360,11 @@ void DirectDrawWrap::DisposeOfStuff(void)
 }
 
 // FUNCTION: GAMEMD 0x006BB990
+#ifdef RA2_MODERN_BUILD
+LONG WINAPI Top_Level_Exception_Filter(EXCEPTION_POINTERS *e_info)
+#else
 LONG Top_Level_Exception_Filter(EXCEPTION_POINTERS *e_info)
+#endif
 {
 	return(Exception_Handler(e_info->ExceptionRecord->ExceptionCode, e_info));
 }
@@ -671,7 +675,11 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 #endif
 	wchar_t buffer[512];
 	ProgramInstance = instance;
+#ifdef RA2_MODERN_BUILD
+	MainThread = GetCurrentThreadId();
+#else
 	MainThread = (HANDLE)GetCurrentThreadId();
+#endif
 	DebugString("%d-%d\n", 1660, sizeof(CrateData));
 	DebugString("%d-%d\n", 1661, sizeof(CrateShares));
 	DebugString("%d-%d\n", 1662, sizeof(CrateAnims));
@@ -1000,7 +1008,11 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 			Main_Game(argc, argv);
 		} else {
 			Run_Main_Game_SEH(argc, argv);
+#ifdef RA2_MODERN_BUILD
+			SetUnhandledExceptionFilter(&Top_Level_Exception_Filter);
+#else
 			SetUnhandledExceptionFilter((LPTOP_LEVEL_EXCEPTION_FILTER)&Top_Level_Exception_Filter);
+#endif
 		}
 		Hide_Mouse();
 		HiddenSurface->Fill(0);

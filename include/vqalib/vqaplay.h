@@ -13,6 +13,9 @@
 
 #ifndef VQAPLAY_H
 #define VQAPLAY_H
+#ifdef RA2_MODERN_BUILD
+#include <cstdint>
+#endif
 /****************************************************************************
 *
 *         C O N F I D E N T I A L -- W E S T W O O D  S T U D I O S
@@ -163,6 +166,14 @@ typedef void  (__cdecl *UNVQ_FUNC)(unsigned char *codebook, unsigned char *point
 // Handlers must be this type
 typedef long (__cdecl *VQA_H_FUNC)(VQAHandle *vqa, long action, void *buffer, long nbytes);
 
+#ifdef RA2_MODERN_BUILD
+using VQA_PointerHandler = void * (__cdecl *)(VQAHandle *, long, void *, long);
+inline int VQA_Seek_Origin(void *value)
+{
+	return static_cast<int>(reinterpret_cast<std::intptr_t>(value));
+}
+#endif
+
 // draw callback must be this type
 typedef long (__cdecl *VQA_DC_FUNC)(VQAHandle *vqa, long framenum);
 
@@ -214,8 +225,13 @@ typedef unsigned long (__cdecl *VQA_UC_FUNC)(VQAHandle *vqa);
  */
 typedef struct _VQAConfig {
 	VQA_H_FUNC			StreamHandler;
+#ifdef RA2_MODERN_BUILD
+	VQA_PointerHandler 			MemoryHandler;
+	VQA_PointerHandler 			EventHandler;
+#else
 	VQA_H_FUNC 			MemoryHandler;
 	VQA_H_FUNC 			EventHandler;
+#endif
 	VQA_DC_FUNC			DrawerCallback;
 	VQA_TC_FUNC			TimerCallback;
 	VQA_UC_FUNC 		UnusedCallback;

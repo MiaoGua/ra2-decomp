@@ -136,8 +136,13 @@ int Texture3D::UpdateSurface(unsigned short * pixels)
 							*dest = 0;
 						}
 						dest++;
+#ifdef RA2_MODERN_BUILD
+						depth = DepthBuffer->Wrap_Overflow(depth + 1);
+						alpha = AlphaBuffer->Wrap_Overflow(alpha + 1);
+#else
 						depth = (unsigned short *)DepthBuffer->Wrap_Overflow((unsigned int)(depth + 1));
 						alpha = (unsigned short *)AlphaBuffer->Wrap_Overflow((unsigned int)(alpha + 1));
+#endif
 					}
 				}
 			}

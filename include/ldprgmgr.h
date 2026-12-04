@@ -21,7 +21,11 @@ class LoadProgressMgr : public INoticeSink
 		void BlitProgressSurface(Surface * target);
 		void ReleaseLoadScreenResources(void);
 
+#ifdef RA2_MODERN_BUILD
+		virtual bool INoticeSink_Unknown(DWORD message, DWORD_PTR extra);
+#else
 		virtual bool INoticeSink_Unknown(DWORD message, DWORD extra);
+#endif
 
 
 		static LoadProgressMgr * Create(void);

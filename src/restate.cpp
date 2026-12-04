@@ -84,7 +84,11 @@ struct GScreenClassStub {
 };
 extern GScreenClassStub Map;
 #endif
+#ifdef RA2_MODERN_BUILD
+extern INT_PTR CALLBACK Restate_Mission_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#else
 extern int CALLBACK Restate_Mission_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 // FUNCTION: GAMEMD 0x0065F520
 void __fastcall Restate_Mission(ScenarioClass * scen)
@@ -130,7 +134,11 @@ void __fastcall Restate_Mission(ScenarioClass * scen)
 		InputManagerClass::Instance->DoSomething();
 #endif
 		if (dialog != NULL) {
+#ifdef RA2_MODERN_BUILD
+			SetWindowLongPtrA(dialog, DWLP_USER, reinterpret_cast<LONG_PTR>(&result));
+#else
 			SetWindowLongA(dialog, DWL_USER, (LONG)&result);
+#endif
 #ifdef RA2_MODERN_BUILD
 			OwnerDraw::Display_Dialog(dialog);
 #else
@@ -166,16 +174,28 @@ void __fastcall Restate_Mission(ScenarioClass * scen)
 }
 
 // FUNCTION: GAMEMD 0x0065F710
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Restate_Mission_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 int CALLBACK Restate_Mission_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	INT_PTR rc = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int rc = UI::StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (rc != 0) {
 		return rc;
 	}
 	switch (message) {
 		case WM_COMMAND:
 			if (GetDlgCtrlID((HWND)lparam) == 0x423 && HIWORD(wparam) == 0) {
+#ifdef RA2_MODERN_BUILD
+				*(int *)GetWindowLongPtr(window, DWLP_USER) = 0x423;
+#else
 				*(int *)GetWindowLong(window, DWL_USER) = 0x423;
+#endif
 			}
 			break;
 		case 0x497:

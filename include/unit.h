@@ -110,7 +110,11 @@ class UnitClass : public FootClass
 		virtual AbstractClass * Greatest_Threat(ThreatType threat, Coord const & coord, bool) const override;
 
 		virtual FacingType Desired_Load_Dir(ObjectClass * passenger, Cell & moveto) const override;
+#ifdef RA2_MODERN_BUILD
+		virtual RadioMessageType Receive_Message(RadioClass * from, RadioMessageType message, intptr_t & param) override;
+#else
 		virtual RadioMessageType Receive_Message(RadioClass * from, RadioMessageType message, int & param) override;
+#endif
 
 		virtual void AI(void) override;
 		virtual bool Ready_To_Next_Mission(void) const override;
@@ -146,7 +150,11 @@ class UnitClass : public FootClass
 		virtual bool Enter_Idle_Mode(bool initial=false, bool=true) override;
 		virtual MoveType Can_Enter_Cell(CellClass const * cell, FacingType dir = FACING_NONE, int cell_height = -1, CellClass const * = 0, bool = true) const override;
 		virtual void Per_Cell_Process(PCPType why) override;
+#ifdef RA2_MODERN_BUILD
+		virtual bool INoticeSink_Unknown(DWORD unknown, DWORD_PTR unknown2) override;
+#else
 		virtual bool INoticeSink_Unknown(DWORD unknown, DWORD unknown2) override;
+#endif
 
 		static void Read_INI(CCINIClass & ini);
 		static void Write_INI(CCINIClass & ini);
