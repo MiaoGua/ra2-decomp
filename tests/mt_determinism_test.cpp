@@ -26,6 +26,7 @@
 #include "house.h"
 #ifdef RA2_MODERN_BUILD
 #include "houstype.h"
+#include "ra2_ext_host.h"
 #endif
 #include "iloco.h"
 #include "inline.h"
@@ -2360,6 +2361,28 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	Map[start].BridgeFlag.Occupy.Vehicle = true;
 	TEST_CHECK(query(false), "Picking up the ground mover must preserve the bridge-layer vehicle reservation");
 	Map[start].BridgeFlag.Occupy.Vehicle = false;
+#ifdef RA2_MODERN_BUILD
+
+	{
+		auto & host = RA2ExtHost::Game();
+		bool const was_extended = host.Extended_Houses_Enabled();
+		host.Set_Extended_Houses(true);
+		for (int const other : {32, 127}) {
+			auto const owner = probe->House->HeapID;
+			bool const was_allied = host.Is_Ally(owner, other);
+			auto const low = probe->House->Get_Ally_Flags();
+			predict();
+			host.Set_Ally(owner, other, !was_allied);
+			TEST_CHECK(host.Is_Ally(owner, other) != was_allied && probe->House->Get_Ally_Flags() == low,
+				"Only the extended alliance bit changes");
+			TEST_CHECK(query(false), "Changing an extended alliance invalidates the pending route");
+			predict();
+			TEST_CHECK(query(true), "The route stays cached while extended alliances are unchanged");
+			host.Set_Ally(owner, other, was_allied);
+		}
+		host.Set_Extended_Houses(was_extended);
+	}
+#endif
 
 	predict();
 	Map[next].Land = LAND_ROCK;

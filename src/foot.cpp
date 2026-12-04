@@ -8,6 +8,7 @@
 #include "foot.h"
 #ifdef RA2_MODERN_BUILD
 #include "mt_combat.h"
+#include "ra2_ext_abi.h"
 #include "mt_pathfind.h"
 #include <typeinfo>
 #endif
@@ -4189,6 +4190,9 @@ void FootClass::AddSensorsAt(Cell cell)
 	int radius = Techno_Type_Class()->SensorsSight;
 	int radius_sq = radius * radius;
 	HousesType house = House->HeapID;
+#ifdef RA2_MODERN_BUILD
+	if (house < 0 || house >= RA2_EXT_MAX_HOUSES) return;
+#endif
 
 	if (cell == CELL_NONE) {
 		cell = Center_Coord().As_Cell();
@@ -4221,6 +4225,9 @@ void FootClass::RemoveSensorsAt(Cell cell)
 	int radius = Techno_Type_Class()->SensorsSight;
 	int radius_sq = radius * radius;
 	HousesType house = House->HeapID;
+#ifdef RA2_MODERN_BUILD
+	if (house < 0 || house >= RA2_EXT_MAX_HOUSES) return;
+#endif
 
 	if (cell == CELL_NONE) {
 		cell = Center_Coord().As_Cell();

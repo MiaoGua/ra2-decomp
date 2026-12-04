@@ -72,6 +72,7 @@
 #include "cast.h"
 #ifdef RA2_MODERN_BUILD
 #include "msanim.h"
+#include "ra2_ext_host.h"
 #include <cstdint>
 #endif
 
@@ -176,6 +177,11 @@ LEPTON CellClass::Get_Height(Point2D const & point) const
 // FUNCTION: GAMEMD 0x0047BB60
 CellClass::~CellClass(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (this != &InvalidCell && CellID != CELL_NONE) {
+		RA2ExtHost::Game().Clear_Cell(*this);
+	}
+#endif
 	if (FoggedObjects) {
 		delete FoggedObjects;
 		FoggedObjects = NULL;
@@ -3111,6 +3117,9 @@ bool CellClass::Can_Tiberium_Germinate(TiberiumClass const * tiberium) const
 // FUNCTION: GAMEMD 0x004839F0
 HRESULT STDMETHODCALLTYPE CellClass::Load(IStream * stream)
 {
+#ifdef RA2_MODERN_BUILD
+	if (CellID != CELL_NONE) RA2ExtHost::Game().Clear_Cell(*this);
+#endif
 	HRESULT result = BASECLASS::Load(stream);
 	if (SUCCEEDED(result)) {
 		new (this) CellClass(NoInitClass());
@@ -3766,7 +3775,15 @@ HRESULT STDMETHODCALLTYPE CellClass::GetClassID(CLSID * retval)
 // FUNCTION: GAMEMD 0x00485240
 void CellClass::Set_CellID(Cell const & cell)
 {
+#ifdef RA2_MODERN_BUILD
+	if (CellID != cell) {
+		if (CellID != CELL_NONE) RA2ExtHost::Game().Clear_Cell(*this);
+		CellID = cell;
+		RA2ExtHost::Game().Clear_Cell(*this);
+	}
+#else
 	CellID = cell;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00485250
@@ -4325,14 +4342,22 @@ void CellClass::Remove_Fogged_Objects(void)
 // FUNCTION: GAMEMD 0x00486D90
 int CellClass::Occupation_Mask(HousesType house) const
 {
+#ifdef RA2_MODERN_BUILD
+	if (!RA2ExtHost::Game().Cell_Occupied(*this, house)) {
+#else
 	if (!(OccupiedBy & (1 << house))) {
+#endif
 		return(-1);
 	}
 
 	int mask = 0;
 	for (int dir = 0; dir < FACING_COUNT; dir++) {
 		CellClass const & adjacent = Adjacent_Cell(FacingType(dir));
+#ifdef RA2_MODERN_BUILD
+		if (RA2ExtHost::Game().Cell_Occupied(adjacent, house)) {
+#else
 		if (adjacent.OccupiedBy & (1 << house)) {
+#endif
 			mask |= (1 << dir);
 		}
 	}
@@ -4383,55 +4408,91 @@ bool CellClass::Can_Burrow_Here(void) const
 // FUNCTION: GAMEMD 0x004870B0
 bool CellClass::Is_Cloaked(HousesType house) const
 {
+#ifdef RA2_MODERN_BUILD
+	return RA2ExtHost::Game().Cell_Cloaked(*this, house);
+#else
 	return((CloakedBy & (1 << house)) != 0);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004870D0
 bool CellClass::Is_Sensed(HousesType house) const
 {
+#ifdef RA2_MODERN_BUILD
+	return RA2ExtHost::Game().Cell_Sensed(*this, house, false);
+#else
 	return((short)SensorsOfHouses[house] > 0);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004870F0
 bool CellClass::Is_Disguise_Sensed(HousesType house) const
 {
+#ifdef RA2_MODERN_BUILD
+	return RA2ExtHost::Game().Cell_Sensed(*this, house, true);
+#else
 	return((short)DisguiseSensorsOfHouses[house] > 0);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00487110
 void CellClass::Cloaked_By(HousesType house)
 {
+#ifdef RA2_MODERN_BUILD
+	RA2ExtHost::Game().Set_Cell_Cloaked(*this, house, true);
+#else
 	CloakedBy |= (1 << house);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00487130
 void CellClass::Uncloaked_By(HousesType house)
 {
+#ifdef RA2_MODERN_BUILD
+	RA2ExtHost::Game().Set_Cell_Cloaked(*this, house, false);
+#else
 	CloakedBy &= ~(1 << house);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00487150
 void CellClass::Sensed_By(HousesType house)
 {
+#ifdef RA2_MODERN_BUILD
+	RA2ExtHost::Game().Set_Cell_Sensed(*this, house, false, true);
+#else
 	SensorsOfHouses[house]++;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00487160
 void CellClass::Unsensed_By(HousesType house)
 {
+#ifdef RA2_MODERN_BUILD
+	RA2ExtHost::Game().Set_Cell_Sensed(*this, house, false, false);
+#else
 	SensorsOfHouses[house]--;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00487170
 void CellClass::Disguise_Sensed_By(HousesType house)
 {
+#ifdef RA2_MODERN_BUILD
+	RA2ExtHost::Game().Set_Cell_Sensed(*this, house, true, true);
+#else
 	DisguiseSensorsOfHouses[house]++;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00487180
 void CellClass::Disguise_Unsensed_By(HousesType house)
 {
+#ifdef RA2_MODERN_BUILD
+	RA2ExtHost::Game().Set_Cell_Sensed(*this, house, true, false);
+#else
 	DisguiseSensorsOfHouses[house]--;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00487190

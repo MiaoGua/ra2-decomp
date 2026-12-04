@@ -41,6 +41,7 @@
 #ifdef RA2_MODERN_BUILD
 #include "mt_combat.h"
 #include "mt_pathfind.h"
+#include "ra2_ext_host.h"
 #include "mt_render.h"
 #include <typeinfo>
 #endif
@@ -4482,14 +4483,22 @@ bool TechnoClass::Captured(HouseClass * newowner, bool announce)
 		switch (Fetch_RTTI()) {
 			case 6:
 				if (!Techno_Type_Class()->DontScore) {
+#ifdef RA2_MODERN_BUILD
+					RA2ExtHost::Game().Record_Kill(*newowner, Owner(), true);
+#else
 					newowner->BuildingsKilled[Owner()]++;
+#endif
 				}
 				break;
 			case 1:
 			case 2:
 			case 15:
 				if (!Techno_Type_Class()->DontScore) {
+#ifdef RA2_MODERN_BUILD
+					RA2ExtHost::Game().Record_Kill(*newowner, Owner(), false);
+#else
 					newowner->UnitsKilled[Owner()]++;
+#endif
 				}
 				break;
 			default:
@@ -4655,6 +4664,9 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	RA2ExtHost::Game().Observe_Before_Damage(*this);
+#endif
 	ResultType result = ObjectClass::Take_Damage(damage, distance, warhead, source, forced, no_crew, house);
 
 	if (source != NULL) {
@@ -4697,6 +4709,9 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 
 	switch (result) {
 		case RESULT_DESTROYED:
+#ifdef RA2_MODERN_BUILD
+			RA2ExtHost::Game().Game_Destroy(*this, Frame);
+#endif
 			if (SlaveManager != NULL) {
 				SlaveManager->Killed(source);
 			}
@@ -4917,7 +4932,11 @@ void TechnoClass::RegisterDestruction(TechnoClass * destroyer)
 					}
 					if (destroyer != NULL && !Techno_Type_Class()->DontScore) {
 						destroyer->House->DestroyedBuildings.Increment_Unit_Total(((BuildingClass *)this)->Class->HeapID);
+#ifdef RA2_MODERN_BUILD
+						RA2ExtHost::Game().Record_Kill(*destroyer->House, Owner(), true);
+#else
 						destroyer->House->BuildingsKilled[Owner()]++;
+#endif
 					}
 					if (Map.Is_Player_Names()) {
 						Map.Redraw_Radar(false);
@@ -4941,7 +4960,11 @@ void TechnoClass::RegisterDestruction(TechnoClass * destroyer)
 				}
 				House->UnitsLost++;
 				if (destroyer != NULL && !Techno_Type_Class()->DontScore) {
+#ifdef RA2_MODERN_BUILD
+					RA2ExtHost::Game().Record_Kill(*destroyer->House, Owner(), false);
+#else
 					destroyer->House->UnitsKilled[Owner()]++;
+#endif
 				}
 				if (Map.Is_Player_Names()) {
 					Map.Redraw_Radar(false);
@@ -5692,7 +5715,11 @@ void TechnoClass::Record_The_Kill(HouseClass * source)
 				if (source != NULL) {
 					if (!Techno_Type_Class()->DontScore) {
 						source->DestroyedBuildings.Increment_Unit_Total(((BuildingClass *)this)->Class->HeapID);
+#ifdef RA2_MODERN_BUILD
+						RA2ExtHost::Game().Record_Kill(*source, Owner(), true);
+#else
 						source->BuildingsKilled[Owner()]++;
+#endif
 					}
 				}
 				if (Map.Is_Player_Names()) {
@@ -5717,7 +5744,11 @@ void TechnoClass::Record_The_Kill(HouseClass * source)
 			}
 			House->UnitsLost++;
 			if (source != NULL && !Techno_Type_Class()->DontScore) {
+#ifdef RA2_MODERN_BUILD
+				RA2ExtHost::Game().Record_Kill(*source, Owner(), false);
+#else
 				source->UnitsKilled[Owner()]++;
+#endif
 			}
 			if (Map.Is_Player_Names()) {
 				Map.Redraw_Radar(false);

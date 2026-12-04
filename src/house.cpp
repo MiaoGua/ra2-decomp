@@ -11,6 +11,8 @@
 #include "map.h"
 #include "fastmath.h"
 #include "ra2_ext_host.h"
+#include <algorithm>
+#include <memory>
 #include <string>
 #endif
 #include "rect.h"
@@ -155,6 +157,91 @@ unsigned Legacy_House_Bit(int id)
 bool Alliance_ID_Enabled(int id)
 {
 	return id >= 0 && id < (RA2ExtHost::Is_Extended_Houses_Enabled() ? RA2_EXT_MAX_HOUSES : 32);
+}
+
+constexpr uint32_t AllianceTrailerMagic = 0x41324152u; // RA2A
+constexpr uint32_t AllianceTrailerVersion = 1;
+
+// Fixed-size engine records are committed only after an exact read.
+class HouseRecordReader final : public IStream {
+public:
+	explicit HouseRecordReader(IStream * source) : source_(source), buffer_(new (std::nothrow) unsigned char[sizeof(HouseClass)]) {}
+	HRESULT Status() const { return status_; }
+
+	HRESULT STDMETHODCALLTYPE Read(void * dest, ULONG size, ULONG * read) override
+	{
+		if (read) *read = 0;
+		if (FAILED(status_)) return status_;
+		if (!buffer_) return status_ = E_OUTOFMEMORY;
+		if (size > sizeof(HouseClass)) return status_ = STG_E_READFAULT;
+		ULONG actual = 0;
+		status_ = source_->Read(buffer_.get(), size, &actual);
+		if (FAILED(status_)) return status_;
+		if (actual != size) return status_ = STG_E_READFAULT;
+		memcpy(dest, buffer_.get(), size);
+		if (read) *read = size;
+		return S_OK;
+	}
+
+	HRESULT Count(int & count)
+	{
+		HRESULT hr = Read(&count, sizeof(count), nullptr);
+		if (SUCCEEDED(hr) && count < 0) return status_ = STG_E_READFAULT;
+		return hr;
+	}
+
+	template<class T> void Vector(DynamicVectorClass<T> & values)
+	{
+		int count = 0;
+		if (FAILED(Count(count))) return;
+		for (int i = 0; i < count; ++i) {
+			T value{};
+			if (FAILED(Read(&value, sizeof(value), nullptr))) return;
+			if (!values.Add(value)) {
+				status_ = E_OUTOFMEMORY;
+				return;
+			}
+		}
+	}
+
+	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void ** out) override
+	{
+		if (!out) return E_POINTER;
+		*out = nullptr;
+		if (iid != IID_IUnknown && iid != IID_ISequentialStream && iid != IID_IStream) return E_NOINTERFACE;
+		*out = static_cast<IStream *>(this);
+		return S_OK;
+	}
+	ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
+	ULONG STDMETHODCALLTYPE Release() override { return 1; }
+	HRESULT STDMETHODCALLTYPE Write(void const *, ULONG, ULONG *) override { return STG_E_ACCESSDENIED; }
+	HRESULT STDMETHODCALLTYPE Seek(LARGE_INTEGER, DWORD, ULARGE_INTEGER *) override { return E_NOTIMPL; }
+	HRESULT STDMETHODCALLTYPE SetSize(ULARGE_INTEGER) override { return E_NOTIMPL; }
+	HRESULT STDMETHODCALLTYPE CopyTo(IStream *, ULARGE_INTEGER, ULARGE_INTEGER *, ULARGE_INTEGER *) override { return E_NOTIMPL; }
+	HRESULT STDMETHODCALLTYPE Commit(DWORD) override { return E_NOTIMPL; }
+	HRESULT STDMETHODCALLTYPE Revert() override { return E_NOTIMPL; }
+	HRESULT STDMETHODCALLTYPE LockRegion(ULARGE_INTEGER, ULARGE_INTEGER, DWORD) override { return E_NOTIMPL; }
+	HRESULT STDMETHODCALLTYPE UnlockRegion(ULARGE_INTEGER, ULARGE_INTEGER, DWORD) override { return E_NOTIMPL; }
+	HRESULT STDMETHODCALLTYPE Stat(STATSTG *, DWORD) override { return E_NOTIMPL; }
+	HRESULT STDMETHODCALLTYPE Clone(IStream **) override { return E_NOTIMPL; }
+
+private:
+	IStream * source_;
+	std::unique_ptr<unsigned char[]> buffer_;
+	HRESULT status_ = S_OK;
+};
+
+bool Base_Area_Available(Rect const & rect, int house)
+{
+	if (house < 0 || house >= RA2_EXT_MAX_HOUSES) return false;
+	if (house < 31) return Map.Is_Area_Available(rect, house);
+	if (!Map.Is_Area_Available(rect, -1)) return false;
+	for (int x = rect.X; x < rect.X + rect.Width; ++x) {
+		for (int y = rect.Y; y < rect.Y + rect.Height; ++y) {
+			if (RA2ExtHost::Game().Cell_Occupied(Map[Cell(x, y)], house)) return false;
+		}
+	}
+	return true;
 }
 
 HouseClass * Find_Alliance_House(int id)
@@ -434,6 +521,10 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 {
 	int index;
 
+#ifdef RA2_MODERN_BUILD
+	if (Houses.Count() >= RA2_EXT_MAX_HOUSES) return;
+	if (Houses.Count() == 0) RA2ExtHost::Game().Reset_Scenario_State();
+#endif
 	UINameString = Global_EmptyString;
 	UIName[0] = L'\0';
 
@@ -633,6 +724,9 @@ HRESULT STDMETHODCALLTYPE HouseClass::QueryInterface(REFIID riid, LPVOID * ppvOb
 	}
 
 	*ppvObject = NULL;
+#ifdef RA2_MODERN_BUILD
+	if (HeapID == HOUSE_NONE) return E_INVALIDARG;
+#endif
 
 	if (riid == IID_IUnknown) {
 		*ppvObject = reinterpret_cast<IUnknown *>(this);
@@ -865,9 +959,13 @@ HouseClass::~HouseClass(void)
 	int index;
 
 #ifdef RA2_MODERN_BUILD
-	RA2ExtHost::Game().Game_Destroy(*this, Frame);
-	RA2ExtHost::Game().On_House_Destroy(HeapID, Allies);
-	const unsigned bit = Legacy_House_Bit(HeapID);
+	auto & host = RA2ExtHost::Game();
+	if (HeapID != HOUSE_NONE) host.Game_Destroy(*this, Frame);
+	host.Invalidate_Entity(*this);
+	const bool bound = host.On_House_Destroy(HeapID, Allies);
+	host.Detach_House_Mirror(&Allies);
+	if (HeapID == HOUSE_NONE && Houses.ID(this) < 0) return;
+	const unsigned bit = bound ? Legacy_House_Bit(HeapID) : 0;
 	if (bit) {
 		for (int i = 0; i < Houses.Count(); ++i) {
 			if (Houses[i]) Houses[i]->Control.Allies &= ~bit;
@@ -892,6 +990,12 @@ HouseClass::~HouseClass(void)
 	}
 
 	while (HouseTags.Count() > 0) {
+#ifdef RA2_MODERN_BUILD
+		if (!HouseTags[0]) {
+			HouseTags.Delete_Index(0);
+			continue;
+		}
+#endif
 		delete HouseTags[0];
 	}
 
@@ -929,6 +1033,9 @@ HouseClass::~HouseClass(void)
 	}
 
 	Houses.Delete(this);
+#ifdef RA2_MODERN_BUILD
+	if (Houses.Count() == 0) host.Reset_Scenario_State();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004F7850
@@ -1820,13 +1927,15 @@ void HouseClass::Make_Enemy(HousesType house, bool announce)
 void HouseClass::Make_Enemy(HouseClass * house, bool announce)
 {
 #ifdef RA2_MODERN_BUILD
-	if (!house || !Alliance_ID_Enabled(HeapID) || !Alliance_ID_Enabled(house->HeapID)) return;
+	if (!house || house == this || !Alliance_ID_Enabled(HeapID) || !Alliance_ID_Enabled(house->HeapID)) return;
 #endif
 	bool broken = false;
 
 	if (Session.Type == GAME_NORMAL || (!house->Class->IsMultiplayPassive && !Class->IsMultiplayPassive)) {
 		Map.Update_Technos_Visibility(false, false);
+#ifndef RA2_MODERN_BUILD
 		Add_Anger(1, house);
+#endif
 
 		if (house != NULL && Is_Ally(house)) {
 #ifdef RA2_MODERN_BUILD
@@ -1838,7 +1947,7 @@ void HouseClass::Make_Enemy(HouseClass * house, bool announce)
 
 			if (ScenarioInit) {
 #ifdef RA2_MODERN_BUILD
-				if (house->HeapID < 32) Control.Allies = 0;
+				Control.Allies &= ~Legacy_House_Bit(house->HeapID);
 #else
 				Control.Allies &= !(1L << house->HeapID);
 #endif
@@ -1857,13 +1966,17 @@ void HouseClass::Make_Enemy(HouseClass * house, bool announce)
 
 				if (ScenarioInit) {
 #ifdef RA2_MODERN_BUILD
-					Control.Allies &= ~Legacy_House_Bit(HeapID);
+					house->Control.Allies &= ~Legacy_House_Bit(HeapID);
 #else
 					Control.Allies &= ~(1L << HeapID);
 #endif
 				}
 				house->Recalc_Threat_Regions();
+#ifdef RA2_MODERN_BUILD
+				house->Add_Anger(1, this);
+#else
 				house->Add_Anger(1, house);
+#endif
 			}
 
 			if (Session.Type != GAME_NORMAL && !ScenarioInit && IsHuman) {
@@ -1880,6 +1993,9 @@ void HouseClass::Make_Enemy(HouseClass * house, bool announce)
 			}
 		}
 
+#ifdef RA2_MODERN_BUILD
+		Add_Anger(1, house);
+#endif
 		Map.Reveal_Technos(false, false);
 	}
 }
@@ -2560,9 +2676,8 @@ void HouseClass::Clobber_All(void)
 void HouseClass::Detach(AbstractClass const * pointer, bool removed)
 {
 #ifdef RA2_MODERN_BUILD
-	if (removed && pointer) {
-		const TechnoClass * techno = pointer->As_TechnoClass();
-		if (techno && techno->Strength <= 0) RA2ExtHost::Game().Game_Destroy(*pointer, Frame);
+	if (removed && pointer && Houses.Count() && Houses[0] == this) {
+		RA2ExtHost::Game().Game_Detach(*pointer, Frame);
 	}
 #endif
 	if (ToCapture == pointer)
@@ -4190,6 +4305,9 @@ void HouseClass::Read_All(CCINIClass const & ini)
 {
 	char buffer[HOUSE_NAME_MAX];
 	int count = ini.Entry_Count("Houses");
+#ifdef RA2_MODERN_BUILD
+	count = std::min(count, static_cast<int>(RA2_EXT_MAX_HOUSES) - Houses.Count());
+#endif
 
 	for (int i = 0; i < count; i++) {
 		ini.Get_String("Houses", ini.Get_Entry("Houses", i), "", buffer, sizeof(buffer));
@@ -4213,6 +4331,9 @@ void HouseClass::Read_All(CCINIClass const & ini)
 
 	if (Houses.Count() == 0) {
 		for (int k = 0; k < HouseTypes.Count(); k++) {
+#ifdef RA2_MODERN_BUILD
+			if (Houses.Count() == RA2_EXT_MAX_HOUSES) break;
+#endif
 			HouseClass * house = new HouseClass(HouseTypes[k]);
 			house->Read_INI(ini);
 		}
@@ -5079,16 +5200,44 @@ HRESULT STDMETHODCALLTYPE HouseClass::Load(IStream * stream)
 	}
 
 #ifdef RA2_MODERN_BUILD
-	const int previous_id = HeapID;
-	RA2ExtHost::Game().Invalidate_Entity(*this);
+	auto & host = RA2ExtHost::Game();
+	host.Detach_House_Mirror(&Allies);
+	host.Invalidate_Entity(*this);
+	if (Houses.ID(this) < 0) return E_INVALIDARG;
+	HeapID = HOUSE_NONE;
+	if (!stream) return E_POINTER;
+	IStream * const ole_stream = stream;
+	HouseRecordReader reader(stream);
+	stream = &reader;
 #endif
 	HRESULT result = BASECLASS::Load(stream);
 	if (SUCCEEDED(result)) {
 		new(this) HouseClass(NoInitClass());
 #ifdef RA2_MODERN_BUILD
-		if (HeapID != previous_id) RA2ExtHost::Game().On_House_Destroy(previous_id, Allies);
-		RA2ExtHost::Game().On_House_Init(HeapID, Allies);
-#endif
+		const int saved_id = HeapID;
+		HeapID = HOUSE_NONE;
+		const bool has_trailer = reinterpret_cast<uintptr_t>(PowerEvents) == 1;
+		PowerEvents = nullptr;
+		AIGeneral = nullptr;
+		struct PendingOwners {
+			HouseClass & house;
+			~PendingOwners()
+			{
+				if (house.HeapID == HOUSE_NONE) {
+					std::fill_n(house.Paths, PATH_COUNT, nullptr);
+					house.SuperWeapon.Clear();
+					house.HouseTags.Clear();
+				}
+			}
+		} pending{*this};
+		Base.Load(stream);
+		if (FAILED(reader.Status())) return reader.Status();
+		for (auto * counter : {&BQuantity, &UQuantity, &IQuantity, &AQuantity, &ABQuantity, &AUQuantity,
+				&AIQuantity, &AAQuantity, &PBQuantity, &PUQuantity, &PIQuantity, &PAQuantity}) {
+			result = counter->Load(stream);
+			if (result != S_OK) return FAILED(result) ? result : E_OUTOFMEMORY;
+		}
+#else
 
 		BaseClass * base = &Base;
 		base->Load(stream);
@@ -5107,6 +5256,7 @@ HRESULT STDMETHODCALLTYPE HouseClass::Load(IStream * stream)
 		PUQuantity.Load(stream);
 		PIQuantity.Load(stream);
 		PAQuantity.Load(stream);
+#endif
 
 		Swizzle_Pointer(&Class);
 		Swizzle_Pointer(&InfantryFactory);
@@ -5128,6 +5278,36 @@ HRESULT STDMETHODCALLTYPE HouseClass::Load(IStream * stream)
 			DropshipLoadouts[index].Swizzle();
 		}
 
+#ifdef RA2_MODERN_BUILD
+		reader.Vector(SuperWeapon);
+		reader.Vector(HouseTags);
+		reader.Vector(AngerNodes);
+		reader.Vector(ScoutNodes);
+		reader.Vector(ConYards);
+		reader.Vector(Buildings);
+		reader.Vector(UnitRepairStations);
+		reader.Vector(Grinders);
+		reader.Vector(Absorbers);
+		reader.Vector(Bunkers);
+		reader.Vector(Occupiables);
+		reader.Vector(CloningVats);
+		reader.Vector(SecretLabs);
+		reader.Vector(PsychicDetectionBuildings);
+		reader.Vector(FactoryPlants);
+		int count = 0;
+		if (FAILED(result = reader.Count(count))) return result;
+		for (index = 0; index < count; ++index) {
+			StartingTechnoStruct unit{};
+			if (FAILED(result = reader.Read(&unit.Type, sizeof(unit.Type), nullptr)) ||
+					FAILED(result = reader.Read(&unit.CellID.X, sizeof(unit.CellID.X), nullptr)) ||
+					FAILED(result = reader.Read(&unit.CellID.Y, sizeof(unit.CellID.Y), nullptr))) return result;
+			auto owned = std::make_unique<StartingTechnoStruct>(unit);
+			if (!StartingUnits.Add(owned.get())) return E_OUTOFMEMORY;
+			owned.release();
+		}
+		for (index = 0; index < AngerNodes.Count(); ++index) Swizzle_Pointer(&AngerNodes[index].House);
+		for (index = 0; index < ScoutNodes.Count(); ++index) Swizzle_Pointer(&ScoutNodes[index].House);
+#else
 		int count;
 
 		count = 0;
@@ -5374,6 +5554,7 @@ HRESULT STDMETHODCALLTYPE HouseClass::Load(IStream * stream)
 			StartingUnits.Add(unit);
 		}
 
+#endif
 		for (index = 0; index < SuperWeapon.Count(); index++) {
 			Swizzle_Pointer(&SuperWeapon[index]);
 		}
@@ -5431,24 +5612,34 @@ HRESULT STDMETHODCALLTYPE HouseClass::Load(IStream * stream)
 		}
 
 #ifdef RA2_MODERN_BUILD
-		uint32_t flags = 0;
+		int hasaigen = 0;
 		ULONG bytes_read = 0;
-		result = stream->Read(&flags, sizeof(flags), &bytes_read);
+		result = stream->Read(&hasaigen, sizeof(hasaigen), &bytes_read);
 		if (FAILED(result)) return result;
-		if (bytes_read != sizeof(flags) || flags > 3u) return STG_E_READFAULT;
-		if (flags & 2u) {
-			uint32_t high[3]{};
-			result = stream->Read(high, sizeof(high), &bytes_read);
+		if (bytes_read != sizeof(hasaigen)) return STG_E_READFAULT;
+		IAIHousePtr loaded_ai;
+		if (hasaigen) {
+			result = OleLoadFromStream(ole_stream, IID_IAIHouse, reinterpret_cast<void **>(&loaded_ai));
 			if (FAILED(result)) return result;
-			if (bytes_read != sizeof(high)) return STG_E_READFAULT;
-			RA2ExtHost::Game().Restore_Alliance_Row(HeapID, {
-				(static_cast<uint64_t>(high[0]) << 32) | Allies,
-				(static_cast<uint64_t>(high[2]) << 32) | high[1]});
 		}
-		if (flags & 1u) result = OleLoadFromStream(stream, IID_IAIHouse, (void **)&AIGeneral);
-		if (SUCCEEDED(result) && HeapID >= 0 && HeapID < RA2_EXT_MAX_HOUSES) {
-			RA2ExtHost::Game().Bind_Entity(HeapID, *this);
+		RA2ExtHost::AllianceRow row{Allies, 0};
+		if (has_trailer) {
+			uint32_t trailer[5]{};
+			result = stream->Read(trailer, sizeof(trailer), &bytes_read);
+			if (FAILED(result)) return result;
+			if (bytes_read != sizeof(trailer) || trailer[0] != AllianceTrailerMagic ||
+					trailer[1] != AllianceTrailerVersion) return STG_E_READFAULT;
+			row[0] |= static_cast<uint64_t>(trailer[2]) << 32;
+			row[1] = (static_cast<uint64_t>(trailer[4]) << 32) | trailer[3];
 		}
+		if (saved_id < 0 || saved_id >= RA2_EXT_MAX_HOUSES || Find_Alliance_House(saved_id)) {
+			return STG_E_READFAULT;
+		}
+		AIGeneral = loaded_ai.Detach();
+		HeapID = static_cast<HousesType>(saved_id);
+		host.On_House_Init(HeapID, Allies);
+		host.Restore_Alliance_Row(HeapID, row);
+		host.Bind_Entity(HeapID, *this);
 #else
 		int hasaigen = false;
 		result = stream->Read(&hasaigen, sizeof(hasaigen), NULL);
@@ -5466,7 +5657,26 @@ HRESULT STDMETHODCALLTYPE HouseClass::Save(IStream * stream, BOOL cleardirty)
 	int index;
 	int count;
 
+#ifdef RA2_MODERN_BUILD
+	if (HeapID < 0 || HeapID >= RA2_EXT_MAX_HOUSES) return E_INVALIDARG;
+	const auto row = RA2ExtHost::Game().Get_Alliance_Row(HeapID);
+	const uint32_t trailer[] = {AllianceTrailerMagic, AllianceTrailerVersion,
+		static_cast<uint32_t>(row[0] >> 32), static_cast<uint32_t>(row[1]), static_cast<uint32_t>(row[1] >> 32)};
+	const bool has_trailer = trailer[2] || trailer[3] || trailer[4];
+	HRESULT result;
+	{
+		// The raw COM address is discarded on load. It announces a trailer on non-seekable game streams.
+		struct RestorePowerEvents {
+			IConnectionPoint *& slot;
+			IConnectionPoint * saved;
+			~RestorePowerEvents() { slot = saved; }
+		} restore{PowerEvents, PowerEvents};
+		if (has_trailer) PowerEvents = reinterpret_cast<IConnectionPoint *>(uintptr_t{1});
+		result = BASECLASS::Save(stream, cleardirty);
+	}
+#else
 	HRESULT result = BASECLASS::Save(stream, cleardirty);
+#endif
 	if (SUCCEEDED(result)) {
 
 		BaseClass * base = &Base;
@@ -5689,21 +5899,12 @@ HRESULT STDMETHODCALLTYPE HouseClass::Save(IStream * stream, BOOL cleardirty)
 		}
 
 #ifdef RA2_MODERN_BUILD
-		const auto row = RA2ExtHost::Game().Get_Alliance_Row(HeapID);
-		const uint32_t high[] = {static_cast<uint32_t>(row[0] >> 32),
-			static_cast<uint32_t>(row[1]), static_cast<uint32_t>(row[1] >> 32)};
-		const bool has_extended = high[0] || high[1] || high[2];
-		const uint32_t flags = (AIGeneral ? 1u : 0u) | (has_extended ? 2u : 0u);
+		const int hasaigen = AIGeneral != nullptr;
 		ULONG written = 0;
-		result = stream->Write(&flags, sizeof(flags), &written);
+		result = stream->Write(&hasaigen, sizeof(hasaigen), &written);
 		if (FAILED(result)) return result;
-		if (written != sizeof(flags)) return STG_E_WRITEFAULT;
-		if (has_extended) {
-			result = stream->Write(high, sizeof(high), &written);
-			if (FAILED(result)) return result;
-			if (written != sizeof(high)) return STG_E_WRITEFAULT;
-		}
-		if (AIGeneral) {
+		if (written != sizeof(hasaigen)) return STG_E_WRITEFAULT;
+		if (hasaigen) {
 #else
 		int hasaigen = AIGeneral != NULL;
 		result = stream->Write(&hasaigen, sizeof(hasaigen), NULL);
@@ -5712,6 +5913,12 @@ HRESULT STDMETHODCALLTYPE HouseClass::Save(IStream * stream, BOOL cleardirty)
 			IPersistStreamPtr ptr(AIGeneral);
 			result = OleSaveToStream(ptr, stream);
 		}
+#ifdef RA2_MODERN_BUILD
+		if (SUCCEEDED(result) && has_trailer) {
+			result = stream->Write(trailer, sizeof(trailer), &written);
+			if (SUCCEEDED(result) && written != sizeof(trailer)) return STG_E_WRITEFAULT;
+		}
+#endif
 	}
 	return(result);
 }
@@ -5859,9 +6066,7 @@ void HouseClass::Plan_Naval_Yard_Node(int index)
 		return;
 	}
 
-#ifdef RA2_MODERN_BUILD
-	int mask = Legacy_House_Bit(HeapID);
-#else
+#ifndef RA2_MODERN_BUILD
 	int mask = 1 << HeapID;
 #endif
 	Cell cell = start;
@@ -5869,7 +6074,11 @@ void HouseClass::Plan_Naval_Yard_Node(int index)
 	Cell last = start;
 	for (i = 0; i < path->Length; i++) {
 		cell = AdjacentCell[moves[i] & 7] + cell;
+#ifdef RA2_MODERN_BUILD
+		if (RA2ExtHost::Game().Cell_Occupied(Map[cell], HeapID)) {
+#else
 		if (Map[cell].OccupiedBy & mask) {
+#endif
 			first = i + 1;
 			last = cell;
 		}
@@ -6270,9 +6479,7 @@ Cell HouseClass::Where_To_Place_Building(BuildingTypeClass *buildingtype, int (*
 	}
 
 	int base_height = Map[Base.PlacementCenter].Height;
-#ifdef RA2_MODERN_BUILD
-	int house_mask = Legacy_House_Bit(HeapID);
-#else
+#ifndef RA2_MODERN_BUILD
 	int house_mask = 1 << HeapID;
 #endif
 
@@ -6283,7 +6490,11 @@ Cell HouseClass::Where_To_Place_Building(BuildingTypeClass *buildingtype, int (*
 
 			for (int face = 0; face < FACING_COUNT; face++) {
 				CellClass *cptr = &Map[Adjacent_Cell(base_cell, (FacingType)face)];
+#ifdef RA2_MODERN_BUILD
+				if (RA2ExtHost::Game().Cell_Occupied(*cptr, HeapID)) {
+#else
 				if (cptr->OccupiedBy & house_mask) {
+#endif
 					occupied_dir = Adjacent_Cell(occupied_dir, (FacingType)face);
 				}
 			}
@@ -6340,7 +6551,11 @@ Cell HouseClass::Where_To_Place_Building(BuildingTypeClass *buildingtype, int (*
 					int x = pos.X - spacing;
 					Rect rect(x, y, w, h);
 
+#ifdef RA2_MODERN_BUILD
+					if (Base_Area_Available(rect, HeapID)) {
+#else
 					if (Map.Is_Area_Available(rect, HeapID)) {
+#endif
 						if (buildingtype->Legal_Placement(pos, this)) {
 							if (abs(base_height - Map[pos].Height) < 3 && Is_Within_Base_Spacing(buildingtype, pos)) {
 								return(pos);
@@ -8006,15 +8221,17 @@ bool HouseClass::Is_Within_Base_Spacing(BuildingTypeClass const * type, Cell con
 	int spacing = Rule->AIBaseSpacing;
 	int width = type->Width() + 2 * spacing;
 	int height = type->Height(false) + 2 * spacing;
-#ifdef RA2_MODERN_BUILD
-	unsigned owner = Legacy_House_Bit(HeapID);
-#else
+#ifndef RA2_MODERN_BUILD
 	unsigned owner = 1 << HeapID;
 #endif
 
 	for (int x = cell.X - spacing - 1; x < cell.X + width + 1; x++) {
 		for (int y = cell.Y - spacing - 1; y < cell.Y + height + 1; y++) {
+#ifdef RA2_MODERN_BUILD
+			if (RA2ExtHost::Game().Cell_Occupied(Map[Cell(x, y)], HeapID)) {
+#else
 			if (Map[Cell(x, y)].OccupiedBy & owner) {
+#endif
 				return(true);
 			}
 		}

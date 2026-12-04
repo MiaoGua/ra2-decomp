@@ -18,7 +18,11 @@
 **	The houses that can be played are listed here. Each has their own
 **	personality and strengths.
 */
+#ifdef RA2_MODERN_BUILD
+enum HousesType : int {
+#else
 enum HousesType {
+#endif
 	HOUSE_NONE=-1,
 
 	HOUSE_GOOD,					// Global Defense Initiative
@@ -29,3 +33,6 @@ enum HousesType {
 	HOUSE_COUNT,
 	HOUSE_FIRST=0
 };
+#ifdef RA2_MODERN_BUILD
+static_assert(sizeof(HousesType) == sizeof(int));
+#endif

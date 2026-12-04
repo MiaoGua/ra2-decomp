@@ -8,6 +8,7 @@
 #include "mt_pathfind.h"
 #include "mt_combat.h"
 #include "mt_runtime.h"
+#include "ra2_ext_host.h"
 
 #include "_map.h"
 #include "_rules.h"
@@ -884,6 +885,14 @@ std::vector<BlockerPath> Capture_Collision_Paths(FootClass const * mover, AStarC
 	return paths;
 }
 
+RA2ExtHost::AllianceRow Capture_Allies(HouseClass const * house)
+{
+	if (!house) return {};
+	auto row = RA2ExtHost::Game().Get_Alliance_Row(house->HeapID);
+	row[0] = (row[0] & UINT64_C(0xffffffff00000000)) | house->Get_Ally_Flags();
+	return row;
+}
+
 struct SpeculativePathEntry {
 	MTPathDependencies Inputs;
 	MoverState Mover{};
@@ -907,7 +916,7 @@ struct SpeculativePathEntry {
 	Coord HeadToCoord{0, 0, 0};
 	MissionType Mission{MISSION_NONE};
 	int Cloak{0};
-	unsigned int HouseAllies{0};
+	RA2ExtHost::AllianceRow HouseAllies{};
 	double ThreatAvoidance{0.0};
 	PathZoneEndpoints ZoneEndpoints{};
 	unsigned int GraphLevels{0};
@@ -1355,7 +1364,7 @@ bool Will_Call_Find_Path(FootClass * foot, SpeculativePathEntry & out_entry)
 	out_entry.ArchiveTarget = foot->ArchiveTarget;
 	out_entry.Mission = foot->Get_Mission();
 	out_entry.Cloak = static_cast<int>(foot->Cloak);
-	out_entry.HouseAllies = (foot->House != nullptr) ? foot->House->Get_Ally_Flags() : 0u;
+	out_entry.HouseAllies = Capture_Allies(foot->House);
 	out_entry.ThreatAvoidance = foot->Threat_Avoidance_Value();
 	out_entry.Facing = foot->PrimaryFacing.Current().As_Dir8();
 	out_entry.IsOnBridge = foot->IsOnBridge;
@@ -1609,7 +1618,7 @@ bool MTPathfinder::Try_Consume_Cached_Path(
 	}
 
 	Coord const live_head_to = (foot->Locomotion != nullptr) ? Coord(foot->Locomotion->Head_To_Coord()) : Coord(0, 0, 0);
-	unsigned int const live_allies = (foot->House != nullptr) ? foot->House->Get_Ally_Flags() : 0u;
+	auto const live_allies = Capture_Allies(foot->House);
 	double const live_threat_avoidance = foot->Threat_Avoidance_Value();
 	TechnoClass const * const live_link0 = foot->HasAnyLink() ? foot->GetNthLinkConst(0) : nullptr;
 	bool const completed_step = entry.PositionCoord != entry.HeadToCoord && entry.HeadToCoord != COORD_NONE

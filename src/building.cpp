@@ -39,6 +39,7 @@
 #include "draw.h"
 #ifdef RA2_MODERN_BUILD
 #include "mt_render.h"
+#include "ra2_ext_host.h"
 #endif
 #include "drive.h"
 #include "dsurface.h"
@@ -343,6 +344,9 @@ extern DynamicVectorClass<BuildingClass *> Global_SecretLaboratoryBuildingVector
 // FUNCTION: GAMEMD 0x0043BCF0
 BuildingClass::~BuildingClass(void)
 {
+#ifdef RA2_MODERN_BUILD
+	RA2ExtHost::Game().Game_Destroy(*this, Frame);
+#endif
 	Audio8.EndLooping();
 	Audio7.EndLooping();
 	Audio8.Shutdown();
@@ -8375,12 +8379,20 @@ void BuildingClass::Reserve_Base_Area(bool skip_inner_cells)
 	int width = 2 * spacing + Class->Width();
 	int height = 2 * spacing + Class->Height();
 
+#ifdef RA2_MODERN_BUILD
+	const int owner = House->HeapID;
+#else
 	unsigned owner = 1 << House->HeapID;
+#endif
 	Cell top_left = PositionCoord.As_Cell() - Cell(spacing, spacing);
 
 	for (int x = top_left.X; x < top_left.X + width; x++) {
 		for (int y = top_left.Y; y < top_left.Y + height; y++) {
+#ifdef RA2_MODERN_BUILD
+			RA2ExtHost::Game().Set_Cell_Occupied(Map[Cell(x, y)], owner, true);
+#else
 			Map[Cell(x, y)].OccupiedBy |= owner;
+#endif
 		}
 	}
 
@@ -8432,14 +8444,22 @@ void BuildingClass::Release_Base_Area(void)
 	int width = 2 * spacing + Class->Width();
 	int height = 2 * spacing + Class->Height();
 
+#ifdef RA2_MODERN_BUILD
+	const int owner = House->HeapID;
+#else
 	unsigned owner = 1 << House->HeapID;
+#endif
 	Cell top_left = PositionCoord.As_Cell() - Cell(spacing, spacing);
 
 	int x, y;
 
 	for (x = top_left.X; x < top_left.X + width; x++) {
 		for (y = top_left.Y; y < top_left.Y + height; y++) {
+#ifdef RA2_MODERN_BUILD
+			RA2ExtHost::Game().Set_Cell_Occupied(Map[Cell(x, y)], owner, false);
+#else
 			Map[Cell(x, y)].OccupiedBy &= ~owner;
+#endif
 		}
 	}
 
@@ -8468,7 +8488,11 @@ void BuildingClass::Release_Base_Area(void)
 				}
 			} else {
 				House->Base.InnerCells.Delete(cell);
+#ifdef RA2_MODERN_BUILD
+				RA2ExtHost::Game().Set_Cell_Occupied(Map[cell], owner, false);
+#else
 				Map[cell].OccupiedBy &= ~owner;
+#endif
 			}
 		}
 	}

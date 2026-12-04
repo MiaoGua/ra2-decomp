@@ -3,6 +3,9 @@
 #include "always.h"
 #include "ra2_ext_host.h"
 #include "_rules.h"
+#include "cell.h"
+#include "bullet.h"
+#include "building.h"
 #include "house.h"
 #include "houstype.h"
 #include "globals.h"
@@ -17,6 +20,7 @@
 #include <array>
 #include <bit>
 #include <cstdio>
+#include <cstring>
 #include <memory>
 #include <stdexcept>
 #include <vector>
@@ -104,6 +108,75 @@ struct World {
         --ScenarioInit;
     }
 };
+
+void Test_House_Boundaries(World& world)
+{
+    auto& game = RA2ExtHost::Game();
+    auto& house = *world.houses[42];
+    {
+        auto extra = std::make_unique<HouseClass>();
+        Require(extra->HeapID == HOUSE_NONE && Houses.Count() == RA2_EXT_MAX_HOUSES,
+                "129th house acquired a live house ID");
+    }
+    CellClass cell, neighbor;
+    cell.Set_CellID(Cell(5, 8));
+    neighbor.Set_CellID(Cell(6, 8));
+    for (const int id : {19, 20, 23, 24, 31, 32, 127}) {
+        const auto slot = static_cast<HousesType>(id);
+        game.Record_Kill(house, id, false);
+        game.Record_Kill(house, id, false);
+        game.Record_Kill(house, id, true);
+        Require(game.Kill_Count(house, id, false) == 2 && game.Kill_Count(house, id, true) == 1 &&
+                game.Kill_Count(*world.houses[43], id, false) == 0, "kills mixed owners or categories");
+        if (id < 20) Require(house.UnitsKilled[id] == 2 && house.BuildingsKilled[id] == 1,
+                             "legacy kill arrays did not receive the increments");
+        cell.Sensed_By(slot);
+        cell.Sensed_By(slot);
+        cell.Disguise_Sensed_By(slot);
+        cell.Cloaked_By(slot);
+        game.Set_Cell_Occupied(cell, id, true);
+        Require(game.Cell_Occupied(cell, id) && !game.Cell_Occupied(neighbor, id) &&
+                cell.Is_Sensed(slot) && cell.Is_Disguise_Sensed(slot) && cell.Is_Cloaked(slot) &&
+                !neighbor.Is_Sensed(slot) && !neighbor.Is_Disguise_Sensed(slot) && !neighbor.Is_Cloaked(slot),
+                "cell sensor or cloak owner leaked into another cell");
+        if (id < 24) Require(cell.SensorsOfHouses[id] == 2 && cell.DisguiseSensorsOfHouses[id] == 1,
+                             "legacy sensor arrays lost reference counts");
+        cell.Unsensed_By(slot);
+        cell.Disguise_Unsensed_By(slot);
+        Require(cell.Is_Sensed(slot) && !cell.Is_Disguise_Sensed(slot), "sensor counters were not independent");
+    }
+    for (const int id : {19, 20, 23, 24, 31, 32, 127}) {
+        const auto slot = static_cast<HousesType>(id);
+        cell.Unsensed_By(slot);
+        Require(!cell.Is_Sensed(slot) && cell.Is_Cloaked(slot), "sensor removal changed another owner or cloak");
+        cell.Uncloaked_By(slot);
+        Require(!cell.Is_Cloaked(slot) && game.Cell_Occupied(cell, id), "cloak owner removal changed occupation");
+        game.Set_Cell_Occupied(cell, id, false);
+        Require(!game.Cell_Occupied(cell, id), "occupation owner survived removal");
+    }
+    for (const int id : {-1, 128}) {
+        const auto slot = static_cast<HousesType>(id);
+        game.Record_Kill(house, id, false);
+        game.Record_Kill(house, id, true);
+        cell.Sensed_By(slot);
+        cell.Disguise_Sensed_By(slot);
+        cell.Cloaked_By(slot);
+        Require(!game.Kill_Count(house, id, false) && !game.Kill_Count(house, id, true) &&
+                !cell.Is_Sensed(slot) && !cell.Is_Disguise_Sensed(slot) && !cell.Is_Cloaked(slot),
+                "invalid house ID stored cell or kill data");
+        cell.Unsensed_By(slot);
+        cell.Disguise_Unsensed_By(slot);
+        cell.Uncloaked_By(slot);
+    }
+    auto high = static_cast<HousesType>(127);
+    cell.Sensed_By(high);
+    cell.Disguise_Sensed_By(high);
+    cell.Cloaked_By(high);
+    cell.Set_CellID(Cell(7, 8));
+    neighbor.Set_CellID(Cell(5, 8));
+    Require(!cell.Is_Sensed(high) && !neighbor.Is_Sensed(high) && !neighbor.Is_Disguise_Sensed(high) &&
+            !neighbor.Is_Cloaked(high), "reassigned cell inherited old sidecar state");
+}
 
 void Test_Game_Alliances(World& world)
 {
@@ -195,31 +268,114 @@ void Test_Saves(World& world)
     game.Set_Ally(24, 9, true);
     auto legacy = Save(house);
     const auto legacy_size = Seek(legacy.get(), STREAM_SEEK_END);
+    // This empty retail fixture has three base lists, twelve empty counters, sixteen house lists and the AI flag.
+    constexpr size_t empty_records = (3 + 2 * 12 + 16 + 1) * sizeof(int);
+    const auto address = reinterpret_cast<uintptr_t>(&house);
+    std::vector<unsigned char> expected(sizeof(address) + sizeof(house) + sizeof(house.Base) + empty_records);
+    std::memcpy(expected.data(), &address, sizeof(address));
+    std::memcpy(expected.data() + sizeof(address), &house, sizeof(house));
+    std::memcpy(expected.data() + sizeof(address) + sizeof(house), &house.Base, sizeof(house.Base));
+    std::vector<unsigned char> actual(expected.size());
+    Seek(legacy.get(), STREAM_SEEK_SET);
+    Require(legacy_size == expected.size() &&
+            legacy->Read(actual.data(), static_cast<ULONG>(actual.size()), nullptr) == S_OK && actual == expected,
+            "standard house differs from the retail record bytes");
     for (int id : {38, 93, 119}) game.Set_Ally(24, id, true);
     auto extended = Save(house);
     const auto extended_size = Seek(extended.get(), STREAM_SEEK_END);
-    Require(extended_size == legacy_size + 12, "wrong extended row length");
+    Require(extended_size == legacy_size + 20, "wrong versioned alliance trailer length");
+    const uint64_t next_object = 0x1032747698badcfeull;
+    Require(legacy->Write(&next_object, sizeof(next_object), nullptr) == S_OK &&
+            extended->Write(&next_object, sizeof(next_object), nullptr) == S_OK, "could not append next object");
+    Seek(extended.get(), STREAM_SEEK_SET, legacy_size - sizeof(uint32_t));
+    uint32_t has_ai = 99;
+    Require(extended->Read(&has_ai, sizeof(has_ai), nullptr) == S_OK && !has_ai,
+            "extended alliances changed the standard AI-present flag");
     game.Restore_Alliance_Row(24, {});
-    Require(Reload(house, extended.get()) == S_OK, "extended stream did not reload");
+    Require(Reload(house, extended.get()) == S_OK && Seek(extended.get(), STREAM_SEEK_CUR) == extended_size,
+            "extended stream did not reload at its object boundary");
     for (int id : {9, 38, 93, 119}) {
         Require(house.Is_Ally(static_cast<HousesType>(id)) && game.Is_Ally(24, id), "saved alliance lost");
     }
     Require(Reload(house, legacy.get()) == S_OK && house.Get_Ally_Flags() == (1u << 9) &&
-            !game.Is_Ally(24, 119), "legacy stream retained previous high bits");
+            !game.Is_Ally(24, 119) && Seek(legacy.get(), STREAM_SEEK_CUR) == legacy_size,
+            "legacy load retained high bits or consumed the following object");
 
     ULARGE_INTEGER shortened{};
     shortened.QuadPart = extended_size - 1;
     Require(extended->SetSize(shortened) == S_OK, "could not shorten test stream");
     Require(Reload(house, extended.get()) == STG_E_READFAULT, "accepted truncated extended row");
 
-    Seek(legacy.get(), STREAM_SEEK_END, -4);
-    const uint32_t has_ai = 1;
+    Seek(legacy.get(), STREAM_SEEK_SET, legacy_size - sizeof(uint32_t));
+    has_ai = 1;
     Require(legacy->Write(&has_ai, sizeof(has_ai), nullptr) == S_OK &&
             legacy->Write(&CLSID_NULL, sizeof(CLSID_NULL), nullptr) == S_OK, "failed to prepare legacy AI flag");
     const auto after_class_id = Seek(legacy.get(), STREAM_SEEK_CUR);
     Require(FAILED(Reload(house, legacy.get())) && Seek(legacy.get(), STREAM_SEEK_CUR) == after_class_id,
             "legacy AI flag did not consume an OLE class ID");
     house.Class = world.country;
+}
+
+void Test_Sparse_Load()
+{
+    auto& game = RA2ExtHost::Game();
+    const auto saved = static_cast<HousesType>(127);
+    auto candidate = std::make_unique<HouseClass>();
+    const auto provisional = candidate->HeapID;
+    Require(provisional >= 0 && provisional < 32, "expected a free low provisional ID");
+    candidate->HeapID = saved;
+    auto stream = Save(*candidate);
+    candidate->HeapID = provisional;
+    game.Set_Ally(60, provisional, true);
+    game.Set_Ally(60, saved, true);
+    Require(Reload(*candidate, stream.get()) == S_OK && candidate->HeapID == saved &&
+            game.Is_Ally(60, provisional) && game.Is_Ally(60, saved),
+            "sparse load erased an incoming alliance");
+    game.Set_Ally(provisional, 3, true);
+    Require(!(candidate->Get_Ally_Flags() & (1u << 3)), "provisional row still writes to the loaded house");
+    game.Set_Ally(saved, 8, true);
+    Require(candidate->Get_Ally_Flags() & (1u << 8), "loaded house did not bind its real ID");
+    candidate.reset();
+    Require(!game.Is_Ally(60, saved) && game.Is_Ally(60, provisional), "teardown cleared the wrong incoming column");
+
+    candidate = std::make_unique<HouseClass>();
+    Require(candidate->HeapID == provisional, "provisional ID could not be reused");
+    ULARGE_INTEGER length{};
+    length.QuadPart = Seek(stream.get(), STREAM_SEEK_END) - 1;
+    Require(stream->SetSize(length) == S_OK && FAILED(Reload(*candidate, stream.get())), "truncated sparse load succeeded");
+    const auto low = candidate->Get_Ally_Flags();
+    game.Set_Ally(provisional, 6, true);
+    game.Set_Ally(saved, 7, true);
+    Require(candidate->Get_Ally_Flags() == low, "failed load retained an address in the old or new mirror slot");
+
+    const size_t raw_house = sizeof(uintptr_t) + sizeof(HouseClass);
+    const size_t raw_base = raw_house + sizeof(BaseClass);
+    for (const auto cut : {raw_base + 4 * sizeof(int) + 1, raw_base - 1, raw_house - 1}) {
+        candidate.reset();
+        candidate = std::make_unique<HouseClass>();
+        Require(candidate->HeapID == provisional, "failed load did not release its provisional slot");
+        length.QuadPart = cut;
+        Require(stream->SetSize(length) == S_OK && FAILED(Reload(*candidate, stream.get())),
+                "short counter, base or house image was accepted");
+        const auto before = candidate->Get_Ally_Flags();
+        game.Set_Ally(provisional, 10, true);
+        Require(candidate->Get_Ally_Flags() == before, "partial image load left its original mirror bound");
+    }
+}
+
+void Test_Mirror_Detachment()
+{
+    RA2ExtHost host;
+    unsigned word = 0, other = 0;
+    host.On_House_Init(9, word);
+    host.On_House_Init(12, other);
+    host.Set_Ally(12, 9, true);
+    host.Detach_House_Mirror(&word);
+    host.Set_Ally(9, 6, true);
+    host.On_House_Init(80, word);
+    Require(word == 0 && host.Is_Ally(12, 9), "address-only detachment changed a live word or incoming column");
+    host.Set_Ally(80, 2, true);
+    Require(word == 4 && other == (1u << 9), "rebound mirror does not track its final row");
 }
 
 struct Simulation {
@@ -315,6 +471,26 @@ constexpr RA2ExtInstruction Load(uint8_t reg, int64_t value)
 constexpr RA2ExtInstruction Call(uint8_t result, uint8_t args, int service)
 {
     return Instruction(RA2_EXT_CALL_HOST, result, args, 0, service);
+}
+
+void Test_Game_Diplomacy(World& world)
+{
+    auto& game = RA2ExtHost::Game();
+    auto& source = *world.houses[39];
+    auto& target = *world.houses[113];
+    auto from = game.Bind_Entity(source.HeapID, source);
+    auto to = game.Bind_Entity(target.HeapID, target);
+    Require(from && to, "could not bind diplomacy test houses");
+    const std::array code{Call(3, 0, RA2_EXT_SET_ALLY), Instruction(RA2_EXT_RET)};
+    auto module = game.Register_Bytecode(RA2_EXT_SIM, RA2_EXT_EVENT_MASK(RA2_EXT_ON_TICK), code);
+    source.Enemy = target.HeapID;
+    game.Dispatch({RA2_EXT_ON_TICK, 0, 1, from, to, 1});
+    Require(module && game.Module_State(module).result == RA2_EXT_OK &&
+            source.Is_Ally(&target) && source.Enemy == HOUSE_NONE, "SIM alliance skipped engine enemy cleanup");
+    target.Make_Ally(&source, false);
+    game.Dispatch({RA2_EXT_ON_TICK, 0, 2, from, to, 0});
+    Require(game.Module_State(module).result == RA2_EXT_OK && !source.Is_Ally(&target) && !target.Is_Ally(&source),
+            "SIM alliance break skipped engine reciprocal enemy handling");
 }
 
 constexpr auto program = std::array{
@@ -470,10 +646,17 @@ void Test_Callbacks(World& world)
 }
 
 std::vector<RA2ExtEvent> delivered;
+std::vector<int64_t> event_strengths;
 
-RA2ExtResult RA2_EXT_CALL Record_Event(const RA2ExtAPI*, RA2ExtContext, const RA2ExtEvent* event)
+RA2ExtResult RA2_EXT_CALL Record_Event(const RA2ExtAPI* api, RA2ExtContext context, const RA2ExtEvent* event)
 {
     delivered.push_back(*event);
+    if (event->subject) {
+        int64_t strength = -1;
+        const auto result = api->get_prop(context, event->subject, RA2_EXT_PROP_STRENGTH, &strength);
+        event_strengths.push_back(strength);
+        return result;
+    }
     return RA2_EXT_OK;
 }
 
@@ -496,16 +679,197 @@ void Test_Game_Events(World& world)
     int64_t strength = 0;
     Require(host.Read_Property(subject, RA2_EXT_PROP_STRENGTH, strength) == RA2_EXT_OK && strength == 67,
             "damage subject did not resolve to the live unit");
-    unit.Strength -= 3;
+    unit.Strength = 0;
     host.Game_Destroy(unit, 7);
     host.Game_Destroy(unit, 7);
     Units.Delete(&unit);
     host.Game_Tick(7);
-    Require(delivered.size() == 7 && delivered[4].kind == RA2_EXT_ON_DAMAGE && delivered[4].value == 3 &&
+    Require(delivered.size() == 7 && delivered[4].kind == RA2_EXT_ON_DAMAGE && delivered[4].value == 67 &&
             delivered[5].kind == RA2_EXT_ON_DESTROY && delivered[5].subject == subject && delivered[5].tick == 7 &&
-            delivered[6].kind == RA2_EXT_ON_TICK, "destruction delivery or ordering mismatch");
+            delivered[6].kind == RA2_EXT_ON_TICK && event_strengths == std::vector<int64_t>{67, 0, 0},
+            "terminal damage or destroy did not expose the final strength in order");
     Require(host.Read_Property(subject, RA2_EXT_PROP_STRENGTH, strength) == RA2_EXT_ERR_STALE_HANDLE,
             "destroyed event subject remained valid");
+}
+
+void Test_Event_Masks(World& world)
+{
+    auto& unit = world.Add_Unit();
+    Units.Add(&unit);
+    const uint32_t damage = RA2_EXT_EVENT_MASK(RA2_EXT_ON_DAMAGE), tick = RA2_EXT_EVENT_MASK(RA2_EXT_ON_TICK);
+    for (int mode = 0; mode < 3; ++mode) {
+        RA2ExtHost host;
+        if (mode) {
+            const RA2ExtInstruction code[]{Instruction(mode == 1 ? RA2_EXT_RET : 255)};
+            const auto module = host.Register_Bytecode(RA2_EXT_SIM, mode == 1 ? tick : damage | tick, code);
+            Require(module != 0, "fast path test registration failed");
+            if (mode == 2) {
+                host.Dispatch({RA2_EXT_ON_TICK, 0, 2});
+                Require(host.Module_State(module).disabled, "fast path test module did not fault");
+            }
+        }
+        host.Game_Tick(3);
+        auto bound = host.Bind_Entity(704, unit);
+        Require((bound >> 32) == 1, "host bound actors without an enabled damage observer");
+    }
+    for (auto kind : {RA2_EXT_ON_DAMAGE, RA2_EXT_ON_DESTROY}) {
+        RA2ExtHost host;
+        delivered.clear();
+        event_strengths.clear();
+        const RA2ExtModuleDesc desc{RA2_EXT_ABI_VERSION, sizeof(desc), RA2_EXT_CLIENT_READ_ONLY,
+                                    RA2_EXT_EVENT_MASK(kind), Record_Event};
+        auto observer = host.Register_Module(desc);
+        unit.Strength = 37;
+        host.Game_Tick(8);
+        unit.Strength = 0;
+        host.Game_Destroy(unit, 9);
+        Require(observer && delivered.size() == 1 && delivered.front().kind == kind &&
+                event_strengths == std::vector<int64_t>{0}, "single-event subscriber could not read the dying unit");
+        int64_t strength;
+        Require(host.Read_Property(delivered.front().subject, RA2_EXT_PROP_STRENGTH, strength) == RA2_EXT_ERR_STALE_HANDLE,
+                "single-event terminal handle outlived its callback");
+    }
+    Units.Delete(&unit);
+}
+
+std::vector<int32_t> random_draws;
+
+RA2ExtResult RA2_EXT_CALL Draw_Random(const RA2ExtAPI* api, RA2ExtContext context, const RA2ExtEvent*)
+{
+    int32_t sample;
+    const auto status = api->random_ranged(context, 0, 1000000000, &sample);
+    if (status == RA2_EXT_OK) random_draws.push_back(sample);
+    return status;
+}
+
+void Test_Scenario_Reset()
+{
+    RA2ExtHost host;
+    const uint32_t ticks = RA2_EXT_EVENT_MASK(RA2_EXT_ON_TICK);
+    const RA2ExtInstruction fail[]{Instruction(255)};
+    const auto broken = host.Register_Bytecode(RA2_EXT_SIM, ticks, fail);
+    const RA2ExtModuleDesc desc{RA2_EXT_ABI_VERSION, sizeof(desc), RA2_EXT_SIM, ticks, Draw_Random};
+    Require(broken && host.Register_Module(desc), "could not register scenario observers");
+    const int previous_seed = Seed;
+    for (int seed : {1234, 1234, 9001}) {
+        Seed = seed;
+        host.Reset_Scenario_State();
+        auto state = host.Module_State(broken);
+        Require(!state.disabled && state.fault_tick == 0 && state.result == RA2_EXT_OK,
+                "new scenario retained module fault state");
+        host.Game_Tick(4);
+        host.Game_Tick(5);
+        state = host.Module_State(broken);
+        Require(state.disabled && state.fault_tick == 4, "new scenario failed to reenable its faulting module");
+    }
+    Seed = previous_seed;
+    Require(random_draws.size() == 6 && random_draws[0] == random_draws[2] && random_draws[1] == random_draws[3] &&
+            (random_draws[0] != random_draws[4] || random_draws[1] != random_draws[5]),
+            "scenario RNG failed to restart from its scenario seed");
+}
+
+void Test_Last_House_Reset(World& world)
+{
+    auto& game = RA2ExtHost::Game();
+    const RA2ExtInstruction bad[]{Instruction(255)};
+    const auto broken = game.Register_Bytecode(RA2_EXT_SIM, RA2_EXT_EVENT_MASK(RA2_EXT_ON_SCENARIO_START), bad);
+    game.Dispatch({RA2_EXT_ON_SCENARIO_START, 0, 100});
+    Require(broken && game.Module_State(broken).disabled, "teardown observer failed to fault");
+    CellClass cell;
+    cell.Set_CellID(Cell(17, 43));
+    auto high = static_cast<HousesType>(127);
+    cell.Sensed_By(high);
+    for (auto& house : world.houses) house.reset();
+    const auto state = game.Module_State(broken);
+    Require(Houses.Count() == 0 && !state.disabled && state.fault_tick == 0 && !cell.Is_Sensed(high),
+            "last-house teardown retained a module fault or cell sidecar");
+}
+
+void Test_First_Hit(World& world)
+{
+    RA2ExtHost host;
+    const uint32_t mask = RA2_EXT_EVENT_MASK(RA2_EXT_ON_DAMAGE) | RA2_EXT_EVENT_MASK(RA2_EXT_ON_DESTROY);
+    const RA2ExtModuleDesc desc{RA2_EXT_ABI_VERSION, sizeof(desc), RA2_EXT_CLIENT_READ_ONLY, mask, Record_Event};
+    Require(host.Register_Module(desc) != 0, "first-hit observer registration failed");
+    delivered.clear();
+    event_strengths.clear();
+    auto& unit = world.Add_Unit();
+    Units.Add(&unit);
+    host.Observe_Before_Damage(unit);
+    unit.Strength = 35;
+    host.Observe_Before_Damage(unit);
+    unit.Strength = 0;
+    host.Game_Detach(unit, 12);
+    Require(delivered.size() == 2 && delivered[0].kind == RA2_EXT_ON_DAMAGE && delivered[0].value == 80 &&
+            delivered[1].kind == RA2_EXT_ON_DESTROY && event_strengths == std::vector<int64_t>{0, 0},
+            "first-frame kill lost its original damage baseline");
+    Units.Delete(&unit);
+
+    auto* building = world.Uninitialized_Engine_Object<BuildingClass>();
+    building->ID = Scen->Get_Unique_ID();
+    building->Strength = 60;
+    building->IsActive = true;
+    building->IsInLimbo = false;
+    Buildings.Add(building);
+    host.Observe_Before_Damage(*building);
+    building->Strength = 0;
+    host.Game_Detach(*building, 13);
+    Require(delivered.size() == 2, "temporary zero strength retired a delay-kill building");
+    building->Strength = 1;
+    host.Game_Tick(13);
+    Require(delivered.size() == 3 && delivered.back().kind == RA2_EXT_ON_DAMAGE && delivered.back().value == 59 &&
+            event_strengths.back() == 1, "surviving delay-kill building lost damage tracking");
+    building->Strength = 0;
+    host.Game_Destroy(*building, 14);
+    Require(delivered.size() == 5 && delivered[3].kind == RA2_EXT_ON_DAMAGE && delivered[3].value == 1 &&
+            delivered[4].kind == RA2_EXT_ON_DESTROY, "delayed explosion did not retire the building");
+    Buildings.Delete(building);
+    delivered.clear();
+    event_strengths.clear();
+}
+
+void Test_Pending_Destroy(World& world)
+{
+    RA2ExtHost host;
+    const RA2ExtModuleDesc desc{RA2_EXT_ABI_VERSION, sizeof(desc), RA2_EXT_CLIENT_READ_ONLY,
+                                RA2_EXT_EVENT_MASK(RA2_EXT_ON_DESTROY), Record_Event};
+    const auto observer = host.Register_Module(desc);
+    delivered.clear();
+    event_strengths.clear();
+    auto& unit = world.Add_Unit();
+    Units.Add(&unit);
+    host.Game_Tick(20);
+    host.Game_Detach(unit, 20);
+    unit.IsInLimbo = true;
+    host.Game_Tick(21);
+    Require(delivered.empty(), "temporary limbo triggered destruction");
+
+    unit.IsInLimbo = false;
+    unit.Strength = 65;
+    host.Game_Detach(unit, 21);
+    host.Game_Detach(unit, 21);
+    unit.ID = Scen->Get_Unique_ID();
+    unit.Strength = 99;
+    host.Game_Tick(22);
+    Require(delivered.size() == 1 && delivered.front().tick == 21 && event_strengths.back() == 65,
+            "reused unit address lost or duplicated its positive-strength removal");
+    Units.Delete(&unit);
+
+    auto* bullet = world.Uninitialized_Engine_Object<BulletClass>();
+    bullet->ID = Scen->Get_Unique_ID();
+    bullet->Strength = 37;
+    Bullets.Add(bullet);
+    host.Game_Detach(*bullet, 22);
+    Bullets.Delete(bullet);
+    world.storage.pop_back();
+    host.Game_Tick(23);
+    int64_t strength;
+    Require(delivered.size() == 2 && delivered.back().tick == 22 && event_strengths.back() == 37 &&
+            !host.Module_State(observer).disabled &&
+            host.Read_Property(delivered.back().subject, RA2_EXT_PROP_STRENGTH, strength) == RA2_EXT_ERR_STALE_HANDLE,
+            "deleted bullet did not expose its final strength only during destruction");
+    delivered.clear();
+    event_strengths.clear();
 }
 
 } // namespace
@@ -515,13 +879,22 @@ int __cdecl main()
     try {
         Test_Floats();
         World world;
+        Test_House_Boundaries(world);
         Test_Game_Alliances(world);
         Test_Saves(world);
+        Test_Sparse_Load();
+        Test_Mirror_Detachment();
+        Test_Game_Diplomacy(world);
         Test_Handles(world);
         Test_Determinism(world);
         Test_Faults(world);
         Test_Callbacks(world);
+        Test_First_Hit(world);
+        Test_Pending_Destroy(world);
         Test_Game_Events(world);
+        Test_Event_Masks(world);
+        Test_Scenario_Reset();
+        Test_Last_House_Reset(world);
         std::puts("Extended houses, live handles, deterministic VM and callback checks passed.");
         return 0;
     } catch (const std::exception& error) {
