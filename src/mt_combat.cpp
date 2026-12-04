@@ -447,7 +447,7 @@ Prediction const * Find_Prediction(TechnoClass const & source)
 
 } // namespace
 
-bool MTCombat::Enabled() { return State().Enabled; }
+bool MTCombat::Enabled() { return State().Enabled && MTRuntime::Is_Combat_Enabled(); }
 void MTCombat::Set_Enabled_For_Test(bool enabled) { State().Enabled = enabled; }
 unsigned long long MTCombat::Pruned_Buckets_For_Test() { return State().Pruned; }
 
@@ -482,7 +482,7 @@ void MTCombat::Begin_Wave(LogicClass & logic, int first)
 {
 	End_Wave();
 	auto & s = State();
-	if (!s.Enabled || Technos.Count() < 16) return;
+	if (!Enabled() || (MTRuntime::Worker_Count() == 1 && !MTRuntime::Force_Parallel_For_Test()) || Technos.Count() < 16) return;
 	s.Active = true;
 	s.Lookup.fill(-1);
 	bool need_targets = false;
@@ -535,7 +535,7 @@ bool MTCombat::Scan_Ground(TechnoClass const & source, ThreatType method, int ma
 {
 	auto & s = State();
 	MTCombatQuery q;
-	if (!s.Active || !s.Enabled || controlled || (method & ~(THREAT_GROUND | THREAT_AIR | THREAT_BOATS)) ||
+	if (!s.Active || !Enabled() || controlled || (method & ~(THREAT_GROUND | THREAT_AIR | THREAT_BOATS)) ||
 		!Safe_Origin(coord) || !Describe_Query(source, q)) return false;
 	if (!s.Built) {
 		Capture(s.Table);

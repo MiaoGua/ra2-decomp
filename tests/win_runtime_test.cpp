@@ -30,6 +30,7 @@ LRESULT CALLBACK Windows_Procedure(HWND, UINT, WPARAM, LPARAM);
 #include "audbag.h"
 #include "audevent.h"
 #include "ccfile.h"
+#include "ramfile.h"
 #include "voc.h"
 #include "vox.h"
 #include "_rect.h"
@@ -711,6 +712,44 @@ bool Test_Combat_Audio()
 	return true;
 }
 
+bool Test_Wave_Formats()
+{
+	struct {
+		char riff[4];
+		uint32_t riffSize;
+		char wave[4], fmt[4];
+		uint32_t fmtSize;
+		uint16_t tag, channels;
+		uint32_t rate, bytesPerSecond;
+		uint16_t blockAlign, bits;
+		char data[4];
+		uint32_t dataSize;
+		char pcm[6];
+	} wav = {{'R','I','F','F'}, 42, {'W','A','V','E'}, {'f','m','t',' '}, 16,
+		1, 2, 200000, 1200000, 6, 24, {'d','a','t','a'}, 6, {}};
+	static_assert(offsetof(decltype(wav), pcm) == 44);
+	RAMFileClass file(&wav, 44 + sizeof(wav.pcm));
+	TEST_CHECK(file.Open(FileClass::READ), "Open in-memory WAV");
+	AudioFormat format{};
+	int bytes = -1;
+	auto read = [&] { return AudioFormatReadWaveFile(&file, &format, &bytes); };
+	TEST_CHECK(read() && bytes == 6 && format.Compression == AUDIO_COMPRESS_NONE && format.Rate == 200000 &&
+		format.SampleWidth == 3 && format.Channels == 2 && format.BytesPerSecond == 1200000,
+		"Read aligned stereo 24-bit PCM at the DirectSound rate limit");
+	wav.blockAlign = 3;
+	TEST_CHECK(!read() && !bytes, "Reject a stereo 24-bit WAV with mono block alignment");
+	wav.channels = 1;
+	wav.bytesPerSecond = wav.rate * wav.blockAlign;
+	TEST_CHECK(read() && format.Channels == 1 && format.BytesPerSecond == 600000, "Read aligned mono 24-bit PCM");
+	for (uint32_t rate : {0u, 200001u, 100000000u}) {
+		wav.rate = rate;
+		wav.bytesPerSecond = rate * wav.blockAlign;
+		TEST_CHECK(!read() && !bytes, "Reject out-of-range WAV rates before sizing the music ring");
+	}
+	std::puts("  PASS WAV rate boundaries and 24-bit PCM block alignment");
+	return true;
+}
+
 bool Test_Event_Channel_Reuse(AudioDevice * device)
 {
 	struct TempBag {
@@ -754,6 +793,22 @@ bool Test_Event_Channel_Reuse(AudioDevice * device)
 	AudioServiceAllEvents();
 	TEST_CHECK(last && last->channel && last->numItems == 1 && last->state == AUDIO_EVENT_PLAYING, "Cached multi-frame sample starts after pool reuse");
 	std::puts("  PASS 4096 cached combat events with concurrent service, channel reuse and kill-all");
+	AudioKillAllEvents();
+	effect->Audio_Event_Type_Set_Delay(100, 100);
+	for (int phase : {AUDIO_EVENT_CTRL_ATTACK, AUDIO_EVENT_CTRL_DECAY}) {
+		effect->Audio_Event_Type_Set_Flags(AUDIO_EVENT_CTRL_ALL | phase);
+		AudioServiceGuard guard;
+		AudioEvent * event = AudioEventCreate(effect);
+		AudioServiceAllEvents();
+		TEST_CHECK(AudioEventsCount == 1 && event && event->numItems == 1 && event->state == AUDIO_EVENT_PLAYING,
+			"Play a delayed ALL event whose sole sample is its attack or decay");
+		AudioKillAllEvents();
+	}
+	effect->Audio_Event_Type_Set_Flags(AUDIO_EVENT_CTRL_ALL | AUDIO_EVENT_CTRL_ATTACK | AUDIO_EVENT_CTRL_DECAY);
+	TEST_CHECK(AudioEventCreate(effect), "Queue overlapping attack and decay counts");
+	AudioServiceAllEvents();
+	TEST_CHECK(AudioEventsCount == 0, "Reject attack and decay counts exceeding the sample list");
+	std::puts("  PASS delayed single-sample ALL ATTACK and ALL DECAY");
 	return true;
 }
 
@@ -763,7 +818,18 @@ bool Test_DirectSound_Channels()
 	HRESULT probe = DirectSoundCreate(nullptr, &endpoint, nullptr);
 	if (probe == DSERR_NODRIVER) {
 		std::puts("  SKIP DirectSound channel playback: no audio endpoint");
-		return true;
+		AudioChannelDriver driver{};
+		driver.start = driver.lock = driver.unlock = [](AudioChannel *) { return vNO_ERROR; };
+		driver.stop = [](AudioChannel * ch) { ch->Control.Status &= ~mAUDIO_CTRL_PLAYING; return vNO_ERROR; };
+		AudioDevice device{};
+		device.driver = &driver;
+		ListInit(&device.channelList);
+		AudioAttribsInit(&device.Attribs);
+		AudioChannel channel{};
+		channel.driver = &driver;
+		audioChannelMakeStandard(&channel);
+		audioAddChannel(&device, &channel);
+		return Test_Event_Channel_Reuse(&device);
 	}
 	TEST_CHECK(SUCCEEDED(probe) && endpoint, "Probe DirectSound playback endpoint");
 	endpoint->Release();
@@ -830,6 +896,21 @@ bool Test_DirectSound_Channels()
 	for (auto & thread : players) thread.join();
 	TEST_CHECK(passed && _CrtCheckMemory(), "DirectSound concurrent play/stop/reuse and heap integrity");
 	std::puts("  PASS DirectSound endpoint: 128 plays/stops on four reusable concurrent channels");
+	{
+		AudioServiceGuard guard;
+		format.SampleWidth = 3;
+		AudioFormatUpdate(&format);
+		char pcm[6 * 256]{};
+		AudioSample sample{};
+		AudioSampleInit(&sample);
+		sample.Data = pcm;
+		sample.Bytes = sizeof(pcm);
+		sample.Format = &format;
+		AudioChannelSetSample(channels[0], &sample);
+		int err = AudioChannelStart(channels[0]);
+		AudioChannelStop(channels[0]);
+		TEST_CHECK(err == vNO_ERROR, "Start an aligned 24-bit stereo DirectSound buffer");
+	}
 	return Test_Event_Channel_Reuse(device);
 }
 #endif
@@ -1155,6 +1236,7 @@ int main(void)
 #ifdef RA2_MODERN_BUILD
 	ok = Test_Speech_Queue_Allocation() && ok;
 	ok = Test_Combat_Audio() && ok;
+	ok = Test_Wave_Formats() && ok;
 	ok = Test_DirectSound_Channels() && ok;
 	ok = _CrtCheckMemory() && ok;
 	ok = Test_Packed_Wide_Strings() && ok;

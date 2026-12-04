@@ -12,7 +12,7 @@ class MTRuntime
 public:
 	typedef void (__cdecl *TaskRangeFn)(int begin, int end, int worker_index, void * context);
 
-	static void Configure(int worker_threads, bool enable_render, bool enable_pathfinding);
+	static void Configure(int worker_threads, bool enable_render, bool enable_pathfinding, bool enable_combat = true);
 	static void Configure_From_INI(INIClass const & ini);
 	static void Shutdown(void);
 
@@ -20,6 +20,7 @@ public:
 	static int Worker_Count(void);
 	static bool Render_Enabled(void);
 	static bool Pathfinding_Enabled(void);
+	static bool Is_Combat_Enabled(void);
 
 	static void Set_Force_Parallel_For_Test(bool force);
 	static bool Force_Parallel_For_Test(void);

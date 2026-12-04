@@ -618,6 +618,9 @@ int __fastcall eventLoadSchedule(AudioEvent * event)
 		event->numLoadSequence = ndx;
 		event->loadNdx = 0;
 		event->loadLoopCount++;
+#ifdef RA2_MODERN_BUILD
+		if (ndx == 0) return -1;
+#endif
 	}
 	if (control & AUDIO_EVENT_CTRL_RANDOM
 		&& ((!eclass->Attack || (event->flags & mAUDIO_EVENT_NO_ATTACK)) || event->loadNdx > 0)) {
@@ -975,7 +978,9 @@ static int audioEventPrep(AudioEvent * event)
 	eclass = event->eclass;
 #ifdef RA2_MODERN_BUILD
 	if (eclass->NumSamples > MAX_AUDIO_EVENT_SAMPLES || eclass->Attack < 0 || eclass->Decay < 0 ||
-		eclass->Attack >= eclass->NumSamples || eclass->Decay >= eclass->NumSamples - eclass->Attack) return 0;
+		eclass->Attack > eclass->NumSamples || eclass->Decay > eclass->NumSamples - eclass->Attack) return 0;
+	if (eclass->Decay == eclass->NumSamples - eclass->Attack &&
+		(!(eclass->Control & AUDIO_EVENT_CTRL_ALL) || eclass->MinDelay < EVENT_MIN_DELAY)) return 0;
 #endif
 	if (eclass->NumSamples == 0 || !eclass->SamplesOK) {
 		return 0;

@@ -23,6 +23,9 @@
 #include "dsurface.h"
 #include "globals.h"
 #include "house.h"
+#ifdef RA2_MODERN_BUILD
+#include "houstype.h"
+#endif
 #include "iloco.h"
 #include "inline.h"
 #include "isotype.h"
@@ -1552,6 +1555,37 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 		UnknownLocomotion custom;
 		auto & mover_loco = *reinterpret_cast<ILocomotion **>(&probe->Locomotion);
 		auto & blocker_loco = *reinterpret_cast<ILocomotion **>(&blocker->Locomotion);
+#ifdef RA2_MODERN_BUILD
+		{
+			alignas(HouseTypeClass) unsigned char house_type_bytes[sizeof(HouseTypeClass)]{};
+			auto * saved_type = dummy_house->Class;
+			dummy_house->Class = new (house_type_bytes) HouseTypeClass(NoInitClass{});
+			dummy_house->Class->SpeedUnitsMult = 1.0f;
+			double const saved_bias = probe->SpeedBias;
+			probe->SpeedBias = 128.0;
+			DriveLocomotionClass drive;
+			drive.Link_To_Object(probe);
+			mover_loco = &drive;
+			drive.Force_Track(FACING_E * FACING_COUNT + FACING_E, Coord(start));
+			drive.Move_To(Coord(goal));
+			probe->NavCom = blocker;
+			blocker_loco = &locos[1];
+			auto const before = MTPathfinder::Stat_Precomputed_Count();
+			predict();
+			TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == before + 2,
+				"A finishing drive track predicts a path when its mobile target has a known locomotor");
+			custom.LinkedFoot = blocker;
+			blocker_loco = &custom;
+			predict();
+			TEST_CHECK(custom.CallerCalls == 0 && custom.WorkerCalls == 0 && MTPathfinder::Stat_Precomputed_Count() == before + 2,
+				"A finishing drive track defers its custom mobile target until the mover's turn");
+			blocker_loco = &locos[1];
+			mover_loco = &locos[0];
+			probe->NavCom = &Map[goal];
+			probe->SpeedBias = saved_bias;
+			dummy_house->Class = saved_type;
+		}
+#endif
 		auto fallback = [&]() {
 			probe->Path[0] = FACING_NONE;
 			custom.CallerCalls = 0;

@@ -13,6 +13,7 @@
 #include "_tactica.h"
 #include "building.h"
 #include "builtype.h"
+#include "cast.h"
 #include "cell.h"
 #include "drive.h"
 #include "foot.h"
@@ -940,6 +941,8 @@ bool Will_Call_Find_Path(FootClass * foot, SpeculativePathEntry & out_entry)
 	Coord const head_to(foot->Locomotion->Head_To_Coord());
 	bool const advancing = head_to != COORD_NONE && head_to != foot->PositionCoord;
 	if (tracked) {
+		auto const * nav_foot = As_Foot(foot->NavCom);
+		if (nav_foot && foot->Locomotion->Get_Track_Number() != -1 && !Read_Safe_Locomotor(nav_foot)) return false;
 		if (!MT_Drive_Reaches_Start_Of_Move(foot)) return false;
 	} else if (walking) {
 		if (advancing || (table == Builtin_Locomotor_Vtable<MechLocomotionClass>() && foot->PrimaryFacing.Is_Rotating())) return false;

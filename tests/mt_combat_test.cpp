@@ -26,6 +26,10 @@
 #include "unittype.h"
 #include "warhead.h"
 #include "weapon.h"
+#ifdef RA2_MODERN_BUILD
+#include "ini.h"
+#include "xstraw.h"
+#endif
 
 #include <cfloat>
 #include <cstdio>
@@ -171,6 +175,37 @@ struct Fixture {
 	}
 };
 
+#ifdef RA2_MODERN_BUILD
+bool Check_Combat_Configuration(Fixture & fixture)
+{
+	if (!MTCombat::Enabled()) return false;
+	auto * source = fixture.Units[0];
+	source->TarCom = fixture.Units[1];
+	INIClass ini;
+	char const settings[] = "[MultiThreading]\nWorkerThreads=4\nEnableMultithreadedCombat=no\n";
+	BufferStraw input(settings, sizeof(settings) - 1);
+	if (!ini.Load(input)) return false;
+	MTRuntime::Configure_From_INI(ini);
+	MTCombat::Set_Enabled_For_Test(true);
+	if (MTRuntime::Worker_Count() != 4 || MTRuntime::Is_Combat_Enabled() || MTCombat::Enabled()) return false;
+	MTCombat::Begin_Wave(fixture.Logic, 0);
+
+	INIClass defaults;
+	defaults.Put_Int("MultiThreading", "WorkerThreads", 1);
+	MTRuntime::Configure_From_INI(defaults);
+	if (!MTCombat::Enabled() || MTCombat::Approach_For(*source)) return false;
+	MTCombat::Begin_Wave(fixture.Logic, 0);
+	if (MTCombat::Approach_For(*source)) return false;
+
+	MTRuntime::Configure(4, true, true);
+	MTCombat::Begin_Wave(fixture.Logic, 0);
+	bool const predicted = MTCombat::Approach_For(*source) != nullptr;
+	MTCombat::End_Wave();
+	source->TarCom = nullptr;
+	return predicted;
+}
+
+#endif
 bool Check_Collisions(Fixture & fixture)
 {
 	auto & units = fixture.Units;
@@ -607,6 +642,13 @@ int __cdecl main()
 	_controlfp(_RC_CHOP, _MCW_RC);
 #endif
 	CombatTest::Fixture fixture;
+#ifdef RA2_MODERN_BUILD
+	if (!CombatTest::Check_Combat_Configuration(fixture)) {
+		std::fprintf(stderr, "combat INI or worker-count gate failed\n");
+		return 1;
+	}
+	MTRuntime::Set_Force_Parallel_For_Test(true);
+#endif
 	bool const passed = CombatTest::Check_Collisions(fixture) && CombatTest::Check_Wave_Mutations(fixture) &&
 		CombatTest::Check_Occupier_Callback(fixture) && CombatTest::Check_Threats(fixture) && CombatTest::Check_Approaches(fixture);
 	MTRuntime::Shutdown();

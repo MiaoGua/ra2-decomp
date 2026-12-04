@@ -46,6 +46,7 @@ struct WorkerPoolState {
 	std::atomic<int> WorkerCount{0};
 	std::atomic<bool> EnableRender{true};
 	std::atomic<bool> EnablePathfinding{true};
+	std::atomic<bool> EnableCombat{true};
 	std::atomic<bool> ForceParallelForTest{false};
 	std::atomic<bool> Initialized{false};
 
@@ -201,7 +202,7 @@ int MTRuntime::Default_Worker_Count(void)
 	return static_cast<int>(hw);
 }
 
-void MTRuntime::Configure(int worker_threads, bool enable_render, bool enable_pathfinding)
+void MTRuntime::Configure(int worker_threads, bool enable_render, bool enable_pathfinding, bool enable_combat)
 {
 	WorkerPoolState & pool = Pool();
 	int const clamped = Clamp_Workers(worker_threads);
@@ -212,6 +213,7 @@ void MTRuntime::Configure(int worker_threads, bool enable_render, bool enable_pa
 		pool.WorkerCount.store(clamped, std::memory_order_relaxed);
 		pool.EnableRender.store(enable_render, std::memory_order_relaxed);
 		pool.EnablePathfinding.store(enable_pathfinding, std::memory_order_relaxed);
+		pool.EnableCombat.store(enable_combat, std::memory_order_relaxed);
 	}
 }
 
@@ -220,7 +222,8 @@ void MTRuntime::Configure_From_INI(INIClass const & ini)
 	int const threads = ini.Get_Int("MultiThreading", "WorkerThreads", 0);
 	bool const enable_render = ini.Get_Bool("MultiThreading", "EnableMultithreadedRender", true);
 	bool const enable_path = ini.Get_Bool("MultiThreading", "EnableMultithreadedPathfinding", true);
-	Configure(threads, enable_render, enable_path);
+	bool const enable_combat = ini.Get_Bool("MultiThreading", "EnableMultithreadedCombat", true);
+	Configure(threads, enable_render, enable_path, enable_combat);
 }
 
 void MTRuntime::Shutdown(void)
@@ -243,6 +246,11 @@ bool MTRuntime::Render_Enabled(void)
 bool MTRuntime::Pathfinding_Enabled(void)
 {
 	return Pool().EnablePathfinding.load(std::memory_order_relaxed);
+}
+
+bool MTRuntime::Is_Combat_Enabled(void)
+{
+	return Pool().EnableCombat.load(std::memory_order_relaxed);
 }
 
 void MTRuntime::Set_Force_Parallel_For_Test(bool force)

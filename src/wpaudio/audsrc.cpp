@@ -175,14 +175,16 @@ int __fastcall AudioFormatReadWaveFile(FileClass * file, AudioFormat * format, i
 			constexpr int fields = offsetof(WaveFormat, cbSize);
 			if (chunk.length < fields || file->Read(&wave, fields) != fields ||
 				(wave.nChannels != 1 && wave.nChannels != 2) || !wave.nSamplesPerSec ||
-				wave.nSamplesPerSec > INT_MAX / 4) return 0;
+				wave.nSamplesPerSec > AUDIO_MAX_SAMPLE_RATE) return 0;
 			parsed.Channels = wave.nChannels;
 			parsed.Rate = wave.nSamplesPerSec;
 			if (wave.wFormatTag == 0x11 && wave.wBitsPerSample == 4 && wave.nBlockAlign >= 4 * wave.nChannels) {
 				parsed.Compression = AUDIO_COMPRESS_IMA_ADPCM;
 				parsed.BlockSize = wave.nBlockAlign;
 				parsed.SampleWidth = 2;
-			} else if (wave.wFormatTag == 1 && (wave.wBitsPerSample == 8 || wave.wBitsPerSample == 16)) {
+			} else if (wave.wFormatTag == 1 &&
+				(wave.wBitsPerSample == 8 || wave.wBitsPerSample == 16 || wave.wBitsPerSample == 24) &&
+				wave.nBlockAlign == wave.nChannels * (wave.wBitsPerSample / 8)) {
 				parsed.Compression = AUDIO_COMPRESS_NONE;
 				parsed.SampleWidth = wave.wBitsPerSample / 8;
 				parsed.BlockSize = 0;

@@ -7,6 +7,7 @@
 #include "wwfile.h"
 #include <string.h>
 #ifdef RA2_MODERN_BUILD
+#include "auddsnd.h"
 #include <climits>
 #include <cstdint>
 #endif
@@ -382,7 +383,14 @@ int __fastcall STM_AccessFileTransfer(STM_ACCESS * access, FileClass * file, int
 	int transfer;
 	int dummy;
 
+#ifdef RA2_MODERN_BUILD
+	{
+		AudioServiceGuard guard;
+		STM_AccessGetBlock(access);
+	}
+#else
 	STM_AccessGetBlock(access);
+#endif
 
 	if (!transfered) {
 		transfered = &dummy;
@@ -428,7 +436,15 @@ int __fastcall STM_AccessFileTransfer(STM_ACCESS * access, FileClass * file, int
 			return STM_FAIL;
 		}
 
+#ifdef RA2_MODERN_BUILD
+		{
+			// Publish the transferred bytes to the other accessor after file I/O completes.
+			AudioServiceGuard guard;
+			STM_AccessAdvance(access, transfer);
+		}
+#else
 		STM_AccessAdvance(access, transfer);
+#endif
 		bytes -= transfer;
 		*transfered += transfer;
 	} while (bytes);

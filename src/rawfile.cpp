@@ -12,7 +12,11 @@
 #include <direct.h>
 #include <share.h>
 
+#ifdef RA2_MODERN_BUILD
+namespace Game { extern thread_local bool IsReadingAudioFile; }
+#else
 namespace Game { extern bool IsReadingAudioFile; }
+#endif
 
 // FUNCTION: GAMEMD 0x0065CA00
 RawFileClass::~RawFileClass(void)
@@ -191,7 +195,9 @@ int RawFileClass::Read(void * buffer, int size)
 		if (bytesread == 0) break;
 	}
 	bytesread = total;
+#ifndef RA2_MODERN_BUILD
 	Game::IsReadingAudioFile = false;
+#endif
 
 	if (opened) Close();
 	return(bytesread);
@@ -413,7 +419,11 @@ int RawFileClass::Raw_Seek(int pos, int dir)
 // FUNCTION: GAMEMD 0x0065D420
 // RawFileClass::Is_Open
 
+#ifdef RA2_MODERN_BUILD
+namespace Game { thread_local bool IsReadingAudioFile; }
+#else
 namespace Game { bool IsReadingAudioFile; }
+#endif
 
 // Unidentified zero-initialized storage bounded by the neighboring retail symbols.
 static unsigned char StorageAfterIsReadingAudioFile[51] = {0};

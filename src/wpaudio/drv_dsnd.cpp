@@ -258,8 +258,8 @@ static int AUD_create_pcm_buffer(AUD_DRV_CHAN * ci, AudioFormat * format)
 	WAVEFORMATEX pcmwf;
 
 #ifdef RA2_MODERN_BUILD
-	if ((format->Channels != 1 && format->Channels != 2) || (format->SampleWidth != 1 && format->SampleWidth != 2) ||
-		format->Rate < DSBFREQUENCY_MIN || format->Rate > DSBFREQUENCY_MAX) return ERROR_CODE_FAIL;
+	if ((format->Channels != 1 && format->Channels != 2) || format->SampleWidth < 1 || format->SampleWidth > 3 ||
+		format->Rate < DSBFREQUENCY_MIN || format->Rate > AUDIO_MAX_SAMPLE_RATE) return ERROR_CODE_FAIL;
 #endif
 	AudioChannelSetFormat(ci->chan, format);
 	if (ci->dsbuf) {
@@ -287,6 +287,9 @@ static int AUD_create_pcm_buffer(AUD_DRV_CHAN * ci, AudioFormat * format)
 #endif
 	ci->frame_bytes = ((pcmwf.nAvgBytesPerSec * (vAUD_DRV_POLL_INTERVAL / 10)) / (TIMER_HZ / 10)) * vAUD_DRV_OVER_SAMPLE;
 	ci->frame_bytes = ((ci->frame_bytes + 1024 - 1) / 1024) * 1024;
+#ifdef RA2_MODERN_BUILD
+	ci->frame_bytes = ((ci->frame_bytes + pcmwf.nBlockAlign - 1) / pcmwf.nBlockAlign) * pcmwf.nBlockAlign;
+#endif
 	DebugString("Sound frame size = %d bytes\n", ci->frame_bytes);
 	desc.dwBufferBytes = vAUD_DRV_FRAMES * ci->frame_bytes;
 	desc.lpwfxFormat = (LPWAVEFORMATEX)&pcmwf;
@@ -649,11 +652,15 @@ static int __fastcall AUD_fill_buffer(AUD_DRV_CHAN * ci, int total_bytes)
 				}
 			}
 			if (ci->src_left <= 0 && !ci->transfer_data.pending) {
+#ifdef RA2_MODERN_BUILD
+				memset(dst, ci->chan->current_format.SampleWidth == 1 ? 0x80 : 0, transfer);
+#else
 				if (ci->chan->current_format.SampleWidth == 2) {
 					memset(dst, 0x0000, transfer);
 				} else {
 					memset(dst, 0x80, transfer);
 				}
+#endif
 				ci->silence_left -= transfer;
 			} else {
 				int src_bytes;
