@@ -11,6 +11,9 @@
 #include "audtimer.h"
 #include "audlevel.h"
 #include "theme.h"
+#ifdef RA2_MODERN_BUILD
+#include <intrin.h>
+#endif
 
 // SYNTHETIC: GAMEMD 0x00406920 SYMBOL
 // _$E2
@@ -143,6 +146,12 @@ int __fastcall Audio_Init(int enable)
 
 		AudioMainDevice = AudioOpenDevice(-1, &format);
 		if (!AudioMainDevice || AudioDeviceCreateChannels(AudioMainDevice, 0x10) != 0x10) {
+#ifdef RA2_MODERN_BUILD
+			if (AudioMainDevice) {
+				AudioDeviceDestroy(AudioMainDevice);
+				AudioMainDevice = NULL;
+			}
+#endif
 			enable = 0;
 		} else {
 			Audio_Global_Levels = &AudioMainDevice->Attribs;
@@ -217,6 +226,12 @@ int Audio_Open_Device(void)
 	if (AudioMainDevice && AudioDeviceCreateChannels(AudioMainDevice, 0x10) == 0x10) {
 		return 1;
 	}
+#ifdef RA2_MODERN_BUILD
+	if (AudioMainDevice) {
+		AudioDeviceDestroy(AudioMainDevice);
+		AudioMainDevice = NULL;
+	}
+#endif
 	return 0;
 }
 
@@ -297,6 +312,23 @@ void Audio_Resume_All(void)
 // FUNCTION: GAMEMD 0x00406F70
 void Audio_Update(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (!AudioMainDevice) {
+		return;
+	}
+	if (_InterlockedCompareExchange(reinterpret_cast<volatile long *>(&AudioServiceBusy), 1, 0) == 0) {
+		TimeStamp now = AudioGetTime();
+		if (now - AudioServiceLast > 33) {
+			AudioServiceAllEvents();
+			Sound_Service();
+			Speak_AI();
+			Theme.AI();
+			Process_Mouse_Unthreaded();
+			AudioServiceLast = now;
+		}
+		_InterlockedExchange(reinterpret_cast<volatile long *>(&AudioServiceBusy), 0);
+	}
+#else
 	if (!AudioServiceBusy && AudioMainDevice) {
 		AudioServiceBusy = 1;
 		TimeStamp now = AudioGetTime();
@@ -310,6 +342,7 @@ void Audio_Update(void)
 		}
 		AudioServiceBusy = 0;
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00407000

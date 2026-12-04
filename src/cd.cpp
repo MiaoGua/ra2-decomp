@@ -45,6 +45,15 @@ DiskID CD::Get_Current_Disk(int timeout)
 // FUNCTION: GAMEMD 0x004790B0
 void CD::Set_Required_Disk(DiskID disk)
 {
+#ifdef RA2_MODERN_BUILD
+	if (_OverrideSwap == true || CDFileClass::Get_CD_Drive() < 0 ||
+		RawFileClass("RA2MD.MIX").Is_Available(0) ||
+		RawFileClass("RA2.MIX").Is_Available(0) ||
+		RawFileClass("MAIN.MIX").Is_Available(0)) {
+		RequiredCD = DISK_LOCAL;
+		return;
+	}
+#endif
 	if (_OverrideSwap == true) {
 		RequiredCD = DISK_LOCAL;
 		return;
@@ -67,6 +76,15 @@ bool CD::Force_Available(DiskID disk)
 	if (_OverrideSwap == true) {
 		return true;
 	}
+#ifdef RA2_MODERN_BUILD
+	if (CDFileClass::Get_CD_Drive() < 0 ||
+		RawFileClass("RA2MD.MIX").Is_Available(0) ||
+		RawFileClass("RA2.MIX").Is_Available(0) ||
+		RawFileClass("MAIN.MIX").Is_Available(0)) {
+		RequiredCD = DISK_LOCAL;
+		return true;
+	}
+#endif
 
 	ThemePlaying = THEME_NONE;
 

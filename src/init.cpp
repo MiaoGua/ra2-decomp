@@ -374,8 +374,14 @@ int Init_Game(void)
 		BuildingTypeClass *type = BuildingTypes[building];
 		type->Read_INI(*RuleINI);
 	}
+#ifdef RA2_MODERN_BUILD
+	while (AudioGetTime() < Init_LoadingScreenDeadline) {
+		Sleep(1);
+	}
+#else
 	while (AudioGetTime() < Init_LoadingScreenDeadline) {
 	}
+#endif
 	PlayInstallIntroMovie();
 	Session.MaxPlayers = Rule->MaxPlayers;
 	GadgetClass::Set_Color_Scheme(DEFAULT_GADGET_SCHEME);
@@ -4995,10 +5001,20 @@ int Get_Performance_Profile(void)
 		DebugString("Profile: CPU:%d (%dMhz %s)\n", cpu_rating, mhz, Get_CPU_Type_Name());
 		sprintf(Init_CPUProfileText, "CPU: %d Mhz %s", mhz, Get_CPU_Type_Name());
 
+#ifdef RA2_MODERN_BUILD
+		MEMORYSTATUSEX memory;
+		memory.dwLength = sizeof(memory);
+		unsigned int ram = 256;
+		if (GlobalMemoryStatusEx(&memory)) {
+			unsigned __int64 ram_mb = (memory.ullTotalPhys + 0xA0000ULL) >> 20;
+			ram = (ram_mb > 0xFFFFFFFFULL) ? 0xFFFFFFFFU : static_cast<unsigned int>(ram_mb);
+		}
+#else
 		MEMORYSTATUS memory;
 		memory.dwLength = sizeof(memory);
 		GlobalMemoryStatus(&memory);
 		unsigned int ram = (memory.dwTotalPhys + 0xA0000) >> 20;
+#endif
 		ram_rating = 2;
 		if (ram >= 64) {
 			ram_rating = 5;
@@ -5756,6 +5772,18 @@ bignum bignum::Remainder;
 
 static bool Init_CDROM_Access(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (!CCFileClass::Is_There_Search_Drives()) {
+		if (CDList.CDCount == 0 ||
+			RawFileClass("RA2MD.MIX").Is_Available(0) ||
+			RawFileClass("RA2.MIX").Is_Available(0) ||
+			RawFileClass("MAIN.MIX").Is_Available(0)) {
+			DebugString("Using local game archives without optical CD-ROM.\n");
+			CD::Set_Required_Disk(DISK_LOCAL);
+			return true;
+		}
+	}
+#endif
 	if (!CCFileClass::Is_There_Search_Drives()) {
 		DebugString("Calling Force_CD_Available\n");
 		if (!CD().Force_Available(DISK_ANY)) {
@@ -5818,9 +5846,18 @@ static bool Bootstrap(void)
 		CD::Set_Required_Disk(DISK_LOCAL);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	do {
+		Keyboard->Check();
+		if (!GameInFocus) {
+			Sleep(1);
+		}
+	} while (!GameInFocus);
+#else
 	do {
 		Keyboard->Check();
 	} while (!GameInFocus);
+#endif
 
 	SurfacesRestored = false;
 	GetDebugPage(4)->Reset();

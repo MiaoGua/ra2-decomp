@@ -542,10 +542,22 @@ void __fastcall Send_Statistics_Packet(bool wdt)
 
 		field_player_memory[3] = digit;
 		if (statsid == house) {
+#ifdef RA2_MODERN_BUILD
+			MEMORYSTATUSEX mem_info;
+			mem_info.dwLength = sizeof(mem_info);
+			int reported_bytes = 0;
+			if (GlobalMemoryStatusEx(&mem_info)) {
+				reported_bytes = (mem_info.ullTotalPhys > 0x7FFFFFFFULL)
+					? 0x7FFFFFFF
+					: static_cast<int>(mem_info.ullTotalPhys);
+			}
+			stats.Add_Field(field_player_memory, reported_bytes);
+#else
 			MEMORYSTATUS mem_info;
 			mem_info.dwLength = sizeof(mem_info);
 			GlobalMemoryStatus(&mem_info);
 			stats.Add_Field(field_player_memory, (int)mem_info.dwTotalPhys);
+#endif
 		} else {
 			stats.Add_Field(field_player_memory, -1);
 		}

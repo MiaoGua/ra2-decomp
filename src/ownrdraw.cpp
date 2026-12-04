@@ -9,6 +9,9 @@
 #include "filesystem.h"
 #include "movies.h"
 #include "shapeset.h"
+#ifdef RA2_MODERN_BUILD
+#include <cstdint>
+#endif
 
 class SHPStruct;
 
@@ -12536,7 +12539,11 @@ LRESULT CALLBACK OwnerDraw::ListBoxHandler(HWND window, UINT message, WPARAM wpa
 			return (LRESULT)data->attachedWindow;
 
 		case WM_SIZE: {
+#ifdef RA2_MODERN_BUILD
+			if (reinterpret_cast<uintptr_t>(data->attachedWindow) > 1U) {
+#else
 			if ((int)data->attachedWindow > 1) {
+#endif
 				parent = GetParent(window);
 				RECT parent_display;
 				Get_Display_Rect(parent, &parent_display);

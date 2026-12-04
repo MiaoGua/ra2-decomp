@@ -23,6 +23,9 @@ bool __fastcall CheckVersion(void);
 // CopyProtection::IsLauncherRunning
 bool IsLauncherRunning(void)
 {
+#ifdef RA2_MODERN_BUILD
+	return true;
+#else
 	DebugString("COPYPROTECTION - Checking if launcher is running\n");
 	HANDLE mutex = CreateMutex(NULL, FALSE, "48BC11BD-C4D7-466b-8A31-C6ABBAD47B3E");
 	bool running = GetLastError() == ERROR_ALREADY_EXISTS;
@@ -31,12 +34,32 @@ bool IsLauncherRunning(void)
 	}
 	DebugString("result was %d\n", running);
 	return running;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0049F620
 // CopyProtection::NotifyLauncher
 bool NotifyLauncher(void)
 {
+#ifdef RA2_MODERN_BUILD
+	// Signal an active launcher if present; otherwise allow direct launch.
+	HANDLE event = OpenEvent(EVENT_MODIFY_STATE, TRUE, "D6E7FC97-64F9-4d28-B52C-754EDF721C6F");
+	if (event) {
+		MSG msg;
+		PeekMessage(&msg, NULL, WM_USER, WM_USER, PM_NOREMOVE);
+		SetEvent(event);
+		CloseHandle(event);
+		DWORD start = timeGetTime();
+		while (static_cast<DWORD>(timeGetTime() - start) < 10000U) {
+			if (PeekMessage(&msg, NULL, LauncherMessageID, LauncherMessageID, PM_REMOVE) && msg.message == LauncherMessageID) {
+				LauncherMessage = (char *)MapViewOfFileEx((HANDLE)msg.lParam, FILE_MAP_ALL_ACCESS, 0, 0, 0, NULL);
+				break;
+			}
+			Sleep(1);
+		}
+	}
+	return true;
+#else
 	MSG msg;
 	DebugString("COPYPROTECTION - Notify launcher\n");
 	PeekMessage(&msg, NULL, WM_USER, WM_USER, PM_NOREMOVE);
@@ -68,6 +91,7 @@ bool NotifyLauncher(void)
 	}
 	DebugString("***** Failed to notify launcher!\n");
 	return false;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0049F740
@@ -89,18 +113,28 @@ void __fastcall DispatchLauncherMessage(MSG *msg)
 // CopyProtection::CheckProtectedData
 bool CheckProtectedData(void)
 {
+#ifdef RA2_MODERN_BUILD
+	return true;
+#else
 	DebugString("COPYPROTECTION - Validating\n");
 	DebugString("_mProtectedData = %d (%s)\n", LauncherMessage, LauncherMessage ? LauncherMessage : "EEK!");
 	if (LauncherMessage) {
 		return strcmp(LauncherMessage, "UIDATA,3DDATA,MAPS") == 0;
 	}
 	return CheckVersion();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0049F8B0
 // CopyProtection::ShutDown
 void ShutDown(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (LauncherMessage) {
+		UnmapViewOfFile(LauncherMessage);
+		LauncherMessage = NULL;
+	}
+#else
 	DebugString("COPYPROTECTION - Shutdown\n");
 	if (LauncherMessage) {
 		UnmapViewOfFile(LauncherMessage);
@@ -111,12 +145,16 @@ void ShutDown(void)
 		RegDeleteValue(key, "ID");
 		RegCloseKey(key);
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0049F920
 // CopyProtection::CheckVersion
 bool __fastcall CheckVersion(void)
 {
+#ifdef RA2_MODERN_BUILD
+	return true;
+#else
 	HKEY key;
 	DWORD size;
 	DWORD type;
@@ -132,6 +170,7 @@ bool __fastcall CheckVersion(void)
 		return(false);
 	}
 	return(value == VerNum.Version_Number());
+#endif
 }
 
 }

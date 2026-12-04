@@ -1656,9 +1656,15 @@ int SessionClass::Player_To_Slot(int index)
 	char * a;
 	char * b;
 
+#ifdef RA2_MODERN_BUILD
+	for (NodeNameType ** slot = Session.Slots;
+		 slot < &Session.Slots[8];
+		 i++, slot++) {
+#else
 	for (NodeNameType ** slot = Session.Slots;
 		 (int)slot < (int)&Session.Slots[8];
 		 i++, slot++) {
+#endif
 		node = *slot;
 		a = Wide_To_Narrow(Session.Players[index]->Name);
 		b = Wide_To_Narrow(node->Name);
@@ -1673,7 +1679,11 @@ int SessionClass::Player_To_Slot(int index)
 int SessionClass::Find_Slot_By_Name(char const * name)
 {
 	int i = 0;
+#ifdef RA2_MODERN_BUILD
+	for (NodeNameType ** slot = Session.Slots; slot < &Session.Slots[8]; slot++, i++) {
+#else
 	for (NodeNameType ** slot = Session.Slots; (int)slot < (int)&Session.Slots[8]; slot++, i++) {
+#endif
 		if (stricmp(name, Wide_To_Narrow((*slot)->Name)) == 0) {
 			return i;
 		}

@@ -8,6 +8,9 @@
 #include "audtimer.h"
 
 static LONGLONG timerMilliSecScale;
+#ifdef RA2_MODERN_BUILD
+static LONGLONG timerPerfFrequency;
+#endif
 static TimeStamp (*timerFunc)(void) = NULL;
 
 static TimeStamp failsafeGetTime(void);
@@ -18,12 +21,23 @@ void InitAudioTimer(void)
 {
 	LARGE_INTEGER freq;
 
+#ifdef RA2_MODERN_BUILD
+	if (QueryPerformanceFrequency(&freq) && freq.QuadPart > 0) {
+		timerPerfFrequency = freq.QuadPart;
+		timerMilliSecScale = freq.QuadPart / (LONGLONG)SECONDS(1);
+		timerFunc = highResGetTime;
+	} else {
+		timerPerfFrequency = 0;
+		timerFunc = failsafeGetTime;
+	}
+#else
 	if (QueryPerformanceFrequency(&freq)) {
 		timerMilliSecScale = freq.QuadPart / (LONGLONG)SECONDS(1);
 		timerFunc = highResGetTime;
 	} else {
 		timerFunc = failsafeGetTime;
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004093B0
@@ -35,6 +49,20 @@ TimeStamp AudioGetTime(void)
 // FUNCTION: GAMEMD 0x004093C0
 static TimeStamp highResGetTime(void)
 {
+#ifdef RA2_MODERN_BUILD
+	LARGE_INTEGER count;
+	if (timerPerfFrequency > 0 && QueryPerformanceCounter(&count)) {
+		if (count.QuadPart <= 0) {
+			return 0;
+		}
+		unsigned __int64 ticks = static_cast<unsigned __int64>(count.QuadPart);
+		unsigned __int64 freq = static_cast<unsigned __int64>(timerPerfFrequency);
+		unsigned __int64 ms = (ticks / freq) * static_cast<unsigned __int64>(SECONDS(1)) +
+			((ticks % freq) * static_cast<unsigned __int64>(SECONDS(1))) / freq;
+		return static_cast<TimeStamp>(ms);
+	}
+	return static_cast<TimeStamp>(GetTickCount64());
+#else
 	LARGE_INTEGER count;
 	union {
 		TimeStamp timeStamp;
@@ -44,11 +72,15 @@ static TimeStamp highResGetTime(void)
 	QueryPerformanceCounter(&count);
 	myTime.largeInt.QuadPart = count.QuadPart / timerMilliSecScale;
 	return myTime.timeStamp;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004093F0
 static TimeStamp failsafeGetTime(void)
 {
+#ifdef RA2_MODERN_BUILD
+	return static_cast<TimeStamp>(GetTickCount64());
+#else
 	static volatile TimeStamp time = (TimeStamp)0x100000000;
 	static unsigned int * const pl = (unsigned int * const)&time;
 	static unsigned int * const ph = (unsigned int * const)((unsigned int)&time + 4);
@@ -77,6 +109,7 @@ reread:
 		goto reread;
 	}
 	return time;
+#endif
 }
 
 namespace AudioTimer {

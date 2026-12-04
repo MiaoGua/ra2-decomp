@@ -16,6 +16,9 @@
 #include "audattr.h"
 #include "audsvc.h"
 #include "audsrc.h"
+#ifdef RA2_MODERN_BUILD
+#include <intrin.h>
+#endif
 
 #define AS_PLAYING 0x01
 #define AS_PAUSED 0x02
@@ -207,11 +210,19 @@ int AudioStreamerInit(void)
 	AudioServiceSetInterval(&thread.info, thread.interval);
 	AudioServiceSetMustServiceInterval(&thread.info, thread.interval * 4);
 	AudioServiceSetResetInterval(&thread.info, thread.interval * 4);
+#ifdef RA2_MODERN_BUILD
+	threadHandle = CreateThread(NULL, 0, (LPTHREAD_START_ROUTINE)streamerThread, &thread, 0, &threadId);
+#else
 	threadHandle = CreateThread(NULL, 0x1000, (LPTHREAD_START_ROUTINE)streamerThread, &thread, 0, &threadId);
+#endif
 	if (!threadHandle) {
 		return 0;
 	}
+#ifdef RA2_MODERN_BUILD
+	if (!SetThreadPriority(threadHandle, THREAD_PRIORITY_ABOVE_NORMAL)) {
+#else
 	if (!SetThreadPriority(threadHandle, THREAD_PRIORITY_HIGHEST)) {
+#endif
 		FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM, NULL, GetLastError(), 0, buffer, sizeof(buffer), NULL);
 		DebugString("Unable to change the priority of the Streamer Thread - %s\n", buffer);
 	}
@@ -226,6 +237,29 @@ static DWORD WINAPI streamerThread(void * data)
 	StreamThread * t = (StreamThread *)data;
 	AudioStreamer * as;
 
+#ifdef RA2_MODERN_BUILD
+	_InterlockedExchange(reinterpret_cast<volatile long *>(&t->running), 1);
+	_InterlockedExchange(reinterpret_cast<volatile long *>(&t->done), 0);
+	while (!_InterlockedCompareExchange(reinterpret_cast<volatile long *>(&t->quit), 0, 0)) {
+		AudioServicePerform(&t->info, AudioGetTime());
+		EnterCriticalSection(&streamLock);
+		for (as = (AudioStreamer *)ListFirstItem(&streams); as; as = (AudioStreamer *)ListNextItem(&as->nd)) {
+			if (as->flags & AS_FILL) {
+				streamFill(as, 0);
+			}
+		}
+		LeaveCriticalSection(&streamLock);
+		DWORD remaining = (DWORD)t->interval;
+		while (remaining > 0 && !_InterlockedCompareExchange(reinterpret_cast<volatile long *>(&t->quit), 0, 0)) {
+			DWORD step = (remaining > 50U) ? 50U : remaining;
+			Sleep(step);
+			remaining -= step;
+		}
+		t->count++;
+	}
+	_InterlockedExchange(reinterpret_cast<volatile long *>(&t->done), 1);
+	return 0;
+#else
 	t->running = 1;
 	t->done = 0;
 	while (!t->quit) {
@@ -242,6 +276,7 @@ static DWORD WINAPI streamerThread(void * data)
 	}
 	t->done = 1;
 	return 0;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00407780
@@ -253,6 +288,13 @@ void AudioStreamerDeinit(void)
 		return;
 	}
 	if (threadCreated) {
+#ifdef RA2_MODERN_BUILD
+		_InterlockedExchange(reinterpret_cast<volatile long *>(&thread.quit), 1);
+		WaitForSingleObject(threadHandle, 5000);
+		CloseHandle(threadHandle);
+		threadHandle = NULL;
+		threadCreated = 0;
+#else
 		thread.quit = 1;
 		while (!thread.done) {
 			Sleep(0);
@@ -260,6 +302,7 @@ void AudioStreamerDeinit(void)
 		WaitForSingleObject(threadHandle, 5000);
 		CloseHandle(threadHandle);
 		threadCreated = 0;
+#endif
 	}
 	while ((as = (AudioStreamer *)ListFirstItem(&streams))) {
 		streamStopChannel(as);
@@ -285,6 +328,11 @@ AudioStreamer * __fastcall AudioStreamerCreate(AudioDevice * dev, TimeStamp buff
 	ListNodeInit(&as->nd);
 	as->device = dev;
 	as->channel = AudioDeviceReserveChannel(dev, 0x1000);
+#ifdef RA2_MODERN_BUILD
+	if (!as->channel) {
+		goto error;
+	}
+#endif
 	as->channel->GroupAttribs = NULL;
 	as->channel->SfxAttribs = NULL;
 	as->channel->CompAttribs = NULL;

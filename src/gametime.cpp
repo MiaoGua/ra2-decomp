@@ -20,6 +20,9 @@ GameTimeClass::GameTimeClass( void )
 // FUNCTION: GAMEMD 0x004E2460
 unsigned int GameTimeClass::Get_Time( void )
 {
+#ifdef RA2_MODERN_BUILD
+	return static_cast<unsigned int>(timeGetTime() - game_start_time);
+#else
 	unsigned int curr_windows_time;
 	unsigned int game_time;
 
@@ -31,6 +34,7 @@ unsigned int GameTimeClass::Get_Time( void )
 		game_time = curr_windows_time - game_start_time;
 	}
 	return( game_time );
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004E2480
@@ -42,5 +46,9 @@ unsigned int Get_Game_Time( void )
 // FUNCTION: GAMEMD 0x004E24A0
 unsigned int Get_Game_Time_50( void )
 {
+#ifdef RA2_MODERN_BUILD
+	return static_cast<unsigned int>((static_cast<unsigned __int64>(Game_Time.Get_Time()) * 3ULL) / 50ULL);
+#else
 	return( 3 * Game_Time.Get_Time() / 50 );
+#endif
 }

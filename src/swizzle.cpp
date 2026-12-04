@@ -6,6 +6,9 @@
 #include "always.h"
 #include "swizzle.h"
 #include "vector.h"
+#ifdef RA2_MODERN_BUILD
+#include <cstdint>
+#endif
 
 SwizzleManagerClass Swizzler;
 
@@ -43,7 +46,11 @@ HRESULT STDMETHODCALLTYPE SwizzleManagerClass::Swizzle(void **pointer)
 		return(E_POINTER);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	LONG id = static_cast<LONG>(reinterpret_cast<uintptr_t>(*pointer));
+#else
 	LONG id = LONG(*pointer);
+#endif
 	if (!id) {
 		return(S_OK);
 	}
@@ -73,6 +80,17 @@ int __cdecl ptr_compare_func(const void *ptr1, const void *ptr2)
 	const SwizzlePointerClass *p1 = static_cast<const SwizzlePointerClass *>(ptr1);
 	const SwizzlePointerClass *p2 = static_cast<const SwizzlePointerClass *>(ptr2);
 
+#ifdef RA2_MODERN_BUILD
+	DWORD id1 = static_cast<DWORD>(p1->ID);
+	DWORD id2 = static_cast<DWORD>(p2->ID);
+	if (id1 == id2) {
+		return(0);
+	}
+	if (id1 < id2) {
+		return(-1);
+	}
+	return(1);
+#else
 	if (p1->ID == p2->ID) {
 		return(0);
 	}
@@ -80,6 +98,7 @@ int __cdecl ptr_compare_func(const void *ptr1, const void *ptr2)
 		return(-1);
 	}
 	return(1);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x006CF350
@@ -94,12 +113,43 @@ void SwizzleManagerClass::Process_Tables(void)
 		}
 
 		int pointer_count = PointerTable.Count();
+#ifdef RA2_MODERN_BUILD
+		if (pointer_count == 0) {
+			RequestTable.Clear();
+			return;
+		}
+#endif
 		SwizzlePointerClass *pointer_entry = &PointerTable[0];
 
 		int request_count = RequestTable.Count();
 		SwizzlePointerClass *request_entry = &RequestTable[0];
 
 		while (request_count > 0) {
+#ifdef RA2_MODERN_BUILD
+			DWORD req_id = static_cast<DWORD>(request_entry->ID);
+			DWORD ptr_id = static_cast<DWORD>(pointer_entry->ID);
+
+			if (req_id == ptr_id) {
+				*reinterpret_cast<void **>(request_entry->Pointer) = pointer_entry->Pointer;
+
+				request_entry++;
+				request_count--;
+				continue;
+			}
+
+			while (pointer_count > 1 && req_id > ptr_id) {
+				pointer_entry++;
+				pointer_count--;
+				ptr_id = static_cast<DWORD>(pointer_entry->ID);
+			}
+
+			ptr_id = static_cast<DWORD>(pointer_entry->ID);
+
+			if (req_id != ptr_id) {
+				volatile int div_zero = 0;
+				div_zero = 1 / div_zero;
+			}
+#else
 			LONG req_id = request_entry->ID;
 			LONG ptr_id = pointer_entry->ID;
 
@@ -124,6 +174,7 @@ void SwizzleManagerClass::Process_Tables(void)
 				volatile int div_zero = 0;
 				div_zero = 1 / div_zero;
 			}
+#endif
 		}
 
 		RequestTable.Clear();
@@ -163,7 +214,11 @@ LONG STDMETHODCALLTYPE SwizzleManagerClass::QueryInterface(REFIID riid, LPVOID *
 HRESULT STDMETHODCALLTYPE SwizzleManagerClass::Fetch_Swizzle_ID(void *pointer, LONG *id)
 {
 	if (pointer != NULL && id != 0) {
+#ifdef RA2_MODERN_BUILD
+		*id = static_cast<LONG>(reinterpret_cast<uintptr_t>(pointer));
+#else
 		*id = (LONG)pointer;
+#endif
 		return(S_OK);
 	}
 

@@ -45,6 +45,7 @@
 #include "data.h"
 #ifdef RA2_MODERN_BUILD
 #include "mt_runtime.h"
+#include <float.h>
 #endif
 #include "dbgprint.h"
 #include "dllver.h"
@@ -388,7 +389,9 @@ extern int SidebarWidth;
 void __cdecl DebugString(char const *, ...);
 namespace Powerups { extern bool Naval[19]; }
 int Get_Performance_Profile(void);
+#ifndef RA2_MODERN_BUILD
 extern "C" void __cdecl set_control_word(void);
+#endif
 extern TiberianSunClassFactory TibSunFactory;
 extern int Init_AudioFileMode;
 namespace CopyProtection { bool IsLauncherRunning(void); bool NotifyLauncher(void); }
@@ -438,6 +441,9 @@ void Net2Shutdown_Network(void);
 static bool RegisterClasses(void)
 {
 	bool failed = false;
+#ifdef RA2_MODERN_BUILD
+	// Built-in Blowfish needs no external COM registration or HKCR writes.
+#else
 #ifndef NO_BLOWFISH_DLL
 	for (int i = 0; i < ARRAY_SIZE(RegisterTheseDLLs); i++) {
 		IUnknownPtr ptr;
@@ -464,6 +470,7 @@ static bool RegisterClasses(void)
 #endif
 
 	RegisterServer();
+#endif
 
 	DWORD dwRegister;
 	IClassFactory *factory;
@@ -630,7 +637,11 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 {
 	int argc;
 	char *argv[20];
+#ifdef RA2_MODERN_BUILD
+	char path_to_exe[MAX_PATH];
+#else
 	char path_to_exe[132];
+#endif
 	wchar_t buffer[512];
 	ProgramInstance = instance;
 	MainThread = (HANDLE)GetCurrentThreadId();
@@ -690,10 +701,12 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 	DebugString("%d-%d\n", 1713, sizeof(StorageClass));
 	DebugString("%d-%d\n", 1714, sizeof(DelayTimerClass));
 	DebugString("%d-%d\n", 1715, sizeof(FacingClass));
+#ifndef RA2_MODERN_BUILD
 	if (!CopyProtection::IsLauncherRunning()) {
 		DebugString("Launcher not running....Bail!\n");
 		return(EXIT_SUCCESS);
 	}
+#endif
 	Unsorted::AppMutex = ::CreateMutex(NULL, FALSE, "29e3bb2a-2f36-11d3-a72c-0090272fa661");
 	if (::GetLastError() == ERROR_ALREADY_EXISTS) {
 		HWND main_wnd = ::FindWindow("29e3bb2a-2f36-11d3-a72c-0090272fa661", NULL);
@@ -732,9 +745,15 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 		} while (AutoPlayMutex == NULL);
 		DebugString("Got AutoPlayMutex okay.\n");
 	}
+#ifdef RA2_MODERN_BUILD
+	_control87(_RC_CHOP, _MCW_RC);
+	GetModuleFileName(instance, &path_to_exe[0], sizeof(path_to_exe));
+	path_to_exe[sizeof(path_to_exe) - 1] = '\0';
+#else
 	_controlfp(_RC_CHOP, MCW_RC);
 	set_control_word();
 	GetModuleFileName(instance, &path_to_exe[0], sizeof(path_to_exe));
+#endif
 	argc = 1;
 	argv[0] = &path_to_exe[0];
 	char *token = strtok(command_line, " ");
@@ -864,6 +883,15 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 			Wide_Message_Box(MainWindow, START_TEXT("TXT_INVALIDMODE", 0x8c5), START_TEXT("TXT_SHORT_TITLE", 0x8c5), MB_ICONEXCLAMATION);
 			Emergency_Exit();
 		}
+#ifdef RA2_MODERN_BUILD
+		for (;;) {
+			Windows_Message_Handler();
+			if (GameInFocus) {
+				break;
+			}
+			MsgWaitForMultipleObjects(0, NULL, FALSE, 10, QS_ALLINPUT);
+		}
+#else
 		for (;;) {
 			Windows_Message_Handler();
 			if (GameInFocus) {
@@ -880,6 +908,7 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 				break;
 			}
 		}
+#endif
 		SurfacesRestored = false;
 		if (!WindowedMode) {
 			VisibleSurface->Fill(0);
@@ -941,7 +970,16 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 		Theme.Free_Themes();
 		Audio_Shutdown();
 		PostMessage(MainWindow, WM_DESTROY, 0, 0);
+#ifdef RA2_MODERN_BUILD
+		do {
+			Windows_Message_Handler();
+			if (ReadyToQuit == 1) {
+				Sleep(1);
+			}
+		} while (ReadyToQuit == 1);
+#else
 		do { Windows_Message_Handler(); } while (ReadyToQuit == 1);
+#endif
 		retval = EXIT_SUCCESS;
 	}
 	Free_Game_Modes();

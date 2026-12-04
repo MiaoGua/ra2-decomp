@@ -478,21 +478,41 @@ VQMovieHandle::~VQMovieHandle(void)
 BinkMovieHandle::BinkMovieHandle(BinkHandle * player)
 {
 	Player = (VQHandle *)player;
+#ifdef RA2_MODERN_BUILD
+	if (player != NULL && player->Bink != NULL) {
+		Width = player->Bink->Width;
+		Height = player->Bink->Height;
+	} else {
+		Width = 0;
+		Height = 0;
+	}
+#else
 	if (player != NULL) {
 		Width = player->Bink->Width;
 		Height = player->Bink->Height;
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005C0540
 void BinkMovieHandle::Pause(bool pause)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Player == NULL) {
+		return;
+	}
+#endif
 	((BinkHandle *)Player)->Pause(pause);
 }
 
 // FUNCTION: GAMEMD 0x005C0550
 void BinkMovieHandle::Stop(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Player == NULL) {
+		return;
+	}
+#endif
 	CurrentMovieHandle = this;
 	((BinkHandle *)Player)->Play();
 	CurrentMovieHandle = NULL;
@@ -501,48 +521,88 @@ void BinkMovieHandle::Stop(void)
 // FUNCTION: GAMEMD 0x005C0570
 bool BinkMovieHandle::FramesLeft(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Player == NULL) {
+		return true;
+	}
+#endif
 	return(((BinkHandle *)Player)->Is_Complete());
 }
 
 // FUNCTION: GAMEMD 0x005C0580
 bool BinkMovieHandle::AdvanceFrame(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Player == NULL) {
+		return false;
+	}
+#endif
 	return(((BinkHandle *)Player)->Render_Frame());
 }
 
 // FUNCTION: GAMEMD 0x005C0590
 void BinkMovieHandle::Waiting(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Player == NULL) {
+		return;
+	}
+#endif
 	((BinkHandle *)Player)->Check_Frame_Ready();
 }
 
 // FUNCTION: GAMEMD 0x005C05A0
 void BinkMovieHandle::SetPosition(int x, int y)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Player == NULL) {
+		return;
+	}
+#endif
 	((BinkHandle *)Player)->Set_Position(x, y);
 }
 
 // FUNCTION: GAMEMD 0x005C05C0
 void BinkMovieHandle::InitSubtitles(void (__fastcall * callback)(void *))
 {
+#ifdef RA2_MODERN_BUILD
+	if (Player == NULL) {
+		return;
+	}
+#endif
 	((BinkHandle *)Player)->Set_Subtitle_Callback(callback);
 }
 
 // FUNCTION: GAMEMD 0x005C05D0
 void BinkMovieHandle::SeekToFrame(int frame)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Player == NULL) {
+		return;
+	}
+#endif
 	((BinkHandle *)Player)->Seek_To_Frame(frame);
 }
 
 // FUNCTION: GAMEMD 0x005C05E0
 int BinkMovieHandle::Timing(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Player == NULL) {
+		return 0;
+	}
+#endif
 	return(((BinkHandle *)Player)->Frame_Time());
 }
 
 // FUNCTION: GAMEMD 0x005C05F0
 void BinkMovieHandle::Blit(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Player == NULL) {
+		return;
+	}
+#endif
 	((BinkHandle *)Player)->Redraw();
 }
 
@@ -609,6 +669,12 @@ MovieHandle * __fastcall OwnerDraw_InitMovieHandle(char const * name, Surface * 
 	if (ext != NULL && strcmpi(ext, ".bik") == 0) {
 		DebugString("Play_Movie() as Bink!\n");
 		BinkHandle * bink = new BinkHandle(buffer, surface);
+#ifdef RA2_MODERN_BUILD
+		if (bink->Bink == NULL) {
+			delete bink;
+			return(NULL);
+		}
+#endif
 		return(new BinkMovieHandle(bink));
 	}
 	VQHandle * handle = Movie_Create(buffer, surface, Rect(0, 0, 0, 0), r, 255, false);

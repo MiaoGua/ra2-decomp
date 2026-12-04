@@ -47,6 +47,16 @@
 // FUNCTION: GAMEMD 0x005B1D90
 MillisecondTimerClass::MillisecondTimerClass(void)
 {
+#ifdef RA2_MODERN_BUILD
+	LARGE_INTEGER freq;
+	if (QueryPerformanceFrequency(&freq) && freq.QuadPart > 0) {
+		Frequency = static_cast<double>(freq.QuadPart) / 1000.0;
+		DebugString("MillisecondTimerClass freq = %lld\n", freq.QuadPart);
+	} else {
+		Frequency = 0.0;
+		timeBeginPeriod(1);
+	}
+#else
 	unsigned int high = 0;
 	Frequency = 1.0;
 	unsigned int low = Get_CPU_Rate(high);
@@ -62,19 +72,35 @@ MillisecondTimerClass::MillisecondTimerClass(void)
 
 		Frequency = ((double)((double)dh * 4.294967296E9 + (double)dl)) / 1000;
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005B1E20
 MillisecondTimerClass::~MillisecondTimerClass(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Frequency == 0.0) {
+		timeEndPeriod(1);
+	}
+#else
 	if (Frequency != 1.0) {
 		timeEndPeriod(1);
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005B1E40
 MillisecondTimerClass::operator double () const
 {
+#ifdef RA2_MODERN_BUILD
+	if (Frequency > 0.0) {
+		LARGE_INTEGER now;
+		if (QueryPerformanceCounter(&now)) {
+			return static_cast<double>(now.QuadPart) / Frequency;
+		}
+	}
+	return static_cast<double>(timeGetTime());
+#else
 	static int cpu_type = -1;
 	static bool has_mmx = false;
 
@@ -93,4 +119,5 @@ MillisecondTimerClass::operator double () const
 	}
 
 	return(timeGetTime());
+#endif
 }

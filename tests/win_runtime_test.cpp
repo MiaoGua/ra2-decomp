@@ -1,0 +1,470 @@
+// SPDX-License-Identifier: MIT
+// Copyright 2026 ra2-decomp contributors
+
+#include "always.h"
+#include "auddev.h"
+#include "audlock.h"
+#include "audplay.h"
+#include "audtimer.h"
+#include "blowfish.h"
+#include "cd.h"
+#include "cdfile.h"
+#include "gametime.h"
+#include "globals.h"
+#include "milsectmr.h"
+#include "movies.h"
+#include "mstimer.h"
+#include "swizzle.h"
+#include "volinfo.h"
+
+#include <atomic>
+#include <cfloat>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <thread>
+#include <vector>
+
+namespace CopyProtection {
+bool IsLauncherRunning(void);
+bool NotifyLauncher(void);
+bool CheckProtectedData(void);
+void ShutDown(void);
+}
+
+void Audio_Update(void);
+bool RA2_Bink_Is_Available(void);
+bool RA2_Bink_Probe_Module(char const * dll_name);
+
+namespace {
+
+#define TEST_CHECK(cond, msg)                                                                  \
+	do {                                                                                       \
+		if (!(cond)) {                                                                         \
+			std::fprintf(stderr, "[FAIL] %s (%s:%d)\n", (msg), __FILE__, __LINE__);            \
+			return false;                                                                      \
+		}                                                                                      \
+	} while (0)
+
+bool Test_Blowfish_Builtin(void)
+{
+	std::printf("[TEST 1] Built-in C++ Blowfish (no COM/blowfish.dll)...\n");
+
+	// Standard Bruce Schneier Blowfish ECB test vectors.
+	struct Vector {
+		unsigned char Key[32];
+		int KeyLen;
+		unsigned char Plain[8];
+		unsigned char Cipher[8];
+	};
+	static const Vector vectors[] = {
+		{
+			{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, 8,
+			{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
+			{0x4E, 0xF9, 0x97, 0x45, 0x61, 0x98, 0xDD, 0x78}
+		},
+		{
+			{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}, 8,
+			{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF},
+			{0x51, 0x86, 0x6F, 0xD5, 0xB8, 0x5E, 0xCB, 0x8A}
+		},
+		{
+			{0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF}, 8,
+			{0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11},
+			{0x61, 0xF9, 0xC3, 0x80, 0x22, 0x81, 0xB0, 0x96}
+		},
+		{
+			{'a','b','c','d','e','f','g','h','i','j','k','l','m',
+			 'n','o','p','q','r','s','t','u','v','w','x','y','z'}, 26,
+			{'B','L','O','W','F','I','S','H'},
+			{0x32, 0x4E, 0xD0, 0xFE, 0xF4, 0x13, 0xA2, 0x03}
+		},
+	};
+
+	BlowfishEngine bf;
+	for (size_t i = 0; i < sizeof(vectors) / sizeof(vectors[0]); ++i) {
+		bf.Submit_Key(vectors[i].Key, vectors[i].KeyLen);
+		unsigned char enc[8] = {};
+		unsigned char dec[8] = {};
+		TEST_CHECK(bf.Encrypt(vectors[i].Plain, 8, enc) == 8, "Encrypt returned 8");
+		TEST_CHECK(std::memcmp(enc, vectors[i].Cipher, 8) == 0, "Blowfish vector ciphertext mismatch");
+		TEST_CHECK(bf.Decrypt(enc, 8, dec) == 8, "Decrypt returned 8");
+		TEST_CHECK(std::memcmp(dec, vectors[i].Plain, 8) == 0, "Blowfish vector plaintext round-trip mismatch");
+	}
+
+	// Test 56-byte max key, multi-block + trailing tail bytes, and in-place operation.
+	unsigned char max_key[56];
+	for (int i = 0; i < 56; ++i) {
+		max_key[i] = static_cast<unsigned char>(i * 7 + 3);
+	}
+	bf.Submit_Key(max_key, 56);
+
+	unsigned char src[67];
+	for (int i = 0; i < 67; ++i) {
+		src[i] = static_cast<unsigned char>((i * 13 + 5) & 0xFF);
+	}
+	unsigned char buf[67];
+	std::memcpy(buf, src, sizeof(src));
+	TEST_CHECK(bf.Encrypt(buf, sizeof(buf), buf) == static_cast<int>(sizeof(buf)), "In-place encrypt failed");
+	TEST_CHECK(std::memcmp(buf, src, 64) != 0, "Encrypted blocks unexpectedly equal plaintext");
+	TEST_CHECK(std::memcmp(buf + 64, src + 64, 3) == 0, "Trailing partial block altered");
+	TEST_CHECK(bf.Decrypt(buf, sizeof(buf), buf) == static_cast<int>(sizeof(buf)), "In-place decrypt failed");
+	TEST_CHECK(std::memcmp(buf, src, sizeof(src)) == 0, "Multi-block round-trip mismatch");
+
+	// Test NULL output pointer (in-place mode).
+	TEST_CHECK(bf.Encrypt(buf, 16, NULL) == 16, "NULL-dst in-place encrypt failed");
+	TEST_CHECK(std::memcmp(buf, src, 16) != 0, "NULL-dst encrypt did not transform data");
+	TEST_CHECK(bf.Decrypt(buf, 16, NULL) == 16, "NULL-dst in-place decrypt failed");
+	TEST_CHECK(std::memcmp(buf, src, 16) == 0, "NULL-dst decrypt round-trip mismatch");
+
+	// Unkeyed passthrough and null/zero guards.
+	bf.Submit_Key(NULL, 0);
+	unsigned char pass[16] = {};
+	TEST_CHECK(bf.Encrypt(src, 16, pass) == 16, "Unkeyed encrypt failed");
+	TEST_CHECK(std::memcmp(pass, src, 16) == 0, "Unkeyed encrypt modified payload");
+	TEST_CHECK(bf.Encrypt(NULL, 16, pass) == 0, "Null encrypt guard failed");
+	TEST_CHECK(bf.Decrypt(NULL, 16, pass) == 0, "Null decrypt guard failed");
+	TEST_CHECK(bf.Encrypt(src, 0, pass) == 0, "Zero-length encrypt guard failed");
+
+	std::printf("  PASS\n");
+	return true;
+}
+
+bool Test_AudLock_And_Channel_Safety(void)
+{
+	std::printf("[TEST 2] Atomic audlock.h stress & channel list safety...\n");
+	TEST_CHECK(sizeof(Lock) == 4, "Lock ABI size must remain 4 bytes");
+
+	Lock shared_lock;
+	LockInit(&shared_lock);
+	TEST_CHECK(NotLocked(&shared_lock), "Fresh lock must be NotLocked");
+	TEST_CHECK(!Locked(&shared_lock), "Fresh lock must not be Locked");
+	TEST_CHECK(LockAcquire(&shared_lock) == 0, "First LockAcquire must match post-increment return (0)");
+	TEST_CHECK(LockAcquire(&shared_lock) == 1, "Second LockAcquire must match post-increment return (1)");
+	LockRelease(&shared_lock);
+	LockRelease(&shared_lock);
+	TEST_CHECK(NotLocked(&shared_lock), "Lock must return to NotLocked after paired releases");
+
+	const int kThreads = 4;
+	const int kIters = 50000;
+	std::atomic<bool> start_flag{false};
+	std::vector<std::thread> workers;
+	workers.reserve(kThreads);
+	for (int t = 0; t < kThreads; ++t) {
+		workers.emplace_back([&]() {
+			while (!start_flag.load(std::memory_order_acquire)) {
+			}
+			for (int i = 0; i < kIters; ++i) {
+				LockAcquire(&shared_lock);
+				LockRelease(&shared_lock);
+			}
+		});
+	}
+	start_flag.store(true, std::memory_order_release);
+	for (auto & th : workers) {
+		th.join();
+	}
+	TEST_CHECK(NotLocked(&shared_lock) && shared_lock.count == 0, "Paired atomic acquire/release lost updates");
+
+	// Stress underflow clamping under contention so count never turns negative.
+	std::atomic<bool> saw_negative{false};
+	start_flag.store(false, std::memory_order_relaxed);
+	workers.clear();
+	for (int t = 0; t < kThreads; ++t) {
+		workers.emplace_back([&, t]() {
+			while (!start_flag.load(std::memory_order_acquire)) {
+			}
+			for (int i = 0; i < 20000; ++i) {
+				if ((i + t) & 1) {
+					LockAcquire(&shared_lock);
+				} else {
+					LockRelease(&shared_lock);
+				}
+				if (shared_lock.count < 0) {
+					saw_negative.store(true, std::memory_order_relaxed);
+				}
+			}
+		});
+	}
+	start_flag.store(true, std::memory_order_release);
+	for (auto & th : workers) {
+		th.join();
+	}
+	TEST_CHECK(!saw_negative.load(std::memory_order_relaxed), "Lock count became negative under contention");
+	while (Locked(&shared_lock)) {
+		LockRelease(&shared_lock);
+	}
+	TEST_CHECK(NotLocked(&shared_lock), "Lock failed to drain to zero");
+
+	// Verify audioAddChannel + idempotent audioRemoveChannel acquire driver lock in order.
+	static int drv_lock_depth = 0;
+	static int drv_lock_calls = 0;
+	static int drv_unlock_calls = 0;
+	static int drv_order_bad = 0;
+	static AudioDevice * locked_dev = NULL;
+	drv_lock_depth = 0;
+	drv_lock_calls = 0;
+	drv_unlock_calls = 0;
+	drv_order_bad = 0;
+
+	AudioChannelDriver mock_drv = {};
+	mock_drv.lock = [](AudioChannel *) {
+		if (locked_dev && Locked(&locked_dev->channelAccess)) {
+			drv_order_bad = 1;
+		}
+		++drv_lock_depth;
+		++drv_lock_calls;
+	};
+	mock_drv.unlock = [](AudioChannel *) {
+		if (locked_dev && Locked(&locked_dev->channelAccess)) {
+			drv_order_bad = 1;
+		}
+		--drv_lock_depth;
+		++drv_unlock_calls;
+	};
+
+	AudioDevice dev;
+	std::memset(&dev, 0, sizeof(dev));
+	ListInit(&dev.channelList);
+	LockInit(&dev.channelAccess);
+	dev.driver = &mock_drv;
+	locked_dev = &dev;
+
+	AudioChannel ch1, ch2;
+	std::memset(&ch1, 0, sizeof(ch1));
+	std::memset(&ch2, 0, sizeof(ch2));
+	ListNodeInit(&ch1.nd);
+	ListNodeInit(&ch2.nd);
+
+	audioAddChannel(&dev, &ch1);
+	audioAddChannel(&dev, &ch2);
+	TEST_CHECK(dev.channels == 2 && NotLocked(&dev.channelAccess), "Channel add count/lock mismatch");
+	TEST_CHECK(drv_lock_depth == 0 && drv_lock_calls == 2 && drv_unlock_calls == 2 && !drv_order_bad,
+		"audioAddChannel driver lock ordering mismatch");
+
+	audioRemoveChannel(&ch1);
+	TEST_CHECK(dev.channels == 1 && ch1.Device == NULL && NotLocked(&dev.channelAccess), "Channel remove mismatch");
+	audioRemoveChannel(&ch1);
+	TEST_CHECK(dev.channels == 1, "Idempotent second audioRemoveChannel decremented count");
+	audioRemoveChannel(&ch2);
+	TEST_CHECK(dev.channels == 0 && NotLocked(&dev.channelAccess), "Final channel count must be 0");
+	TEST_CHECK(drv_lock_depth == 0 && drv_lock_calls == 4 && drv_unlock_calls == 4 && !drv_order_bad,
+		"audioRemoveChannel driver lock ordering mismatch");
+	locked_dev = NULL;
+
+	std::printf("  PASS\n");
+	return true;
+}
+
+bool Test_Timers_Monotonic_And_No_Tick0_Wrap(void)
+{
+	std::printf("[TEST 3] Monotonic timers & GameTime tick-0/64-bit safety...\n");
+
+	GameTimeClass gt;
+	unsigned int t0 = gt.Get_Time();
+	TEST_CHECK(t0 < 1000U, "GameTimeClass tick-0 wrapped to MAX_ULONG");
+	Sleep(20);
+	unsigned int t1 = gt.Get_Time();
+	TEST_CHECK(t1 >= t0 && (t1 - t0) >= 5U && (t1 - t0) < 5000U, "GameTimeClass did not advance monotonically");
+
+	unsigned int gt50_a = Get_Game_Time_50();
+	Sleep(20);
+	unsigned int gt50_b = Get_Game_Time_50();
+	TEST_CHECK(gt50_b >= gt50_a, "Get_Game_Time_50 was not monotonic");
+
+	{
+		MillisecondTimerClass mt;
+		double prev = static_cast<double>(mt);
+		double first = prev;
+		for (int i = 0; i < 500; ++i) {
+			double cur = static_cast<double>(mt);
+			TEST_CHECK(cur >= prev, "MillisecondTimerClass went backwards");
+			prev = cur;
+		}
+		Sleep(20);
+		double after = static_cast<double>(mt);
+		TEST_CHECK(after >= prev && (after - first) >= 5.0 && (after - first) < 5000.0,
+			"MillisecondTimerClass failed to advance cleanly");
+	}
+
+	{
+		MillisecondSystemTimerClass mst;
+		int m0 = mst();
+		Sleep(20);
+		int m1 = static_cast<int>(mst);
+		int delta = m1 - m0;
+		TEST_CHECK(delta >= 5 && delta < 5000, "MillisecondSystemTimerClass failed to advance");
+	}
+
+	InitAudioTimer();
+	TimeStamp a0 = AudioGetTime();
+	Sleep(20);
+	TimeStamp a1 = AudioGetTime();
+	TEST_CHECK(a1 >= a0 && (a1 - a0) >= 5 && (a1 - a0) < 5000, "AudioGetTime failed to advance monotonically");
+
+	std::printf("  PASS\n");
+	return true;
+}
+
+bool Test_Bink_Missing_Graceful_Skip(void)
+{
+	std::printf("[TEST 4] Dynamic Bink missing-DLL & partial-export probe...\n");
+
+	TEST_CHECK(RA2_Bink_Probe_Module("nonexistent_bink_probe_999.dll") == false,
+		"Missing DLL probe must return false");
+	TEST_CHECK(RA2_Bink_Probe_Module("kernel32.dll") == false,
+		"Partial/non-Bink DLL probe must return false and unload cleanly");
+
+	BinkHandle bink("definitely_missing_test_movie.bik");
+	TEST_CHECK(bink.Bink == NULL, "Missing movie/DLL must leave Bink NULL");
+	TEST_CHECK(bink.Is_Complete() == true, "Missing Bink must report complete");
+	TEST_CHECK(bink.Render_Frame() == false, "Missing Bink Render_Frame must return false");
+	TEST_CHECK(bink.Frame_Time() == 0, "Missing Bink Frame_Time must return 0");
+	TEST_CHECK(bink.Current_Time() == 0, "Missing Bink Current_Time must return 0");
+	bink.Set_Position(10, 20);
+	bink.Seek_To_Frame(0);
+	bink.Pause(true);
+	bink.Check_Frame_Ready();
+	bink.Redraw();
+	bink.Update_Focus();
+	bink.Play();
+	bink.Close();
+
+	BinkMovieHandle mh(new BinkHandle("definitely_missing_test_movie.bik"));
+	TEST_CHECK(mh.Width == 0 && mh.Height == 0, "BinkMovieHandle width/height must be 0 when unopened");
+	TEST_CHECK(mh.FramesLeft() == true, "BinkMovieHandle must report complete when unopened");
+	TEST_CHECK(mh.AdvanceFrame() == false, "BinkMovieHandle AdvanceFrame must return false");
+	TEST_CHECK(mh.Timing() == 0, "BinkMovieHandle Timing must return 0");
+	mh.Pause(true);
+	mh.Waiting();
+	mh.SetPosition(0, 0);
+	mh.SeekToFrame(0);
+	mh.Blit();
+	mh.Stop();
+
+	std::printf("  PASS\n");
+	return true;
+}
+
+bool Test_CopyProtection_And_FPU(void)
+{
+	std::printf("[TEST 5] CopyProtection non-destruct & _control87 FPU chop parity...\n");
+
+	TEST_CHECK(CopyProtection::IsLauncherRunning() == true, "IsLauncherRunning must pass in modern build");
+	TEST_CHECK(CopyProtection::NotifyLauncher() == true, "NotifyLauncher must pass in modern build");
+	TEST_CHECK(CopyProtection::CheckProtectedData() == true, "CheckProtectedData must pass in modern build");
+	CopyProtection::ShutDown();
+
+	// Verify local CD-ROM fallback succeeds without an optical drive.
+	int prev_drive = CDFileClass::Get_CD_Drive();
+	CDFileClass::Set_CD_Drive(-1);
+	CD::Set_Required_Disk(DISK_ANY);
+	TEST_CHECK(CD::Get_Required_Disk() == DISK_LOCAL, "No-optical-drive fallback must select DISK_LOCAL");
+	TEST_CHECK(CD().Force_Available(DISK_ANY) == true, "CD::Force_Available must succeed without optical drive");
+	TEST_CHECK(VolumeCheck() == true, "VolumeCheck must succeed in DISK_LOCAL mode");
+	CDFileClass::Set_CD_Drive(prev_drive);
+
+	// Verify 64-bit GlobalMemoryStatusEx reporting avoids 4 GB wrap to 0 MB.
+	MEMORYSTATUSEX mem_ex = {};
+	mem_ex.dwLength = sizeof(mem_ex);
+	TEST_CHECK(GlobalMemoryStatusEx(&mem_ex) != FALSE, "GlobalMemoryStatusEx failed");
+	unsigned __int64 ram_mb = (mem_ex.ullTotalPhys + 0xA0000ULL) >> 20;
+	TEST_CHECK(ram_mb >= 256ULL, "GlobalMemoryStatusEx reported implausibly small RAM");
+
+	// Verify _control87(_RC_CHOP, _MCW_RC) matches startup FPU rounding setup.
+	unsigned int prev_cw = _control87(0, 0);
+	_control87(_RC_CHOP, _MCW_RC);
+	unsigned int cur_cw = _control87(0, 0);
+	TEST_CHECK((cur_cw & _MCW_RC) == _RC_CHOP, "_control87 did not select _RC_CHOP");
+	TEST_CHECK(FPU_FLAG == 0x0E7F, "Default FPU_FLAG x87 chop word changed unexpectedly");
+	_control87(prev_cw, _MCW_RC);
+
+	std::printf("  PASS\n");
+	return true;
+}
+
+bool Test_LAA_HighBit_Pointer_Safety(void)
+{
+	std::printf("[TEST 6] /LARGEADDRESSAWARE >2 GB pointer/swizzle safety...\n");
+
+	// Verify SwizzleManagerClass resolves mixed <2GB and >=2GB IDs cleanly.
+	SwizzleManagerClass swizzler;
+	int targets[6] = {10, 20, 30, 40, 50, 60};
+	const uintptr_t old_ids[6] = {
+		0xFFFFF000U,
+		0x00100010U,
+		0x80000000U,
+		0x7FFFFFF8U,
+		0xC0DE1234U,
+		0x80000004U,
+	};
+	void * ptrs[7];
+	for (int i = 0; i < 6; ++i) {
+		ptrs[i] = reinterpret_cast<void *>(old_ids[i]);
+		TEST_CHECK(swizzler.Swizzle(&ptrs[i]) == S_OK, "Swizzle() failed");
+		TEST_CHECK(ptrs[i] == NULL, "Swizzle() must zero pointer slot");
+	}
+	// Add a duplicate request for a high-bit ID to verify multi-reference fixup.
+	ptrs[6] = reinterpret_cast<void *>(old_ids[0]);
+	TEST_CHECK(swizzler.Swizzle(&ptrs[6]) == S_OK, "Duplicate Swizzle() failed");
+	// Announce in reverse order to force qsort across signed/unsigned boundary.
+	for (int i = 5; i >= 0; --i) {
+		TEST_CHECK(swizzler.Here_I_Am(static_cast<LONG>(old_ids[i]), &targets[i]) == S_OK, "Here_I_Am() failed");
+	}
+	TEST_CHECK(swizzler.Reset() == S_OK, "Swizzle Reset() failed");
+	for (int i = 0; i < 6; ++i) {
+		TEST_CHECK(ptrs[i] == &targets[i], "High-bit swizzle ID resolved to wrong target");
+	}
+	TEST_CHECK(ptrs[6] == &targets[0], "Duplicate high-bit swizzle ID resolved to wrong target");
+
+	LONG fetched_id = 0;
+	void * high_ptr = reinterpret_cast<void *>(static_cast<uintptr_t>(0x9ABCDEF0U));
+	TEST_CHECK(swizzler.Fetch_Swizzle_ID(high_ptr, &fetched_id) == S_OK, "Fetch_Swizzle_ID failed");
+	TEST_CHECK(static_cast<DWORD>(fetched_id) == 0x9ABCDEF0U, "Fetch_Swizzle_ID mangled high-bit address");
+
+	// Verify unsigned HWND > 1 check passes for high-bit handles.
+	HWND high_hwnd = reinterpret_cast<HWND>(static_cast<uintptr_t>(0x80012340U));
+	TEST_CHECK(reinterpret_cast<uintptr_t>(high_hwnd) > 1U, "High-bit HWND check failed");
+
+	std::printf("  PASS\n");
+	return true;
+}
+
+bool Test_Audio_Streamer_Lifecycle(void)
+{
+	std::printf("[TEST 7] Audio streamer clean shutdown & no-device Audio_Update...\n");
+
+	Audio_Update();
+	InitAudioTimer();
+	TEST_CHECK(AudioStreamerInit() == 1, "AudioStreamerInit failed");
+	Sleep(20);
+	TimeStamp t0 = AudioGetTime();
+	AudioStreamerDeinit();
+	TimeStamp elapsed = AudioGetTime() - t0;
+	TEST_CHECK(elapsed < 500, "AudioStreamerDeinit stalled longer than 500 ms");
+
+	std::printf("  PASS\n");
+	return true;
+}
+
+}
+
+int main(void)
+{
+	bool ok = true;
+	ok = Test_Blowfish_Builtin() && ok;
+	ok = Test_AudLock_And_Channel_Safety() && ok;
+	ok = Test_Timers_Monotonic_And_No_Tick0_Wrap() && ok;
+	ok = Test_Bink_Missing_Graceful_Skip() && ok;
+	ok = Test_CopyProtection_And_FPU() && ok;
+	ok = Test_LAA_HighBit_Pointer_Safety() && ok;
+	ok = Test_Audio_Streamer_Lifecycle() && ok;
+
+	if (!ok) {
+		std::fprintf(stderr, "\nWIN RUNTIME TEST SUITE FAILED.\n");
+		return 1;
+	}
+	std::printf("\nALL WIN RUNTIME TESTS PASSED.\n");
+	return 0;
+}

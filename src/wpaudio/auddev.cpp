@@ -124,16 +124,51 @@ static void audioMapDeviceUnit(int unit, AudioSystem ** pSystem, int * pUnit)
 // FUNCTION: GAMEMD 0x00402860
 void __fastcall audioAddChannel(AudioDevice * dev, AudioChannel * chan)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioChannelDriver * drv = dev->driver;
+	if (drv && drv->lock) {
+		drv->lock(chan);
+	}
+	LockAcquire(&dev->channelAccess);
+	chan->Device = dev;
+	dev->channels++;
+	ListAddToTail(&dev->channelList, &chan->nd);
+	LockRelease(&dev->channelAccess);
+	if (drv && drv->unlock) {
+		drv->unlock(chan);
+	}
+#else
 	chan->Device = dev;
 	dev->channels++;
 	LockAcquire(&dev->channelAccess);
 	ListAddToTail(&dev->channelList, &chan->nd);
 	LockRelease(&dev->channelAccess)
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004028B0
 void __fastcall audioRemoveChannel(AudioChannel * chan)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioDevice * dev = chan->Device;
+	if (!dev) {
+		return;
+	}
+	AudioChannelDriver * drv = dev->driver;
+	if (drv && drv->lock) {
+		drv->lock(chan);
+	}
+	LockAcquire(&dev->channelAccess);
+	ListNodeRemove(&chan->nd);
+	if (dev->channels > 0) {
+		dev->channels--;
+	}
+	chan->Device = NULL;
+	LockRelease(&dev->channelAccess);
+	if (drv && drv->unlock) {
+		drv->unlock(chan);
+	}
+#else
 	AudioDevice * dev = chan->Device;
 
 	ListNodeRemove(&chan->nd);
@@ -141,6 +176,7 @@ void __fastcall audioRemoveChannel(AudioChannel * chan)
 	LockAcquire(&dev->channelAccess);
 	ListNodeRemove(&chan->nd);
 	LockRelease(&dev->channelAccess)
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00402900

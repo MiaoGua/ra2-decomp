@@ -8,6 +8,9 @@
 #include "auddsnd.h"
 #include "win.h"
 #include <mmsystem.h>
+#ifdef RA2_MODERN_BUILD
+#include <intrin.h>
+#endif
 
 
 #define vAUD_DRV_MAX_CHANNELS 100
@@ -104,6 +107,9 @@ static AudioThread thread;
 static AudioLock drv_ref;
 static CRITICAL_SECTION thread_access;
 static int thread_created;
+#ifdef RA2_MODERN_BUILD
+static int thread_access_init;
+#endif
 
 static int __fastcall audioLoad(AudioSystem * system);
 static void __fastcall audioUnload(AudioSystem * system);
@@ -241,7 +247,14 @@ static int AUD_create_pcm_buffer(AUD_DRV_CHAN * ci, AudioFormat * format)
 	ci->format = *format;
 	memset(&desc, 0, sizeof(DSBUFFERDESC));
 	desc.dwSize = sizeof(DSBUFFERDESC);
+#ifdef RA2_MODERN_BUILD
+	if (!AUD_sound_object) {
+		return ERROR_CODE_FAIL;
+	}
+	desc.dwFlags = (DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLPAN | DSBCAPS_CTRLFREQUENCY | DSBCAPS_LOCSOFTWARE | DSBCAPS_GLOBALFOCUS);
+#else
 	desc.dwFlags = (DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLPAN | DSBCAPS_CTRLFREQUENCY | DSBCAPS_LOCSOFTWARE);
+#endif
 	ci->frame_bytes = ((pcmwf.nAvgBytesPerSec * (vAUD_DRV_POLL_INTERVAL / 10)) / (TIMER_HZ / 10)) * vAUD_DRV_OVER_SAMPLE;
 	ci->frame_bytes = ((ci->frame_bytes + 1024 - 1) / 1024) * 1024;
 	DebugString("Sound frame size = %d bytes\n", ci->frame_bytes);
@@ -260,6 +273,11 @@ static unsigned AUD_get_current_frame(AUD_DRV_CHAN * ci)
 {
 	unsigned long pos;
 
+#ifdef RA2_MODERN_BUILD
+	if (!ci || !ci->dsbuf || ci->frame_bytes <= 0) {
+		return 0;
+	}
+#endif
 	ci->dsbuf->GetCurrentPosition(&pos, (unsigned long *)&ci->write_pos);
 	return pos / ci->frame_bytes;
 }
@@ -297,7 +315,11 @@ static int AUD_lock_buffer(AUD_DRV_CHAN * ci, unsigned long pos, unsigned long t
 
 retry:
 	if ((retval = ci->dsbuf->Lock(pos, transfer, (void **)dst, bytes1, (void **)dst2, bytes2, 0)) != DS_OK) {
+#ifdef RA2_MODERN_BUILD
+		if (retval == DSERR_BUFFERLOST) {
+#else
 		if (retval = DSERR_BUFFERLOST) {
+#endif
 			if (!AUD_restore_buffer(ci)) {
 				DebugString("Failed to restore buffer\n");
 				return FALSE;
@@ -337,6 +359,49 @@ static void AUD_channel_stop(AudioChannel * chan)
 // FUNCTION: GAMEMD 0x00409470
 static int __fastcall audioLoad(AudioSystem * system)
 {
+#ifdef RA2_MODERN_BUILD
+	int result;
+
+	if (!thread_access_init) {
+		InitializeCriticalSection(&thread_access);
+		thread_access_init = 1;
+	}
+	if (!AUD_sound_object) {
+		result = DirectSoundCreate(NULL, &AUD_sound_object, NULL);
+		if (result != DS_OK) {
+			AUD_sound_object = NULL;
+			return ERROR_CODE_FAIL;
+		}
+		HWND hwnd = MainWindow;
+		if (!hwnd || AUD_sound_object->SetCooperativeLevel(hwnd, DSSCL_PRIORITY) != DS_OK) {
+			AUD_sound_object->SetCooperativeLevel(GetDesktopWindow(), DSSCL_NORMAL);
+		}
+	}
+	system->numUnits = 1;
+	if (!thread_created) {
+		_InterlockedExchange(reinterpret_cast<volatile long *>(&drv_ref.count), 0);
+		_InterlockedExchange(reinterpret_cast<volatile long *>(&thread.quit), 0);
+		_InterlockedExchange(reinterpret_cast<volatile long *>(&thread.leaving), 0);
+		_InterlockedExchange(reinterpret_cast<volatile long *>(&thread.running), 0);
+		thread.interval = vAUD_DRV_POLL_INTERVAL;
+		thread.count = 0;
+		thread.handle = CreateThread(NULL, 0, (LPTHREAD_START_ROUTINE)AUD_service_thread, &thread, 0, &thread.id);
+		if (!thread.handle) {
+			return ERROR_CODE_FAIL;
+		}
+		_InterlockedIncrement(reinterpret_cast<volatile long *>(&drv_ref.count));
+		thread_created = 1;
+		if (!SetThreadPriority(thread.handle, THREAD_PRIORITY_ABOVE_NORMAL)) {
+			char buffer[1024];
+
+			FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, NULL, GetLastError(), 0, buffer, sizeof(buffer), NULL);
+			DebugString("Unable to change the priority of the Audio Thread - %s\n", buffer);
+		}
+	} else {
+		_InterlockedIncrement(reinterpret_cast<volatile long *>(&drv_ref.count));
+	}
+	return 0;
+#else
 	int result;
 
 	InitializeCriticalSection(&thread_access);
@@ -369,6 +434,7 @@ static int __fastcall audioLoad(AudioSystem * system)
 		drv_ref.count++;
 	}
 	return 0;
+#endif
 }
 
 static void AUD_update_buffer(AUD_DRV_CHAN * ci)
@@ -401,6 +467,31 @@ static int AUD_service_device(AudioDevice * dev)
 {
 	AudioSearch sh;
 
+#ifdef RA2_MODERN_BUILD
+	if (!dev) {
+		return TRUE;
+	}
+	if (_InterlockedCompareExchange(reinterpret_cast<volatile long *>(&dev->channelAccess.count), 0, 0) == 0) {
+		TimeStamp now = AudioGetTime();
+		AudioServicePerform(&dev->mixerUpdate, now);
+		AudioChannel * chan = AudioDeviceFirstChannel(dev, &sh);
+		while (chan) {
+			if ((chan->Status & mAUDIO_CTRL_PLAYING) && chan->drvData) {
+				if (audioCheck(chan)) {
+					chan->drvData->poll_interval = now - chan->drvData->last_poll;
+					chan->drvData->last_poll = now;
+					AUD_update_buffer(chan->drvData);
+				} else {
+					AUD_channel_stop(chan);
+				}
+			}
+			chan = AudioDeviceNextChannel(&sh);
+		}
+		AUD_service_attribs(dev);
+		return TRUE;
+	}
+	return FALSE;
+#else
 	if (!dev->channelAccess.count) {
 		EnterCriticalSection(&thread_access);
 		TimeStamp now = AudioGetTime();
@@ -423,11 +514,30 @@ static int AUD_service_device(AudioDevice * dev)
 		return TRUE;
 	}
 	return FALSE;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004095B0
 DWORD WINAPI AUD_service_thread(AudioThread * thr)
 {
+#ifdef RA2_MODERN_BUILD
+	_InterlockedExchange(reinterpret_cast<volatile long *>(&thr->running), TRUE);
+	_InterlockedExchange(reinterpret_cast<volatile long *>(&thr->leaving), FALSE);
+	while (!_InterlockedCompareExchange(reinterpret_cast<volatile long *>(&thr->quit), 0, 0)) {
+		EnterCriticalSection(&thread_access);
+		AudioDevice * dev = static_cast<AudioDevice *>(thr->data);
+		int serviced = AUD_service_device(dev);
+		LeaveCriticalSection(&thread_access);
+		if (!serviced) {
+			Sleep(5);
+		} else {
+			Sleep((DWORD)thr->interval);
+		}
+		thr->count++;
+	}
+	_InterlockedExchange(reinterpret_cast<volatile long *>(&thr->leaving), TRUE);
+	return 0;
+#else
 	thr->running = TRUE;
 	thr->leaving = FALSE;
 	while (!thr->quit) {
@@ -440,6 +550,7 @@ DWORD WINAPI AUD_service_thread(AudioThread * thr)
 	}
 	thr->leaving = TRUE;
 	return 0;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00409880
@@ -710,6 +821,50 @@ static int __fastcall ADPCM_transfer(AUD_DRV_CHAN * ci, unsigned char * dst, int
 // FUNCTION: GAMEMD 0x00409FF0
 static void __fastcall audioUnload(AudioSystem *)
 {
+#ifdef RA2_MODERN_BUILD
+	// Stop the service thread before releasing DirectSound interfaces.
+	if (thread_created) {
+		long refs = _InterlockedDecrement(reinterpret_cast<volatile long *>(&drv_ref.count));
+		if (refs < 0) {
+			_InterlockedExchange(reinterpret_cast<volatile long *>(&drv_ref.count), 0);
+			refs = 0;
+		}
+		if (refs == 0) {
+			if (thread_access_init) {
+				EnterCriticalSection(&thread_access);
+				thread.data = NULL;
+				LeaveCriticalSection(&thread_access);
+			}
+			_InterlockedExchange(reinterpret_cast<volatile long *>(&thread.quit), TRUE);
+			if (thread.handle) {
+				WaitForSingleObject(thread.handle, SECONDS(5));
+				CloseHandle(thread.handle);
+				thread.handle = NULL;
+			}
+			thread_created = 0;
+		}
+	}
+	if (!thread_created) {
+		if (thread_access_init) {
+			EnterCriticalSection(&thread_access);
+			thread.data = NULL;
+			LeaveCriticalSection(&thread_access);
+		}
+		if (AUD_primary_buffer) {
+			AUD_primary_buffer->Stop();
+			AUD_primary_buffer->Release();
+			AUD_primary_buffer = NULL;
+		}
+		if (AUD_sound_object) {
+			AUD_sound_object->Release();
+			AUD_sound_object = NULL;
+		}
+		if (thread_access_init) {
+			DeleteCriticalSection(&thread_access);
+			thread_access_init = 0;
+		}
+	}
+#else
 	if (AUD_sound_object) {
 		AUD_sound_object->Release();
 		AUD_sound_object = NULL;
@@ -728,11 +883,55 @@ static void __fastcall audioUnload(AudioSystem *)
 		}
 	}
 	DeleteCriticalSection(&thread_access);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0040A090
 static int __fastcall audioOpen(AudioDevice * dev)
 {
+#ifdef RA2_MODERN_BUILD
+	DSBUFFERDESC dsbdesc;
+	WAVEFORMATEX pcmwf;
+
+	if (!AUD_sound_object) {
+		return ERROR_CODE_FAIL;
+	}
+	dev->maxChannels = vAUD_DRV_MAX_CHANNELS;
+	AudioServiceSetInterval(&dev->mixerUpdate, vAUD_DRV_POLL_INTERVAL);
+	AudioServiceSetMustServiceInterval(&dev->mixerUpdate, vAUD_DRV_POLL_INTERVAL * vAUD_DRV_OVER_SAMPLE * vAUD_DRV_FRAMES);
+	AudioServiceSetResetInterval(&dev->mixerUpdate, vAUD_DRV_POLL_INTERVAL * vAUD_DRV_OVER_SAMPLE * vAUD_DRV_FRAMES * 3);
+	AUD_set_wave_format(&pcmwf, &dev->DefaultFormat);
+	memset(&dsbdesc, 0, sizeof(DSBUFFERDESC));
+	dsbdesc.dwSize = sizeof(DSBUFFERDESC);
+	dsbdesc.dwFlags = DSBCAPS_PRIMARYBUFFER;
+	dsbdesc.dwBufferBytes = 0;
+	if (AUD_sound_object->CreateSoundBuffer(&dsbdesc, &AUD_primary_buffer, NULL) == DS_OK && AUD_primary_buffer) {
+		if (AUD_primary_buffer->SetFormat(&pcmwf) != DS_OK) {
+			DebugString("Primary format request ignored by audio mixer\n");
+		}
+		AUD_primary_buffer->Play(0, 0, DSBPLAY_LOOPING);
+	} else {
+		AUD_primary_buffer = NULL;
+		DebugString("Primary buffer unavailable; using secondary software buffers\n");
+	}
+	{
+		DSCAPS caps = { 0 };
+
+		caps.dwSize = sizeof(caps);
+		AUD_sound_object->GetCaps(&caps);
+	}
+	dev->frames = vAUD_DRV_FRAMES;
+	dev->over_sample = vAUD_DRV_OVER_SAMPLE;
+	dev->frame_lag = vAUD_DRV_LAG_FRAMES;
+	if (thread_access_init) {
+		EnterCriticalSection(&thread_access);
+		thread.data = dev;
+		LeaveCriticalSection(&thread_access);
+	} else {
+		thread.data = dev;
+	}
+	return vNO_ERROR;
+#else
 	DSBUFFERDESC dsbdesc;
 	WAVEFORMATEX pcmwf;
 
@@ -764,14 +963,25 @@ static int __fastcall audioOpen(AudioDevice * dev)
 	dev->over_sample = vAUD_DRV_OVER_SAMPLE;
 	dev->frame_lag = vAUD_DRV_LAG_FRAMES;
 	return vNO_ERROR;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0040A210
 static void __fastcall audioClose(AudioDevice *)
 {
+#ifdef RA2_MODERN_BUILD
+	if (thread_access_init) {
+		EnterCriticalSection(&thread_access);
+		thread.data = NULL;
+		LeaveCriticalSection(&thread_access);
+	} else {
+		thread.data = NULL;
+	}
+#else
 	EnterCriticalSection(&thread_access);
 	thread.data = NULL;
 	LeaveCriticalSection(&thread_access);
+#endif
 	if (AUD_primary_buffer) {
 		AUD_primary_buffer->Stop();
 		AUD_primary_buffer->Release();
@@ -894,7 +1104,11 @@ static int __fastcall audioCheck(AudioChannel * chan)
 	DWORD status;
 
 	if (ci->dsbuf && (ci->dsbuf->GetStatus(&status) == DS_OK)) {
+#ifdef RA2_MODERN_BUILD
+		return (status & (DSBSTATUS_PLAYING | DSBSTATUS_LOOPING)) == (DSBSTATUS_PLAYING | DSBSTATUS_LOOPING);
+#else
 		return (status & (DSBSTATUS_PLAYING | DSBSTATUS_LOOPING) == (DSBSTATUS_PLAYING | DSBSTATUS_LOOPING));
+#endif
 	}
 	return FALSE;
 }
@@ -933,14 +1147,26 @@ static int __fastcall audioQueueIt(AudioChannel *)
 // FUNCTION: GAMEMD 0x0040A780
 static int __fastcall audioLock(AudioChannel *)
 {
+#ifdef RA2_MODERN_BUILD
+	if (thread_access_init) {
+		EnterCriticalSection(&thread_access);
+	}
+#else
 	EnterCriticalSection(&thread_access);
+#endif
 	return vNO_ERROR;
 }
 
 // FUNCTION: GAMEMD 0x0040A790
 static int __fastcall audioUnlock(AudioChannel *)
 {
+#ifdef RA2_MODERN_BUILD
+	if (thread_access_init) {
+		LeaveCriticalSection(&thread_access);
+	}
+#else
 	LeaveCriticalSection(&thread_access);
+#endif
 	return vNO_ERROR;
 }
 
@@ -959,6 +1185,12 @@ void * GetPrimaryBuffer(void)
 // FUNCTION: GAMEMD 0x0040A7C0
 void __fastcall AudioSetPrimaryFormat(int rate, int bits, int channels)
 {
+#ifdef RA2_MODERN_BUILD
+	// Software WASAPI mixer resamples secondary buffers; skip primary reconfiguration.
+	(void)rate;
+	(void)bits;
+	(void)channels;
+#else
 	WAVEFORMATEX wf;
 
 	if (AUD_primary_buffer) {
@@ -973,11 +1205,15 @@ void __fastcall AudioSetPrimaryFormat(int rate, int bits, int channels)
 		AUD_primary_buffer->SetFormat(&wf);
 		AUD_primary_buffer->Play(0, 0, DSBPLAY_LOOPING);
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0040A850
 void AudioSetDeviceFormat(void)
 {
+#ifdef RA2_MODERN_BUILD
+	// Software WASAPI mixer keeps primary format fixed; nothing to restore.
+#else
 	AudioDevice * dev = AudioGetDevice();
 
 	if (AUD_primary_buffer && dev) {
@@ -996,6 +1232,7 @@ void AudioSetDeviceFormat(void)
 		AUD_primary_buffer->SetFormat(&wf);
 		AUD_primary_buffer->Play(0, 0, DSBPLAY_LOOPING);
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0040A900

@@ -236,9 +236,11 @@ static inline void Report_End_Game_Statistics(void)
 // FUNCTION: GAMEMD 0x0055CFD0
 bool __fastcall Main_Loop_End(void)
 {
+#ifndef RA2_MODERN_BUILD
 	if ((Frame & 1023) == 0 && !CopyProtection::CheckProtectedData()) {
 		OutList.Add(EventClass(PlayerPtr->HeapID, EventClass::DESTRUCT));
 	}
+#endif
 
 	if (PlayerWins || PlayerLoses || PlayerRestarts || PlayerAborts) {
 		++Session.Suspended;
@@ -687,21 +689,37 @@ void Sync_Delay(void)
 					TacticalMap->AI();
 					Map.Render();
 				} else {
+#ifdef RA2_MODERN_BUILD
+					Sleep(1);
+#else
 					Sleep(0);
+#endif
 				}
 				if (!NetFrameTimer()) {
 					break;
 				}
 			}
+#ifdef RA2_MODERN_BUILD
+			Sleep(1);
+#else
 			Sleep(0);
+#endif
 		}
 	} else {
+#ifdef RA2_MODERN_BUILD
+		while (FrameTimer) {
+			int remaining_ticks = FrameTimer;
+			DWORD sleep_ms = (remaining_ticks > 1) ? static_cast<DWORD>((remaining_ticks - 1) * 16) : 1U;
+			Sleep(sleep_ms);
+		}
+#else
 		if (FrameTimer) {
 			Wait_Blit();
 			while (FrameTimer) {
 				Sleep(FrameTimer);
 			}
 		}
+#endif
 	}
 
 	static CDTimerClass<SystemTimerClass> fps_timer;

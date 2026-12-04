@@ -6,6 +6,9 @@
 #include "always.h"
 #include "volinfo.h"
 #include "cd.h"
+#ifdef RA2_MODERN_BUILD
+#include "rawfile.h"
+#endif
 #include <windows.h>
 #include <string.h>
 #include <stdio.h>
@@ -15,6 +18,14 @@ void __cdecl DebugString(char const * format, ...);
 // FUNCTION: GAMEMD 0x00751C30
 bool VolumeCheck(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (CD::Get_Required_Disk() == DISK_LOCAL || CD::Is_Override_Swap() ||
+		RawFileClass("RA2MD.MIX").Is_Available(0) ||
+		RawFileClass("RA2.MIX").Is_Available(0) ||
+		RawFileClass("MAIN.MIX").Is_Available(0)) {
+		return (true);
+	}
+#endif
 	char buffer[260];
 	VolInfo info;
 	if (!GetLogicalDriveStrings(sizeof(buffer), buffer)) {

@@ -111,6 +111,41 @@ void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool str
 	Keyboard->Clear();
 	char * ext = strrchr(buffer, '.');
 	if (ext != NULL && stricmp(ext, ".bik") == 0) {
+#ifdef RA2_MODERN_BUILD
+		DebugString("Play_Movie() as Bink!\n");
+		BinkHandle bink(buffer);
+		if (bink.Bink == NULL) {
+			DebugString("Skipping Bink movie '%s' (decoder unavailable)\n", buffer);
+			return;
+		}
+		if (MouseCursor != NULL) {
+			MouseCursor->Hide_Mouse();
+		}
+		if (clrscrn_before && HiddenSurface != NULL) {
+			HiddenSurface->Fill(0);
+			Update_Visible_Surface(true, HiddenSurface);
+		}
+		if (fullscreen == true) {
+			bink.Flag = true;
+		}
+		Movie_Audio_Suspend();
+		Audio_Pause_Channels();
+		AudioSetPrimaryFormat(0xAC44, 0x10, 2);
+		bink.Play();
+		AudioSetDeviceFormat();
+		Audio_Resume_Channels();
+		Movie_Audio_Resume();
+		if (clrscrn_after == true && HiddenSurface != NULL) {
+			HiddenSurface->Fill(0);
+			Update_Visible_Surface(true, HiddenSurface);
+		}
+		Keyboard->Clear();
+		if (MouseCursor != NULL) {
+			MouseCursor->Show_Mouse();
+		}
+		Map.Flag_To_Redraw(GS_REDRAW_ALL);
+		return;
+#else
 		DebugString("Play_Movie() as Bink!\n");
 		MouseCursor->Hide_Mouse();
 		if (clrscrn_before) {
@@ -136,6 +171,7 @@ void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool str
 		MouseCursor->Show_Mouse();
 		Map.Flag_To_Redraw(GS_REDRAW_ALL);
 		return;
+#endif
 	}
 
 	Keyboard->Clear();

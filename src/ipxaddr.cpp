@@ -15,6 +15,9 @@
 #include <windows.h>
 #include <stdio.h>
 #include "win.h"
+#ifdef RA2_MODERN_BUILD
+#include <intrin.h>
+#endif
 
 // SYNTHETIC: GAMEMD 0x0053DDE0 SYMBOL
 // _$E2
@@ -115,6 +118,31 @@ int __fastcall Audio_File_Init(int count, int size)
 			AudioServiceSetInterval(&Session_InputReplayThreadData.Timer, Session_InputReplayThreadData.Period);
 			AudioServiceSetMustServiceInterval(&Session_InputReplayThreadData.Timer, Session_InputReplayThreadData.Period * 4);
 			AudioServiceSetResetInterval(&Session_InputReplayThreadData.Timer, Session_InputReplayThreadData.Period * 4);
+#ifdef RA2_MODERN_BUILD
+			Session_InputReplayWorkerHandle = CreateThread(0, 0, (LPTHREAD_START_ROUTINE)Audio_File_Thread, &Session_InputReplayThreadData, 0, &Session_ReplayIOThreadID);
+			if (Session_InputReplayWorkerHandle) {
+				Session_InputReplayThreadRunning = 1;
+				if (!SetThreadPriority(Session_InputReplayWorkerHandle, THREAD_PRIORITY_ABOVE_NORMAL)) {
+					FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, 0, GetLastError(), 0, message, 0x400, 0);
+					DebugString(Session_ReplayThreadPriorityErrorFormat, message);
+				}
+				Session_ReplayStream = STM_StreamCreate();
+				if (Session_ReplayStream) {
+					if (STM_StreamCreateSBuffers(Session_ReplayStream, 1, size, 0)) {
+						STM_StreamReset(Session_ReplayStream);
+						Session_PlaybackInputStreamWriter = STM_StreamAcquireAccess(Session_ReplayStream, 0);
+						Session_PlaybackInputStreamReadAccess = STM_StreamAcquireAccess(Session_ReplayStream, 1);
+						if (Session_PlaybackInputStreamWriter && Session_PlaybackInputStreamReadAccess) {
+							HWND window = MainWindow;
+							Session_InputReplayStreamReady = 1;
+							memset(Session_PlaybackKeyStateMap, 0, sizeof(Session_PlaybackKeyStateMap));
+							if (window) Register_Playback_Window(window);
+							return 1;
+						}
+					}
+				}
+			}
+#else
 			Session_InputReplayWorkerHandle = CreateThread(0, 0x1000, (LPTHREAD_START_ROUTINE)Audio_File_Thread, &Session_InputReplayThreadData, 0, &Session_ReplayIOThreadID);
 			if (Session_InputReplayWorkerHandle) {
 				Session_InputReplayThreadRunning = 1;
@@ -139,6 +167,7 @@ int __fastcall Audio_File_Init(int count, int size)
 					}
 				}
 			}
+#endif
 		}
 	}
 	Audio_File_Shutdown();
@@ -148,9 +177,15 @@ int __fastcall Audio_File_Init(int count, int size)
 // FUNCTION: GAMEMD 0x0053E070
 DWORD WINAPI Audio_File_Thread(StreamerThreadData * data)
 {
+#ifdef RA2_MODERN_BUILD
+	_InterlockedExchange(reinterpret_cast<volatile long *>(&data->Flag), 1);
+	_InterlockedExchange(reinterpret_cast<volatile long *>(&data->Done), 0);
+	while (!_InterlockedCompareExchange(reinterpret_cast<volatile long *>(&data->Stop), 0, 0)) {
+#else
 	data->Flag = 1;
 	data->Done = 0;
 	while (!data->Stop) {
+#endif
 		AudioServicePerform(&data->Timer, AudioGetTime());
 		STM_STREAM * stream = Session_ReplayStream;
 		if (Session_ReplayStream && Session_WindowInputReplayMode && Session_ReplayFile) {
@@ -173,7 +208,11 @@ DWORD WINAPI Audio_File_Thread(StreamerThreadData * data)
 		Sleep((DWORD)data->Period);
 		++data->Ticks;
 	}
+#ifdef RA2_MODERN_BUILD
+	_InterlockedExchange(reinterpret_cast<volatile long *>(&data->Done), 1);
+#else
 	data->Done = 1;
+#endif
 	return 0;
 }
 
@@ -190,11 +229,19 @@ void __fastcall Audio_File_Shutdown(void)
 	}
 	Session_ActiveReplayWindowCount = 0;
 	if (Session_InputReplayThreadRunning) {
+#ifdef RA2_MODERN_BUILD
+		_InterlockedExchange(reinterpret_cast<volatile long *>(&Session_InputReplayThreadData.Stop), 1);
+		WaitForSingleObject(Session_InputReplayWorkerHandle, 5000);
+		CloseHandle(Session_InputReplayWorkerHandle);
+		Session_InputReplayWorkerHandle = NULL;
+		Session_InputReplayThreadRunning = 0;
+#else
 		Session_InputReplayThreadData.Stop = 1;
 		while (!Session_InputReplayThreadData.Done) Sleep(0);
 		WaitForSingleObject(Session_InputReplayWorkerHandle, 5000);
 		CloseHandle(Session_InputReplayWorkerHandle);
 		Session_InputReplayThreadRunning = 0;
+#endif
 	}
 	if (Session_PlaybackInputStreamWriter) {
 		STM_AccessRelease(Session_PlaybackInputStreamWriter);
