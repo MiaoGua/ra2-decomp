@@ -30,6 +30,18 @@ class ConvertClass
 
 		Blitter const * Blitter_From_Flags(ShapeFlags_Type flags) const;
 		RLEBlitter const * RLEBlitter_From_Flags(ShapeFlags_Type flags) const;
+#ifdef RA2_MODERN_BUILD
+		bool Is_Predator_Blitter(Blitter const * blitter) const
+		{
+			return(blitter != NULL && (
+				blitter == BlitTransLucent75ZReadWarpPtr ||
+				blitter == BlitTransLucent50ZReadWarpPtr ||
+				blitter == BlitTransLucent25ZReadWarpPtr ||
+				blitter == BlitTransLucent75AlphaZReadWarpPtr ||
+				blitter == BlitTransLucent50AlphaZReadWarpPtr ||
+				blitter == BlitTransLucent25AlphaZReadWarpPtr));
+		}
+#endif
 
 		int Bytes_Per_Pixel(void) const {return(BBP);}
 

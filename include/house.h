@@ -492,6 +492,9 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 		bool Is_Ally(HouseClass const * house) const;
 		bool Is_Ally(ObjectClass const * object) const;
 		bool Is_Ally(AbstractClass const * target) const;
+#ifdef RA2_MODERN_BUILD
+		unsigned Get_Ally_Flags(void) const { return(Allies); }
+#endif
 		bool CanOverpower(AbstractClass const * target) const;
 #ifdef _DEBUG
 		void Debug_Dump(MonoClass *mono) const;

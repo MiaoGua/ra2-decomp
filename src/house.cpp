@@ -40,6 +40,9 @@
 #include "infantry.h"
 #include "infatype.h"
 #include "inline.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_pathfind.h"
+#endif
 #include "ion.h"
 #include "ipowerevents.h"
 #include "language\language.h"
@@ -1760,6 +1763,9 @@ void HouseClass::Adjust_Threat(int region, int threat)
 		val++;
 		thr++;
 	}
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_House_Threat_Changed(this);
+#endif
 }
 
 TechnoTypeClass const * Fetch_Techno_Type(RTTIType type, int id);
@@ -6793,6 +6799,9 @@ void HouseClass::Recalc_Threat_Regions(void)
 	for (i = 0; i < MAP_TOTAL_REGIONS; i++) {
 		Regions[i].Reset_Threat();
 	}
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_House_Threat_Changed(this);
+#endif
 
 	for (i = Technos.Count() - 1; i >= 0; i--) {
 		TechnoClass * techno = Technos[i];

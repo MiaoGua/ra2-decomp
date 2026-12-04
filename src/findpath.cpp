@@ -12,6 +12,9 @@
 #include "astar.h"
 #include "bench.h"
 #include "inline.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_pathfind.h"
+#endif
 
 #include <math.h>
 
@@ -67,6 +70,15 @@ PathStruct * FootClass::Find_Path(Cell const & dest, FacingType * final_moves, i
 	if (!final_moves) return(NULL);
 
 	source = Follow_Path(source, path_offset, Path);
+#ifdef RA2_MODERN_BUILD
+	if (maxlen <= 0) {
+		return(NULL);
+	}
+	if (MTPathfinder::Try_Consume_Cached_Path(this, source, dest, final_moves, maxlen, path_offset, (AStarClass::ObstacleAvoidanceType)avoidance, path)) {
+		return(path);
+	}
+	Search.Set_Move_Buffer_Cap(maxlen);
+#endif
 	path = Search.Find_Path(source, dest, this, final_moves, -1, MZONE_NONE, (AStarClass::ObstacleAvoidanceType)avoidance);
 
 	return(path);

@@ -13,6 +13,9 @@
 #include "fastmath.h"
 #include "misc.h"
 #include "swap.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#endif
 #include <math.h>
 
 // SYNTHETIC: GAMEMD 0x004BA390 SYMBOL
@@ -352,6 +355,11 @@ int DSurface::Stride(void) const
 // FUNCTION: GAMEMD 0x004BAD80
 void * DSurface::Lock(Point2D point) const
 {
+#ifdef RA2_MODERN_BUILD
+	if (MTRenderQueue::Should_Auto_Flush(this)) {
+		MTRenderQueue::Flush();
+	}
+#endif
 	if (!Restore_Surface(this)) return(NULL);
 	if (point.X < 0 || point.Y < 0) return(NULL);
 
@@ -426,6 +434,11 @@ bool DSurface::Blit_From(Rect const & destrect, Surface const & ssource, Rect co
 // FUNCTION: GAMEMD 0x004BB0D0
 bool DSurface::Blit_From(Rect const & dcliprect, Rect const & destrect, Surface const & ssource, Rect const & scliprect, Rect const & sourcerect, bool trans, bool unknown)
 {
+#ifdef RA2_MODERN_BUILD
+	if (MTRenderQueue::Should_Auto_Flush(this) || MTRenderQueue::Should_Auto_Flush(&ssource)) {
+		MTRenderQueue::Flush();
+	}
+#endif
 	if (!dcliprect.Is_Valid() || !scliprect.Is_Valid() || !destrect.Is_Valid() || !sourcerect.Is_Valid()) return(false);
 	bool use_xsurface = false;
 	DSurface & dsource = (DSurface &)ssource;
@@ -476,6 +489,11 @@ bool DSurface::Fill_Rect(Rect const & fillrect, int color)
 // FUNCTION: GAMEMD 0x004BB620
 bool DSurface::Fill_Rect(Rect const & cliprect, Rect const & fillrect, int color)
 {
+#ifdef RA2_MODERN_BUILD
+	if (MTRenderQueue::Should_Auto_Flush(this)) {
+		MTRenderQueue::Flush();
+	}
+#endif
 	if (SurfacePtr == NULL || !fillrect.Is_Valid()) return(false);
 
 	if (!AllowHWFill || Is_Locked() || !DSurface::Can_Blit()) {

@@ -45,8 +45,15 @@ if ($Generator -eq 'Ninja') {
     if ($Clean -and (Test-Path $buildDir)) {
         Remove-Item -Recurse -Force $buildDir
     }
+    $pyCmd = Join-Path $PSScriptRoot 'toolchain\host-python\Scripts\python.exe'
+    if (-not (Test-Path $pyCmd)) {
+        $pyCmd = (Get-Command python.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
+    }
+    if ($pyCmd -and (Test-Path (Join-Path $buildDir 'generated'))) {
+        & $pyCmd (Join-Path $PSScriptRoot 'cmake\prepare_build_inputs.py') --repo-root $PSScriptRoot --gen-dir (Join-Path $buildDir 'generated') --headers-only
+    }
     $ninjaExtra = ($BuildArgs -join ' ')
-    $cmdLine = "set VSLANG=1033&& `"$vsDevCmd`" -no_logo -arch=x86 -host_arch=x64 && `"$cmakeCmd`" --preset $preset -DCMAKE_MAKE_PROGRAM=`"$ninjaCmd`""
+    $cmdLine = "chcp 65001 >nul && `"$vsDevCmd`" -no_logo -arch=x86 -host_arch=x64 && `"$cmakeCmd`" --preset $preset -DCMAKE_MAKE_PROGRAM=`"$ninjaCmd`""
     if (-not $ConfigureOnly) {
         $cmdLine += " && `"$cmakeCmd`" --build --preset $preset -- $ninjaExtra"
     }
@@ -61,6 +68,13 @@ if ($Generator -eq 'Ninja') {
     & $cmakeCmd --preset $vsPreset
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     if (-not $ConfigureOnly) {
+        $pyCmd = Join-Path $PSScriptRoot 'toolchain\host-python\Scripts\python.exe'
+        if (-not (Test-Path $pyCmd)) {
+            $pyCmd = (Get-Command python.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
+        }
+        if ($pyCmd -and (Test-Path (Join-Path $buildDir 'generated'))) {
+            & $pyCmd (Join-Path $PSScriptRoot 'cmake\prepare_build_inputs.py') --repo-root $PSScriptRoot --gen-dir (Join-Path $buildDir 'generated') --headers-only
+        }
         & $cmakeCmd --build $buildDir --config $Config @BuildArgs
         exit $LASTEXITCODE
     }

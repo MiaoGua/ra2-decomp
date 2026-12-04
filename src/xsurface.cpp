@@ -9,6 +9,9 @@
 #include "blit.h"
 #include "blitblit.h"
 #include "swap.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x007BA5C0 SYMBOL
 // _$E2
@@ -530,6 +533,12 @@ bool XSurface::Fill_Rect(Rect const & cliprect, Rect const & fillrect, int color
 
 	void * buffer = Lock(crect.Top_Left());
 	if (buffer != NULL) {
+#ifdef RA2_MODERN_BUILD
+		if (MTRenderQueue::Try_Parallel_Fill_Rect(*this, buffer, width, height, pitch, Bytes_Per_Pixel(), color)) {
+			Unlock();
+			return(true);
+		}
+#endif
 		if (Bytes_Per_Pixel() == 1) {
 			for (int y = 0; y < crect.Height; y++) {
 				memset(buffer, color, crect.Width);
@@ -900,6 +909,11 @@ bool XSurface::Prep_For_Blit(Surface & dest, Rect const & dcliprect, Rect & drec
 // FUNCTION: GAMEMD 0x007BC1F0
 bool XSurface::Blit_Plain(Surface & dest, Rect const & destrect, Surface const & source, Rect const & sourcerect)
 {
+#ifdef RA2_MODERN_BUILD
+	if (MTRenderQueue::Try_Parallel_Blit_Plain(dest, dest.Get_Rect(), destrect, source, source.Get_Rect(), sourcerect)) {
+		return(true);
+	}
+#endif
 	if (dest.Bytes_Per_Pixel() == 1) {
 		return(Bit_Blit(dest, destrect, source, sourcerect, BlitPlain<unsigned char>()));
 	}

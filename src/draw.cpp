@@ -14,6 +14,9 @@
 #include "shapeset.h"
 
 #include "zgrad.hh"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#endif
 
 #include <math.h>
 
@@ -46,8 +49,22 @@ void Draw_Shape(Surface & surface, ConvertClass & convert, ShapeSet const * shap
 	int width = shp->Get_Width();
 	int height = shp->Get_Height();
 	BSurface const shape(rect.Width, rect.Height, 1, (void *)buffer);
+#ifdef RA2_MODERN_BUILD
+	Rect const shape_full_rect(0, 0, rect.Width, rect.Height);
+#endif
 
 	Point2D zpoint = z_off;
+#ifdef RA2_MODERN_BUILD
+	BSurface * z_shape = NULL;
+	SHPStruct * zshp = (SHPStruct *)z_shapefile;
+	Rect z_rect = RECT_NONE;
+	void * z_pixels = NULL;
+
+	if (zshp != NULL) {
+		z_rect = zshp->GetFrameBounds(z_shapenum);
+		z_pixels = zshp->GetPixels(z_shapenum);
+	}
+#else
 	BSurface * z_shape;
 	SHPStruct * zshp = (SHPStruct *)z_shapefile;
 	Rect z_rect;
@@ -59,6 +76,7 @@ void Draw_Shape(Surface & surface, ConvertClass & convert, ShapeSet const * shap
 		z_shape = NULL;
 		z_rect = RECT_NONE;
 	}
+#endif
 
 	if (flags & SHAPE_CENTER) {
 		x -= width / 2;
@@ -85,6 +103,32 @@ void Draw_Shape(Surface & surface, ConvertClass & convert, ShapeSet const * shap
 		flags = ShapeFlags_Type(flags | SHAPE_REMAP);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (MTRenderQueue::Try_Enqueue_Shape(
+			surface,
+			convert,
+			bounds,
+			Rect(x, y, rect.Width, rect.Height),
+			shape_full_rect,
+			rect,
+			buffer,
+			shp->HasCompression(shapenum),
+			flags,
+			remap,
+			height_offset,
+			zgrad,
+			intensity,
+			tint_color,
+			z_pixels,
+			z_rect,
+			zpoint)) {
+		return;
+	}
+	if (zshp != NULL) {
+		z_shape = new BSurface(z_rect.Width, z_rect.Height, 1, z_pixels);
+	}
+#endif
+
 	if (shp->HasCompression(shapenum)) {
 		RLEBlitter const * blitter = convert.RLEBlitter_From_Flags(flags);
 		if (blitter != NULL) {
@@ -107,6 +151,11 @@ done:
 void Blit_Block(Surface & surface, ConvertClass & convert, Surface const & source, Rect const & sourcerect, Point2D const & point, Rect const & clipwindow, unsigned char const * remap, Blitter const * blitter, int height_offset, ZGradientType zgrad, int intensity, unsigned short tint, int unknown)
 {
 	convert.Set_Remap(remap);
+#ifdef RA2_MODERN_BUILD
+	if (MTRenderQueue::Try_Enqueue_Blit_Block(surface, convert, source, sourcerect, point, clipwindow, remap, blitter, height_offset, zgrad, intensity, tint)) {
+		return;
+	}
+#endif
 
 	if (blitter == NULL) {
 		blitter = convert.Blitter_From_Flags((remap != NULL) ? SHAPE_REMAP : SHAPE_NORMAL);

@@ -43,6 +43,9 @@
 #include "conquer.h"
 #include "cstream.h"
 #include "data.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_runtime.h"
+#endif
 #include "dbgprint.h"
 #include "dllver.h"
 #include "drive.h"
@@ -572,6 +575,9 @@ static bool RegisterClasses(void)
 static void Read_Setup_Options(RawFileClass *config_file)
 {
 	INI_RA2MD.Load(*config_file, false, false);
+#ifdef RA2_MODERN_BUILD
+	MTRuntime::Configure_From_INI(INI_RA2MD);
+#endif
 	Game::bVideoBackBuffer = INI_RA2MD.Get_Bool("Video", "VideoBackBuffer", true);
 	Debug_IngameModeChange = INI_RA2MD.Get_Bool("Video", "AllowModeToggle", false);
 	Options.ScreenWidth = INI_RA2MD.Get_Int("Video", "ScreenWidth", Options.ScreenWidth);
@@ -956,6 +962,9 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 		dwRegisterMap = -1;
 	}
 	CoDisconnectObject((LPUNKNOWN)&ApplicationInstance, 0);
+#ifdef RA2_MODERN_BUILD
+	MTRuntime::Shutdown();
+#endif
 	OleUninitialize();
 	return(retval);
 }

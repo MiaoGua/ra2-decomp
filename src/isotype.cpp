@@ -42,6 +42,9 @@
 #include "zbuffer.h"
 
 #include "filesystem.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x00543C40 SYMBOL
 // _$E41
@@ -1337,8 +1340,33 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 
 				const IsoTileRecord * record = set->Fetch_Record_Pointer(subtile);
 				if (record == NULL) {
+#ifdef RA2_MODERN_BUILD
+					AlphaLightingRemapInit.Deinit(aremap);
+#endif
 					return;
 				}
+#ifdef RA2_MODERN_BUILD
+				if (MTRenderQueue::Try_Enqueue_Iso_Tile(
+						drawer,
+						aremap,
+						IsoDrawData.LightRemap,
+						IsoDrawData.PixelTranslate,
+						record,
+						set->Height,
+						surface,
+						x,
+						y,
+						cliprect,
+						height,
+						use_z,
+						fill,
+						depth_only,
+						fog,
+						fog_color)) {
+					AlphaLightingRemapInit.Deinit(aremap);
+					return;
+				}
+#endif
 
 				int spanw = ISO_DRAW_WIDTH;
 				int spanh = ISO_DRAW_HEIGHT;

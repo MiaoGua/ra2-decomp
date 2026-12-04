@@ -42,6 +42,9 @@
 #include "vein.h"
 #include "wave.h"
 #include "bench.hh"
+#ifdef RA2_MODERN_BUILD
+#include "mt_pathfind.h"
+#endif
 
 #include <math.h>
 #include "geometry.h"
@@ -229,9 +232,15 @@ void LogicClass::AI(void)
 	LightSourceClass::Process_Lighting(6);
 	EMPulseClass::Update_All();
 
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Precompute_Tick_Paths(*this);
+#endif
 	for (index = 0; index < Count(); index++) {
 		(*this)[index]->AI();
 	}
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::End_Tick();
+#endif
 
 	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
 		for (index = 0; index < MoveFlashes.Count(); index++) {
@@ -275,12 +284,18 @@ void LogicClass::Environment_AI(void)
 		Map.Encroach_Fog();
 	}
 
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Precompute_Tick_Paths(*this);
+#endif
 	for (int index = 0; index < Count(); index++) {
 		FootClass *foot = (FootClass *)(*this)[index];
 		if (foot->Is_Foot() && foot->Locomotion != NULL && !foot->IsSinking) {
 			foot->Locomotion->Process();
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::End_Tick();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0055B880

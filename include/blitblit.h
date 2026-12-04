@@ -11,6 +11,12 @@
 #include "abuffer.h"
 #include "dsurface.h"
 #include "zbuffer.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#define RA2_RESOLVE_REMAP(slot) MT_Resolve_Blit_Remap(slot)
+#else
+#define RA2_RESOLVE_REMAP(slot) *slot
+#endif
 
 #include <cstring>
 
@@ -451,7 +457,7 @@ class BlitTransZRemapXlat : public Blitter {
 		BlitTransZRemapXlat(unsigned char const * const * remapper, T const * translator) : RemapTable(remapper), TranslateTable(translator) {assert(RemapTable != NULL);assert(TranslateTable != NULL);}
 		virtual void BlitForward(void * dest, void const * source, int length, int z_min = 0, void * z_buff = NULL, void * a_buff = NULL, int alpha_level = 1000, int warp_offset = 0) const override
 		{
-			unsigned char const * rtable = *RemapTable;
+			unsigned char const * rtable = RA2_RESOLVE_REMAP(RemapTable);
 			for (int index = 0; index < length; index++) {
 				unsigned char color = *(unsigned char const *)source;
 				source = ((unsigned char const *)source)+1;
@@ -479,7 +485,7 @@ class BlitTransZRemapXlatAlpha : public Blitter {
 
 		virtual void BlitForward(void * dest, void const * source, int length, int z_min = 0, void * z_buff = NULL, void * a_buff = NULL, int alpha_level = 1000, int warp_offset = 0) const override
 		{
-			unsigned char const * rtable = *RemapTable;
+			unsigned char const * rtable = RA2_RESOLVE_REMAP(RemapTable);
 			unsigned short* ap = (unsigned short*)(a_buff);
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
@@ -516,7 +522,7 @@ class BlitTransZRemapXlatAlphaZRead : public Blitter {
 		{
 			unsigned short *zb = (unsigned short *)z_buff;
 			unsigned short *ap = (unsigned short *)a_buff;
-			unsigned char const * rtable = *RemapTable;
+			unsigned char const * rtable = RA2_RESOLVE_REMAP(RemapTable);
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
 			for (int index = 0; index < length; index++) {
@@ -556,7 +562,7 @@ class BlitTransZRemapXlatAlphaZReadWrite : public Blitter {
 			unsigned short *zb = (unsigned short *)z_buff;
 			unsigned short *ap = (unsigned short *)a_buff;
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
-			unsigned char const * rtable = *RemapTable;
+			unsigned char const * rtable = RA2_RESOLVE_REMAP(RemapTable);
 
 			for (int index = 0; index < length; index++) {
 				if (z_min < *zb) {
@@ -592,7 +598,7 @@ class BlitTransZRemapXlatZRead : public Blitter {
 		virtual void BlitForward(void * dest, void const * source, int length, int z_min = 0, void * z_buff = NULL, void * a_buff = NULL, int alpha_level = 1000, int warp_offset = 0) const override
 		{
 			unsigned short *zb = (unsigned short *)z_buff;
-			unsigned char const * rtable = *RemapTable;
+			unsigned char const * rtable = RA2_RESOLVE_REMAP(RemapTable);
 
 			for (int i = 0; i < length; ++i) {
 
@@ -625,7 +631,7 @@ class BlitTransZRemapXlatZReadWrite : public Blitter {
 		virtual void BlitForward(void * dest, void const * source, int length, int z_min = 0, void * z_buff = NULL, void * a_buff = NULL, int alpha_level = 1000, int warp_offset = 0) const override
 		{
 			unsigned short *zb = (unsigned short *)z_buff;
-			unsigned char const * rtable = *RemapTable;
+			unsigned char const * rtable = RA2_RESOLVE_REMAP(RemapTable);
 
 			for (int i = 0; i < length; ++i) {
 

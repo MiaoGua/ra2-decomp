@@ -6,6 +6,12 @@
 
 #include "assert.h"
 #include "blitter.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#define RA2_RLE_RESOLVE_REMAP(slot) MT_Resolve_Blit_Remap(slot)
+#else
+#define RA2_RLE_RESOLVE_REMAP(slot) *slot
+#endif
 
 #include <cstring>
 
@@ -482,7 +488,7 @@ class RLEBlitTransZRemapXlat : public RLEBlitter {
 			unsigned char const * sptr = (unsigned char const *)source;
 			T * dptr = (T *)dest;
 
-			unsigned char const * remapper = *RemapTable;
+			unsigned char const * remapper = RA2_RLE_RESOLVE_REMAP(RemapTable);
 
 			if (leadskip > 0) {
 				int transcount = Skip_Leading_Pixels(sptr, leadskip);
@@ -521,7 +527,7 @@ class RLEBlitTransZRemapXlatAlpha : public RLEBlitter
 			unsigned char const * sptr = (unsigned char const *)source;
 			T * dptr = (T *)dest;
 
-			unsigned char const * rtable = *RemapTable;
+			unsigned char const * rtable = RA2_RLE_RESOLVE_REMAP(RemapTable);
 			unsigned short* ap = (unsigned short*)(a_buff);
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
 
@@ -568,7 +574,7 @@ class RLEBlitTransZRemapXlatAlphaZRead : public RLEBlitter
 			unsigned char const * sptr = (unsigned char const *)source;
 			const signed char* zs = (const signed char*)(zshape);
 			T * dptr = (T *)dest;
-			unsigned char const * rtable = *RemapTable;
+			unsigned char const * rtable = RA2_RLE_RESOLVE_REMAP(RemapTable);
 			unsigned short* zp = (unsigned short*)(z_buff);
 			unsigned short* ap = (unsigned short*)(a_buff);
 			const unsigned short* aLUT = AlphaLightingRemap->Get_Table(alpha_level);
@@ -628,7 +634,7 @@ class RLEBlitTransZRemapXlatAlphaZReadWrite : public RLEBlitter
 			unsigned char const * sptr = (unsigned char const *)source;
 			T * dptr = (T *)dest;
 
-			unsigned char const * rtable = *RemapTable;
+			unsigned char const * rtable = RA2_RLE_RESOLVE_REMAP(RemapTable);
 
 			unsigned short* zp = (unsigned short*)(z_buff);
 			unsigned short* ap = (unsigned short*)(a_buff);
@@ -695,7 +701,7 @@ class RLEBlitTransZRemapXlatZRead : public RLEBlitter
 			const signed char* zs = (const signed char*)(zshape);
 			T * dptr = (T *)dest;
 
-			unsigned char const * rtable = *RemapTable;
+			unsigned char const * rtable = RA2_RLE_RESOLVE_REMAP(RemapTable);
 			unsigned short* zp = (unsigned short*)(z_buff);
 
 			if (leadskip > 0) {
@@ -743,7 +749,7 @@ class RLEBlitTransZRemapXlatZReadWrite : public RLEBlitter
 		virtual void Blit(void * dest, void const * source, int length, int leadskip = 0, int z_min = 0, void * z_buff = NULL, void * a_buff = NULL, int alpha_level = 0, int warp_offset = 0, void * zshape = NULL) const override
 		{
 			unsigned char const * sptr = (unsigned char const *)source;
-			unsigned char const * remapper = *RemapTable;
+			unsigned char const * remapper = RA2_RLE_RESOLVE_REMAP(RemapTable);
 			const signed char* zs = (const signed char*)(zshape);
 			T * dptr = (T *)dest;
 			unsigned short* zp = (unsigned short*)(z_buff);

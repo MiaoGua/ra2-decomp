@@ -43,6 +43,9 @@
 #include "house.h"
 #include "incdec.h"
 #include "inline.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#endif
 #include "ionblast.h"
 #include "isotype.h"
 #include "laser.h"
@@ -880,12 +883,18 @@ void Tactical::Render(Surface * surface, bool fullredraw, int drawpass)
 
 				Wipe_Depth(fullredraw, xoffset, yoffset, bounds);
 				Render_Shroud(xpanrect, ypanrect, bounds, fullredraw);
+#ifdef RA2_MODERN_BUILD
+				MTRenderQueue::Begin_Pass(TileSurface, TacticalRect);
+#endif
 				Render_Tiles(xpanrect, ypanrect, fullredraw);
 				Render_Fogged_Objects(xpanrect, ypanrect, fullredraw);
 				Render_Overlays(xpanrect, ypanrect, fullredraw);
 				Render_Terrain(xpanrect, ypanrect, fullredraw);
 				Render_Tile_Shadows(xpanrect, ypanrect, fullredraw);
 				Render_Buildings(xpanrect, ypanrect, fullredraw);
+#ifdef RA2_MODERN_BUILD
+				MTRenderQueue::End_Pass();
+#endif
 
 				for (int index = DirtyAreas.Count() - 1; index >= 0; index--) {
 					DirtyAreas.Delete_Index(index);
@@ -2256,6 +2265,9 @@ void Tactical::Draw_Objects(bool forced)
 	Rect view(top.X, top.Y, (right.X - top.X) * 2, (left.Y - top.Y) * 2);
 	Coord position;
 
+#ifdef RA2_MODERN_BUILD
+	MTRenderQueue::Begin_Pass(LogicalSurface, TacticalRect);
+#endif
 	for (int layer = LAYER_FIRST; layer < LAYER_COUNT; layer++) {
 		for (int index = 0; index < DisplayClass::Layer[layer].Count(); index++) {
 			ObjectClass * obj = DisplayClass::Layer[layer][index];
@@ -2320,6 +2332,9 @@ void Tactical::Draw_Objects(bool forced)
 		}
 
 		if (layer == LAYER_GROUND) {
+#ifdef RA2_MODERN_BUILD
+			MTRenderQueue::Flush();
+#endif
 			for (int bindex = 0; bindex < Buildings.Count(); bindex++) {
 				BuildingClass * bptr = Buildings[bindex];
 				if (bptr->IsDown && bptr->IsVisible) {
@@ -2334,6 +2349,9 @@ void Tactical::Draw_Objects(bool forced)
 			}
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	MTRenderQueue::End_Pass();
+#endif
 
 	for (int layer2 = LAYER_FIRST; layer2 < LAYER_COUNT; layer2++) {
 		int count = DisplayClass::Layer[layer2].Count();

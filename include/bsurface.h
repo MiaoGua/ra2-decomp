@@ -6,6 +6,9 @@
 
 #include "buff.h"
 #include "xsurface.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#endif
 
 class BSurface : public XSurface
 {
@@ -22,6 +25,11 @@ class BSurface : public XSurface
 
 		virtual void * Lock(Point2D point = Point2D(0, 0)) const override
 		{
+#ifdef RA2_MODERN_BUILD
+			if (MTRenderQueue::Should_Auto_Flush(this)) {
+				MTRenderQueue::Flush();
+			}
+#endif
 			BASECLASS::Lock();
 			return(((char*)Buff.Get_Buffer()) + point.Y * Stride() + point.X * Bytes_Per_Pixel());
 		}

@@ -23,6 +23,7 @@ endif()
 set(RA2_CXX_STANDARD 20 CACHE STRING "C++ standard version for modern build")
 option(RA2_LARGE_ADDRESS_AWARE "Enable /LARGEADDRESSAWARE (up to 4 GB VA on 64-bit Windows)" OFF)
 option(RA2_DETERMINISTIC_BASE "Link with fixed/non-ASLR 0x400000 base for easier debugging" ON)
+option(RA2_BUILD_MT_TESTS "Build multithreaded determinism test suite" ON)
 
 # Prefer repo-local Python if available, otherwise standard Python3 discovery.
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/toolchain/host-python/Scripts/python.exe" AND NOT Python3_EXECUTABLE)
@@ -109,7 +110,7 @@ list(REMOVE_ITEM RA2_ALL_ASM_SOURCES ${RA2_EXCLUDED_ASM})
 
 set(RA2_RC_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/resources/gamemd.rc")
 set_source_files_properties("${RA2_RC_SOURCE}" PROPERTIES
-    OBJECT_DEPENDS "${RA2_GEN_RES_DIR}/sun.ico;${RA2_GEN_RES_DIR}/checked.ico;${RA2_GEN_RES_DIR}/unchecked.ico;${RA2_GEN_RES_DIR}/greyed.ico;${RA2_GEN_RES_DIR}/pointer.cur"
+    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/resources/resource_ids.h;${RA2_GEN_RES_DIR}/sun.ico;${RA2_GEN_RES_DIR}/checked.ico;${RA2_GEN_RES_DIR}/unchecked.ico;${RA2_GEN_RES_DIR}/greyed.ico;${RA2_GEN_RES_DIR}/pointer.cur"
 )
 
 add_library(gamemd_asm OBJECT
@@ -265,3 +266,80 @@ target_link_libraries(gamemd PRIVATE
     vfw32
     legacy_stdio_definitions
 )
+
+if(RA2_BUILD_MT_TESTS)
+    enable_testing()
+    add_executable(mt_determinism_test
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/mt_determinism_test.cpp"
+        $<TARGET_OBJECTS:gamemd_objs>
+        $<TARGET_OBJECTS:gamemd_asm>
+    )
+    add_dependencies(mt_determinism_test ra2_sync_headers ra2_build_inputs gamemd_objs gamemd_asm ra2_symbol_aliases)
+    set_target_properties(mt_determinism_test PROPERTIES
+        CXX_STANDARD ${RA2_CXX_STANDARD}
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+    )
+    target_include_directories(mt_determinism_test PRIVATE
+        "${RA2_STAGED_INCLUDE_DIR}"
+        "${RA2_STAGED_INCLUDE_DIR}/vqalib"
+        "${RA2_GEN_RES_DIR}"
+    )
+    if(NOT RA2_HAVE_SYSTEM_ATLBASE)
+        target_include_directories(mt_determinism_test SYSTEM PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/cmake/atl_fallback")
+    endif()
+    target_compile_definitions(mt_determinism_test PRIVATE
+        RA2_MODERN_BUILD=1
+        WIN32
+        _WINDOWS
+        NOMINMAX
+        _USE_32BIT_TIME_T
+        _CRT_SECURE_NO_WARNINGS
+        _CRT_NONSTDC_NO_DEPRECATE
+        _WINSOCK_DEPRECATED_NO_WARNINGS
+        DIRECTDRAW_VERSION=0x0700
+        DIRECTSOUND_VERSION=0x0700
+        DIRECTINPUT_VERSION=0x0700
+    )
+    target_compile_options(mt_determinism_test PRIVATE
+        $<$<COMPILE_LANGUAGE:CXX>:/Gr>
+        $<$<COMPILE_LANGUAGE:CXX>:/GR>
+        $<$<COMPILE_LANGUAGE:CXX>:/EHsc>
+        $<$<COMPILE_LANGUAGE:CXX>:/permissive>
+        $<$<COMPILE_LANGUAGE:CXX>:/wd4238>
+        $<$<COMPILE_LANGUAGE:CXX>:/Zc:strictStrings->
+        $<$<COMPILE_LANGUAGE:CXX>:/FS>
+        $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CONFIG:Release,RelWithDebInfo>>:/O2>
+    )
+    target_link_options(mt_determinism_test PRIVATE
+        /SUBSYSTEM:CONSOLE
+        /MACHINE:X86
+        /SAFESEH:NO
+        /OPT:NOICF
+        /DELAYLOAD:binkw32.dll
+    )
+    target_link_libraries(mt_determinism_test PRIVATE
+        "${RA2_GEN_DIR}/symbol_aliases_$<CONFIG>.obj"
+        "${RA2_BINK_LIB}"
+        delayimp
+        wsock32
+        ddraw
+        dsound
+        dxguid
+        version
+        imm32
+        kernel32
+        user32
+        gdi32
+        advapi32
+        shell32
+        ole32
+        oleaut32
+        uuid
+        winmm
+        comctl32
+        vfw32
+        legacy_stdio_definitions
+    )
+    add_test(NAME mt_determinism_test COMMAND mt_determinism_test)
+endif()

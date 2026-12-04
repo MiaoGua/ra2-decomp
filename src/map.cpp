@@ -43,6 +43,10 @@
 #include "rules.h"
 #include "smartdeform.h"
 #include "smudtype.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_pathfind.h"
+#include "mt_runtime.h"
+#endif
 #include "swap.h"
 #include "tactical.h"
 #include "tag.h"
@@ -312,6 +316,51 @@ LONG STDMETHODCALLTYPE MapClass::Is_Visible(CellStruct cell)
 	return((*this)[cell].IsMapped);
 }
 
+#ifdef RA2_MODERN_BUILD
+namespace {
+CellClass & Thread_Local_Invalid_Cell(Cell const & id)
+{
+	thread_local alignas(CellClass) unsigned char tl_invalid_storage[sizeof(CellClass)]{};
+	thread_local CellClass * tl_invalid_ptr = NULL;
+	if (tl_invalid_ptr == NULL) {
+		tl_invalid_ptr = new (tl_invalid_storage) CellClass(NoInitClass());
+		tl_invalid_ptr->Overlay = OVERLAY_NONE;
+		tl_invalid_ptr->OverlayData = 0;
+		tl_invalid_ptr->Smudge = SMUDGE_NONE;
+		tl_invalid_ptr->SmudgeData = 0;
+		tl_invalid_ptr->ITType = ISOTILE_NONE;
+		tl_invalid_ptr->SubTile = 0;
+		tl_invalid_ptr->Height = 0;
+		tl_invalid_ptr->Ramp = 0;
+		tl_invalid_ptr->Elevation = 0;
+		tl_invalid_ptr->Tube = -1;
+		tl_invalid_ptr->Owner = HOUSE_NONE;
+		tl_invalid_ptr->InfType = HOUSE_NONE;
+		tl_invalid_ptr->BridgeInfType = HOUSE_NONE;
+		tl_invalid_ptr->ShroudCounter = 1;
+		tl_invalid_ptr->Intensity = 0x10000;
+		tl_invalid_ptr->Brightness = 1000;
+		tl_invalid_ptr->TileBrightness = 1000;
+		tl_invalid_ptr->AltBrightness = 1000;
+		tl_invalid_ptr->RedTint = 1000;
+		tl_invalid_ptr->GreenTint = 1000;
+		tl_invalid_ptr->BlueTint = 1000;
+		tl_invalid_ptr->Flag.Composite = 0;
+		tl_invalid_ptr->BridgeFlag.Composite = 0;
+		tl_invalid_ptr->IsUnderBridge = false;
+		tl_invalid_ptr->IsPredictedPath = false;
+		tl_invalid_ptr->OccupierPtr = NULL;
+		tl_invalid_ptr->BridgeOccupierPtr = NULL;
+	}
+	tl_invalid_ptr->Passability = InvalidCell.Passability;
+	tl_invalid_ptr->Land = InvalidCell.Land;
+	tl_invalid_ptr->Tube = InvalidCell.Tube;
+	tl_invalid_ptr->CellID = id;
+	return(*tl_invalid_ptr);
+}
+}
+#endif
+
 // FUNCTION: GAMEMD 0x00565730
 CellClass & MapClass::operator[](Coord const & coord) const
 {
@@ -324,6 +373,11 @@ CellClass & MapClass::operator[](Coord const & coord) const
 		return(*Array[cellnum]);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (MTRuntime::In_Parallel_Region()) {
+		return(Thread_Local_Invalid_Cell(Cell(x, y)));
+	}
+#endif
 	InvalidCell.CellID = Cell(x, y);
 	return(InvalidCell);
 }
@@ -337,6 +391,11 @@ CellClass & MapClass::operator[](Cell const & cell) const
 		return(*Array[cellnum]);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (MTRuntime::In_Parallel_Region()) {
+		return(Thread_Local_Invalid_Cell(cell));
+	}
+#endif
 	InvalidCell.CellID = cell;
 	return(InvalidCell);
 }
@@ -2225,6 +2284,9 @@ static inline void Set_Zone_Record(SUBZONE_CONNECTION_HASH_SET::ObjectType & rec
 // FUNCTION: GAMEMD 0x0056C510
 int MapClass::Zone_Reset(void)
 {
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_Map_Reset();
+#endif
 	int i;
 	int j;
 	int k;
@@ -2591,6 +2653,9 @@ int MapClass::Get_Cell_Subzone_Index(Cell const & cell)
 // FUNCTION: GAMEMD 0x0056D460
 void MapClass::Update_Cell_Zone(Cell const & cell)
 {
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_Map_Reset();
+#endif
 	CellZoneStruct * cell_data = Zone_Of(this, cell);
 
 	int stride = Map.PlayRect.Width + Map.PlayRect.Height + 1;
@@ -2641,6 +2706,9 @@ void MapClass::Update_Cell_Zone(Cell const & cell)
 // FUNCTION: GAMEMD 0x0056D5A0
 void MapClass::Update_Cell_Zone_Constructively(Cell const & cell)
 {
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_Map_Reset();
+#endif
 	CellZoneStruct * cell_data = Zone_Of(this, cell);
 	int passability = cell_data->Passability;
 
@@ -8921,6 +8989,9 @@ void MapClass::Reset_All_Subzones(void)
 // FUNCTION: GAMEMD 0x00581F90
 void MapClass::Reset_Subzone(int subzone)
 {
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_Map_Reset();
+#endif
 	CellSubzoneStruct * subend = &CellSubzones[CellZoneCount];
 	SUBZONE_CONNECTION_HASH_SET * set = SubzoneConnectionHashTable[subzone];
 	DynamicVectorClass<SubzoneTrackingStruct> * track = &SubzoneTracking[subzone];
@@ -9592,8 +9663,13 @@ static inline unsigned short Cell_Subzone(MapClass *map, Cell const &cell, int l
 bool MapClass::Build_Reachable_Subzones(CellClass *cptr, int layer, DynamicVectorClass<unsigned short> &connections,
                                         FootClass const *foot)
 {
+#ifdef RA2_MODERN_BUILD
+	CellClass *_subzone_flood_stack[64];
+	char _subzone_flood_visited[8][8];
+#else
 	static CellClass *_subzone_flood_stack[64];
 	static char _subzone_flood_visited[8][8];
+#endif
 	int dim = 1 << (layer + 1);
 	int facing;
 	DynamicVectorClass<unsigned short> list;
@@ -9605,6 +9681,12 @@ bool MapClass::Build_Reachable_Subzones(CellClass *cptr, int layer, DynamicVecto
 	}
 	unsigned short start_subzone = Cell_Subzone(this, cptr->CellID, layer);
 	unsigned short other_subzone = 0;
+#ifdef RA2_MODERN_BUILD
+	AStarMTContext * mt_ctx = AStarMTContext::Current();
+	if (mt_ctx != NULL) {
+		mt_ctx->Record_Cell(cptr);
+	}
+#endif
 	_subzone_flood_stack[0] = cptr;
 	_subzone_flood_visited[(dim - 1) & cptr->CellID.X][(dim - 1) & cptr->CellID.Y] = 1;
 	int count = 1;
@@ -9616,6 +9698,11 @@ bool MapClass::Build_Reachable_Subzones(CellClass *cptr, int layer, DynamicVecto
 		CellClass *cur = *slot;
 		while (true) {
 			CellClass *adj = &cur->Adjacent_Cell((FacingType)facing);
+#ifdef RA2_MODERN_BUILD
+			if (mt_ctx != NULL) {
+				mt_ctx->Record_Cell(adj);
+			}
+#endif
 			int ax = (dim - 1) & adj->CellID.X;
 			int ay = (dim - 1) & adj->CellID.Y;
 			unsigned short adj_subzone = Cell_Subzone(this, adj->CellID, layer);
@@ -9687,6 +9774,9 @@ bool MapClass::Build_Reachable_Subzones(CellClass *cptr, int layer, DynamicVecto
 // FUNCTION: GAMEMD 0x00584550
 void MapClass::Update_Cell_Subzones(Cell const & cell)
 {
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_Map_Reset();
+#endif
 	if (In_Local_Radar(cell, true)) {
 
 		int y;

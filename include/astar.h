@@ -18,6 +18,10 @@
 class CellClass;
 class FootClass;
 class TechnoClass;
+#ifdef RA2_MODERN_BUILD
+class ObjectClass;
+struct AStarMTContext;
+#endif
 template<class T> class DynamicVectorClass;
 template<class T> class TRect;
 typedef TRect<int> Rect;
@@ -41,6 +45,17 @@ class AStarClass
 		void Update_Map_Dimensions(Rect const & dimensions);
 
 		int Test_Cell_Walk(Cell const & from, Cell const & to, FootClass const * foot, bool from_bridge, bool to_bridge, MZoneType mzone);
+
+#ifdef RA2_MODERN_BUILD
+		enum {
+			MT_OUT_HEIGHTS_CAP = 4096
+		};
+
+		void Set_MT_Context(AStarMTContext * context) { MTContext = context; }
+		AStarMTContext * Get_MT_Context(void) const { return(MTContext); }
+		void Set_Move_Buffer_Cap(int cap) { OutMovesCap = cap; }
+		void Sync_Worker_Buffers(unsigned int stride, int const subzone_counts[SUBZONE_COUNT]);
+#endif
 
 	private:
 		struct RegularNode {
@@ -171,6 +186,17 @@ class AStarClass
 		unsigned short HierSubzonePath[SUBZONE_COUNT][500];
 
 		int HierSubzonePathCount[SUBZONE_COUNT];
+
+#ifdef RA2_MODERN_BUILD
+		bool Is_Cell_Predicted_Path(CellClass const * cell) const;
+		ObjectClass * First_Cell_Occupier(CellClass const * cell, bool bridge) const;
+		ObjectClass * Next_Cell_Occupier(ObjectClass const * object) const;
+
+		AStarMTContext * MTContext;
+		int OutMovesCap;
+		PathStruct OutPath;
+		unsigned int OutCellHeights[MT_OUT_HEIGHTS_CAP];
+#endif
 };
 
 Cell Follow_Path(Cell const & cell, int count, FacingType const * path);
