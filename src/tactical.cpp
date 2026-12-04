@@ -44,7 +44,9 @@
 #include "incdec.h"
 #include "inline.h"
 #ifdef RA2_MODERN_BUILD
+#include "mt_interp.h"
 #include "mt_render.h"
+#include <vector>
 #endif
 #include "ionblast.h"
 #include "isotype.h"
@@ -747,12 +749,99 @@ void Tactical::Render_Terrain(Rect const & xpanrect, Rect const & ypanrect, bool
 }
 
 
+#ifdef RA2_MODERN_BUILD
+extern DynamicVectorClass<RadBeam *> RadBeamArray;
+
+namespace {
+class ScopedDrawState {
+	struct State {
+		ObjectClass *Object;
+		RTTIType Type;
+		int UniqueID;
+		int Z;
+		short SinkingOffset;
+		bool Down, Visible, Dirty, AnimHidden;
+	};
+	inline static thread_local std::vector<State> Spare;
+	std::vector<State> Saved;
+
+public:
+	explicit ScopedDrawState(bool subframe)
+	{
+		if (!subframe) return;
+		Saved.swap(Spare);
+		Saved.reserve(Objects.Count());
+		for (int i = 0; i < Objects.Count(); ++i) {
+			ObjectClass *object = Objects[i];
+			RTTIType type = object->RTTI;
+			State state{object, type, object->ID, object->Position.Z, 0, object->IsDown,
+				object->IsVisible, object->IsToDisplay, false};
+			if (type == RTTI_ANIM) state.AnimHidden = static_cast<AnimClass *>(object)->Invisible;
+			if (type == RTTI_UNIT) state.SinkingOffset = static_cast<TechnoClass *>(object)->SinkingYOffset;
+			Saved.push_back(state);
+			// Aircraft shadow height setters must take the direct coordinate path.
+			if (type == RTTI_AIRCRAFT) object->IsDown = false;
+		}
+	}
+
+	~ScopedDrawState()
+	{
+		if (Saved.empty()) return;
+		int slot = 0;
+		for (State const &state : Saved) {
+			ObjectClass *object = state.Object;
+			bool same_slot = slot < Objects.Count() && Objects[slot] == object;
+			++slot;
+			if ((!same_slot && Objects.ID(object) < 0) || object->ID != state.UniqueID) continue;
+			object->IsVisible = state.Visible;
+			object->IsToDisplay = state.Dirty;
+			if (state.Type == RTTI_AIRCRAFT) {
+				object->Position.Z = state.Z;
+				object->IsDown = state.Down;
+			} else if (state.Type == RTTI_ANIM) {
+				static_cast<AnimClass *>(object)->Invisible = state.AnimHidden;
+			} else if (state.Type == RTTI_UNIT) {
+				static_cast<TechnoClass *>(object)->SinkingYOffset = state.SinkingOffset;
+			}
+		}
+		Saved.clear();
+		Saved.swap(Spare);
+	}
+};
+
+void Draw_Subframe_Effects()
+{
+	for (int i = EBoltArray.Count() - 1; i >= 0; --i) {
+		EBolt const &bolt = *EBoltArray[i];
+		EBolt image = bolt;
+		image.Owner = nullptr;
+		Coord source = bolt.GetSourceCoords();
+		if (source != COORD_NONE) image.Point1 = source;
+		image.Draw();
+	}
+	for (int i = Objects.Count() - 1; i >= 0; --i) {
+		if (LineTrail *trail = Objects[i]->LineTrailer) trail->Draw();
+	}
+	for (int i = RadBeamArray.Count() - 1; i >= 0; --i) {
+		RadBeam image = *RadBeamArray[i];
+		if (image.Type == 1) image.Draw_Wave();
+		if (image.Type == 2) image.Draw_Swing();
+	}
+}
+}
+
+#endif
 // FUNCTION: GAMEMD 0x006D3D10
 void Tactical::Render(Surface * surface, bool fullredraw, int drawpass)
 {
 	static bool scrolled_off_screen = false;
 	static int timeshift = 7;
 
+#ifdef RA2_MODERN_BUILD
+	bool const subframe = MTInterp::Is_Subframe_Render();
+	ScopedDrawState draw_state(subframe && drawpass != DRAW_PASS_PAN);
+
+#endif
 	SelectableCount = 0;
 	bool has_selectable_buildings = Contains_Selectable_Buildings(TacticalRect);
 
@@ -927,6 +1016,9 @@ void Tactical::Render(Surface * surface, bool fullredraw, int drawpass)
 	}
 
 	if (drawpass == DRAW_PASS_FOREGROUND || drawpass == DRAW_PASS_FULL) {
+#ifdef RA2_MODERN_BUILD
+		MTInterp::ScopedSubframePoseGuard poses;
+#endif
 		int i;
 
 		Add_Buildings_To_Selectable(TacticalRect);
@@ -940,9 +1032,17 @@ void Tactical::Render(Surface * surface, bool fullredraw, int drawpass)
 		Draw_Objects(true);
 		SpotLightClass::Draw_All();
 		LaserDrawClass::Draw_All();
+#ifdef RA2_MODERN_BUILD
+		if (subframe) {
+			Draw_Subframe_Effects();
+		} else {
+#endif
 		EBolt::DrawAll();
 		LineTrail::Process_All();
 		RadBeam::Update_All();
+#ifdef RA2_MODERN_BUILD
+		}
+#endif
 		Draw_Radial_Indicators();
 		BeaconManager.Draw(LogicalSurface, TacticalRect);
 		Draw_Rubber_Band();
@@ -1850,12 +1950,18 @@ void Tactical::Draw_Sparkles(Rect const & area, Rect const & cliprect)
 {
 	static unsigned _lasttime = 0;
 	Point2DStruct pixel = {0, 0};
+#ifdef RA2_MODERN_BUILD
+	bool const subframe = MTInterp::Is_Subframe_Render();
+#endif
 
 	if (FPSCounter::CurrentFrameRate >= Detail::GetMinFrameRate() && LogicalSurface->Bytes_Per_Pixel() == 2 && Options.DetailLevel != 0) {
 		unsigned short * buffer = (unsigned short *)LogicalSurface->Lock();
 		if (buffer != NULL) {
 			unsigned now = timeGetTime();
 			unsigned elapsed = now - _lasttime;
+#ifdef RA2_MODERN_BUILD
+			if (!subframe)
+#endif
 			_lasttime = now;
 			if (elapsed > 1000) {
 				elapsed = 1000;
@@ -1882,6 +1988,9 @@ void Tactical::Draw_Sparkles(Rect const & area, Rect const & cliprect)
 						if (cellptr->IsVisible && !cellptr->Is_Shrouded() && (cellptr->Land_Type() == LAND_WATER || value != 0) && cellptr->Cell_Occupier() == NULL && !cellptr->IsBridgeSurface) {
 							PixelFXClass * fx = cellptr->PixelFX;
 							int type = (value != 0);
+#ifdef RA2_MODERN_BUILD
+						if (!subframe) {
+#endif
 							if (fx == NULL) {
 								fx = new PixelFXClass(type);
 								cellptr->PixelFX = fx;
@@ -1890,13 +1999,21 @@ void Tactical::Draw_Sparkles(Rect const & area, Rect const & cliprect)
 									fx->Init(type);
 								}
 							}
+#ifdef RA2_MODERN_BUILD
+						}
+						if (fx && (subframe ? fx->Life <= 0 : fx->Expire(elapsed))) {
+#else
 							if (fx != NULL && fx->Expire(elapsed)) {
+#endif
 								Rect render = cellptr->Cell_Render_Rect();
 								pixel.X = render.X + render.Width / 2;
 								pixel.Y = render.Y + render.Height / 2;
 								pixel.X += fx->OffsetX;
 								pixel.Y += fx->OffsetY;
 								if (cliprect.Is_Point_Within(Point2D(pixel))) {
+#ifdef RA2_MODERN_BUILD
+								if (!subframe)
+#endif
 									fx->Update(elapsed);
 									((unsigned short *)((char *)buffer + pixel.Y * pitch))[pixel.X] = DSurface::Build_Hicolor_Pixel(fx->Current[0], fx->Current[1], fx->Current[2]);
 								}
@@ -2954,6 +3071,9 @@ void Tactical::Draw_Waypoints(bool inshroud)
 
 	PathType path = PATH_FIRST;
 	do {
+#ifdef RA2_MODERN_BUILD
+		if (MTInterp::Is_Subframe_Render() && !PlayerPtr->Paths[path]) continue;
+#endif
 		PlayerPtr->Ensure_Path(path);
 
 		int count = PlayerPtr->Paths[path]->Waypoint_Count();

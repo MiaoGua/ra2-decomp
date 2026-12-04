@@ -7,6 +7,8 @@
 #ifdef RA2_MODERN_BUILD
 void Zoom_Mode_Control(void);
 #include "ownrdraw.h"
+#include "mt_interp.h"
+#include <optional>
 #endif
 #include "mainloop.h"
 #include "_bench.h"
@@ -428,6 +430,42 @@ static inline void Do_Record_Playback()
 	}
 }
 
+#ifdef RA2_MODERN_BUILD
+extern bool Chrono_Effect_Overrides_Display(void);
+static bool Can_Interpolate_Tactical()
+{
+	return MTInterp::Is_Enabled() && TacticalActive && TacticalMap && Scen && GameInFocus &&
+		SpecialDialog == SDLG_NONE && !Session.Play && !(Debug_Map && Map.PendingObjectPtr) &&
+		!Chrono_Effect_Overrides_Display();
+}
+
+namespace {
+LONGLONG last_paint_start;
+LONGLONG estimated_paint_cost;
+
+LONGLONG Performance_Count()
+{
+	LARGE_INTEGER value;
+	QueryPerformanceCounter(&value);
+	return value.QuadPart;
+}
+
+void Render_Committed_Frame()
+{
+	if (FrameTimer.Value() && Can_Interpolate_Tactical()) {
+		last_paint_start = Performance_Count();
+		Map.Render();
+		LONGLONG cost = Performance_Count() - last_paint_start;
+		estimated_paint_cost = max<LONGLONG>(cost, estimated_paint_cost * 7 / 8);
+	} else {
+		Map.Render();
+	}
+}
+}
+
+static void Sync_Delay(bool captured);
+
+#endif
 // FUNCTION: GAMEMD 0x0055D360
 bool Main_Loop(void)
 {
@@ -545,7 +583,11 @@ bool Main_Loop(void)
 				Ipx.Store_Stats();
 			}
 			Update_Fogged_Objects();
+#ifdef RA2_MODERN_BUILD
+			Render_Committed_Frame();
+#else
 			Map.Render();
+#endif
 		}
 	}
 
@@ -572,7 +614,18 @@ bool Main_Loop(void)
 		Save_Game(name, description, 0);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	bool capture_poses = FrameTimer > 0 && Can_Interpolate_Tactical();
+	if (capture_poses) MTInterp::Capture_Previous();
+#endif
 	Logic.AI();
+#ifdef RA2_MODERN_BUILD
+	if (capture_poses && FrameTimer > 0) {
+		MTInterp::Capture_Current();
+	} else {
+		capture_poses = false;
+	}
+#endif
 
 	int scroll = MainLoop_KeyboardScrollDistance;
 	if (Keyboard->Down(Options.KeySelect1) || Keyboard->Down(Options.KeySelect2)) {
@@ -618,7 +671,11 @@ bool Main_Loop(void)
 			Unlock_Scenario_Input();
 			Scen_InputUnlockFrame = 0;
 		}
+#ifdef RA2_MODERN_BUILD
+		Sync_Delay(capture_poses);
+#else
 		Sync_Delay();
+#endif
 		Process_Deferred_Deletion();
 		Planning_Update();
 		InMainLoop = false;
@@ -688,10 +745,89 @@ void Keyboard_Process(KeyNumType & input)
 	}
 }
 
+#ifdef RA2_MODERN_BUILD
+namespace {
+// Use the map's compositor and FrameBatch with the previously drawn sidebar.
+// The live map's Draw_It advances radar events and can pause the scenario for a movie.
+class SubframeScreen final : public GScreenClass {
+public:
+	LONG STDMETHODCALLTYPE Is_Visible(CellStruct cell) override { return Map.Is_Visible(cell); }
+	void Set_Default_Mouse(MouseType mouse, bool wsmall) override { Map.Set_Default_Mouse(mouse, wsmall); }
+	bool Override_Mouse_Shape(MouseType mouse, bool wsmall) override { return Map.Override_Mouse_Shape(mouse, wsmall); }
+	void Revert_Mouse_Shape() override { Map.Revert_Mouse_Shape(); }
+	void Mouse_Small(bool wsmall) override { Map.Mouse_Small(wsmall); }
+};
+
+class SubframeWindow {
+public:
+	SubframeWindow()
+	{
+		LARGE_INTEGER frequency;
+		QueryPerformanceFrequency(&frequency);
+		Frequency = frequency.QuadPart;
+		Start = Performance_Count();
+		// SystemTimer::GetTime() advances on the high bits of timeGetTime(), every 16 ms.
+		DWORD phase = timeGetTime() & 15U;
+		int ticks = FrameTimer.Value();
+		LONGLONG milliseconds = static_cast<LONGLONG>(ticks) * 16 - phase;
+		if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
+			milliseconds = min<LONGLONG>(milliseconds, NetFrameTimer.Value());
+		}
+		Deadline = Start + milliseconds * Frequency / 1000;
+		int fps = MTInterp::Max_Render_FPS();
+		Interval = fps > 0 ? (Frequency + fps - 1) / fps : 0;
+		Next = max<LONGLONG>(Start + 1, last_paint_start + Interval);
+	}
+
+	// A negative delay hands the remaining wait back to the simulation timer.
+	int Paint_If_Due()
+	{
+		LONGLONG now = Performance_Count();
+		// Reserve the last 1.5 ms plus the measured cost of recent full tactical redraws.
+		if (Deadline - max<LONGLONG>(Next, now) <= Frequency * 15 / 10000 + estimated_paint_cost ||
+			!FrameTimer.Value() || !Can_Interpolate_Tactical()) return -1;
+		if (now < Next) return static_cast<int>((Next - now) * 1000 / Frequency);
+
+		float alpha = static_cast<float>(double(now - Start) / double(Deadline - Start));
+		{
+			MTInterp::ScopedSubframeRender subframe(alpha);
+			Screen.Flag_To_Redraw(GS_REDRAW_TACTICAL);
+			Screen.Render();
+		}
+		Map.Flag_To_Redraw(GS_REDRAW_TACTICAL);
+		LONGLONG cost = Performance_Count() - now;
+		estimated_paint_cost = max<LONGLONG>(cost, estimated_paint_cost * 7 / 8);
+		Next = now + Interval;
+		return 0;
+	}
+
+private:
+	SubframeScreen Screen;
+	LONGLONG Frequency, Start, Deadline, Interval, Next;
+};
+}
+
+#endif
 // FUNCTION: GAMEMD 0x0055E160
+#ifdef RA2_MODERN_BUILD
 void Sync_Delay(void)
 {
+	Sync_Delay(false);
+}
+
+static void Sync_Delay(bool captured)
+#else
+void Sync_Delay(void)
+#endif
+{
+#ifdef RA2_MODERN_BUILD
+	int remaining = FrameTimer.Value();
+	SpareTicks += remaining;
+	std::optional<SubframeWindow> window;
+	if (remaining > 0 && captured && Can_Interpolate_Tactical()) window.emplace();
+#else
 	SpareTicks += FrameTimer;
+#endif
 
 	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
 		while (NetFrameTimer) {
@@ -703,9 +839,15 @@ void Sync_Delay(void)
 					Map.Input(input, x, y);
 					Keyboard_Process(input);
 					TacticalMap->AI();
+#ifdef RA2_MODERN_BUILD
+					if (window && FrameTimer.Value() && Can_Interpolate_Tactical()) {
+						window->Paint_If_Due();
+					} else
+#endif
 					Map.Render();
 				} else {
 #ifdef RA2_MODERN_BUILD
+					if (window) window->Paint_If_Due();
 					Sleep(1);
 #else
 					Sleep(0);
@@ -723,6 +865,11 @@ void Sync_Delay(void)
 		}
 	} else {
 #ifdef RA2_MODERN_BUILD
+		if (window) {
+			for (int delay = window->Paint_If_Due(); delay >= 0; delay = window->Paint_If_Due()) {
+				Sleep(static_cast<DWORD>(delay));
+			}
+		}
 		while (FrameTimer) {
 			int remaining_ticks = FrameTimer;
 			DWORD sleep_ms = (remaining_ticks > 1) ? static_cast<DWORD>((remaining_ticks - 1) * 16) : 1U;
