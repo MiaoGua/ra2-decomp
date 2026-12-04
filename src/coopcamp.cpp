@@ -14,6 +14,9 @@
 #include <cctype>
 #include <math.h>
 #include "geometry.h"
+#ifdef RA2_MODERN_BUILD
+#include "ra2_ext_host.h"
+#endif
 
 char EncodedBuffer[1024];
 char DecodedBuffer[1024];
@@ -239,12 +242,23 @@ void __fastcall Collect_Coop_Player_Score(MPlayerScoreType * stats, bool second)
 					stats->Wins++;
 				}
 				int kills = 0;
+#ifdef RA2_MODERN_BUILD
+				for (int k = 0; k < RA2_EXT_MAX_HOUSES; k++) {
+					kills += RA2ExtHost::Game().Kill_Count(*house, k, false);
+				}
+				for (int m = 0; m < count; m++) {
+					if (Houses[m]) {
+						kills += RA2ExtHost::Game().Kill_Count(*house, Houses[m]->HeapID, true);
+					}
+				}
+#else
 				for (int k = 0; k < 20; k++) {
 					kills += house->UnitsKilled[k];
 				}
 				for (int m = 0; m < count; m++) {
 					kills += house->BuildingsKilled[m];
 				}
+#endif
 				stats->Kills[0] = kills;
 				stats->Lost[0] = house->UnitsLost + house->BuildingsLost;
 				int built = house->ABQuantity.Total();
