@@ -8,25 +8,33 @@
 
 #include <cmath>
 
+#ifdef RA2_MODERN_BUILD
+#define RA2_GEOM_CONST __declspec(selectany) extern const
+#else
+#define RA2_GEOM_CONST const
+#endif
+
 // Defined here, so every module including this header holds its own copy.
-const double ISO_TILE_SIZE = 60.0;
-const int ISO_TILE_PIXEL_W = 60;
-const int ISO_TILE_PIXEL_H = 30;
-const double ONE_RAD = M_PI / 180.0;
+RA2_GEOM_CONST double ISO_TILE_SIZE = 60.0;
+RA2_GEOM_CONST int ISO_TILE_PIXEL_W = 60;
+RA2_GEOM_CONST int ISO_TILE_PIXEL_H = 30;
+RA2_GEOM_CONST double ONE_RAD = M_PI / 180.0;
 
-const double CELL_LEPTON_DIAG = fastmath::sqrt(pow((double)CELL_LEPTON_H, 2) * 2);
-const double LEPTONS_PER_PIXEL = CELL_LEPTON_DIAG / ISO_TILE_SIZE;
-const double PIXELS_PER_LEPTON = 1.0 / LEPTONS_PER_PIXEL;
+RA2_GEOM_CONST double CELL_LEPTON_DIAG = fastmath::sqrt(pow((double)CELL_LEPTON_H, 2) * 2);
+RA2_GEOM_CONST double LEPTONS_PER_PIXEL = CELL_LEPTON_DIAG / ISO_TILE_SIZE;
+RA2_GEOM_CONST double PIXELS_PER_LEPTON = 1.0 / LEPTONS_PER_PIXEL;
 
-const double RAD_45 = ONE_RAD * 45;
-const double RAD_60 = ONE_RAD * 60;
-const double RAD_90 = ONE_RAD * 90;
+RA2_GEOM_CONST double RAD_45 = ONE_RAD * 45;
+RA2_GEOM_CONST double RAD_60 = ONE_RAD * 60;
+RA2_GEOM_CONST double RAD_90 = ONE_RAD * 90;
 
-const int LEVEL_LEPTON_H = (int)(fastmath::tan(RAD_90 - RAD_60) * CELL_LEPTON_DIAG * 0.5);
-const double CELL_SLOPE_ANGLE = fastmath::atan(LEVEL_LEPTON_H * (1 / (double)CELL_LEPTON_H));
-const double CELL_DIAG_SLOPE_ANGLE = fastmath::atan((LEVEL_LEPTON_H * 2) / CELL_LEPTON_DIAG);
-const int BRIDGE_LEPTON_HEIGHT = (int)((LEVEL_LEPTON_H * BRIDGE_CELL_HEIGHT) + 0.5);
+RA2_GEOM_CONST int LEVEL_LEPTON_H = (int)(fastmath::tan(RAD_90 - RAD_60) * CELL_LEPTON_DIAG * 0.5);
+RA2_GEOM_CONST double CELL_SLOPE_ANGLE = fastmath::atan(LEVEL_LEPTON_H * (1 / (double)CELL_LEPTON_H));
+RA2_GEOM_CONST double CELL_DIAG_SLOPE_ANGLE = fastmath::atan((LEVEL_LEPTON_H * 2) / CELL_LEPTON_DIAG);
+RA2_GEOM_CONST int BRIDGE_LEPTON_HEIGHT = (int)((LEVEL_LEPTON_H * BRIDGE_CELL_HEIGHT) + 0.5);
 
-const Cell CELL_NONE(0, 0);
-const Coord COORD_NONE(0, 0, 0);
-const Coord CELL_CENTER_COORD(CELL_LEPTON_W / 2, CELL_LEPTON_H / 2, 0);
+RA2_GEOM_CONST Cell CELL_NONE(0, 0);
+RA2_GEOM_CONST Coord COORD_NONE(0, 0, 0);
+RA2_GEOM_CONST Coord CELL_CENTER_COORD(CELL_LEPTON_W / 2, CELL_LEPTON_H / 2, 0);
+
+#undef RA2_GEOM_CONST

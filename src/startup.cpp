@@ -611,6 +611,14 @@ static void Read_Setup_Options(RawFileClass *config_file)
 	}
 }
 
+static void Run_Main_Game_SEH(int argc, char **argv)
+{
+	__try {
+		DebugString("Main_Game\n");
+		Main_Game(argc, argv);
+	} __except(Exception_Handler(GetExceptionCode(), GetExceptionInformation())) {}
+}
+
 // FUNCTION: GAMEMD 0x006BB9A0
 int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int command_show)
 {
@@ -917,10 +925,7 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 		if (NoExceptionHandler) {
 			Main_Game(argc, argv);
 		} else {
-			__try {
-				DebugString("Main_Game\n");
-				Main_Game(argc, argv);
-			} __except(Exception_Handler(GetExceptionCode(), GetExceptionInformation())) {}
+			Run_Main_Game_SEH(argc, argv);
 			SetUnhandledExceptionFilter((LPTOP_LEVEL_EXCEPTION_FILTER)&Top_Level_Exception_Filter);
 		}
 		Hide_Mouse();

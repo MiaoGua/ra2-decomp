@@ -4,6 +4,7 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#include <stdlib.h>
 #include "rect.h"
 #include "geometry.h"
 #include "astar.h"
@@ -97,7 +98,6 @@ void __cdecl DebugString(char const * format, ...);
 
 unsigned int Pick_Random_UInt(unsigned int minval, unsigned int maxval);
 
-extern int Map_CellRingFirstIndex[];
 // Cumulative cell counts for rings 0 through 11 of CellSpreadTable.
 int const MapClass::RadiusCount[12] = {
 	1, 9, 21, 37, 61, 89, 121, 161, 205, 253, 309, 369
@@ -940,7 +940,7 @@ static inline void Reveal_Radius(int & height, int & radius, int const * radius_
 base:
 		radius = radius_count[radius];
 	} else {
-		radius = radius_count[radius] - Map_CellRingFirstIndex[height];
+		radius = radius_count[radius] - radius_count[height - 1];
 	}
 }
 
@@ -956,7 +956,7 @@ void MapClass::RevealArea3(Coord const & coord, int height, int radius, int skip
 		Cell center = c.As_Cell();
 		Cell const * ptr = Unsorted::CellSpreadTable;
 		if (height != 0) {
-			ptr = &Unsorted::CellSpreadTable[Map_CellRingFirstIndex[height]];
+			ptr = &Unsorted::CellSpreadTable[RadiusCount[height - 1]];
 		}
 		while (radius--) {
 			Cell cell = *ptr++ + center;
@@ -2887,7 +2887,7 @@ Cell MapClass::Nearby_Location(Cell const &cell, SpeedType speed, int zone, MZon
 				    ((MapClass *)this)
 				        ->Is_Clear_To_Move(newcell, dimensions.X, dimensions.Y, speed, zone, check, -1, checkbridge,
 				                           checkoverlay)) {
-					if (!checkheight || abs(height - 4 * cellptr->IsUnderBridge - cellptr->Height) < 2) {
+					if (!checkheight || abs((int)(height - 4 * cellptr->IsUnderBridge - cellptr->Height)) < 2) {
 						if ((!checkburrow || cellptr->Can_Burrow_Here()) &&
 						    (allowunderbridge || !cellptr->IsUnderBridge)) {
 							if (!buildable || ((MapClass *)this)->Is_Area_Available(area, -1)) {
@@ -2916,7 +2916,7 @@ Cell MapClass::Nearby_Location(Cell const &cell, SpeedType speed, int zone, MZon
 				    ((MapClass *)this)
 				        ->Is_Clear_To_Move(newcell, dimensions.X, dimensions.Y, speed, zone, check, -1, checkbridge,
 				                           checkoverlay)) {
-					if (!checkheight || abs(height - 4 * cellptr->IsUnderBridge - cellptr->Height) < 2) {
+					if (!checkheight || abs((int)(height - 4 * cellptr->IsUnderBridge - cellptr->Height)) < 2) {
 						if ((!checkburrow || cellptr->Can_Burrow_Here()) &&
 						    (allowunderbridge || !cellptr->IsUnderBridge)) {
 							if (!buildable || ((MapClass *)this)->Is_Area_Available(area, -1)) {
@@ -2952,7 +2952,7 @@ Cell MapClass::Nearby_Location(Cell const &cell, SpeedType speed, int zone, MZon
 				    ((MapClass *)this)
 				        ->Is_Clear_To_Move(newcell, dimensions.X, dimensions.Y, speed, zone, check, -1, checkbridge,
 				                           checkoverlay)) {
-					if (!checkheight || abs(height - 4 * cellptr->IsUnderBridge - cellptr->Height) < 2) {
+					if (!checkheight || abs((int)(height - 4 * cellptr->IsUnderBridge - cellptr->Height)) < 2) {
 						if ((!checkburrow || cellptr->Can_Burrow_Here()) &&
 						    (allowunderbridge || !cellptr->IsUnderBridge)) {
 							if (!buildable || ((MapClass *)this)->Is_Area_Available(area, -1)) {
@@ -2978,7 +2978,7 @@ Cell MapClass::Nearby_Location(Cell const &cell, SpeedType speed, int zone, MZon
 			if (In_Local_Radar(cellptr, true) && ((MapClass *)this)
 			                                         ->Is_Clear_To_Move(newcell, dimensions.X, dimensions.Y, speed,
 			                                                            zone, check, -1, checkbridge, checkoverlay)) {
-				if (!checkheight || abs(height - 4 * cellptr->IsUnderBridge - cellptr->Height) < 2) {
+				if (!checkheight || abs((int)(height - 4 * cellptr->IsUnderBridge - cellptr->Height)) < 2) {
 					if ((!checkburrow || cellptr->Can_Burrow_Here()) && (allowunderbridge || !cellptr->IsUnderBridge)) {
 						if (!buildable || ((MapClass *)this)->Is_Area_Available(area, -1)) {
 							candidates[count++] = newcell;
@@ -11250,6 +11250,9 @@ template class DynamicVectorClass<HashObject<unsigned int, SubzoneConnectionStru
 
 // TEMPLATE: GAMEMD 0x00589E20
 // ?Add_Object@?$HashTableClass@IUSubzoneConnectionStruct@@@@QAE_NHABU?$HashObject@IUSubzoneConnectionStruct@@@@@Z
+#ifdef RA2_MODERN_BUILD
+template bool HashTableClass<unsigned int, SubzoneConnectionStruct>::Add_Object(int bucket_index, ObjectType const & object);
+#else
 bool HashTableClass<unsigned int, SubzoneConnectionStruct>::Add_Object(int bucket_index, ObjectType const & object)
 {
 	BucketType & bucket = Buckets[bucket_index];
@@ -11264,6 +11267,7 @@ bool HashTableClass<unsigned int, SubzoneConnectionStruct>::Add_Object(int bucke
 	bucket.Add(object);
 	return(true);
 }
+#endif
 
 // TEMPLATE: GAMEMD 0x00589EB0
 // ??8?$VectorClass@W4PassabilityType@@@@UBE_NABV0@@Z

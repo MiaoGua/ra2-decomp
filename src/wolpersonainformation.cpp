@@ -24,7 +24,11 @@
 namespace fastmath { double __cdecl sqrt(double x); double __cdecl tan(double x); double __cdecl atan(double x); }
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
 char * __fastcall Wide_To_Narrow(wchar_t const * text);
+#ifdef RA2_MODERN_BUILD
+#include <wchar.h>
+#else
 extern "C" wchar_t * __cdecl wcsstr(wchar_t const *, wchar_t const *);
+#endif
 void __fastcall Localize_Profile_Date(Wstring * from, WideWstring * to);
 
 // SYNTHETIC: GAMEMD 0x007784F0 SYMBOL

@@ -11,6 +11,8 @@
 #include "wwfile.h"
 #include "voxel.hh"
 #include "voc.h"
+#include "vox.h"
+#include "vector.h"
 #include "audioctl.h"
 #include <windows.h>
 #include <stdio.h>
@@ -237,10 +239,7 @@ extern int MotLib_TestSpeechIndex;
 extern int MotLib_TestStreamCount;
 extern int MotLib_TestSpeechPriority;
 extern int MotLib_NKeyToggle;
-extern int Vox_ArrayCount;
-extern DebugPage * MotLib_AKeyPage;
-extern DebugPage * MotLib_MKeyPage;
-extern DebugPage * MotLib_IKeyPage;
+extern DynamicVectorClass<VoxClass *> VoxArray;
 extern void __fastcall DebugPage_Reset_Out_Of_Line(DebugPage * page);
 extern void __fastcall VoxClass_PlayIndex(int index, int a, int b);
 struct AudioStreamer;
@@ -286,7 +285,7 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			return FALSE;
 		case 'Q':
 		case 'q':
-			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= Vox_ArrayCount) {
+			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= VoxArray.Count()) {
 				MotLib_TestSpeechIndex = 0;
 			}
 			VoxClass_PlayIndex(MotLib_TestSpeechIndex, 1, MotLib_TestSpeechPriority);
@@ -294,7 +293,7 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			return FALSE;
 		case 'W':
 		case 'w':
-			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= Vox_ArrayCount) {
+			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= VoxArray.Count()) {
 				MotLib_TestSpeechIndex = 0;
 			}
 			VoxClass_PlayIndex(MotLib_TestSpeechIndex, 0, MotLib_TestSpeechPriority);
@@ -302,7 +301,7 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			return FALSE;
 		case 'E':
 		case 'e':
-			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= Vox_ArrayCount) {
+			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= VoxArray.Count()) {
 				MotLib_TestSpeechIndex = 0;
 			}
 			VoxClass_PlayIndex(MotLib_TestSpeechIndex, 2, MotLib_TestSpeechPriority);
@@ -310,7 +309,7 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			return FALSE;
 		case 'O':
 		case 'o':
-			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= Vox_ArrayCount) {
+			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= VoxArray.Count()) {
 				MotLib_TestSpeechIndex = 0;
 			}
 			VoxClass_PlayIndex(MotLib_TestSpeechIndex, -1, -1);
@@ -359,19 +358,19 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			return FALSE;
 		case 'A':
 		case 'a':
-			MotLib_CurrentMonoPage = MotLib_AKeyPage;
+			MotLib_CurrentMonoPage = MonoPages[5];
 			DebugPage_Reset_Out_Of_Line(MotLib_CurrentMonoPage);
 			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;
 		case 'I':
 		case 'i':
-			MotLib_CurrentMonoPage = MotLib_IKeyPage;
+			MotLib_CurrentMonoPage = MonoPages[7];
 			DebugPage_Reset_Out_Of_Line(MotLib_CurrentMonoPage);
 			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;
 		case 'M':
 		case 'm':
-			MotLib_CurrentMonoPage = MotLib_MKeyPage;
+			MotLib_CurrentMonoPage = MonoPages[6];
 			DebugPage_Reset_Out_Of_Line(MotLib_CurrentMonoPage);
 			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;

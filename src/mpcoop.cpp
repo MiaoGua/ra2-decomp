@@ -75,9 +75,6 @@ void __cdecl DebugString(char const * format, ...);
 void __fastcall SendPublicGameopts(char const * text);
 void __fastcall Set_Scenario_Info_From_Index_Out_Of_Line(int slot);
 int __fastcall RandomMapWaypointCount(int value);
-extern struct PendingStruct { int Ptr; int Type; int House; } MP_PendingBuildingPlacement;
-extern int Map_PendingObjectType;
-extern int Map_PendingHouseID;
 void __fastcall Next_Map(CoopCampaignClass * camp);
 void Init_Random(void);
 
@@ -1233,9 +1230,9 @@ void MPCooperative::OnGameEnd(bool playerWon)
 	GameSpeed = Session.Options.GameSpeed;
 	Session.MultiplayerObserver = 0;
 	Map.Set_Cursor_Shape(NULL);
-	MP_PendingBuildingPlacement.Ptr = 0;
-	Map_PendingObjectType = 0;
-	Map_PendingHouseID = -1;
+	Map.PendingObjectPtr = NULL;
+	Map.PendingObject = NULL;
+	Map.PendingHouse = (HousesType)-1;
 	for (int n = 0; n < 4; n++) {
 		Session.Score[n].Kills[Session.CurGame] = -1;
 	}
@@ -1588,7 +1585,6 @@ extern char WestwoodOnline_LoginName[];
 extern int WestwoodOnline_PingTimes[];
 extern unsigned char WestwoodOnline_Clan1_Players;
 extern unsigned char WestwoodOnline_Clan2_Players;
-extern ConnectionClass *IPX_LobbyChannel;
 #include "ownertalk.h"
 void __fastcall PregameSetup(void);
 #include "_tooltip.h"
@@ -1738,7 +1734,7 @@ void MPCooperative::SetupRematch(void)
 		Ipx.Delete_Connection(Ipx.Connection_ID(0));
 	}
 	if (Session.ViaPacketRouter) {
-		if (IPX_LobbyChannel) {
+		if (Ipx.LobbyChannel) {
 			OwnerTalk.Send_Shutdown();
 		}
 		Session.ViaPacketRouter = 0;

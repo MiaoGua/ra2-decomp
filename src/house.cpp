@@ -88,9 +88,8 @@
 extern DynamicVectorClass<FootClass *> Feet;
 #define Foots Feet
 extern DynamicVectorClass<FactoryClass *> Factories;
-namespace Unsorted { extern int CurrentFrame; extern int MuteSWLaunches; extern Cell CellSpreadTable[]; extern bool SWAllowed; extern bool ArmageddonMode; }
+namespace Unsorted { extern int CurrentFrame; extern Cell CellSpreadTable[]; extern bool ArmageddonMode; }
 extern HouseClass * ObserverHouse;
-extern int House_JuicyTargetSearchCellCount;
 ThreatType __fastcall Threat_From_Quarry(QuarryType quarry);
 
 // IHouse interface identifier from the MIDL-generated ihouse_i.c.
@@ -897,7 +896,7 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 
 		if (ttype->ForbiddenHouses != -1 && ((1 << Class->House) & ttype->ForbiddenHouses)) return(0);
 
-		if (!Unsorted::SWAllowed && ttype->Fetch_RTTI() == RTTI_BUILDINGTYPE) {
+		if (!Session.Options.SWAllowed && ttype->Fetch_RTTI() == RTTI_BUILDINGTYPE) {
 			BuildingTypeClass const * btype = (BuildingTypeClass const *)ttype;
 			if (btype->SuperWeapon != -1) {
 				bool listed = false;
@@ -1146,7 +1145,7 @@ void HouseClass::AI()
 		RecalcRadar = true;
 	}
 	if (RecalcRadar) {
-		if (Unsorted::MuteSWLaunches == 0)
+		if (Session.MultiplayerObserver == 0)
 			Recalc_Radar_Availability();
 		Recalc_Spy_Satellite();
 	}
@@ -1650,7 +1649,7 @@ void HouseClass::Make_Ally(HouseClass * house, bool announce)
 
 				if (announce) {
 					if (house->Is_Ally(this)) {
-						if (!Unsorted::MuteSWLaunches) {
+						if (!Session.MultiplayerObserver) {
 							if (PlayerPtr->Is_Ally(house) && PlayerPtr->Is_Ally(this)) {
 								VoxClass::Play("EVA_AllianceFormed", -1, -1);
 							} else {
@@ -2343,30 +2342,23 @@ void HouseClass::Just_Built(TechnoClass * product)
 	IsRecalcNeeded = true;
 }
 
-extern struct PendingStruct { int Ptr; int Type; int House; } MP_PendingBuildingPlacement;
-#define Map_PendingObjectType MP_PendingBuildingPlacement.Type
-#define Map_PendingHouseID MP_PendingBuildingPlacement.House
 extern DynamicVectorClass<TriggerClass *> Triggers;
-extern bool Map_PowerToggleMode;
-extern bool Map_PlanningMode;
-extern bool Map_PlaceBeaconMode;
-extern int CurrentSWType;
 void __fastcall Unselect_All(void);
 
 // FUNCTION: GAMEMD 0x004FB840
 bool HouseClass::Manual_Place(BuildingClass * builder, BuildingClass * object)
 {
-	if (this == PlayerPtr && !Map_PendingObjectType && builder && object) {
+	if (this == PlayerPtr && !Map.PendingObject && builder && object) {
 		Unselect_All();
 		Map.Repair_Mode_Control(0);
 		Map.Sell_Mode_Control(0);
-		Map_PowerToggleMode = false;
-		Map_PlanningMode = false;
-		Map_PlaceBeaconMode = false;
-		CurrentSWType = -1;
-		Map_PendingObjectType = (int)object->Class;
-		MP_PendingBuildingPlacement.Ptr = (int)object;
-		Map_PendingHouseID = HeapID;
+		Map.IsPowerMode = false;
+		Map.IsWaypointMode = false;
+		Map.PlaceBeaconMode = false;
+		Map.IsTargettingMode = (SuperWeaponType)-1;
+		Map.PendingObject = object->Class;
+		Map.PendingObjectPtr = object;
+		Map.PendingHouse = (HousesType)HeapID;
 		Map.Set_Cursor_Shape(object->Occupy_List(true));
 		Map.Set_Cursor_Pos(builder->Get_Cell());
 		builder->Mark(MARK_CHANGE);
@@ -2567,7 +2559,6 @@ bool HouseClass::Flag_Attach(UnitClass * object, bool set_home)
 }
 
 extern BeaconManagerClass BeaconManager;
-extern bool Map_ThumbActive;
 extern bool House_RestoreThumbAfterDefeat;
 void __fastcall Planning_End(void);
 void __cdecl DebugString(char const * format, ...);
@@ -2608,7 +2599,7 @@ void HouseClass::MPlayer_Defeated(void)
 
 	if (PlayerPtr == this) {
 		BeaconManager.DeleteAllBeacons(PlayerPtr->HeapID);
-		if (Map_ThumbActive) {
+		if (Map.ThumbActive) {
 			Map.Close_Thumb();
 			House_RestoreThumbAfterDefeat = true;
 		} else {
@@ -2616,7 +2607,7 @@ void HouseClass::MPlayer_Defeated(void)
 		}
 		Planning_End();
 		Map.Place_Beacon_Mode_Control(0);
-		Unsorted::MuteSWLaunches = 1;
+		Session.MultiplayerObserver = 1;
 		Map.Reveal_The_Map(this);
 		Map.Toggle_Radar(true);
 		HiddenSurface->Fill(0);
@@ -2821,7 +2812,7 @@ bool HouseClass::Flag_To_Win(bool silent)
 		if (!silent) {
 			BorrowedTime = int(TICKS_PER_MINUTE * Rule->SavourDelay);
 			if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
-				int time = Frame + MAX(BorrowedTime, (int)Session.MaxAhead);
+				int time = Frame + MAX((int)BorrowedTime, (int)Session.MaxAhead);
 				BorrowedTime = 10 * ((time + 9) / 10) - Frame;
 			}
 			DebugString("Frame %d, BorrowedTime == %d\n", Frame, (int)BorrowedTime);
@@ -2849,7 +2840,7 @@ bool HouseClass::Flag_To_Lose(bool silent)
 		if (!silent) {
 			BorrowedTime = int(TICKS_PER_MINUTE * Rule->SavourDelay);
 			if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
-				int time = Frame + MAX(BorrowedTime, (int)Session.MaxAhead);
+				int time = Frame + MAX((int)BorrowedTime, (int)Session.MaxAhead);
 				BorrowedTime = 10 * ((time + 9) / 10) - Frame;
 			}
 			DebugString("Frame %d, BorrowedTime == %d\n", Frame, (int)BorrowedTime);
@@ -3869,7 +3860,7 @@ AbstractClass * HouseClass::Find_Juicy_Target(Coord const & coord) const
 	UnitClass * best = 0;
 	int value = 0;
 	Cell center = coord.As_Cell();
-	int left = House_JuicyTargetSearchCellCount;
+	int left = MapClass::RadiusCount[11];
 
 	if (left > 0) {
 		Cell const * ptr = Unsorted::CellSpreadTable;
@@ -4197,7 +4188,7 @@ HRESULT STDMETHODCALLTYPE HouseClass::All_To_Hunt(void)
 		if (this == techno->House && techno->IsDown && !techno->IsInLimbo) {
 			if (techno->MindControlledByAUnit && techno->Techno_Type_Class()->IsInsignificant && !IsHuman) {
 				int damage = techno->Techno_Type_Class()->MaxStrength;
-				techno->Take_Damage(damage, 0, Rule->C4Warhead, NULL, true, true, false);
+				techno->Take_Damage(damage, 0, Rule->C4Warhead, NULL, true, true, NULL);
 			} else if (techno) {
 				bool foot = techno->Is_Foot();
 				if (foot) {
@@ -7435,7 +7426,7 @@ void HouseClass::Update_Present_Super_Weapons(void)
 				}
 
 				if (SuperWeapon[s]->Class->DisableableFromShell &&
-					!Unsorted::SWAllowed) {
+					!Session.Options.SWAllowed) {
 					present = false;
 				}
 
@@ -7454,16 +7445,16 @@ void HouseClass::Update_Present_Super_Weapons(void)
 					if (present && !enabled && SuperWeapon[s]->Is_Powered() &&
 						SuperWeapon[s]->SetOnHold(true)) {
 						if (player) {
-							if (CurrentSWType == s) {
-								CurrentSWType = -1;
+							if ((int)Map.IsTargettingMode == s) {
+								Map.IsTargettingMode = (SuperWeaponType)-1;
 							}
 							Map.RepaintSidebar(tab);
 						}
 						Production_Status_Changed();
 					} else if (present && enabled && SuperWeapon[s]->SetOnHold(false)) {
 						if (player) {
-							if (CurrentSWType == s) {
-								CurrentSWType = -1;
+							if ((int)Map.IsTargettingMode == s) {
+								Map.IsTargettingMode = (SuperWeaponType)-1;
 							}
 							Map.RepaintSidebar(tab);
 						}
@@ -7472,8 +7463,8 @@ void HouseClass::Update_Present_Super_Weapons(void)
 				}
 				if (!present && SuperWeapon[s]->Lose() && PlayerPtr != NULL) {
 					if (player) {
-						if (CurrentSWType == s) {
-							CurrentSWType = -1;
+						if ((int)Map.IsTargettingMode == s) {
+							Map.IsTargettingMode = (SuperWeaponType)-1;
 						}
 						Map.RepaintSidebar(tab);
 					}
@@ -7507,7 +7498,7 @@ void HouseClass::AISupers(void)
 						if (found) break;
 					}
 				}
-				if (SuperWeapon[s]->Class->DisableableFromShell && !Unsorted::SWAllowed) continue;
+				if (SuperWeapon[s]->Class->DisableableFromShell && !Session.Options.SWAllowed) continue;
 				if (found) {
 					SuperWeapon[s]->Grant(false, this == PlayerPtr, Power_Fraction() < 1.0);
 					if (this == PlayerPtr) {
@@ -8470,7 +8461,7 @@ SourceType HouseClass::Update_Base_Edge(BuildingClass * building)
 // FUNCTION: GAMEMD 0x0050DEF0
 Cell HouseClass::Get_Base_Center(void) const
 {
-	if ((TPoint2D<short> const &)BaseCenter == CELL_NONE) {
+	if (BaseCenter == CELL_NONE) {
 		return(BaseSpawnCell);
 	}
 	return(BaseCenter);
@@ -8481,7 +8472,7 @@ Coord HouseClass::Base_Center_Coord(void) const
 {
 	Cell base;
 	base = Get_Base_Center();
-	if ((TPoint2D<short> const &)base == CELL_NONE) {
+	if (base == CELL_NONE) {
 		return(COORD_NONE);
 	}
 	return(Map[base].Center_Coord());

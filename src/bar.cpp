@@ -14,9 +14,11 @@
 #include <math.h>
 #include "rect.h"
 
+#ifndef RA2_MODERN_BUILD
 extern int Cell_CenterCoordX;
 extern int Cell_CenterCoordY;
 extern int Cell_CenterCoordZ;
+#endif
 
 // SYNTHETIC: GAMEMD 0x0042E090 SYMBOL
 // _$E2
@@ -112,9 +114,11 @@ void ProgressBarClass::Redraw(void) const
 // ??0?$TRect@H@@QAE@HHHH@Z
 template class TRect<int>;
 
+#ifndef RA2_MODERN_BUILD
 void Reset_Bar_View(void)
 {
 	Cell_CenterCoordZ = 0;
 	Cell_CenterCoordX = 0x80;
 	Cell_CenterCoordY = 0x80;
 }
+#endif

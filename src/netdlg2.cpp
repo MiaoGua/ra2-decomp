@@ -1348,7 +1348,7 @@ namespace OwnerDraw {
 	void __fastcall Paint(HWND window);
 	char const * __fastcall GetTooltipStringLabel(HWND dialog, HWND control);
 }
-namespace Game { extern int ObserverMode; extern int PlayerColor; }
+namespace Game { extern int ObserverMode; }
 void __fastcall DrawPendingCloseAnimation(HWND window);
 void __fastcall NotifyCustomTextChildrenTransitionComplete(HWND window);
 void __fastcall Update_Observer_Buttons(HWND window);
@@ -1380,7 +1380,7 @@ BOOL CALLBACK MPlayer_Game_List_Dialog_Proc(HWND window, UINT message, WPARAM wp
 		Session.Options.ScenarioDescription[0] = 0;
 		int color = Session.Color;
 		int color2 = Session.Color2;
-		Game::PlayerColor = color;
+		Session.PrefColor = color;
 		Session.ColorIdx = color2;
 
 		Clear_Vector(&Session.Games);

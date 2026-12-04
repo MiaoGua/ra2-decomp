@@ -79,8 +79,8 @@ extern BeaconManagerClass BeaconManager;
 
 void __fastcall Audio_Update(void);
 struct CallBackObject { virtual void V0(); virtual void V1(); virtual void V2(); };
-extern CallBackObject ** Global_IngameMovieItems;
-extern int Global_IngameMovieCount;
+class MovieHandle;
+extern DynamicVectorClass<MovieHandle *> IngameVQ;
 extern bool g_ConnectionLost;
 extern int g_SuspendChatPump;
 extern time_t Conquer_LastMessagePumpTime;
@@ -401,8 +401,8 @@ void Serial_Call_Back(void)
 void Call_Back(void)
 {
 	Audio_Update();
-	if (Global_IngameMovieCount > 0 && Global_IngameMovieItems[0] != NULL) {
-		Global_IngameMovieItems[0]->V2();
+	if (IngameVQ.Count() > 0 && IngameVQ[0] != NULL) {
+		((CallBackObject *)IngameVQ[0])->V2();
 	}
 
 	if (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) {

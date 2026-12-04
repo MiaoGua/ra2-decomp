@@ -76,7 +76,7 @@ TechnoList * UICmd_TypeSelectList;
 extern HouseClass * PlayerPtr;
 extern QueueClass<EventClass, 128> OutList;
 int UICmd_LastCheerFrame = -100;
-namespace Unsorted { extern int MuteSWLaunches; extern int CurrentFrame; }
+namespace Unsorted { extern int CurrentFrame; }
 bool Planning_Active(void);
 void Planning_Refuse_No_Guard_Area(void);
 int UICmd_LastGroupSelectTime = -100;
@@ -88,7 +88,6 @@ namespace Unsorted { extern bool MoveFeedback; }
 extern Coord UICmd_NoCoord;
 extern Coord UICmd_CellCenterCoord;
 extern Cell UICmd_NoCell;
-extern int Map_PendingObjectType;
 class PlanningNodeClass;
 PlanningNodeClass * Planning_Get_Highlighted_Node(void);
 void __fastcall Planning_Send_Node_Delete(PlanningNodeClass * node);
@@ -290,7 +289,7 @@ void CommandStop(void)
 // FUNCTION: GAMEMD 0x00730F30
 void CommandAllCheer(void)
 {
-	if (!Unsorted::MuteSWLaunches && Rule->MaximumCheerRate + UICmd_LastCheerFrame < Unsorted::CurrentFrame) {
+	if (!Session.MultiplayerObserver && Rule->MaximumCheerRate + UICmd_LastCheerFrame < Unsorted::CurrentFrame) {
 		OutList.Add(EventClass(PlayerPtr->HeapID, (unsigned char)EventClass::ALL_CHEER));
 		UICmd_LastCheerFrame = Unsorted::CurrentFrame;
 	}
@@ -487,7 +486,7 @@ place:
 	} else if (!(other == UICmd_NoCoord)) {
 		TacticalMap->Set_Tactical_Position(other);
 	}
-	if (Map_PendingObjectType) {
+	if (Map.PendingObject) {
 		Map.Set_Cursor_Pos(UICmd_NoCell);
 	}
 	Map.Set_To_Follow(NULL);
@@ -526,7 +525,7 @@ void Delete_Command(void)
 // FUNCTION: GAMEMD 0x00731A30
 void Command_Beacon(void)
 {
-	if (!Unsorted::MuteSWLaunches) {
+	if (!Session.MultiplayerObserver) {
 		Map.Place_Beacon_Mode_Control(-1);
 	}
 }
@@ -534,7 +533,7 @@ void Command_Beacon(void)
 // FUNCTION: GAMEMD 0x00731A50
 void __fastcall Command_Planning_Mode_On(bool flag)
 {
-	if (!Unsorted::MuteSWLaunches) {
+	if (!Session.MultiplayerObserver) {
 		Planning_Begin();
 		Planning_Intro(flag, true);
 	}
@@ -544,7 +543,7 @@ void __fastcall Command_Planning_Mode_On(bool flag)
 void __fastcall Command_Planning_Mode_Off(bool flag)
 {
 	Planning_End();
-	if (!Unsorted::MuteSWLaunches) {
+	if (!Session.MultiplayerObserver) {
 		Planning_Intro(flag, false);
 	}
 }
@@ -673,7 +672,6 @@ wchar_t * __fastcall FormatSelectionScopeMessage(wchar_t * buffer)
 }
 
 
-extern int UICmd_CurrentObjectCount;
 unsigned char __fastcall Is_Techno(ObjectClass * object);
 bool __fastcall Is_Owned_Active(TechnoClass * techno, int unused);
 int __fastcall Is_Selectable_Combatant_Out_Of_Line(TechnoClass * techno, int unused);
@@ -738,7 +736,7 @@ TechnoList * __fastcall Collect_Visible(bool (__fastcall * test)(TechnoClass *, 
 TechnoList * Collect_Selected(void)
 {
 	TechnoList * result = new TechnoList;
-	int count = UICmd_CurrentObjectCount;
+	int count = CurrentObject.Count();
 	for (int i = 0; i < count; i++) {
 		ObjectClass * object = CurrentObject[i];
 		if (object && object->Is_Techno()) {
@@ -830,7 +828,7 @@ static bool __fastcall Is_Unselected_Combatant(TechnoClass * techno, int)
 void __fastcall SelectCombatants(bool clear)
 {
 	wchar_t text[256];
-	if (Unsorted::MuteSWLaunches) {
+	if (Session.MultiplayerObserver) {
 		return;
 	}
 	Unselect_Nonplayer_Object(TacticalMap);
@@ -992,7 +990,7 @@ static bool __fastcall Named_Selection_Test(TechnoClass * techno, int context)
 void __fastcall SelectMatchingTypes(void)
 {
 	wchar_t text[256];
-	if (Unsorted::MuteSWLaunches) {
+	if (Session.MultiplayerObserver) {
 		return;
 	}
 	Unselect_Nonplayer_Object(TacticalMap);
@@ -1101,7 +1099,7 @@ static inline bool Add_Name(NameList * list, char const * name)
 NameList * CollectSelectedTypeNames(void)
 {
 	NameList * list = new NameList(0, NULL);
-	int count = UICmd_CurrentObjectCount;
+	int count = CurrentObject.Count();
 	for (int i = 0; i < count; i++) {
 		ObjectClass * object = CurrentObject[i];
 		if (Add_Name(list, object->Class_Of()->IniName)) {
@@ -1436,7 +1434,7 @@ wchar_t const * __fastcall GetVeterancySelectionLabel(int level);
 void __fastcall CycleSelectionByHealth(bool redraw)
 {
 	wchar_t text[256];
-	if (Unsorted::MuteSWLaunches) return;
+	if (Session.MultiplayerObserver) return;
 	int status;
 	if (Unsorted::NavCycleMode != 3) {
 		Refresh_Type_Select_List();
@@ -1476,7 +1474,7 @@ void __fastcall CycleSelectionByHealth(bool redraw)
 void __fastcall CycleSelectionByVeterancy(bool redraw)
 {
 	wchar_t text[256];
-	if (Unsorted::MuteSWLaunches) return;
+	if (Session.MultiplayerObserver) return;
 	int status;
 	if (Unsorted::NavCycleMode != 4) {
 		Refresh_Type_Select_List();
@@ -1519,7 +1517,7 @@ char UICmd_LastCostCycleTypeName[100];
 void __fastcall CycleSelectionByTypeCost(bool redraw)
 {
 	wchar_t text[256];
-	if (Unsorted::MuteSWLaunches) return;
+	if (Session.MultiplayerObserver) return;
 	int cost;
 	char * type;
 	if (Unsorted::NavCycleMode != 5) {

@@ -12,6 +12,9 @@ class WideWstring
 		WideWstring(void);
 		WideWstring(WideWstring const & other);
 		WideWstring(wchar_t const * string);
+#ifdef RA2_MODERN_BUILD
+		WideWstring(unsigned short const * string) : WideWstring((wchar_t const *)string) {}
+#endif
 		~WideWstring(void);
 
 		wchar_t *		get(void) const;

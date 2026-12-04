@@ -275,7 +275,6 @@ void GScreenClass::Blit_Display(void)
 	}
 }
 
-extern bool GScreen_BlitTabBar;
 extern bool TacticalActive;
 extern Rect * Shell_TacticalCommandBarRect;
 
@@ -361,7 +360,7 @@ void __fastcall Update_Visible_Surface(bool flip_mouse, Surface *surface, Rect *
 
 	if (TacticalActive) {
 		bool showing = ToolTips != NULL && ToolTips->IsToolTipShowing();
-		if (!GScreen_BlitTabBar && Map.ScreenY == 0 && !showing) {
+		if (!Map.unknown_byte_5546 && Map.ScreenY == 0 && !showing) {
 			dest_rect.Height -= Shell_TacticalCommandBarRect->Height;
 			src_rect.Height -= Shell_TacticalCommandBarRect->Height;
 		}

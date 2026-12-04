@@ -251,9 +251,11 @@ int __fastcall Run_WOL_Frontend(bool first_time)
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 #include <atlbase.h>
 extern ATL::CComModule _Module;
 #include <atlcom.h>
+#endif
 
 // SYNTHETIC: GAMEMD 0x0077B620
 // ??_Estringdispid@CComTypeInfoHolder@ATL@@QAEPAXI@Z

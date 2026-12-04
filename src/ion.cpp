@@ -98,7 +98,7 @@ extern int Ion_BridgeLeptonHeight;
 extern int Ion_LevelLeptonHeight;
 extern Coord Ion_CoordNone;
 extern int Map_CellSpreadRadiusCounts[];
-namespace Unsorted { extern Cell CellSpreadTable[]; extern int CurrentFrame; extern int MuteSWLaunches; }
+namespace Unsorted { extern Cell CellSpreadTable[]; extern int CurrentFrame; }
 
 #include "ionblast.h"
 
@@ -358,7 +358,7 @@ void IonStormClass::Ion_Storm_Begin(int duration, int deferment, Cell cell, Hous
 	LightningStorm::Active = true;
 	for (int i = 0; i < Houses.Count(); i++) {
 		if (LightningStorm::Owner == NULL || !LightningStorm::Owner->Is_Ally(Houses[i])) {
-			if (!Houses[i]->IsDefeated && !Unsorted::MuteSWLaunches) {
+			if (!Houses[i]->IsDefeated && !Session.MultiplayerObserver) {
 				Houses[i]->Create_Radar_Outage(duration);
 			}
 		}

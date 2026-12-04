@@ -277,7 +277,8 @@ int FirewallHelperClass::Detect(bool * detected)
 		return(1);
 	}
 
-	for (int i = 0; i < num_mangler_addresses; i++) {
+	int i;
+	for (i = 0; i < num_mangler_addresses; i++) {
 		NetNodeType addr;
 		memcpy(addr, &mangler_addresses[i][0], 4);
 		manglers[i].Set_Node(addr);

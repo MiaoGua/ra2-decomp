@@ -54,8 +54,6 @@
 // _$E121
 
 extern bool GScreen_MovieAudioSuspended;
-extern int Radar_MovieOriginX;
-extern int Radar_MovieOriginY;
 extern void * AudioGroupAttribs1;
 extern void * AudioGroupAttribs2;
 
@@ -216,7 +214,7 @@ void __fastcall Play_Ingame_Movie(char const * name, bool loop)
 	if (Session.Type == GAME_NORMAL) {
 		MovieHandle * movie = OwnerDraw_InitMovieHandle(name, SidebarSurface, NULL);
 		if (movie != NULL) {
-			movie->SetPosition(Radar_MovieOriginX - 3, Radar_MovieOriginY - 1);
+			movie->SetPosition(Map.RadOffX - 3, Map.RadOffY - 1);
 			movie->InitSubtitles(Ingame_Movie_Subtitle);
 			movie->State = loop;
 			IngameVQ.Add(movie);
@@ -240,7 +238,7 @@ void __fastcall Play_Ingame_Movie(VQType vq, bool loop)
 		if (Session.Type == GAME_NORMAL) {
 			MovieHandle * movie = OwnerDraw_InitMovieHandle(name, SidebarSurface, NULL);
 			if (movie != NULL) {
-				movie->SetPosition(Radar_MovieOriginX - 3, Radar_MovieOriginY - 1);
+				movie->SetPosition(Map.RadOffX - 3, Map.RadOffY - 1);
 				movie->InitSubtitles(Ingame_Movie_Subtitle);
 				movie->State = loop;
 				IngameVQ.Add(movie);

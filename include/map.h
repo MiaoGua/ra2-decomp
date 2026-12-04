@@ -350,8 +350,13 @@ class MapClass: public GScreenClass
 		int MaxLevel;
 
 	protected:
-
+#ifdef RA2_MODERN_BUILD
+	public:
+#endif
 		static int const RadiusCount[12];
+#ifdef RA2_MODERN_BUILD
+	protected:
+#endif
 		static Cell const RadiusOffset[];
 		static Cell const OcclusionOffset[];
 

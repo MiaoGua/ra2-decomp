@@ -54,7 +54,6 @@
 #include "surface.h"
 #include "tactical.h"
 
-namespace Drawing { Rect __fastcall Intersect(Rect const & a, Rect const & b, int * x, int * y); }
 extern Tactical * TacticalMap;
 extern MouseClass Map;
 extern ShapeSet * BeaconArt;
@@ -150,7 +149,7 @@ void BeaconClass::Draw(Surface * surface, Rect bounds)
 	font->GetTextDimension(text, &width, &height, 200);
 	Rect box(pt.X - width / 2 - 4, pt.Y + 32, width + 8, height + 8);
 	RGBClass rgb = scheme->HSV;
-	Rect clip = Drawing::Intersect(box, bounds, 0, 0);
+	Rect clip = Intersect(box, bounds);
 	int color = DSurface::Build_Hicolor_Pixel(rgb);
 	surface->Fill_Rect(clip, 0);
 	surface->Draw_Rect(clip, color);
@@ -220,7 +219,7 @@ void BeaconClass::DrawRadar(Surface * surface, Rect bounds, bool toclear)
 	int w = BeaconManager.RadarBeaconSize.X;
 	int h = BeaconManager.RadarBeaconSize.Y;
 	Rect box(pt.X - w / 2, pt.Y - h / 2, w, h);
-	Map.LastDrawRect = Drawing::Intersect(Union(Map.LastDrawRect, box.Bias_To(Map.RadarRect)), Map.RadarRect, 0, 0);
+	Map.LastDrawRect = Intersect(Union(Map.LastDrawRect, box.Bias_To(Map.RadarRect)), Map.RadarRect);
 
 	for (int y = box.Y; y < box.Y + h; y++) {
 		for (int x = box.X; x < box.X + w; x++) {
@@ -456,7 +455,6 @@ BeaconClass * BeaconManagerClass::FindSelected(int house)
 	return 0;
 }
 
-extern Surface * Map_RadarSurface;
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
 extern char Global_EmptyString[];
 
@@ -497,7 +495,7 @@ void BeaconManagerClass::DeleteBeacon(int house, int id)
 		return;
 	}
 	if (beacon->IsActive && PlayerPtr->Is_Ally((HousesType)beaconhouse) && Houses[beacon->HouseID]->Is_Ally(PlayerPtr) && !Houses[beacon->HouseID]->IsDefeated) {
-		beacon->DrawRadar(Map_RadarSurface, Map_RadarSurface->Get_Rect(), true);
+		beacon->DrawRadar(Map.RadarSurface, Map.RadarSurface->Get_Rect(), true);
 	}
 	delete beacon;
 	for (k = 0; k < 3; k++) {

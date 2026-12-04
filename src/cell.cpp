@@ -6,6 +6,7 @@
 #define INCLUDE_COM
 #include "always.h"
 #include "geometry.h"
+#include "_theater.h"
 #include "cell.h"
 #include "lightstorm.h"
 #include "_alpha.h"
@@ -340,12 +341,6 @@ int CellClass::Preview_Cell_Color(unsigned char & unknown, bool terrainonly) con
 	return(((tile[0] << 16) | tile[1]));
 }
 
-struct Cell_TheaterRadarBrightnessEntry {
-	float Scale;
-	char Rest[0x6C];
-};
-extern Cell_TheaterRadarBrightnessEntry Cell_TheaterRadarTerrainBrightness[];
-
 // FUNCTION: GAMEMD 0x0047C060
 void CellClass::Cell_Color(RGBClass & lowcolor, RGBClass & highcolor) const
 {
@@ -418,7 +413,7 @@ void CellClass::Cell_Color(RGBClass & lowcolor, RGBClass & highcolor) const
 		IsoTileRecord const * record = set->Fetch_Record_Pointer_Unsafe(SubTile);
 		RGBClass color(record->LowColor.Red, record->LowColor.Green, record->LowColor.Blue);
 
-		color = RGBClass(NoInitClass()).Set(color, Cell_TheaterRadarTerrainBrightness[Scen->Theater].Scale);
+		color = RGBClass(NoInitClass()).Set(color, Theaters[Scen->Theater].RadarTerrainBrightness);
 
 		int red = color.Get_Red() >> 1;
 		int green = color.Get_Green() >> 1;

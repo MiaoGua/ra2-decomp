@@ -97,10 +97,6 @@ void __fastcall EndStaticSoundsAt(Coord const * coord, int mask);
 void __fastcall Play_Ingame_Movie(VQType movie, bool pause);
 
 extern Cell TAction_CellNone;
-extern struct PendingStruct { int Ptr; int Type; int House; } MP_PendingBuildingPlacement;
-extern bool Map_PowerToggleMode;
-extern bool Map_PlanningMode;
-extern bool Map_PlaceBeaconMode;
 void __fastcall Lock_Scenario_Input(void);
 extern DynamicVectorClass<TriggerClass *> Triggers;
 extern DynamicVectorClass<TagClass *> Tags;
@@ -1511,15 +1507,15 @@ bool TActionClass::TAction_ION_STORM_STOP(HouseClass * , ObjectClass * , Trigger
 // FUNCTION: GAMEMD 0x006E2660
 bool TActionClass::TAction_CLEAR_MODES(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
-	MP_PendingBuildingPlacement.Ptr = 0;
-	MP_PendingBuildingPlacement.Type = 0;
-	MP_PendingBuildingPlacement.House = -1;
+	Map.PendingObjectPtr = NULL;
+	Map.PendingObject = NULL;
+	Map.PendingHouse = (HousesType)-1;
 	Map.Set_Cursor_Shape(NULL);
 	Map.Repair_Mode_Control(0);
 	Map.Sell_Mode_Control(0);
-	Map_PowerToggleMode = false;
-	Map_PlanningMode = false;
-	Map_PlaceBeaconMode = false;
+	Map.IsPowerMode = false;
+	Map.IsWaypointMode = false;
+	Map.PlaceBeaconMode = false;
 	Lock_Scenario_Input();
 	return(true);
 }

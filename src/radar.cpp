@@ -69,7 +69,6 @@ extern const double Radar_ProjectionDiagonalCellSlopeAngle;
 extern const int Radar_BridgeLeptonHeight;
 extern int Radar_ButtonInputFlags;
 extern HouseClass * PlayerPtr;
-namespace Unsorted { extern int MuteSWLaunches; }
 inline bool RadarTrackingStruct::Use_Head(void) const { return(Object->House == PlayerPtr); }
 int __fastcall Vox_From_Name(char const * name);
 void __fastcall Set_Frame_Rate_Limit(int value);
@@ -228,11 +227,8 @@ extern void * OptionsButtonShape;
 extern bool IsBriefingButtonShapeLoaded;
 extern bool IsOptionsButtonShapeLoaded;
 extern Rect OptionsButtonRect;
-extern int Radar_ButtonX;
 extern int Radar_AnimationShape;
 
-extern int Display_TacticalRectWidth;
-extern int Global_IngameMovieCount;
 bool __fastcall Chrono_Effect_Overrides_Display(void);
 void __fastcall Remove_Speech_Hold(void);
 
@@ -345,7 +341,7 @@ void RadarClass::Init_For_House(void)
 		OptionsButtonRect.X = RadX + 86;
 	}
 	OptionsButtonRect.Y = BriefingButtonRect.Y;
-	Radar_ButtonX = RadHeight;
+	RadarButton.X = RadHeight;
 
 	BriefingButtonShape = FileSystem::LoadWholeFileEx(BriefingButtonShapeName, IsBriefingButtonShapeLoaded);
 	OptionsButtonShape = FileSystem::LoadWholeFileEx(OptionsButtonShapeName, IsOptionsButtonShapeLoaded);
@@ -387,8 +383,6 @@ void RadarClass::Init_IO(void)
 }
 
 extern void * RadarFrameShape;
-extern bool Radar_OptionsButtonIsDrawn;
-extern bool Radar_BriefingButtonIsDrawn;
 extern ShapeButtonClass Radar_SidebarRepairButton;
 extern ShapeButtonClass Radar_SidebarPowerButton;
 
@@ -495,12 +489,12 @@ void RadarClass::Draw_It(bool forced)
 		Radar_SidebarPowerButton.Draw_Me(true);
 	}
 
-	if (Radar_BriefingButtonIsDrawn) {
+	if (RadarStatics::Radar_BriefingControl.IsDrawn) {
 		LastDrawRect = Union(LastDrawRect, BriefingButtonRect);
 		SidebarClass::IsToBlitSidebar = true;
 	}
 
-	if (Radar_OptionsButtonIsDrawn) {
+	if (RadarStatics::Radar_ShowMenuGadget.IsDrawn) {
 		LastDrawRect = Union(LastDrawRect, OptionsButtonRect);
 		SidebarClass::IsToBlitSidebar = true;
 	}
@@ -551,7 +545,7 @@ void RadarClass::AI(KeyNumType & input, Point2D const & xy)
 {
 	BASECLASS::AI(input, xy);
 
-	int offset = Options.IsSidebarOnRight ? Display_TacticalRectWidth : 0;
+	int offset = Options.IsSidebarOnRight ? TacticalRect.Width : 0;
 
 	Rect r1 = BriefingButtonRect;
 	r1.X += offset;
@@ -575,7 +569,7 @@ void RadarClass::AI(KeyNumType & input, Point2D const & xy)
 		SpecialDialog = SDLG_OPTIONS;
 	}
 
-	if (Global_IngameMovieCount > 0 && RadarMode != 3 && RadarMode != 4) {
+	if (IngameVQ.Count() > 0 && RadarMode != 3 && RadarMode != 4) {
 		SuspendedRadarMode = RadarMode;
 		Radar_Activate(4, 0);
 		unknown_14B8 = 0;
@@ -835,7 +829,7 @@ void RadarClass::Reposition_Sidebar(void)
 {
 	BASECLASS::Reposition_Sidebar();
 
-	int offset = Options.IsSidebarOnRight ? Display_TacticalRectWidth : 0;
+	int offset = Options.IsSidebarOnRight ? TacticalRect.Width : 0;
 
 	RadarStatics::Radar_BriefingControl.DrawOffset.X = -offset;
 	RadarStatics::Radar_BriefingControl.Set_Position(BriefingButtonRect.X + offset, BriefingButtonRect.Y);
@@ -1768,7 +1762,7 @@ bool RadarClass::Is_Radar_Active(void)
 // FUNCTION: GAMEMD 0x00656CB0
 void RadarClass::Radar_Activate(int control, bool flag)
 {
-	if (Session.Type != GAME_NORMAL && PlayerPtr->IsDefeated && Unsorted::MuteSWLaunches) {
+	if (Session.Type != GAME_NORMAL && PlayerPtr->IsDefeated && Session.MultiplayerObserver) {
 		control = 1;
 	}
 	if (RadarMode == control) {
@@ -1985,15 +1979,15 @@ void RadarClass::Update_Transmission(void)
 			break;
 		case 1:
 			if (Is_Speech_Finished(TransmissionVox)) {
-				if (Global_IngameMovieCount) {
+				if (IngameVQ.Count()) {
 					AudioStreamerFadeOutAllStreams();
 				}
 				unknown_14B8 = 2;
 			}
 			break;
 		case 2:
-			if (Global_IngameMovieCount == 0 || AudioStreamerAllFaded()) {
-				if (Global_IngameMovieCount) {
+			if (IngameVQ.Count() == 0 || AudioStreamerAllFaded()) {
+				if (IngameVQ.Count()) {
 					Remove_Speech_Hold();
 					Movie_Audio_Suspend();
 				}
@@ -2181,14 +2175,14 @@ LRESULT CALLBACK Diplomacy_Dialog_Proc(HWND dialog, UINT message, WPARAM wparam,
 					SendMessage(allianceControl, BM_SETCHECK, ally, 0);
 					SetCheckBoxArtVariant(allianceControl, house->Is_Ally(PlayerPtr));
 					hasAllianceControls = true;
-					if (Unsorted::MuteSWLaunches || !house->Is_Human_Player()) {
+					if (Session.MultiplayerObserver || !house->Is_Human_Player()) {
 						EnableWindow(allianceControl, FALSE);
 					}
 				}
 				if (!house->Is_Human_Player()) {
 					ShowWindow(chatControl, SW_HIDE);
 				} else {
-					if (!Unsorted::MuteSWLaunches) {
+					if (!Session.MultiplayerObserver) {
 						SendMessage(chatControl, BM_SETCHECK, Session.PlayerChatEnabled[houseIndex], 0);
 					} else {
 						SendMessage(chatControl, BM_SETCHECK, 1, 0);
@@ -2328,7 +2322,7 @@ void RadarClass::Update_Diplomacy_Row(HWND dialog, int index, HouseClass * house
 
 		if (DiplomacyAllianceIDs[index] != -1) {
 			HWND alliance = GetDlgItem(dialog, DiplomacyAllianceIDs[index]);
-			if (Unsorted::MuteSWLaunches) {
+			if (Session.MultiplayerObserver) {
 				EnableWindow(alliance, FALSE);
 			}
 			if (house->IsDefeated) {
@@ -2345,7 +2339,7 @@ void RadarClass::Update_Diplomacy_Row(HWND dialog, int index, HouseClass * house
 			int chat_id = DiplomacyChatIDs[index];
 			HWND chat = GetDlgItem(dialog, chat_id);
 			ShowWindow(chat, SW_HIDE);
-		} else if (Unsorted::MuteSWLaunches) {
+		} else if (Session.MultiplayerObserver) {
 			int chat_id = DiplomacyChatIDs[index];
 			HWND chat = GetDlgItem(dialog, chat_id);
 			SendMessage(chat, BM_SETCHECK, 1, 0);
@@ -2472,7 +2466,9 @@ template class DynamicVectorClass<HashObject<RadarTrackingStruct, TechnoClass *>
 // ??0?$DynamicVectorClass@U?$HashObject@URadarTrackingStruct@@PAVTechnoClass@@@@@@QAE@IPBU?$HashObject@URadarTrackingStruct@@PAVTechnoClass@@@@@Z
 
 const double Radar_IsometricTileWidthInPixels = 60.0;
+#ifndef RA2_MODERN_BUILD
 const double ONE_RAD = M_PI / 180.0;
+#endif
 
 char const * BriefingButtonShapeName = "DIPLOBTN.SHP";
 char const * OptionsButtonShapeName = "OPTBTN.SHP";

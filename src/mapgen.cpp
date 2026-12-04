@@ -155,10 +155,6 @@ char const * MapGen_TimeOfDayLabels[4] = {
 char const * MapGen_MapSizeLabels[4] = {
 	"TXT_MAPSIZE_SMALL", "TXT_MAPSIZE_MEDIUM", "TXT_MAPSIZE_LARGE", "TXT_MAPSIZE_VERY_LARGE"
 };
-struct BiomeNameEntry {
-	char Name[0x70];
-};
-extern BiomeNameEntry MapGen_BiomeNameEntries[2];
 char MapGen_SeedNumberString[24];
 int MapGen_MinWaterByMapType[5] = { 75, 0, 50, 0, 0 };
 int MapGen_MaxWaterByMapType[5] = { 100, 25, 100, 100, 100 };
@@ -170,8 +166,6 @@ int MapGen_MaxAccessibilityByMapType[5] = { 100, 100, 100, 100, 20 };
 int MapGen_MapTypeMinAccessibility[5];
 int MapGen_MinCliffsByMapType[5] = { 50, 0, 35, 0, 0 };
 int MapGen_MaxCliffsByMapType[5] = { 100, 100, 100, 100, 50 };
-extern int * MapGen_MinVegetationByMapType;
-extern int * MapGen_MaxVegetationByMapType;
 extern double const MapGen_ContinentMinLandFraction;
 extern double const MapGen_ContinentMaxLandFraction;
 extern double const MapGen_ContinentMaxSpreadFraction;
@@ -3095,10 +3089,10 @@ void MapSeedClass::Set_Settings(HWND dialog)
 		SendMessageA(handle, CB_DELETESTRING, 0, 0);
 	}
 	for (i = 0; i < 2; i++) {
-		item = SendMessageA(handle, 0x4C2, 0, (LPARAM)StringTable::LoadString(MapGen_BiomeNameEntries[i].Name, NULL, "D:\\ra2mdpost\\MapGen.cpp", 4930));
+		item = SendMessageA(handle, 0x4C2, 0, (LPARAM)StringTable::LoadString(Theaters[i].UIName, NULL, "D:\\ra2mdpost\\MapGen.cpp", 4930));
 		SendMessageA(handle, CB_SETITEMDATA, item, i);
 	}
-	item = SendMessageA(handle, 0x4BE, 0, (LPARAM)StringTable::LoadString(MapGen_BiomeNameEntries[Biome].Name, NULL, "D:\\ra2mdpost\\MapGen.cpp", 4934));
+	item = SendMessageA(handle, 0x4BE, 0, (LPARAM)StringTable::LoadString(Theaters[Biome].UIName, NULL, "D:\\ra2mdpost\\MapGen.cpp", 4934));
 	SendMessageA(handle, CB_SETCURSEL, item, 0);
 
 	handle = GetDlgItem(dialog, 0x408);
@@ -3134,8 +3128,8 @@ void MapSeedClass::Randomize(int map_type)
 	Tiberium = Resources * 20;
 	TiberiumLayout = Sim_Random_Pick(0, 100);
 
-	int low = MapGen_MinVegetationByMapType[map_type];
-	int high = MapGen_MaxVegetationByMapType[map_type];
+	int low = RandomMapGen.RMGVegetationMinimums[map_type];
+	int high = RandomMapGen.RMGVegetationMaximums[map_type];
 	if (low < 0) {
 		low = 0;
 	} else if (low > 100) {
@@ -6191,7 +6185,7 @@ void MapGeneratorClass::Generate_Vegetation(void)
 	int overlay_count = Pick_Random_UInt(0, Map_Cell_Count() / 200);
 
 	int placed = 0;
-	for (tries = 0; tries < overlay_count * 5 && placed < overlay_count; tries++) {
+	for (int tries = 0; tries < overlay_count * 5 && placed < overlay_count; tries++) {
 		Cell cell = MapRegionClass::Pick_Random_Map_Cell();
 		CellClass * cellptr = &Map[cell];
 		if (cellptr->Overlay == OVERLAY_NONE) {
@@ -8803,7 +8797,7 @@ bool MapGeneratorClass::Seed_Lake(Cell const & origin)
 		for (int i = 0; i < gridSize; ++i)
 			MapRegionClass::Get_Cell_Data(i).Interior = 0;
 		Clear_Region_Border(0, 2, -2);
-		for (i = 0; i < gridSize; ++i) {
+		for (int i = 0; i < gridSize; ++i) {
 			int storedRegion = MapRegionClass::Get_Cell_Data(i).RegionID;
 			if (storedRegion == 0 || storedRegion == WorkingRegionID)
 				MapRegionClass::Get_Cell_Data(i).Interior = 1;

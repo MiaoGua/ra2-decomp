@@ -29,7 +29,6 @@
 #include <math.h>
 
 namespace fastmath { double __cdecl sqrt(double x); double __cdecl tan(double x); double __cdecl atan(double x); }
-namespace Unsorted { extern int MuteSWLaunches; }
 char const * GameSpeedNames[OptionsClass::MAX_SPEED_SETTING] = {
 	"TXT_SLOWEST", "TXT_SLOWER", "TXT_SLOW", "TXT_MEDIUM", "TXT_FAST", "TXT_FASTER", "TXT_FASTEST",
 };
@@ -217,7 +216,7 @@ BOOL CALLBACK Game_Controls_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 				SendMessage(handle, TBM_SETPOS, TRUE, 6 - Options.GameSpeed);
 			}
 
-			if (Unsorted::MuteSWLaunches) {
+			if (Session.MultiplayerObserver) {
 				Tmp = GetDlgItem(window, 0x529);
 				ShowWindow(Tmp, SW_HIDE);
 				Tmp = GetDlgItem(window, 0x714);
@@ -225,7 +224,7 @@ BOOL CALLBACK Game_Controls_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 				Tmp = GetDlgItem(window, 0x671);
 				ShowWindow(Tmp, SW_HIDE);
 			}
-			if (Unsorted::MuteSWLaunches) {
+			if (Session.MultiplayerObserver) {
 				Tmp = GetDlgItem(window, 0x529);
 				ShowWindow(Tmp, SW_HIDE);
 				Tmp = GetDlgItem(window, 0x714);

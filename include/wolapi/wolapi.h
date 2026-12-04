@@ -732,6 +732,25 @@ EXTERN_C const IID IID_IChat;
         virtual  HRESULT STDMETHODCALLTYPE RequestBuddyDelete(
             User __RPC_FAR *buddy) = 0;
 
+#ifdef RA2_MODERN_BUILD
+        virtual  HRESULT STDMETHODCALLTYPE RequestPublicUnicodeMessage(
+             const wchar_t __RPC_FAR *message) = 0;
+
+        virtual  HRESULT STDMETHODCALLTYPE RequestPrivateUnicodeMessage(
+             User __RPC_FAR *users,
+             const wchar_t __RPC_FAR *message) = 0;
+
+        virtual  HRESULT STDMETHODCALLTYPE RequestPublicUnicodeAction(
+             const wchar_t __RPC_FAR *action) = 0;
+
+        virtual  HRESULT STDMETHODCALLTYPE RequestPrivateUnicodeAction(
+             User __RPC_FAR *users,
+             const wchar_t __RPC_FAR *action) = 0;
+
+        virtual  HRESULT STDMETHODCALLTYPE RequestUnicodePage(
+            User __RPC_FAR *user,
+            const wchar_t __RPC_FAR *message) = 0;
+#else
         virtual  HRESULT STDMETHODCALLTYPE RequestPublicUnicodeMessage(
              const unsigned short __RPC_FAR *message) = 0;
 
@@ -749,6 +768,7 @@ EXTERN_C const IID IID_IChat;
         virtual  HRESULT STDMETHODCALLTYPE RequestUnicodePage(
             User __RPC_FAR *user,
             const unsigned short __RPC_FAR *message) = 0;
+#endif
 
         virtual  HRESULT STDMETHODCALLTYPE RequestSetPlayerCount(
             unsigned int currentPlayers,

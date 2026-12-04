@@ -1836,7 +1836,7 @@ void FootClass::Per_Cell_Process(PCPType why)
 			if (Map.DraggedWaypoint == next_waypoint) {
 				wp_cell = Map.DraggedWaypointCoord;
 			}
-			if (wp_cell + WaypointOffsetCell != WaypointTargetCell) {
+			if ((TPoint2D<short> const &)(wp_cell + WaypointOffsetCell) != (TPoint2D<short> const &)WaypointTargetCell) {
 				Execute_Waypoint_Path(next_waypoint);
 			}
 		} else {
@@ -2752,8 +2752,6 @@ bool FootClass::Limbo(void)
 	return(BASECLASS::Limbo());
 }
 
-void __fastcall Release_Locomotion_Ptr_Out_Of_Line(void * loco);
-
 // FUNCTION: GAMEMD 0x004DB3C0
 HRESULT STDMETHODCALLTYPE FootClass::Load(IStream * stream)
 {
@@ -2800,9 +2798,7 @@ HRESULT STDMETHODCALLTYPE FootClass::Load(IStream * stream)
 		}
 
 		Locomotion.Detach();
-		Release_Locomotion_Ptr_Out_Of_Line(&reinterpret_cast<char &>(Locomotion));
-		Locomotion.Detach();
-		OleLoadFromStream(stream, IID_ILocomotion, (LPVOID *)&reinterpret_cast<char &>(Locomotion));
+		OleLoadFromStream(stream, IID_ILocomotion, (LPVOID *)&Locomotion);
 		unknown_5A0 = NULL;
 		Swizzle_Pointer(&Team);
 		Swizzle_Pointer(&Member);

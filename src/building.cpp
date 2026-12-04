@@ -1624,7 +1624,7 @@ void BuildingClass::AI(void)
 				IsGoingToBlow = false;
 				WhomToRepay = NULL;
 			} else {
-				Take_Damage(damage, 0, Rule->C4Warhead, (TechnoClass *)WhomToRepay, true, false, false);
+				Take_Damage(damage, 0, Rule->C4Warhead, (TechnoClass *)WhomToRepay, true, false, NULL);
 			}
 			if (!IsActive) return;
 			Mark(MARK_CHANGE);
@@ -3212,7 +3212,7 @@ static inline void Replay_Anim(BuildingClass * building, BAnimType anim, bool da
 	}
 }
 
-namespace Unsorted { extern int MuteSWLaunches; extern bool ArmageddonMode; }
+namespace Unsorted { extern bool ArmageddonMode; }
 
 // FUNCTION: GAMEMD 0x00445F80
 void BuildingClass::Grand_Opening(bool captured)
@@ -3314,7 +3314,7 @@ void BuildingClass::Grand_Opening(bool captured)
 			RadarEventClass::Create(RADAREVENT_SUPERWEAPON_DETECTED, PositionCoord.As_Cell());
 		}
 
-		if (!House->Is_Player_Control() && !House->Is_Ally(PlayerPtr) && !Unsorted::MuteSWLaunches && Session.Type != GAME_NORMAL) {
+		if (!House->Is_Player_Control() && !House->Is_Ally(PlayerPtr) && !Session.MultiplayerObserver && Session.Type != GAME_NORMAL) {
 			if (Class->SuperWeapon == SUPER_NONE || SuperWeapons[Class->SuperWeapon]->Class->AuxBuilding == NULL || House->ABQuantity.Value(SuperWeapons[Class->SuperWeapon]->Class->AuxBuilding->HeapID) != 0) {
 				switch (Class->SuperWeapon) {
 					case SUPER_MULTI_MISSILE:
@@ -8523,8 +8523,6 @@ bool BuildingClass::Is_Radar_Visible(DetectedType & detected) const
 	return(false);
 }
 
-extern bool Map_SidebarNeedsRedraw;
-
 static inline bool Is_Tech_Building(BuildingTypeClass const * type)
 {
 	int count = Rule->BuildTech.Count();
@@ -8597,7 +8595,7 @@ void BuildingClass::Infiltrate(HouseClass * house)
 			house->WarFactoryInfiltrated = true;
 			house->IsRecalcNeeded = true;
 			if (house->Is_Player_Control()) {
-				Map_SidebarNeedsRedraw = true;
+				Map.SidebarClass::IsToRedraw = true;
 			}
 			if (House->Is_Player_Control() && announce) {
 				VoxClass::Play("EVA_TechnologyStolen", -1, -1);
@@ -8610,7 +8608,7 @@ void BuildingClass::Infiltrate(HouseClass * house)
 			house->BarracksInfiltrated = true;
 			house->IsRecalcNeeded = true;
 			if (house->Is_Player_Control()) {
-				Map_SidebarNeedsRedraw = true;
+				Map.SidebarClass::IsToRedraw = true;
 			}
 			if (House->Is_Player_Control() && announce) {
 				VoxClass::Play("EVA_TechnologyStolen", -1, -1);

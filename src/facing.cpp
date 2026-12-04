@@ -348,7 +348,8 @@ void Dump_Exception_Info(EXCEPTION_POINTERS *e_info)
 		DebugString("Exception code is %d\n", e_info->ExceptionRecord->ExceptionCode);
 	}
 
-	for (int i = 0; _codes[i] != 0xffffffff; i++) {
+	int i;
+	for (i = 0; _codes[i] != 0xffffffff; i++) {
 		if (_codes[i] == e_info->ExceptionRecord->ExceptionCode) {
 			DebugString("Found exception description\n");
 			break;

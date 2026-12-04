@@ -155,9 +155,7 @@ namespace Game { bool __fastcall IsMoviePlaying(void); void __fastcall BlitMovie
 #ifndef GET_WHEEL_DELTA_WPARAM
 #define GET_WHEEL_DELTA_WPARAM(wParam) ((short)HIWORD(wParam))
 #endif
-extern int Win_ChannelVersion;
 bool _MouseWheel;
-extern bool Win_MapScrollCoastingAllowed;
 extern bool MainWindowMinimized;
 int IMEResult;
 wchar_t IMEResultString[256];
@@ -278,7 +276,7 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 			return(0);
 
 		case WM_RBUTTONUP:
-			Win_MapScrollCoastingAllowed = false;
+			Map.Set_Scroll_Coasting_Allowed(false);
 			break;
 
 		case WM_MOVING:
@@ -347,7 +345,7 @@ char *Build_Number_String(char * buffer, int buflen)
 // FUNCTION: GAMEMD 0x00777B50
 int Channel_Version(void)
 {
-	return(Win_ChannelVersion);
+	return(*(int *)(&BuildNumber[28]));
 }
 
 // FUNCTION: GAMEMD 0x00777B60

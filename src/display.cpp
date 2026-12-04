@@ -81,7 +81,6 @@
 namespace Unsorted {
 	extern bool MoveFeedback;
 	extern bool ArmageddonMode;
-	extern int MuteSWLaunches;
 }
 extern bool Debug_ForceScenario;
 template<class T> inline T Bound2(T original, T minval, T maxval)
@@ -92,7 +91,6 @@ template<class T> inline T Bound2(T original, T minval, T maxval)
 	return(ret);
 }
 
-extern bool Display_MapSmallCursor;
 void __fastcall Unselect_All(void);
 extern BeaconManagerClass BeaconManager;
 bool __fastcall Is_Planning_Selection_Valid(void);
@@ -1214,41 +1212,41 @@ void DisplayClass::Mouse_Right_Release(Point2D const & point)
 		PendingObject = NULL;
 		PendingHouse = HOUSE_NONE;
 		Set_Cursor_Shape(NULL);
-		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
+		Set_Default_Mouse(MOUSE_NORMAL, Map.IsSmall);
 		return;
 	}
 	if (IsRepairMode) {
 		Repair_Mode_Control(0);
-		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
+		Set_Default_Mouse(MOUSE_NORMAL, Map.IsSmall);
 		return;
 	}
 	if (IsSellMode) {
 		Sell_Mode_Control(0);
-		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
+		Set_Default_Mouse(MOUSE_NORMAL, Map.IsSmall);
 		return;
 	}
 	if (IsPowerMode) {
 		Power_Mode_Control(0);
-		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
+		Set_Default_Mouse(MOUSE_NORMAL, Map.IsSmall);
 		return;
 	}
 	if (IsTargettingMode != SUPER_NONE) {
 		IsTargettingMode = SUPER_NONE;
-		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
+		Set_Default_Mouse(MOUSE_NORMAL, Map.IsSmall);
 		return;
 	}
 	if (IsWaypointMode) {
 		Waypoint_Mode_Control(0);
-		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
+		Set_Default_Mouse(MOUSE_NORMAL, Map.IsSmall);
 		return;
 	}
 	if (PlaceBeaconMode) {
 		Place_Beacon_Mode_Control(0);
-		Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
+		Set_Default_Mouse(MOUSE_NORMAL, Map.IsSmall);
 		return;
 	}
 	Unselect_All();
-	Set_Default_Mouse(MOUSE_NORMAL, Display_MapSmallCursor);
+	Set_Default_Mouse(MOUSE_NORMAL, Map.IsSmall);
 }
 
 int GetAttackMoveCursor(void);
@@ -1796,7 +1794,7 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 				OutList.Add(EventClass(PlayerPtr->HeapID, EventClass::POWERON, TargetClass(building)));
 			}
 		} else if (action == ACTION_PLACE_BEACON) {
-			if (!Unsorted::MuteSWLaunches) {
+			if (!Session.MultiplayerObserver) {
 				BeaconManager.PlaceBeacon(PlayerPtr->HeapID, cell.As_Coord(Map[cell].Height * LEVEL_LEPTON_H));
 			}
 			Map.Place_Beacon_Mode_Control(0);

@@ -1747,7 +1747,7 @@ void SessionClass::Assign_Player_Ports(void)
 
 	memset(used, 0, sizeof(used));
 
-	for (i = 0; i < ordered.Count(); i++) {
+	for (int i = 0; i < ordered.Count(); i++) {
 		if (!used[i]) {
 			IPXAddressClass address = ordered[i]->Address;
 
@@ -1792,7 +1792,7 @@ void SessionClass::Assign_Player_Ports(void)
 		Slots[Player_To_Slot(0)]->Address.Set_Port(PortNumberOverride);
 	}
 
-	for (i = 0; i < Players.Count(); i++) {
+	for (int i = 0; i < Players.Count(); i++) {
 		PlayerPorts[i] = Players[i]->Address.Get_Port();
 		if (PlayerPorts[i] == 0) {
 			PlayerPorts[i] = 1234;
@@ -1803,7 +1803,7 @@ void SessionClass::Assign_Player_Ports(void)
 	NetNodeType own_node;
 	own_address.Get_Node(own_node);
 
-	for (i = 1; i < Players.Count(); i++) {
+	for (int i = 1; i < Players.Count(); i++) {
 		if (own_address.Is_Same_Node(Players[i]->Address)) {
 			DebugString(
 				"%s has the same IP address as me\n",

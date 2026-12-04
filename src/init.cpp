@@ -844,7 +844,6 @@ extern unsigned char Init_WasGameSavedByte;
 
 #include "ownertalk.h"
 
-extern ConnectionClass * IPX_LobbyChannel;
 bool Load_Recording_Values(CCFileClass & file);
 bool Save_Recording_Values(CCFileClass & file);
 
@@ -1011,7 +1010,7 @@ restart:
 
 			if (PacketTransport != NULL) {
 				if (Session.ViaPacketRouter) {
-					if (IPX_LobbyChannel) {
+					if (Ipx.LobbyChannel) {
 						OwnerTalk.Send_Shutdown();
 					}
 					Session.ViaPacketRouter = false;
@@ -1709,8 +1708,8 @@ BOOL CALLBACK Campaign_Choice_Dialog_Proc(HWND window, UINT message, WPARAM wpar
 	return(0);
 }
 
+#include "firewall.h"
 extern CCINIClass INI_RA2MD;
-extern int Init_FirewallPortPool;
 
 // FUNCTION: GAMEMD 0x0052F3F0
 bool Start_Network_Session(void)
@@ -1764,7 +1763,7 @@ bool Start_Network_Session(void)
 
 	RawFileClass file("RA2MD.INI");
 	INI_RA2MD.Put_Int("MultiPlayer", "PortBase", Session.PortBase, 0);
-	INI_RA2MD.Put_Int("MultiPlayer", "PortPool", Init_FirewallPortPool, 0);
+	INI_RA2MD.Put_Int("MultiPlayer", "PortPool", FirewallHelper.Port, 0);
 	INI_RA2MD.Save(file, false);
 	OwnerTalk.Reset();
 	Session.NetOpen = true;
@@ -2772,7 +2771,6 @@ BuildingClass * GetDefenseTabBuilding(void);
 void __fastcall PlayTaunt(unsigned char code);
 unsigned int __fastcall Compute_Name_CRC_W(wchar_t * name);
 int Init_LastTauntTime = -1;
-namespace Unsorted { extern int MuteSWLaunches; }
 
 
 class CreateTeamCommandClass : public CommandClass
@@ -3050,7 +3048,7 @@ class TauntCommandClass : public CommandClass
 		virtual void Execute(int key) const
 		{
 			if (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) {
-				if (!Unsorted::MuteSWLaunches) {
+				if (!Session.MultiplayerObserver) {
 					int now = timeGetTime();
 					if (Init_LastTauntTime == -1 || now - Init_LastTauntTime > 5000) {
 						if ((Session.LANTaunts && Session.Type == GAME_IPX) || (Session.WOLTaunts && Session.Type == GAME_INTERNET)) {
@@ -4472,14 +4470,7 @@ void __fastcall MapClass_Free_Cells(void * map);
 void __fastcall BeaconManagerClass_Reset(void * beacon);
 int __cdecl Compare_Target_Index_Keys(const void * a, const void * b);
 extern DynamicVectorClass<AbstractClass *> ObjectsToDelete;
-struct TargetEntryStruct {
-	int ID;
-	AbstractClass * Data;
-};
-extern TargetEntryStruct * Init_TargetIndexTable;
-extern int Init_TargetIndexCount;
-extern bool Init_TargetIndexSorted;
-extern int Init_TargetIndexArchive;
+#include "target.h"
 class BeaconManagerClass;
 extern BeaconManagerClass BeaconManager;
 void __fastcall Process_Deferred_Deletion(void);
@@ -4516,13 +4507,8 @@ void Delete_All_Objects(void)
 	ObjectsToDelete.Reset_Active();
 	ObjectsToDelete.Clear();
 	SHPUnloadAll();
-	while (Init_TargetIndexCount) {
-		if (!Init_TargetIndexSorted) {
-			qsort(Init_TargetIndexTable, Init_TargetIndexCount, 8, Compare_Target_Index_Keys);
-			Init_TargetIndexArchive = 0;
-			Init_TargetIndexSorted = true;
-		}
-		delete Init_TargetIndexTable[0].Data;
+	while (TargetTracker.Count()) {
+		delete TargetTracker.Fetch_By_Position(0);
 	}
 	Process_Deferred_Deletion();
 	while (Init_BulletsForDeletion.Count()) {

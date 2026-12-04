@@ -736,8 +736,6 @@ bool SidebarClass::Add(RTTIType type, int id)
 	return false;
 }
 
-extern int Sidebar_DiplomacyNumHouses;
-
 // FUNCTION: GAMEMD 0x006A6610
 void SidebarClass::UpdateScrollButtons(void)
 {
@@ -760,7 +758,7 @@ void SidebarClass::UpdateScrollButtons(void)
 		}
 	} else {
 		int visible = GetVisibleCameoCount();
-		if (Sidebar_DiplomacyNumHouses * 4 > visible) {
+		if (DiplomacyNumHouses * 4 > visible) {
 			if (!GadgetClass_Is_Enabled(&Upgrade)) {
 				Upgrade.Enable();
 			}
@@ -828,14 +826,12 @@ static inline int Max_Visible_Cameos(void)
 	return (SidebarRect.Y - Sidebar_CameoStripY - reserved + SidebarRect.Height - 7) / 50;
 }
 
-extern Rect Sidebar_LastDrawRect;
-extern Rect Sidebar_EmptyRect;
 extern CCToolTip * ToolTips;
 
 // FUNCTION: GAMEMD 0x006A6C30
 void SidebarClass::Draw_It(bool complete)
 {
-	Sidebar_LastDrawRect = Sidebar_EmptyRect;
+	LastDrawRect = RECT_NONE;
 
 	Surface * old = DSurface::Temp;
 	DSurface::Temp = SidebarSurface;
@@ -931,7 +927,7 @@ void SidebarClass::Blit_Sidebar(bool complete)
 
 		if (!IsToBlitSidebar && !complete) {
 			IsToBlitSidebar = false;
-			if (Sidebar_LastDrawRect == Sidebar_EmptyRect) {
+			if (LastDrawRect == RECT_NONE) {
 				if (IsToRedrawCredits) {
 					MouseCursor->Draw_Mouse(SidebarSurface, true);
 					VisibleSurface->Blit_From(
@@ -952,7 +948,7 @@ void SidebarClass::Blit_Sidebar(bool complete)
 		}
 
 		MouseCursor->Draw_Mouse(SidebarSurface, true);
-		if (Sidebar_LastDrawRect == Sidebar_EmptyRect && !complete) {
+		if (LastDrawRect == RECT_NONE && !complete) {
 			if (IsToRedrawCredits) {
 				VisibleSurface->Blit_From(Rect(scrnpt.x + (Options.IsSidebarOnRight ? DSurface::ViewBounds.Width : 0), scrnpt.y, SidebarRect.Width, 16), *SidebarSurface, Rect(0, 0, SidebarRect.Width, 16), false, true);
 				IsToRedrawCredits = false;
@@ -962,7 +958,7 @@ void SidebarClass::Blit_Sidebar(bool complete)
 			Rect sb_rect = SidebarSurface->Get_Rect();
 			VisibleSurface->Blit_From(Rect(scrnpt.x + (Options.IsSidebarOnRight ? DSurface::ViewBounds.Width : 0), scrnpt.y, sb_rect.Width, sb_rect.Height), *SidebarSurface, Rect(0, 0, sb_rect.Width, sb_rect.Height), false, true);
 		} else {
-			VisibleSurface->Blit_From(Rect(scrnpt.x + Sidebar_LastDrawRect.X + (Options.IsSidebarOnRight ? DSurface::ViewBounds.Width : 0), scrnpt.y + Sidebar_LastDrawRect.Y, Sidebar_LastDrawRect.Width, Sidebar_LastDrawRect.Height), *SidebarSurface, Sidebar_LastDrawRect, false, true);
+			VisibleSurface->Blit_From(Rect(scrnpt.x + LastDrawRect.X + (Options.IsSidebarOnRight ? DSurface::ViewBounds.Width : 0), scrnpt.y + LastDrawRect.Y, LastDrawRect.Width, LastDrawRect.Height), *SidebarSurface, LastDrawRect, false, true);
 		}
 		IsToEraseSidebarMouse = true;
 	}
@@ -1203,7 +1199,7 @@ int SidebarClass::Cameos_Height(int count)
 SidebarClass::StripClass::StripClass(InitClass const &) :
 	X(0),
 	Y(0),
-	ObjectRect(Sidebar_EmptyRect),
+	ObjectRect(RECT_NONE),
 	ID(0),
 	IsToRedraw(true),
 	IsBuilding(false),
@@ -1440,7 +1436,7 @@ bool SidebarClass::StripClass::Scroll(bool up, int amount)
 	} else {
 		int rows = Map.Max_Visible();
 		if (PlayerPtr == ObserverHouse) {
-			if (TopIndex + rows / 2 >= Sidebar_DiplomacyNumHouses) {
+			if (TopIndex + rows / 2 >= Map.DiplomacyNumHouses) {
 				return false;
 			}
 		} else if ((TopIndex + rows) * 2 >= BuildableCount) {
@@ -1474,7 +1470,6 @@ void SidebarClass::StripClass::Flag_To_Redraw(void)
 	Map.Flag_To_Redraw();
 }
 
-extern bool Sidebar_HideTooltipName;
 wchar_t Sidebar_TooltipBuffer[66];
 
 int Sidebar_ScrollRate;
@@ -1669,11 +1664,11 @@ unsigned short const * SidebarClass::StripClass::Help_Text(int id)
 	if (GameActive) {
 		if (i < BuildableCount && BuildableCount < MAX_BUILDABLES) {
 			if (Buildables[i].BuildableType == RTTI_SPECIAL) {
-				return SuperWeaponTypes[Buildables[i].BuildableID]->UIName;
+				return (unsigned short const *)SuperWeaponTypes[Buildables[i].BuildableID]->UIName;
 			}
 			TechnoTypeClass const * choice = Fetch_Techno_Type(Buildables[i].BuildableType, Buildables[i].BuildableID);
 			if (choice) {
-				if (Sidebar_HideTooltipName) {
+				if (Map.IsCameoText) {
 					swprintf(Sidebar_TooltipBuffer, StringTable::LoadString("TXT_MONEY_FORMAT_1", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 3180), choice->Cost_Of(PlayerPtr));
 				} else {
 					swprintf(Sidebar_TooltipBuffer, StringTable::LoadString("TXT_MONEY_FORMAT_2", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 3182), choice->UIName, choice->Cost_Of(PlayerPtr));
@@ -1688,7 +1683,7 @@ unsigned short const * SidebarClass::StripClass::Help_Text(int id)
 						text++;
 					} while (--n);
 				}
-				return Sidebar_TooltipBuffer;
+				return (unsigned short const *)Sidebar_TooltipBuffer;
 			}
 		}
 	}
@@ -2761,7 +2756,7 @@ int SidebarClass::GetVisibleCameoCount(void)
 // FUNCTION: GAMEMD 0x006AC480
 void __fastcall Print_Cameo_Text(wchar_t const * text, Point2D const & point, Rect const & window, int width)
 {
-	if (Sidebar_HideTooltipName && text != NULL) {
+	if (Map.IsCameoText && text != NULL) {
 		Point2D xy = point;
 		BitFont * font = BitFont::Instance;
 		ColorScheme * scheme = Fetch_Scheme_By_Name("DarkRed", 1);

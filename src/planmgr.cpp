@@ -1463,11 +1463,6 @@ int Plan_RejectedHoverNode;
 bool Plan_RejectionShown;
 void __fastcall Clear_Tactical_Selection(Tactical * tactical);
 int Plan_OrderRejectionKind;
-extern int UICmd_CurrentObjectCount;
-extern char * Plan_DrawnNodeStorage;
-extern int Plan_DrawnNodeCount;
-extern bool Plan_DrawnNodeStorageOwned;
-extern int Plan_DrawnNodeCapacity;
 
 static inline void Reset_Planning_Command_Flags(void)
 {
@@ -1508,7 +1503,7 @@ void __fastcall Planning_Refuse_Command(int kind);
 void __fastcall Planning_Update(void)
 {
 	Planning_Hover();
-	if (Plan_HighlightNode && UICmd_CurrentObjectCount > 0) {
+	if (Plan_HighlightNode && CurrentObject.Count() > 0) {
 		Plan_HighlightNode = 0;
 	}
 	int count = PlanningTokenClass::Array.Count();
@@ -2482,7 +2477,7 @@ void __stdcall Planning_Mouse_Down(Point2D xy)
 {
 	Plan_MouseButtonDown = true;
 	PlanningMouseDown = Point2D(-1, -1);
-	if (PlanningNodeClass::PlanningModeActive && UICmd_CurrentObjectCount <= 0) {
+	if (PlanningNodeClass::PlanningModeActive && CurrentObject.Count() <= 0) {
 		PlanningMouseDown = xy;
 	}
 }
@@ -2491,7 +2486,7 @@ void __stdcall Planning_Mouse_Down(Point2D xy)
 void __stdcall Planning_Right_Button_Up(Point2D xy)
 {
 	Plan_MouseButtonDown = false;
-	if (PlanningNodeClass::PlanningModeActive && UICmd_CurrentObjectCount <= 0 && Plan_HighlightNode != 0
+	if (PlanningNodeClass::PlanningModeActive && CurrentObject.Count() <= 0 && Plan_HighlightNode != 0
 		&& abs(xy.X - PlanningMouseDown.X) <= 3 && abs(xy.Y - PlanningMouseDown.Y) <= 3) {
 		Plan_HighlightNode = 0;
 	}
@@ -2654,13 +2649,7 @@ void __fastcall Planning_Draw_Techno(TechnoClass * techno);
 // FUNCTION: GAMEMD 0x0063B0A0
 void __fastcall Planning_Redraw(void)
 {
-	Plan_DrawnNodeCount = 0;
-	if (Plan_DrawnNodeStorage && Plan_DrawnNodeStorageOwned) {
-		delete Plan_DrawnNodeStorage;
-		Plan_DrawnNodeStorage = 0;
-	}
-	Plan_DrawnNodeStorageOwned = false;
-	Plan_DrawnNodeCapacity = 0;
+	PlanningNodeClass::Unknown2.Clear();
 	int nodes = PlanningNodeClass::Unknown1.Count();
 	for (int i = 0; i < nodes; i++) {
 		PlanningNodeClass * node = PlanningNodeClass::Unknown1[i];

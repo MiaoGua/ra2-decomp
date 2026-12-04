@@ -373,7 +373,7 @@ void RadBeam::Update_All(void)
 		drop = count * excess;
 	drop /= active;
 	double inverse_rate = 1.0 / rate;
-	for (i = total - 1; i >= 0; --i) {
+	for (int i = total - 1; i >= 0; --i) {
 		RadBeam * beam = RadBeamArray[i];
 		bool finished;
 		if (beam->Type == 1) {

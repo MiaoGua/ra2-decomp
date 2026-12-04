@@ -663,7 +663,7 @@ void VeinholeMonsterClass::Build_Growth_Queue(void)
 		CellClass * cellptr = &Map[cells[last]];
 		cells.Delete_Index(last);
 
-		for (y = FACING_FIRST; y < FACING_COUNT; y++) {
+		for (int y = FACING_FIRST; y < FACING_COUNT; y++) {
 			CellClass * adjacent = &cellptr->Adjacent_Cell((FacingType)y);
 			int index = Map_Cell_Index(adjacent->CellID);
 			if (adjacent->Overlay == OVERLAY_VEINS && !adjacent->IsToGrowVeins) {

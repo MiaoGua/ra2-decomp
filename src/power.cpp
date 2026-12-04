@@ -61,7 +61,6 @@
 
 extern int Sidebar_VisibleStripHeight;
 extern bool GScreen_OwnsPowerPipShape;
-extern bool Map_IsSidebarActive;
 #include "_tooltip.h"
 #include "cctooltip.h"
 
@@ -218,7 +217,7 @@ int PowerClass::Desired_Levels(int & green, int & yellow, int & red)
 void PowerClass::Draw_It(bool complete)
 {
 	if (complete || IsToRedraw) {
-		if (Map_IsSidebarActive) {
+		if (Map.IsSidebarActive) {
 			IsToRedraw = false;
 			SidebarClass::IsToBlitSidebar = true;
 

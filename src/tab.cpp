@@ -6,6 +6,7 @@
 #include "always.h"
 #include "_surface.h"
 #include "rect.h"
+#include "_rect.h"
 #include "geometry.h"
 #include "tab.h"
 #include "shapebtn.h"
@@ -19,6 +20,8 @@
 #include "_map.h"
 #include "_rules.h"
 #include "rules.h"
+#include "globals.h"
+#include "session.h"
 #include "voc.h"
 #include "_convert.h"
 
@@ -319,10 +322,7 @@ bool TabClass::Activate(int control)
 	return ok;
 }
 
-namespace Unsorted { extern int MuteSWLaunches; }
-
 extern Rect * Shell_TacticalCommandBarRect;
-extern int Display_TacticalRectWidth;
 extern int GScreen_TabBarHeight;
 
 void BeginAttackMoveMode(void);
@@ -349,7 +349,7 @@ void TabClass::AI(KeyNumType & input, Point2D const & xy)
 		Flag_To_Redraw();
 	}
 
-	Rect area(Shell_TacticalCommandBarRect->X, Shell_TacticalCommandBarRect->Y, Display_TacticalRectWidth, GScreen_TabBarHeight - 2);
+	Rect area(Shell_TacticalCommandBarRect->X, Shell_TacticalCommandBarRect->Y, TacticalRect.Width, GScreen_TabBarHeight - 2);
 	if (area.Is_Point_Within(xy)) {
 		Map.Override_Mouse_Shape(MOUSE_NORMAL, false);
 	}
@@ -391,7 +391,7 @@ void TabClass::AI(KeyNumType & input, Point2D const & xy)
 		VocClass::PlayGlobal(Rule->GUICloseSound, 1.0f, 0x2000);
 		Close_Thumb();
 	} else if (key == 0x80F1) {
-		if (!Unsorted::MuteSWLaunches) {
+		if (!Session.MultiplayerObserver) {
 			VocClass::PlayGlobal(Rule->GUIOpenSound, 1.0f, 0x2000);
 			Open_Thumb();
 		}

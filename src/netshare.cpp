@@ -81,7 +81,6 @@ void DrawPendingCloseAnimation(HWND dialog);
 int WS_Wait_Dialog_Call(HWND window, bool (*callback)(void), int a, int b, int c);
 namespace UI { void RegisterWindow(HWND window, int id); }
 
-class GameModeOptionsClass { public: static int Instance; };
 MultiplayerGameMode * First_Game_Mode(void);
 HWND WS_Top_Window(void);
 int WS_Top_Window_ID(void);
@@ -518,7 +517,7 @@ void __fastcall Set_Skirmish_Dialog_Text(HWND dialog)
 // FUNCTION: GAMEMD 0x005E2F80
 MultiplayerGameMode * Get_Current_Game_Mode(void)
 {
-	MultiplayerGameMode * mode = MultiplayerGameMode::Get(GameModeOptionsClass::Instance);
+	MultiplayerGameMode * mode = MultiplayerGameMode::Get(Session.Options.MPModeIndex);
 	if (mode == NULL) {
 		mode = First_Game_Mode();
 	}
@@ -2162,7 +2161,7 @@ apply:
 		}
 		if (mode != NULL) {
 			Session.MPGameMode = mode;
-			GameModeOptionsClass::Instance = mode->MPModeIndex;
+			Session.Options.MPModeIndex = mode->MPModeIndex;
 			Session.Options.ScenarioIndex = index;
 			mode->OnGameModeActivated();
 		}
@@ -4634,7 +4633,7 @@ void __fastcall Load_Random_Map_Preview(HWND dialog)
 // FUNCTION: GAMEMD 0x005ED400
 void __fastcall Save_Lobby_Options(HWND dialog, SessionOptionsClass * out)
 {
-	out->MPGameMode = GameModeOptionsClass::Instance;
+	out->MPGameMode = Session.Options.MPModeIndex;
 	out->ScenIndex = Session.Options.ScenarioIndex;
 	for (int i = 1; i < 8; i++) {
 		int id = Slot_Control_Id(i);
@@ -4687,16 +4686,16 @@ void __fastcall Apply_Lobby_Session_Options(HWND dialog, SessionOptionsClass * o
 	if (opts->MPGameMode < 1 || opts->MPGameMode > Game_Mode_Total()) {
 		opts->MPGameMode = First_Game_Mode()->MPModeIndex;
 	}
-	MultiplayerGameMode * mode = MultiplayerGameMode::Get(GameModeOptionsClass::Instance = opts->MPGameMode);
+	MultiplayerGameMode * mode = MultiplayerGameMode::Get(Session.Options.MPModeIndex = opts->MPGameMode);
 	if (mode == NULL) {
 		mode = First_Game_Mode();
 	}
 	if ((Is_Current_Channel_Tournament() || Is_Current_Channel_Clan_Game()) && mode && mode->IsCooperative()) {
-		GameModeOptionsClass::Instance = opts->MPGameMode = First_Game_Mode()->MPModeIndex;
+		Session.Options.MPModeIndex = opts->MPGameMode = First_Game_Mode()->MPModeIndex;
 		mode = Get_Current_Game_Mode();
 	}
 	opts->MPGameMode = mode->MPModeIndex;
-	GameModeOptionsClass::Instance = mode->MPModeIndex;
+	Session.Options.MPModeIndex = mode->MPModeIndex;
 
 	if (opts->ScenIndex < 0 || opts->ScenIndex >= Session.Scenarios.Count()) {
 		opts->ScenIndex = 0;
@@ -4717,7 +4716,7 @@ void __fastcall Apply_Lobby_Session_Options(HWND dialog, SessionOptionsClass * o
 		if (index == -1) {
 			mode = First_Game_Mode();
 			opts->MPGameMode = mode->MPModeIndex;
-			GameModeOptionsClass::Instance = mode->MPModeIndex;
+			Session.Options.MPModeIndex = mode->MPModeIndex;
 			index = mode->FirstValidMapIndex();
 		}
 		opts->ScenIndex = index;

@@ -120,9 +120,6 @@ static inline int Draw_Super_Weapon_Timers(int index);
 
 extern Rect TacticalDimensions;
 void __fastcall SetNavCycleMode(int mode);
-extern ObjectClass const * Map_CurrentBuildingCopy;
-extern int Map_CurrentBuildingTypeCopy;
-extern int Map_CurrentBuildingOwnerArrayIndexCopy;
 namespace Unsorted { extern bool ArmageddonMode; }
 struct FileSystem {
 	static void const * LoadFile(char const * name, bool as_shape);
@@ -367,7 +364,7 @@ void Tactical::AI(void)
 
 	if (LastAIFrame != Frame) {
 		if (ScenarioActive) {
-			if (MoveTo != COORD_NONE && MoveSpeed != 0) {
+			if ((TPoint2D<int> const &)MoveTo != (TPoint2D<int> const &)COORD_NONE && MoveSpeed != 0) {
 				MoveFactor += MoveSpeed;
 				if (MoveFactor > 1.0) {
 					MoveFactor = 1.0;
@@ -2670,11 +2667,11 @@ void Tactical::Detach(AbstractClass const * target, bool all)
 		}
 	}
 
-	if (target == Map_CurrentBuildingCopy) {
+	if (target == Map.CurrentBuildingCopy) {
 		Map.Set_Foundation_Copy(NULL);
-		Map_CurrentBuildingCopy = NULL;
-		Map_CurrentBuildingTypeCopy = 0;
-		Map_CurrentBuildingOwnerArrayIndexCopy = -1;
+		Map.CurrentBuildingCopy = NULL;
+		Map.CurrentBuildingTypeCopy = NULL;
+		Map.CurrentBuildingOwnerArrayIndexCopy = (HousesType)-1;
 	}
 }
 
@@ -3063,8 +3060,6 @@ HRESULT STDMETHODCALLTYPE Tactical::Save(IStream * stream, BOOL cleardirty)
 	return(result);
 }
 
-extern int CurrentSWType;
-
 // FUNCTION: GAMEMD 0x006DBE20
 void Tactical::Draw_Radial_Indicators(void)
 {
@@ -3110,8 +3105,8 @@ void Tactical::Draw_Radial_Indicators(void)
 				}
 			}
 		}
-	} else if (CurrentSWType != -1) {
-		SuperWeaponTypeClass * type = SuperWeaponTypes[CurrentSWType];
+	} else if (Map.IsTargettingMode != SUPER_NONE) {
+		SuperWeaponTypeClass * type = SuperWeaponTypes[Map.IsTargettingMode];
 		float range = type->Range;
 		if (range > 0) {
 			Cell zone = Map.ZoneCell;
