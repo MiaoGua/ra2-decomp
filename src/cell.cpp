@@ -1380,6 +1380,82 @@ bool CellClass::Draw_Placement_Cursor(Point2D const & xpoint, Rect const & clipr
 	return(ok);
 }
 
+#ifdef RA2_MODERN_BUILD
+extern const int Cell_ShroudSkipPixel;
+
+// Writes an opaque shroud or fog shape frame into AlphaBuffer, skipping 0xFE pixels.
+void CellClass::Draw_Shroud_Or_Fog_Shape_CPP(Point2D const & drawpoint, Rect const & cliprect, int shapenum)
+{
+	static bool shapes_loaded = false;
+	static SHPStruct const * shadow_shapes = NULL;
+	static SHPStruct const * fog_shapes = NULL;
+
+	if (!shapes_loaded) {
+		shapes_loaded = true;
+		shadow_shapes = (SHPStruct const *)FileSystem::LoadFile("SHROUD.SHP", false);
+		fog_shapes = (SHPStruct const *)FileSystem::LoadFile("FOG.SHP", false);
+	}
+
+	SHPStruct const * shapes = Scen->Special.IsFogOfWar ? fog_shapes : shadow_shapes;
+	Rect shaperect = shapes->GetFrameBounds(shapenum);
+
+	if (drawpoint.Y + shaperect.Y + shaperect.Height < cliprect.Y + 1) return;
+	if (drawpoint.Y >= cliprect.Height + cliprect.Y) return;
+	if (drawpoint.X + shaperect.X + shaperect.Width < cliprect.X + 1) return;
+	if (drawpoint.X >= cliprect.X + cliprect.Width) return;
+
+	int inter_top = MAX(cliprect.Y, drawpoint.Y + shaperect.Y);
+	int src_y = inter_top - drawpoint.Y - shaperect.Y;
+	int inter_bottom = MIN(cliprect.Y + cliprect.Height, drawpoint.Y + shaperect.Y + shaperect.Height);
+
+	int inter_left = MAX(cliprect.X, drawpoint.X + shaperect.X);
+	int src_x = inter_left - drawpoint.X - shaperect.X;
+	int inter_right = MIN(drawpoint.X + shaperect.X + shaperect.Width, cliprect.X + cliprect.Width);
+
+	int shape_skip = drawpoint.X - inter_right + shaperect.X + shaperect.Width + src_x;
+	int alpha_skip = inter_left - inter_right + AlphaBuffer->Get_Buffer_Width();
+
+	unsigned char * shapeptr = shapes->GetPixels(shapenum);
+	unsigned short * alphaptr = (unsigned short *)AlphaBuffer->Get_Buffer_Offset(Point2D(inter_left, inter_top - TacticalRect.Y));
+
+	shapeptr += src_x + src_y * shaperect.Width;
+	if (&alphaptr[inter_right - inter_left + (inter_bottom - inter_top) * AlphaBuffer->Get_Buffer_Width() + 2] >= (unsigned short *)AlphaBuffer->Get_Buffer_End()) {
+		for (int i = inter_top; i < inter_bottom; i++) {
+			for (int j = inter_left; j < inter_right; j++) {
+				unsigned char pixel = *shapeptr++;
+				if (pixel != 0xFE) {
+					*alphaptr = pixel;
+				}
+				alphaptr++;
+				alphaptr = (unsigned short *)AlphaBuffer->Wrap_Overflow((unsigned)alphaptr);
+			}
+			shapeptr += shape_skip;
+			alphaptr += alpha_skip;
+			alphaptr = (unsigned short *)AlphaBuffer->Wrap_Overflow((unsigned)alphaptr);
+		}
+	} else {
+		for (int i = inter_top; i < inter_bottom; i++) {
+			for (int j = inter_left; j < inter_right; j++) {
+				unsigned char pixel = *shapeptr++;
+				if (static_cast<int>(pixel) != Cell_ShroudSkipPixel) {
+					*alphaptr = pixel;
+				}
+				++alphaptr;
+			}
+			shapeptr += shape_skip;
+			alphaptr += alpha_skip;
+		}
+	}
+}
+
+#ifdef RA2_MODERN_NO_ASM
+void CellClass::Draw_Shroud_Or_Fog_Shape(Point2D const & drawpoint, Rect const & cliprect, int shapenum)
+{
+	Draw_Shroud_Or_Fog_Shape_CPP(drawpoint, cliprect, shapenum);
+}
+#endif
+#endif
+
 // FUNCTION: GAMEMD 0x0047F250
 void CellClass::Draw_Fog_Shape(Point2D const & drawpoint, Rect const & cliprect, int shapenum)
 {
@@ -1741,7 +1817,11 @@ void CellClass::Draw_Shroud_And_Fog(Point2D const & point, Rect const & cliprect
 		shadow_frame = 0;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	Draw_Shroud_Or_Fog_Shape_CPP(point, cliprect, shadow_frame);
+#else
 	Draw_Shroud_Or_Fog_Shape(point, cliprect, shadow_frame);
+#endif
 
 	FogFrame = TacticalMap->Cell_Shadow(CellID, true);
 

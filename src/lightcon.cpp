@@ -37,12 +37,96 @@ bool _default_mask[256] = {
 };
 DSurfaceColorMode PrimaryColorMode = COLORMODE_INVALID;
 
+#ifdef RA2_MODERN_BUILD
+// Scales 255 palette entries by RGB tint or intensity and packs them into a 16-bit color mode.
+template <unsigned int RMask, int RShift, unsigned int GMask, int GShift, unsigned int BMask, int BShift>
+static void Adjust_Color_CPP(void * srcpal, void * dstpal, int red, int green, int blue, int intensity, bool * mask)
+{
+	unsigned char const * const src = static_cast<unsigned char const *>(srcpal);
+	unsigned short * const dst = static_cast<unsigned short *>(dstpal);
+	dst[0] = 0;
+
+	for (int i = 1; i < 256; ++i) {
+		int const sr = static_cast<int>(src[i * 3 + 0]);
+		int const sg = static_cast<int>(src[i * 3 + 1]);
+		int const sb = static_cast<int>(src[i * 3 + 2]);
+
+		unsigned int rr, gg, bb;
+		if (mask[i]) {
+			rr = static_cast<unsigned int>(sr * red);
+			gg = static_cast<unsigned int>(sg * green);
+			bb = static_cast<unsigned int>(sb * blue);
+		} else {
+			rr = static_cast<unsigned int>(sr * intensity);
+			gg = static_cast<unsigned int>(sg * intensity);
+			bb = static_cast<unsigned int>(sb * intensity);
+		}
+
+		rr >>= 16;
+		gg >>= 16;
+		bb >>= 16;
+		if (rr > 255u) rr = 255u;
+		if (gg > 255u) gg = 255u;
+		if (bb > 255u) bb = 255u;
+
+		dst[i] = static_cast<unsigned short>(
+			((rr & RMask) << RShift)
+			| ((gg & GMask) << GShift)
+			| ((bb & BMask) >> BShift));
+	}
+}
+
+extern "C" {
+	void __cdecl RA2_Adjust_Color_555(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask)
+	{
+		Adjust_Color_CPP<0xF8u, 7, 0xF8u, 2, 0xF8u, 3>(palette, translator, red, green, blue, intensity, mask);
+	}
+
+	void __cdecl RA2_Adjust_Color_556(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask)
+	{
+		Adjust_Color_CPP<0xF8u, 8, 0xF8u, 3, 0xFCu, 2>(palette, translator, red, green, blue, intensity, mask);
+	}
+
+	void __cdecl RA2_Adjust_Color_565(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask)
+	{
+		Adjust_Color_CPP<0xF8u, 8, 0xFCu, 3, 0xF8u, 3>(palette, translator, red, green, blue, intensity, mask);
+	}
+
+	void __cdecl RA2_Adjust_Color_655(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask)
+	{
+		Adjust_Color_CPP<0xFCu, 8, 0xF8u, 2, 0xF8u, 3>(palette, translator, red, green, blue, intensity, mask);
+	}
+
+#ifdef RA2_MODERN_NO_ASM
+	void __cdecl Adjust_Color_555(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask)
+	{
+		RA2_Adjust_Color_555(palette, translator, red, green, blue, intensity, mask);
+	}
+
+	void __cdecl Adjust_Color_556(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask)
+	{
+		RA2_Adjust_Color_556(palette, translator, red, green, blue, intensity, mask);
+	}
+
+	void __cdecl Adjust_Color_565(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask)
+	{
+		RA2_Adjust_Color_565(palette, translator, red, green, blue, intensity, mask);
+	}
+
+	void __cdecl Adjust_Color_655(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask)
+	{
+		RA2_Adjust_Color_655(palette, translator, red, green, blue, intensity, mask);
+	}
+#endif
+}
+#else
 extern "C" {
 	void __cdecl Adjust_Color_555(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask);
 	void __cdecl Adjust_Color_556(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask);
 	void __cdecl Adjust_Color_565(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask);
 	void __cdecl Adjust_Color_655(void * palette, void * translator, int red, int green, int blue, int intensity, bool * mask);
 }
+#endif
 
 struct ChronoScreenEffect {
 	static bool Active(void);
@@ -225,22 +309,38 @@ void LightConvertClass::Apply_Tint(int red_tint, int green_tint, int blue_tint, 
 
 				switch (PrimaryColorMode) {
 					case COLORMODE_555:
+#ifdef RA2_MODERN_BUILD
+						RA2_Adjust_Color_555((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
+#else
 						Adjust_Color_555((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
+#endif
 						translator += PaletteClass::COLOR_COUNT;
 						break;
 
 					case COLORMODE_556:
+#ifdef RA2_MODERN_BUILD
+						RA2_Adjust_Color_556((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
+#else
 						Adjust_Color_556((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
+#endif
 						translator += PaletteClass::COLOR_COUNT;
 						break;
 
 					case COLORMODE_565:
+#ifdef RA2_MODERN_BUILD
+						RA2_Adjust_Color_565((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
+#else
 						Adjust_Color_565((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
+#endif
 						translator += PaletteClass::COLOR_COUNT;
 						break;
 
 					case COLORMODE_655:
+#ifdef RA2_MODERN_BUILD
+						RA2_Adjust_Color_655((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
+#else
 						Adjust_Color_655((void *)ArtPalette, translator, interp_red, interp_green, interp_blue, interp_intensity, TintMask);
+#endif
 						translator += PaletteClass::COLOR_COUNT;
 						break;
 

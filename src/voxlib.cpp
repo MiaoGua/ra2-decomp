@@ -43,6 +43,7 @@ void __cdecl Draw_Voxel_Regular_ZBuffer(VoxelFuncArgumentStruct * state);
 
 void __cdecl Draw_Voxel_Reverse_ZBuffer(VoxelFuncArgumentStruct * state);
 
+#ifndef RA2_MODERN_BUILD
 extern "C" {
 void __cdecl Draw_Voxel_Regular_Normals_ASM(VoxelFuncArgumentStruct * state);
 void __cdecl Draw_Voxel_Reverse_Normals_ASM(VoxelFuncArgumentStruct * state);
@@ -53,7 +54,45 @@ void __cdecl Draw_Voxel_Reverse_ASM(VoxelFuncArgumentStruct * state);
 void __cdecl Draw_Voxel_UNUSED1_ASM(VoxelFuncArgumentStruct * state);
 void __cdecl Draw_Voxel_UNUSED2_ASM(VoxelFuncArgumentStruct * state);
 }
+#endif
 
+#ifdef RA2_MODERN_BUILD
+VoxelFuncPtr VoxelDrawFunctions[32] = {
+	&Draw_Voxel_Regular_Normals,
+	&Draw_Voxel_Reverse_Normals,
+	&Draw_Voxel_Regular_Normals_ZBuffer,
+	&Draw_Voxel_Reverse_Normals_ZBuffer,
+	&Draw_Voxel_Regular_Normals_Lighting,
+	&Draw_Voxel_Reverse_Normals_Lighting,
+	&Draw_Voxel_Regular_Normals_ZBuffer_Lighting,
+	&Draw_Voxel_Reverse_Normals_ZBuffer_Lighting,
+	&Draw_Voxel_Regular,
+	&Draw_Voxel_Reverse,
+	&Draw_Voxel_Regular_ZBuffer,
+	&Draw_Voxel_Reverse_ZBuffer,
+	&Draw_Voxel_Regular,
+	&Draw_Voxel_Reverse,
+	&Draw_Voxel_Regular_ZBuffer,
+	&Draw_Voxel_Reverse_ZBuffer,
+
+	&Draw_Voxel_Regular_Normals,
+	&Draw_Voxel_Reverse_Normals,
+	&Draw_Voxel_Regular_Normals_ZBuffer,
+	&Draw_Voxel_Reverse_Normals_ZBuffer,
+	&Draw_Voxel_Regular_Normals_Lighting,
+	&Draw_Voxel_Reverse_Normals_Lighting,
+	&Draw_Voxel_Regular_Normals_ZBuffer_Lighting,
+	&Draw_Voxel_Reverse_Normals_ZBuffer_Lighting,
+	&Draw_Voxel_Regular,
+	&Draw_Voxel_Reverse,
+	&Draw_Voxel_Regular_ZBuffer,
+	&Draw_Voxel_Reverse_ZBuffer,
+	&Draw_Voxel_Regular,
+	&Draw_Voxel_Reverse,
+	&Draw_Voxel_Regular_ZBuffer,
+	&Draw_Voxel_Reverse_ZBuffer,
+};
+#else
 VoxelFuncPtr VoxelDrawFunctions[32] = {
 	&Draw_Voxel_Regular_Normals_ASM,
 	&Draw_Voxel_Reverse_Normals_ASM,
@@ -89,6 +128,7 @@ VoxelFuncPtr VoxelDrawFunctions[32] = {
 	&Draw_Voxel_Regular_ZBuffer,
 	&Draw_Voxel_Reverse_ZBuffer,
 };
+#endif
 
 VoxelRenderOrientation VoxelRenderOrientations[VOXEL_BOUNDS_COUNT] = {
 	{ 0, 0, 3, 1, 4, 1, 1, -1, -1 },
@@ -937,9 +977,130 @@ void VoxelLibrary::Compute_Bounding_Box(void)
 	}
 }
 
+#ifdef RA2_MODERN_BUILD
+static inline unsigned int Pack_Voxel_IJ(Vector3i16 const & v)
+{
+	return (static_cast<unsigned int>(static_cast<unsigned short>(v.J)) << 16)
+		| static_cast<unsigned int>(static_cast<unsigned short>(v.I));
+}
+
+static inline void Fill_Voxel_Delta_Table(VoxelFuncArgumentStruct * state, unsigned int count)
+{
+	unsigned int const step_i = static_cast<unsigned int>(static_cast<int>(state->TransformMatrix[3].I));
+	unsigned int const step_j = static_cast<unsigned int>(static_cast<int>(state->TransformMatrix[3].J));
+	unsigned int acc_i = 0;
+	unsigned int acc_j = 0;
+	for (unsigned int z = 0; z < count; ++z) {
+		VoxelPixelDeltaTable[z][0] = static_cast<short>(acc_i & 0xFFFFu);
+		VoxelPixelDeltaTable[z][1] = static_cast<short>(acc_j & 0xFFFFu);
+		acc_i += step_i;
+		acc_j += step_j;
+	}
+}
+
+static inline unsigned int Load_Voxel_Delta_Packed(unsigned char delta)
+{
+	return (static_cast<unsigned int>(static_cast<unsigned short>(VoxelPixelDeltaTable[delta][1])) << 16)
+		| static_cast<unsigned int>(static_cast<unsigned short>(VoxelPixelDeltaTable[delta][0]));
+}
+
+// Rasterizes packed 16.16 fixed-point voxel spans with single-pixel writes matching the x86 ASM carry behavior.
+template <bool Reverse, bool HasNormals, bool Lighting>
+static void Draw_Voxel_Packed_CPP(VoxelFuncArgumentStruct * state)
+{
+	if (state->XSize == 0 || state->YSize == 0 || state->ZSize == 0) {
+		return;
+	}
+
+	Fill_Voxel_Delta_Table(state, state->ZSize);
+
+	unsigned int const step_x = Pack_Voxel_IJ(state->TransformMatrix[1]);
+	unsigned int const step_y = Pack_Voxel_IJ(state->TransformMatrix[2]);
+	unsigned int const step_z = Pack_Voxel_IJ(state->TransformMatrix[3]);
+	unsigned int pos = Pack_Voxel_IJ(state->TransformMatrix[0]);
+	int const * const offsets = reinterpret_cast<int const *>(Reverse ? state->EndOffset : state->StartOffset);
+
+	for (unsigned int y = 0; y < state->YSize; ++y) {
+		int const row_index = state->StartIndex;
+		unsigned int const row_pos = pos;
+
+		for (unsigned int x = 0; x < state->XSize; ++x) {
+			state->TransformMatrix[0].I = static_cast<short>(pos & 0xFFFFu);
+			state->TransformMatrix[0].J = static_cast<short>(pos >> 16);
+
+			int const data_offset = offsets[state->StartIndex];
+			if (data_offset >= 0) {
+				unsigned char const * ptr = state->DataOffset + static_cast<unsigned int>(data_offset);
+				unsigned char remaining = state->ZSize;
+				unsigned int cur = pos;
+
+				while (remaining != 0) {
+					if (!Reverse) {
+						unsigned char const delta = *ptr++;
+						remaining = static_cast<unsigned char>(remaining - delta);
+						cur += Load_Voxel_Delta_Packed(delta);
+
+						unsigned char run = *ptr++;
+						while (run != 0) {
+							unsigned int const buf_idx = ((cur >> 16) & 0xFF00u) | ((cur >> 8) & 0x00FFu);
+							unsigned char color = *ptr++;
+							if (HasNormals) {
+								unsigned char const normal_idx = *ptr++;
+								if (Lighting) {
+									unsigned char const shade = VoxelNormalTranslateTable[normal_idx];
+									color = VoxelPaletteTranslateTable[shade][color];
+								}
+							}
+							VoxelDrawBuffer[buf_idx] = color;
+							cur += step_z;
+							--remaining;
+							--run;
+						}
+						++ptr;
+					} else {
+						unsigned char run = *ptr--;
+						while (run != 0) {
+							unsigned int const buf_idx = ((cur >> 16) & 0xFF00u) | ((cur >> 8) & 0x00FFu);
+							unsigned char color;
+							if (HasNormals) {
+								unsigned char const normal_idx = *ptr--;
+								color = *ptr--;
+								if (Lighting) {
+									unsigned char const shade = VoxelNormalTranslateTable[normal_idx];
+									color = VoxelPaletteTranslateTable[shade][color];
+								}
+							} else {
+								color = *ptr--;
+							}
+							VoxelDrawBuffer[buf_idx] = color;
+							cur += step_z;
+							--remaining;
+							--run;
+						}
+						--ptr;
+						unsigned char const delta = *ptr--;
+						remaining = static_cast<unsigned char>(remaining - delta);
+						cur += Load_Voxel_Delta_Packed(delta);
+					}
+				}
+			}
+
+			pos += step_x;
+			state->StartIndex += state->StrideX;
+		}
+
+		pos = row_pos + step_y;
+		state->StartIndex = row_index + state->StrideY;
+	}
+}
+#endif
+
 // FUNCTION: GAMEMD 0x00756DD0
 void __cdecl Draw_Voxel_Regular_Normals(VoxelFuncArgumentStruct * state)
 {
+#ifdef RA2_MODERN_BUILD
+	Draw_Voxel_Packed_CPP<false, true, false>(state);
+#else
 	Fill_Delta_Table2(state);
 
 	unsigned short pixel_x = state->TransformMatrix[0].I;
@@ -1001,11 +1162,15 @@ void __cdecl Draw_Voxel_Regular_Normals(VoxelFuncArgumentStruct * state)
 		pixel_y = row_start_y + state->TransformMatrix[2].J;
 		state->StartIndex = state->StrideY + base_index;
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00756F80
 void __cdecl Draw_Voxel_Reverse_Normals(VoxelFuncArgumentStruct * state)
 {
+#ifdef RA2_MODERN_BUILD
+	Draw_Voxel_Packed_CPP<true, true, false>(state);
+#else
 	Fill_Delta_Table1(state);
 
 	unsigned short pixel_x = state->TransformMatrix[0].I;
@@ -1067,6 +1232,7 @@ void __cdecl Draw_Voxel_Reverse_Normals(VoxelFuncArgumentStruct * state)
 		pixel_y = row_start_y + state->TransformMatrix[2].J;
 		state->StartIndex = state->StrideY + base_index;
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00757120
@@ -1230,6 +1396,9 @@ void __cdecl Draw_Voxel_Reverse_Normals_ZBuffer(VoxelFuncArgumentStruct * state)
 // FUNCTION: GAMEMD 0x007575A0
 void __cdecl Draw_Voxel_Regular_Normals_Lighting(VoxelFuncArgumentStruct * state)
 {
+#ifdef RA2_MODERN_BUILD
+	Draw_Voxel_Packed_CPP<false, true, true>(state);
+#else
 	Fill_Delta_Table2(state);
 
 	unsigned char value;
@@ -1295,11 +1464,15 @@ void __cdecl Draw_Voxel_Regular_Normals_Lighting(VoxelFuncArgumentStruct * state
 		pixel_y = row_start_y + state->TransformMatrix[2].J;
 		state->StartIndex = state->StrideY + base_index;
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00757790
 void __cdecl Draw_Voxel_Reverse_Normals_Lighting(VoxelFuncArgumentStruct * state)
 {
+#ifdef RA2_MODERN_BUILD
+	Draw_Voxel_Packed_CPP<true, true, true>(state);
+#else
 	Fill_Delta_Table2(state);
 
 	unsigned char value;
@@ -1353,6 +1526,7 @@ void __cdecl Draw_Voxel_Reverse_Normals_Lighting(VoxelFuncArgumentStruct * state
 		pixel_y = row_start_y + state->TransformMatrix[2].J;
 		state->StartIndex = state->StrideY + base_index;
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00757980
@@ -1502,6 +1676,9 @@ void __cdecl Draw_Voxel_Reverse_Normals_ZBuffer_Lighting(VoxelFuncArgumentStruct
 // FUNCTION: GAMEMD 0x00757E70
 void __cdecl Draw_Voxel_Regular(VoxelFuncArgumentStruct * state)
 {
+#ifdef RA2_MODERN_BUILD
+	Draw_Voxel_Packed_CPP<false, false, false>(state);
+#else
 	Fill_Delta_Table1(state);
 
 	unsigned short pixel_x = state->TransformMatrix[0].I;
@@ -1561,11 +1738,15 @@ void __cdecl Draw_Voxel_Regular(VoxelFuncArgumentStruct * state)
 		pixel_y = row_start_y + state->TransformMatrix[2].J;
 		state->StartIndex = state->StrideY + base_index;
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00758030
 void __cdecl Draw_Voxel_Reverse(VoxelFuncArgumentStruct * state)
 {
+#ifdef RA2_MODERN_BUILD
+	Draw_Voxel_Packed_CPP<true, false, false>(state);
+#else
 	Fill_Delta_Table2(state);
 
 	unsigned short pixel_x = state->TransformMatrix[0].I;
@@ -1625,6 +1806,7 @@ void __cdecl Draw_Voxel_Reverse(VoxelFuncArgumentStruct * state)
 		pixel_y = row_start_y + state->TransformMatrix[2].J;
 		state->StartIndex = state->StrideY + base_index;
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007581F0
@@ -1863,3 +2045,37 @@ void Init_Normal_Lookup(void)
 {
 	memset(VoxelNormalTranslateTable, VOXEL_PALETTE_LOOKUP_NEUTRAL, VOXEL_PALETTE_SIZE);
 }
+
+#ifdef RA2_MODERN_NO_ASM
+extern "C" {
+void __cdecl Draw_Voxel_Regular_Normals_ASM(VoxelFuncArgumentStruct * state)
+{
+	Draw_Voxel_Regular_Normals(state);
+}
+
+void __cdecl Draw_Voxel_Reverse_Normals_ASM(VoxelFuncArgumentStruct * state)
+{
+	Draw_Voxel_Reverse_Normals(state);
+}
+
+void __cdecl Draw_Voxel_Regular_Lighting_Normals_ASM(VoxelFuncArgumentStruct * state)
+{
+	Draw_Voxel_Regular_Normals_Lighting(state);
+}
+
+void __cdecl Draw_Voxel_Reverse_Lighting_Normals_ASM(VoxelFuncArgumentStruct * state)
+{
+	Draw_Voxel_Reverse_Normals_Lighting(state);
+}
+
+void __cdecl Draw_Voxel_Regular_ASM(VoxelFuncArgumentStruct * state)
+{
+	Draw_Voxel_Regular(state);
+}
+
+void __cdecl Draw_Voxel_Reverse_ASM(VoxelFuncArgumentStruct * state)
+{
+	Draw_Voxel_Reverse(state);
+}
+}
+#endif
