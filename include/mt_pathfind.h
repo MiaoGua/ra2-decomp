@@ -17,6 +17,7 @@ class AbstractClass;
 class CellClass;
 class FootClass;
 class HouseClass;
+struct ILocomotion;
 class LogicClass;
 class ObjectClass;
 class ObjectTypeClass;
@@ -24,79 +25,89 @@ class TechnoClass;
 
 // Captures cell occupancy and terrain state read during a speculative A* query.
 struct MTCellSnapshot {
-	ObjectClass const * FirstGroundOccupier{nullptr};
-	ObjectClass const * FirstBridgeOccupier{nullptr};
-	std::uintptr_t GroundChainHash{0};
-	std::uintptr_t BridgeChainHash{0};
-	Coord GroundFootCoord{0, 0, 0};
-	Coord BridgeFootCoord{0, 0, 0};
-	int GroundOccupierCount{0};
-	int BridgeOccupierCount{0};
+	Cell CellID{0, 0};
 	int Height{0};
 	int Overlay{0};
 	int OverlayData{0};
 	int Passability{0};
+	int Land{0};
+	int Tile{0};
 	int Owner{0};
 	int InfType{0};
 	int BridgeInfType{0};
-	unsigned short GroundFootFacing{0};
-	unsigned short BridgeFootFacing{0};
-	signed char GroundFootPath0{0};
-	signed char BridgeFootPath0{0};
+	short Tube{-1};
+	Cell TubeEnter{0, 0};
+	Cell TubeExit{0, 0};
+	FacingType TubeDirection{FACING_NONE};
+	unsigned char SubTile{0};
+	unsigned char Ramp{0};
 	unsigned char GroundFlags{0};
 	unsigned char BridgeFlags{0};
 	unsigned char ExtraFlags{0};
-	unsigned char AdjacentObjectCount{0};
-	unsigned char FlagsMask{0xFFu};
+	bool HasAdjacentObject{false};
 
-	bool operator==(MTCellSnapshot const & other) const;
-	bool operator!=(MTCellSnapshot const & other) const { return !(*this == other); }
+	bool operator==(MTCellSnapshot const &) const = default;
 };
 
 struct MTCellDependency {
 	int CellIndex{0};
 	MTCellSnapshot Snapshot{};
+	std::size_t OccupierEnd[2]{};
 };
 
-// Captures dynamic foot, techno, and gate/fence building state read during Can_Enter_Cell and A*.
+// Stores only blocker properties that can affect this mover's entry or movement cost.
 struct MTObjectSnapshot {
-	AbstractClass const * NavCom{nullptr};
-	AbstractClass const * TarCom{nullptr};
-	AbstractClass const * ArchiveTarget{nullptr};
-	TechnoClass const * RadioLink0{nullptr};
-	ObjectTypeClass const * Disguise{nullptr};
-	HouseClass const * DisguisedAsHouse{nullptr};
-	HouseClass const * House{nullptr};
-	Coord PositionCoord{0, 0, 0};
-	Coord HeadToCoord{0, 0, 0};
-	Cell LastPathingCell{0, 0};
-	double Speed{0.0};
+	ObjectTypeClass const * Type{nullptr};
+	Cell ObjectCell{0, 0};
+	Cell PositionCell{0, 0};
+	Cell CenterCell{0, 0};
 	int Rtti{0};
-	int Cloak{0};
-	int LaserFenceFrame{0};
-	unsigned int HouseAllies{0};
-	unsigned short FacingRaw{0};
-	unsigned short DesiredFacingRaw{0};
-	bool IsOnBridge{false};
+	bool ClearMovingChain{false};
 	bool IsBeingWarpedOut{false};
 	bool IsIronCurtained{false};
-	bool IsDisguisedFlag{false};
-	bool IsRotating{false};
-	bool LocoIsMoving{false};
-	bool LocoWillJumpTracks{false};
-	bool IsOccupyingCell{false};
-	bool IsTethered{false};
+	bool IsAllied{false};
+	bool IsDisguisedAsAlly{false};
+	bool IsCloaked{false};
+	bool IsMoving{false};
+	bool HeadOn{false};
+	bool MovingBlock{false};
+	bool IsCrushable{false};
+	bool VehicleThiefCanEnter{false};
+	bool LinkedBuilding{false};
+	bool BunkerOccupied{false};
 	bool IsGateOpen{false};
+	bool GateAllied{false};
+	bool LaserFencePassable{false};
 	bool FirestormActive{false};
-	FacingType Path[24]{};
+	bool CanDestroyTerrain{false};
 
-	bool operator==(MTObjectSnapshot const & other) const;
-	bool operator!=(MTObjectSnapshot const & other) const { return !(*this == other); }
+	bool operator==(MTObjectSnapshot const &) const = default;
 };
 
 struct MTObjectDependency {
-	ObjectClass const * Object{nullptr};
+	std::uintptr_t Address{0};
+	int ID{0};
 	MTObjectSnapshot Snapshot{};
+};
+
+struct MTZoneDependency {
+	int Index;
+	unsigned short Zone;
+	short Subzones[SUBZONE_COUNT];
+};
+
+struct MTThreatDependency {
+	int Region;
+	int Value;
+};
+
+struct MTPathDependencies {
+	std::vector<MTCellDependency> Cells;
+	std::vector<MTObjectDependency> Objects;
+	std::vector<int> OccupierIndices;
+	std::vector<MTZoneDependency> Zones;
+	std::vector<int> MissingCells;
+	std::vector<MTThreatDependency> Threats;
 };
 
 // Per-worker context isolating predicted-path flags, ignored self-occupier, and dependencies.
@@ -110,28 +121,33 @@ struct AStarMTContext {
 	static AStarMTContext * Current(void);
 
 	FootClass const * IgnoreFoot{nullptr};
-	bool RecordDependencies{false};
+	MTPathDependencies * Recorded{nullptr};
 	bool OverflowedMoveCap{false};
 	std::uint32_t CurrentStamp{1};
 	std::vector<std::uint64_t> PredictedWords;
 	std::vector<int> ToggledPredictedCells;
 	std::vector<std::uint32_t> SeenCellStamps;
-	std::vector<MTCellDependency> Dependencies;
-	std::vector<MTObjectDependency> ObjectDependencies;
+	std::vector<int> SeenObjects;
+	std::vector<std::uint32_t> SeenZoneStamps;
+	std::vector<std::uint32_t> SeenThreatStamps;
+	unsigned int GraphLevels{0};
+	bool RecordThreats{false};
+	bool UsedInvalidCell{false};
 
 	AStarMTContext(void);
 
-	void Begin_Search(FootClass const * ignore_foot, bool record_dependencies);
+	void Begin_Search(FootClass const * ignore_foot, MTPathDependencies * output);
 	void Toggle_Predicted_Cell(CellClass const * cell);
 	bool Is_Predicted_Toggled(CellClass const * cell) const;
 	void Clear_Predicted_Cells(void);
-	void Record_Object(ObjectClass const * object);
+	int Record_Object(ObjectClass const * object);
 	void Record_Cell(CellClass const * cell);
 	void Record_Cell_And_Neighbors(CellClass const * cell);
+	void Record_Zone(int index);
+	void Record_Threat(int region);
 };
 
 MTCellSnapshot Capture_MT_Cell_Snapshot(CellClass const * cell, FootClass const * ignore_foot);
-MTObjectSnapshot Capture_MT_Object_Snapshot(ObjectClass const * object);
 
 // Speculative parallel A* batch scheduler with exact dependency validation on consumption.
 class MTPathfinder
@@ -143,6 +159,7 @@ public:
 		FootClass * Foot;
 		MZoneType MZone;
 		AStarClass::ObstacleAvoidanceType Avoidance;
+		int WorkerIndex{-1};
 		bool Found;
 		PathStruct ResultPath;
 		std::vector<FacingType> Moves;
@@ -150,9 +167,13 @@ public:
 	};
 
 	static void Notify_Map_Reset(void);
-	static void Notify_House_Threat_Changed(HouseClass const * house);
+	static void Notify_Subzone_Changed(int level, bool rebuilt = false);
+	static void Notify_Subzone_Block_Changed(Cell const & cell);
+	static void Notify_Map_Replaced(void);
+	static bool Use_Private_Invalid_Cell(void);
 	static void Precompute_Tick_Paths(LogicClass & logic);
 	static void End_Tick(void);
+	static Cell Nearby_Path_Destination(FootClass const * foot, Cell const & dest, bool & burrow);
 
 	static bool Try_Consume_Cached_Path(
 		FootClass * foot,
@@ -164,7 +185,9 @@ public:
 		AStarClass::ObstacleAvoidanceType avoidance,
 		PathStruct *& out_path);
 
-	static void Execute_Parallel_Batch_For_Test(std::vector<RawBatchRequest> & requests);
+	// Returns false when a worker caller must defer the batch or the map is unavailable.
+	static bool Execute_Parallel_Batch_For_Test(std::vector<RawBatchRequest> & requests, void (*before_dispatch)() = nullptr);
+	static void Set_Test_Locomotor_Implementation(ILocomotion const * example);
 
 	static std::uint64_t Stat_Precomputed_Count(void);
 	static std::uint64_t Stat_Cache_Hit_Count(void);

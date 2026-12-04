@@ -39,8 +39,28 @@
 #include "unittype.h"
 #include "zbuffer.h"
 
+#include "aircraft.h"
+#include "airctype.h"
+#include "building.h"
+#include "builtype.h"
+#include "drive.h"
+#include "infantry.h"
+#include "infatype.h"
+#include "ship.h"
+#include "tactical.h"
+#include "terrain.h"
+#include "tube.h"
+#include "tube.hh"
+#include "warhead.h"
+#include "weapon.h"
+
+#include <algorithm>
 #include <atomic>
 #include <cfloat>
+#include <chrono>
+#include <future>
+#include <iterator>
+#include <mutex>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -604,7 +624,7 @@ bool Test_Multithreaded_Rendering_Parity(void)
 	return true;
 }
 
-class StubLocomotion final : public ILocomotion
+class StubLocomotion : public ILocomotion
 {
 public:
 	FootClass * LinkedFoot{nullptr};
@@ -667,7 +687,12 @@ public:
 	void STDMETHODCALLTYPE Acquire_Hunter_Seeker_Target(void) override {}
 	boolean STDMETHODCALLTYPE Is_Surfacing(void) override { return false; }
 	void STDMETHODCALLTYPE Mark_All_Occupation_Bits(int) override {}
-	boolean STDMETHODCALLTYPE Is_Moving_Here(CoordStruct to) override { return Moving && Coord(to) == HeadCoord; }
+	std::atomic<int> * MovingHereQueries{nullptr};
+	boolean STDMETHODCALLTYPE Is_Moving_Here(CoordStruct to) override
+	{
+		if (MovingHereQueries != nullptr) ++*MovingHereQueries;
+		return Moving && Coord(to) == HeadCoord;
+	}
 	boolean STDMETHODCALLTYPE Will_Jump_Tracks(void) override { return false; }
 	boolean STDMETHODCALLTYPE Is_Really_Moving_Now(void) override { return Moving; }
 	void STDMETHODCALLTYPE Stop_Movement_Animation(void) override {}
@@ -679,6 +704,68 @@ public:
 	int STDMETHODCALLTYPE Get_Speed_Accum(void) override { return 0; }
 };
 
+class UnknownLocomotion final : public StubLocomotion {
+public:
+	std::atomic<int> WorkerCalls{0};
+	int CallerCalls{0};
+
+	void Observe()
+	{
+		if (MTRuntime::In_Parallel_Region()) ++WorkerCalls;
+		else ++CallerCalls;
+	}
+	boolean STDMETHODCALLTYPE Is_Moving() override { Observe(); return Moving; }
+	CoordStruct STDMETHODCALLTYPE Destination() override { Observe(); return DestCoord; }
+	CoordStruct STDMETHODCALLTYPE Head_To_Coord() override { Observe(); return StubLocomotion::Head_To_Coord(); }
+	MoveType STDMETHODCALLTYPE Can_Enter_Cell(CellStruct) override { Observe(); return MOVE_OK; }
+	boolean STDMETHODCALLTYPE Is_Moving_Here(CoordStruct to) override { Observe(); return StubLocomotion::Is_Moving_Here(to); }
+	boolean STDMETHODCALLTYPE Will_Jump_Tracks() override { Observe(); return false; }
+};
+
+struct TestPath {
+	bool Found{false};
+	Cell Start{0, 0};
+	Cell LastOverlap{0, 0};
+	Cell LastFixup{0, 0};
+	int Cost{0};
+	unsigned int const * Overlap{nullptr};
+	std::vector<FacingType> Moves;
+	std::vector<unsigned int> Heights;
+
+	explicit TestPath(PathStruct const * path)
+	{
+		if (path != nullptr) {
+			Found = true;
+			Start = path->Start;
+			LastOverlap = path->LastOverlap;
+			LastFixup = path->LastFixup;
+			Cost = path->Cost;
+			Overlap = path->Overlap;
+			Moves.assign(path->Command, path->Command + path->Length);
+			Heights.assign(path->Height, path->Height + path->Length);
+		}
+	}
+
+	bool operator==(TestPath const & other) const
+	{
+		return Found == other.Found && Start == other.Start && LastOverlap == other.LastOverlap
+			&& LastFixup == other.LastFixup && Cost == other.Cost && Overlap == other.Overlap
+			&& Moves == other.Moves && Heights == other.Heights;
+	}
+};
+
+class ReplacementPathBuilding : public BuildingClass
+{
+public:
+	explicit ReplacementPathBuilding(NoInitClass const & init) : BuildingClass(init) {}
+	mutable int TypeReads{0};
+	ObjectTypeClass const * Class_Of(void) const override
+	{
+		++TypeReads;
+		return Class;
+	}
+};
+
 class SyntheticPathUnit : public UnitClass
 {
 public:
@@ -687,8 +774,63 @@ public:
 	virtual RTTIType Fetch_RTTI(void) const override { return RTTI_UNIT; }
 	virtual ObjectTypeClass const * Class_Of(void) const override { return Class; }
 	virtual TechnoTypeClass const * Techno_Type_Class(void) const override { return Class; }
-	virtual bool Is_Allowed_To_Leave_Map(void) const override { return false; }
+	void (*BeforeSearch)(){nullptr};
+	virtual bool Is_Allowed_To_Leave_Map(void) const override
+	{
+		if (BeforeSearch != nullptr) BeforeSearch();
+		return false;
+	}
+	TestPath CapturedPath{nullptr};
+	virtual void Fixup_Path(PathStruct * path) override { CapturedPath = TestPath(path); }
+	virtual bool Mark(MarkType mark) override
+	{
+		CellClass & cell = Map[Get_Cell()];
+		if (mark == MARK_UP || mark == MARK_DOWN) {
+			cell.OccupierPtr = mark == MARK_UP ? nullptr : this;
+			cell.Flag.Occupy.Vehicle = mark == MARK_DOWN;
+		}
+		return true;
+	}
+	virtual void Assign_Destination(AbstractClass * target, bool = true) override
+	{
+		NavCom = target;
+		if (target != nullptr) Locomotion->Move_To(target->Destination_Coord(this));
+	}
 };
+
+TestPath Serial_Test_Path(FootClass * foot, Cell source, Cell dest,
+	AStarClass::ObstacleAvoidanceType avoidance, int capacity = 2000)
+{
+	FacingType moves[2000];
+	Search.Set_Move_Buffer_Cap(capacity);
+	return TestPath(Search.Find_Path(source, dest, foot, moves, -1, MZONE_NONE, avoidance));
+}
+
+// Runs the production cache lookup and compares the result against a fresh serial search on the same live map.
+bool Check_Path_Query(FootClass * unit, Cell dest, int offset,
+	AStarClass::ObstacleAvoidanceType avoidance, bool expect_hit, int capacity = 2000, bool pickup = true)
+{
+	Cell const source = Follow_Path(unit->Destination_Coord().As_Cell(), offset, unit->Path);
+	std::uint64_t const hits = MTPathfinder::Stat_Cache_Hit_Count();
+	std::uint64_t const invalidated = MTPathfinder::Stat_Invalidated_Count();
+	if (pickup) unit->Mark(MARK_UP);
+	FacingType moves[2000];
+	TestPath const serial = Serial_Test_Path(unit, source, dest, avoidance, capacity);
+	PathStruct * path = nullptr;
+	bool const hit = MTPathfinder::Try_Consume_Cached_Path(unit, source, dest, moves, capacity, offset, avoidance, path);
+	if (!hit) path = Search.Find_Path(source, dest, unit, moves, -1, MZONE_NONE, avoidance);
+	TestPath const live(path);
+	if (pickup) unit->Mark(MARK_DOWN);
+	if (hit != expect_hit) {
+		std::fprintf(stderr, "  workers=%d source=(%d,%d) goal=(%d,%d) offset=%d avoidance=%d entries=%llu hits=%llu invalidations=%llu\n",
+			MTRuntime::Worker_Count(), source.X, source.Y, dest.X, dest.Y, offset, static_cast<int>(avoidance),
+			MTPathfinder::Stat_Precomputed_Count(), MTPathfinder::Stat_Cache_Hit_Count(), MTPathfinder::Stat_Invalidated_Count());
+	}
+	TEST_CHECK(live == serial, "Consumed path or serial fallback matches all live path data");
+	TEST_CHECK(MTPathfinder::Stat_Cache_Hit_Count() - hits == (expect_hit ? 1 : 0), "Unexpected cache hit/miss");
+	TEST_CHECK(MTPathfinder::Stat_Invalidated_Count() - invalidated == (expect_hit ? 0 : 1), "Unexpected invalidation count");
+	return true;
+}
 
 // Verifies 1 vs 4 vs 8 thread A* bit-exactness, overlay isolation, and dependency invalidation.
 bool Test_Multithreaded_Pathfinding_Determinism(void)
@@ -759,6 +901,7 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	int const num_queries = 36;
 	std::vector<std::vector<unsigned char>> unit_storage(static_cast<std::size_t>(num_queries));
 	std::vector<StubLocomotion> locos(static_cast<std::size_t>(num_queries));
+	MTPathfinder::Set_Test_Locomotor_Implementation(&locos.front());
 	std::vector<SyntheticPathUnit *> units(static_cast<std::size_t>(num_queries), nullptr);
 
 	for (int q = 0; q < num_queries; ++q) {
@@ -776,7 +919,9 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 		u->DeathCounter = -1;
 		u->HeadToCoord = COORD_NONE;
 		u->Path[0] = FACING_NONE;
-		u->PrimaryFacing.Set(DirType(static_cast<Dir256>((q * 32) & 0xFF)));
+		DirType facing;
+		facing.Raw = ((q * 32) & 0xFF) << 8;
+		u->PrimaryFacing.Set(facing);
 
 		std::size_t start_pick = (static_cast<std::size_t>(q) * 17 + 13) % valid_cells.size();
 		while (Map[valid_cells[start_pick]].OccupierPtr != nullptr) {
@@ -852,40 +997,61 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	CellClass & invalid_ref = Map[Cell(-10, -10)];
 	invalid_ref.CellID = sentinel_before;
 
-	std::vector<MTPathfinder::RawBatchRequest> mt4_reqs = serial_reqs;
-	std::vector<MTPathfinder::RawBatchRequest> mt8_reqs = serial_reqs;
-	for (int q = 0; q < num_queries; ++q) {
-		mt4_reqs[static_cast<std::size_t>(q)].Found = false;
-		mt4_reqs[static_cast<std::size_t>(q)].Moves.clear();
-		mt8_reqs[static_cast<std::size_t>(q)].Found = false;
-		mt8_reqs[static_cast<std::size_t>(q)].Moves.clear();
-	}
-
-	MTRuntime::Configure(4, false, true);
-	MTPathfinder::Execute_Parallel_Batch_For_Test(mt4_reqs);
-
-	MTRuntime::Configure(8, false, true);
-	MTPathfinder::Execute_Parallel_Batch_For_Test(mt8_reqs);
-
-	TEST_CHECK(invalid_ref.CellID == sentinel_before, "Parallel workers never mutated global InvalidCell.CellID");
-
 	int found_paths = 0;
-	for (int q = 0; q < num_queries; ++q) {
-		auto const & s = serial_reqs[static_cast<std::size_t>(q)];
-		auto const & p4 = mt4_reqs[static_cast<std::size_t>(q)];
-		auto const & p8 = mt8_reqs[static_cast<std::size_t>(q)];
-
-		TEST_CHECK(s.Found == p4.Found && s.Found == p8.Found, "Found flag matches across serial, 4w, 8w");
-		if (s.Found) {
-			++found_paths;
-			TEST_CHECK(s.ResultPath.Cost == p4.ResultPath.Cost && s.ResultPath.Cost == p8.ResultPath.Cost, "Path Cost bit-identical");
-			TEST_CHECK(s.ResultPath.Length == p4.ResultPath.Length && s.ResultPath.Length == p8.ResultPath.Length, "Path Length bit-identical");
-			TEST_CHECK(s.ResultPath.Start == p4.ResultPath.Start && s.ResultPath.Start == p8.ResultPath.Start, "Path Start bit-identical");
-			TEST_CHECK(s.Moves == p4.Moves && s.Moves == p8.Moves, "Path Moves[] sequence bit-identical");
-			TEST_CHECK(s.Heights == p4.Heights && s.Heights == p8.Heights, "Path Heights[] sequence bit-identical");
+	for (auto const & request : serial_reqs) {
+		if (request.Found) ++found_paths;
+	}
+	TEST_CHECK(found_paths >= 15, "Non-trivial paths found across obstacle grid");
+	struct BatchConfig { int Prepare, Dispatch; };
+	for (auto config : {BatchConfig{1, 1}, BatchConfig{4, 4}, BatchConfig{8, 8}, BatchConfig{1, 8}}) {
+		MTRuntime::Configure(config.Prepare, false, true);
+		std::vector<MTPathfinder::RawBatchRequest> batch(serial_reqs.size());
+		for (std::size_t i = 0; i < batch.size(); ++i) {
+			batch[i].From = serial_reqs[i].From;
+			batch[i].To = serial_reqs[i].To;
+			batch[i].Foot = serial_reqs[i].Foot;
+			batch[i].MZone = serial_reqs[i].MZone;
+			batch[i].Avoidance = serial_reqs[i].Avoidance;
+		}
+		if (config.Prepare != config.Dispatch) {
+			// Hold the caller's first search until a worker claims another request.
+			static auto const caller = std::this_thread::get_id();
+			static std::promise<void> arrived;
+			static auto const ready = arrived.get_future().share();
+			static std::once_flag first_worker;
+			for (auto * unit : units) {
+				unit->BeforeSearch = []() {
+					if (std::this_thread::get_id() == caller) {
+						ready.wait_for(std::chrono::seconds(2));
+					} else {
+						std::call_once(first_worker, []() { arrived.set_value(); });
+					}
+				};
+			}
+			MTPathfinder::Execute_Parallel_Batch_For_Test(batch, []() {
+				std::thread change([]() { MTRuntime::Configure(8, false, true); });
+				change.join();
+			});
+			for (auto * unit : units) unit->BeforeSearch = nullptr;
+			TEST_CHECK(MTRuntime::Worker_Count() == config.Dispatch, "Pool grew after path batch preparation");
+			TEST_CHECK(std::any_of(batch.begin(), batch.end(), [](auto const & req) { return req.WorkerIndex > 0; }),
+				"A worker outside the original count computed a path");
+		} else {
+			MTPathfinder::Execute_Parallel_Batch_For_Test(batch);
+		}
+		TEST_CHECK(invalid_ref.CellID == sentinel_before, "Batch search preserved global InvalidCell.CellID");
+		for (std::size_t i = 0; i < batch.size(); ++i) {
+			auto const & s = serial_reqs[i];
+			auto const & p = batch[i];
+			TEST_CHECK(s.Found == p.Found, "Batch Found flag matches serial");
+			if (s.Found) {
+				TEST_CHECK(s.ResultPath.Start == p.ResultPath.Start && s.ResultPath.Cost == p.ResultPath.Cost
+					&& s.ResultPath.Length == p.ResultPath.Length && s.ResultPath.LastFixup == p.ResultPath.LastFixup
+					&& s.ResultPath.LastOverlap == p.ResultPath.LastOverlap && s.ResultPath.Overlap == p.ResultPath.Overlap
+					&& s.Moves == p.Moves && s.Heights == p.Heights, "Batch result matches all serial path data");
+			}
 		}
 	}
-	TEST_CHECK(found_paths >= 15, "Non-trivial paths found and verified across obstacle grid");
 
 	for (std::size_t i = 0; i < valid_cells.size(); ++i) {
 		TEST_CHECK(!Map[valid_cells[i]].IsPredictedPath, "No CellClass::IsPredictedPath bit leaked onto live Map");
@@ -893,153 +1059,872 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 
 	Logic.Set_Growth_Step(64);
 	Logic.Clear();
-	int first_found_idx = -1;
-	int second_found_idx = -1;
-	for (int q = 0; q < num_queries; ++q) {
-		SyntheticPathUnit * u = units[static_cast<std::size_t>(q)];
-		u->Path[0] = FACING_NONE;
+	for (auto * unit : units) unit->Mark(MARK_UP);
+	for (Cell const & cell : valid_cells) {
+		Map[cell].Land = LAND_CLEAR;
+		Map[cell].Passability = PASSABLE_LAND;
+		Map.CellZones[Map.Get_Cell_Zone_Index(cell)].Passability = PASSABLE_LAND;
+	}
+	Map.Zone_Reset();
+	for (int level = SUBZONE_COUNT - 1; level >= 0; --level) {
+		Map.SubzoneTracking[level].Clear();
+		Map.Reset_Subzone(level);
+	}
+	Search.Reset();
+	Cell origin = CELL_NONE;
+	for (Cell const & cell : valid_cells) {
+		if (Map.In_Local_Radar(cell + Cell(16, 0), true) && Map.In_Local_Radar(cell + Cell(0, 10), true)
+			&& Map.In_Local_Radar(cell + Cell(16, 10), true)) {
+			origin = cell;
+			break;
+		}
+	}
+	TEST_CHECK(origin != CELL_NONE, "Clear playable group-move test area");
+	Cell const common_goal = origin + Cell(13, 5);
+	int const group_size = 8;
+	DirType east;
+	east.Raw = static_cast<int>(FACING_E) << 13;
+	for (int i = 0; i < group_size; ++i) {
+		auto * u = units[i];
+		u->PositionCoord = Coord(i == 0 ? common_goal : origin + Cell(1, i + 1));
+		u->IsInPlayfield = true;
+		u->CurrentMission = MISSION_MOVE;
 		u->PathDelay = 0;
+		u->Speed = 0.5;
+		u->PrimaryFacing.Set(east);
+		std::fill(std::begin(u->Path), std::end(u->Path), FACING_NONE);
+		u->Mark(MARK_DOWN);
+		Cell const target = i == 0 ? origin + Cell(15, 5) : common_goal;
+		u->NavCom = &Map[target];
+		locos[i].DestCoord = Coord(target);
 		Logic.Add(u);
-		if (serial_reqs[static_cast<std::size_t>(q)].Found && serial_reqs[static_cast<std::size_t>(q)].Moves.size() >= 3) {
-			if (first_found_idx == -1) {
-				first_found_idx = q;
-			} else if (second_found_idx == -1) {
-				second_found_idx = q;
+	}
+
+	int group_hits = 0;
+	for (int workers : {1, 4, 8}) {
+		MTRuntime::Configure(workers, false, true);
+		MTRuntime::Set_Force_Parallel_For_Test(workers == 1);
+		MTPathfinder::Reset_Stats();
+		units[0]->Path[0] = FACING_NONE;
+		MTPathfinder::Precompute_Tick_Paths(Logic);
+		TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() >= group_size, "Group destinations scheduled");
+		for (int i = 0; i < group_size; ++i) {
+			TEST_CHECK(Check_Path_Query(units[i], locos[i].DestCoord.As_Cell(), 0, AStarClass::AVOIDANCE_NONE, true),
+				"Group member consumed its serial-equivalent path");
+			if (i == 0) {
+				// Every later query reads this member because it occupies the shared destination.
+				auto * leader = units[0];
+				leader->LastPathingCell = origin + Cell(workers, 1);
+				leader->Path[0] = FACING_E;
+				leader->Path[1] = static_cast<FacingType>(workers % FACING_COUNT);
+				leader->Speed += 0.25;
+				leader->NavCom = &Map[origin + Cell(workers, 2)];
+				locos[0].Moving = !locos[0].Moving;
 			}
 		}
+		group_hits += static_cast<int>(MTPathfinder::Stat_Cache_Hit_Count());
+		TEST_CHECK(MTPathfinder::Stat_Invalidated_Count() == 0, "Group updates caused no cascading invalidations");
 	}
-	TEST_CHECK(first_found_idx != -1 && second_found_idx != -1, "At least two multi-step paths ready for tick cache test");
-
-	MTPathfinder::Reset_Stats();
-	MTRuntime::Configure(4, false, true);
-	MTPathfinder::Precompute_Tick_Paths(Logic);
-	TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() >= 2, "Precompute_Tick_Paths scheduled speculative batch");
-
-	{
-		SyntheticPathUnit * u1 = units[static_cast<std::size_t>(first_found_idx)];
-		Cell const c1 = u1->Get_Cell();
-		Cell const d1 = Coord(locos[static_cast<std::size_t>(first_found_idx)].DestCoord).As_Cell();
-		Map[c1].OccupierPtr = nullptr;
-		Map[c1].Flag.Occupy.Vehicle = false;
-
-		FacingType moves_hit[2000];
-		PathStruct * p_hit = nullptr;
-		bool const hit_ok = MTPathfinder::Try_Consume_Cached_Path(
-			u1, c1, d1, moves_hit, 2000, 0, AStarClass::AVOIDANCE_NONE, p_hit);
-		TEST_CHECK(hit_ok && MTPathfinder::Stat_Cache_Hit_Count() == 1, "Unmodified unit path consumed validated speculative cache");
-		TEST_CHECK(p_hit != nullptr, "Cached path returned valid PathStruct");
-
-		Map[c1].OccupierPtr = u1;
-		Map[c1].Flag.Occupy.Vehicle = true;
-	}
-
-	{
-		SyntheticPathUnit * u2 = units[static_cast<std::size_t>(second_found_idx)];
-		auto const & ref2 = serial_reqs[static_cast<std::size_t>(second_found_idx)];
-		Cell const step_cell = Adjacent_Cell(u2->Get_Cell(), ref2.Moves[0]);
-		bool const prev_step_veh = Map[step_cell].Flag.Occupy.Vehicle;
-		Map[step_cell].Flag.Occupy.Vehicle = !prev_step_veh;
-
-		Cell const c2 = u2->Get_Cell();
-		Cell const d2 = Coord(locos[static_cast<std::size_t>(second_found_idx)].DestCoord).As_Cell();
-		Map[c2].OccupierPtr = nullptr;
-		Map[c2].Flag.Occupy.Vehicle = false;
-
-		FacingType moves_recomputed[2000];
-		PathStruct * p_cached = nullptr;
-		bool const stale_hit = MTPathfinder::Try_Consume_Cached_Path(
-			u2, c2, d2, moves_recomputed, 2000, 0, AStarClass::AVOIDANCE_NONE, p_cached);
-		TEST_CHECK(!stale_hit && MTPathfinder::Stat_Invalidated_Count() == 1, "Mid-tick cell mutation invalidated stale speculative path");
-		PathStruct * p_recomp = Search.Find_Path(c2, d2, u2, moves_recomputed, -1, MZONE_NONE, AStarClass::AVOIDANCE_NONE);
-		bool const has_recomp = (p_recomp != nullptr);
-		PathStruct const recomp_copy = has_recomp ? *p_recomp : PathStruct{};
-
-		FacingType moves_serial[2000];
-		PathStruct * p_serial = Search.Find_Path(c2, d2, u2, moves_serial, -1, MZONE_NONE, AStarClass::AVOIDANCE_NONE);
-		TEST_CHECK(has_recomp == (p_serial != nullptr), "Fallback recomputed path matches live serial Search");
-		if (has_recomp && p_serial != nullptr) {
-			TEST_CHECK(recomp_copy.Length == p_serial->Length && recomp_copy.Cost == p_serial->Cost, "Recomputed fallback Cost/Length match");
-			TEST_CHECK(std::memcmp(moves_recomputed, moves_serial, static_cast<std::size_t>(p_serial->Length) * sizeof(FacingType)) == 0,
-				"Recomputed fallback Moves[] match live serial Search");
-		}
-
-		Map[step_cell].Flag.Occupy.Vehicle = prev_step_veh;
-		Map[c2].OccupierPtr = u2;
-		Map[c2].Flag.Occupy.Vehicle = true;
-	}
-
-	{
-		SyntheticPathUnit * u1 = units[static_cast<std::size_t>(first_found_idx)];
-		SyntheticPathUnit * blocker = units[static_cast<std::size_t>(second_found_idx)];
-		Cell const orig_blocker_cell = blocker->Get_Cell();
-		Cell const adj_cell = Adjacent_Cell(u1->Get_Cell(), serial_reqs[static_cast<std::size_t>(first_found_idx)].Moves[0]);
-		if (Map[adj_cell].OccupierPtr == nullptr && adj_cell != orig_blocker_cell) {
-			Map[orig_blocker_cell].OccupierPtr = nullptr;
-			Map[orig_blocker_cell].Flag.Occupy.Vehicle = false;
-			blocker->PositionCoord = Coord(adj_cell);
-			blocker->Path[0] = FACING_E;
-			blocker->Path[1] = FACING_E;
-			blocker->Path[2] = FACING_NONE;
-			Map[adj_cell].OccupierPtr = blocker;
-			Map[adj_cell].Flag.Occupy.Vehicle = true;
-
-			MTPathfinder::Reset_Stats();
-			MTPathfinder::Precompute_Tick_Paths(Logic);
-
-			blocker->Path[1] = FACING_S;
-			Cell const c1 = u1->Get_Cell();
-			Cell const d1 = Coord(locos[static_cast<std::size_t>(first_found_idx)].DestCoord).As_Cell();
-			Map[c1].OccupierPtr = nullptr;
-			Map[c1].Flag.Occupy.Vehicle = false;
-
-			FacingType moves_tmp[2000];
-			PathStruct * p_tmp = nullptr;
-			bool const blocker_stale_hit = MTPathfinder::Try_Consume_Cached_Path(
-				u1, c1, d1, moves_tmp, 2000, 0, AStarClass::AVOIDANCE_NONE, p_tmp);
-			TEST_CHECK(!blocker_stale_hit && MTPathfinder::Stat_Invalidated_Count() == 1,
-				"Mid-tick blocker Path[1] mutation invalidated speculative path");
-
-			Map[c1].OccupierPtr = u1;
-			Map[c1].Flag.Occupy.Vehicle = true;
-			AbstractClass * const prev_b_nav = blocker->NavCom;
-			blocker->NavCom = nullptr;
-			MTPathfinder::Reset_Stats();
-			MTPathfinder::Precompute_Tick_Paths(Logic);
-
-			blocker->NavCom = prev_b_nav;
-			Map[c1].OccupierPtr = nullptr;
-			Map[c1].Flag.Occupy.Vehicle = false;
-			bool const nav_stale_hit = MTPathfinder::Try_Consume_Cached_Path(
-				u1, c1, d1, moves_tmp, 2000, 0, AStarClass::AVOIDANCE_NONE, p_tmp);
-			TEST_CHECK(!nav_stale_hit && MTPathfinder::Stat_Invalidated_Count() == 1,
-				"Mid-tick allied blocker NavCom acquisition invalidated speculative path");
-
-			Map[c1].OccupierPtr = u1;
-			Map[c1].Flag.Occupy.Vehicle = true;
-			Map[adj_cell].OccupierPtr = nullptr;
-			Map[adj_cell].Flag.Occupy.Vehicle = false;
-			blocker->PositionCoord = Coord(orig_blocker_cell);
-			blocker->Path[0] = FACING_NONE;
-			blocker->NavCom = prev_b_nav;
-			Map[orig_blocker_cell].OccupierPtr = blocker;
-			Map[orig_blocker_cell].Flag.Occupy.Vehicle = true;
-		}
-	}
-
 	MTPathfinder::End_Tick();
-	Logic.Set_Growth_Step(64);
+	MTRuntime::Configure(4, false, true);
+	MTRuntime::Set_Force_Parallel_For_Test(true);
+	for (int i = 0; i < group_size; ++i) units[i]->Mark(MARK_UP);
 	Logic.Clear();
-	for (int q = 0; q < num_queries; ++q) {
-		Cell const c = units[static_cast<std::size_t>(q)]->Get_Cell();
-		Map[c].OccupierPtr = nullptr;
-		Map[c].Flag.Occupy.Vehicle = false;
-		*reinterpret_cast<ILocomotion **>(&units[static_cast<std::size_t>(q)]->Locomotion) = nullptr;
+
+	SyntheticPathUnit * probe = units[0];
+	SyntheticPathUnit * blocker = units[1];
+	Cell const start = origin + Cell(2, 5);
+	Cell const next = Adjacent_Cell(start, FACING_E);
+	Cell const goal = origin + Cell(14, 5);
+	probe->PositionCoord = Coord(start);
+	probe->LastPathingCell = start;
+	probe->Path[0] = FACING_NONE;
+	probe->Path[1] = FACING_NONE;
+	probe->NavCom = &Map[goal];
+	locos[0].DestCoord = Coord(goal);
+	probe->Mark(MARK_DOWN);
+	Logic.Add(probe);
+	blocker->PositionCoord = Coord(next);
+	blocker->LastPathingCell = next;
+	blocker->NavCom = nullptr;
+	blocker->Speed = 0.0;
+	blocker->Path[0] = FACING_NONE;
+	blocker->PrimaryFacing.Set(east);
+	locos[0].Moving = false;
+	MTPathfinder::Reset_Stats();
+
+	auto predict = [&]() { MTPathfinder::Precompute_Tick_Paths(Logic); };
+	auto query = [&](bool hit) {
+		return Check_Path_Query(probe, goal, 0, AStarClass::AVOIDANCE_NONE, hit);
+	};
+	auto enter = [&]() { return probe->Can_Enter_Cell(&Map[next], FACING_E, probe->Get_Cell_Height(), nullptr, true); };
+
+	{
+		DriveLocomotionClass drive;
+		ShipLocomotionClass ship;
+		ILocomotion * tracked[] = {&drive, &ship};
+		auto & blocker_loco = *reinterpret_cast<ILocomotion **>(&blocker->Locomotion);
+		blocker->NavCom = &Map[goal];
+		blocker->Path[0] = FACING_N;
+		blocker->IsOccupyingCell = false;
+		Map[next].OccupierPtr = blocker;
+		for (auto * loco : tracked) {
+			TEST_CHECK(loco->Get_Track_Number() == -1 && !loco->Will_Jump_Tracks(),
+				"An unstarted Drive or Ship has no track to jump");
+			loco->Link_To_Object(blocker);
+			blocker_loco = loco;
+			AStarMTContext ctx;
+			MTPathDependencies inputs;
+			ctx.Begin_Search(probe, &inputs);
+			ctx.Record_Cell(&Map[next]);
+			TEST_CHECK(inputs.Objects.size() == 1 && inputs.Objects[0].Snapshot.IsMoving
+				&& !inputs.Objects[0].Snapshot.MovingBlock && enter() == MOVE_OK,
+				"Pending NavCom on a Drive or Ship at track -1 matches live non-blocking entry");
+			predict();
+			TEST_CHECK(query(true), "Unstarted Drive or Ship blocker matches serial A*");
+		}
+		Map[next].OccupierPtr = nullptr;
+		blocker_loco = &locos[1];
+		blocker->IsOccupyingCell = true;
+		blocker->Path[0] = FACING_NONE;
+		blocker->NavCom = nullptr;
+	}
+
+	{
+		UnknownLocomotion custom;
+		auto & mover_loco = *reinterpret_cast<ILocomotion **>(&probe->Locomotion);
+		auto & blocker_loco = *reinterpret_cast<ILocomotion **>(&blocker->Locomotion);
+		auto fallback = [&]() {
+			probe->Path[0] = FACING_NONE;
+			custom.CallerCalls = 0;
+			auto const hits = MTPathfinder::Stat_Cache_Hit_Count();
+			predict();
+			TEST_CHECK(custom.CallerCalls == 0 && custom.WorkerCalls == 0, "Prediction did not call custom movement code");
+			TEST_CHECK(probe->Basic_Path(goal, 0, AStarClass::AVOIDANCE_NONE), "Custom locomotion query found a serial path");
+			TEST_CHECK(custom.CallerCalls > 0 && custom.WorkerCalls == 0 && MTPathfinder::Stat_Cache_Hit_Count() == hits,
+				"Custom locomotion falls back before any worker movement call");
+			probe->Mark(MARK_UP);
+			TestPath const expected = Serial_Test_Path(probe, start, goal, AStarClass::AVOIDANCE_NONE);
+			probe->Mark(MARK_DOWN);
+			TEST_CHECK(expected == probe->CapturedPath, "Production fallback equals fresh serial A*");
+			return true;
+		};
+		custom.LinkedFoot = probe;
+		custom.DestCoord = Coord(goal);
+		mover_loco = &custom;
+		TEST_CHECK(fallback(), "Unknown requester excluded from speculation");
+		mover_loco = &locos[0];
+
+		blocker->Mark(MARK_DOWN);
+		custom.LinkedFoot = blocker;
+		blocker_loco = &custom;
+		TEST_CHECK(fallback(), "Unknown blocker outside the logic list aborted speculation");
+		probe->Mark(MARK_UP);
+		probe->Path[0] = FACING_NONE;
+		probe->Next = blocker;
+		CellClass & duplicate = Map[Adjacent_Cell(next, FACING_E)];
+		auto * saved = duplicate.OccupierPtr;
+		Map[next].OccupierPtr = probe;
+		duplicate.OccupierPtr = probe;
+		custom.CallerCalls = 0;
+		auto const before_duplicate = MTPathfinder::Stat_Precomputed_Count();
+		predict();
+		FacingType moves[2000];
+		PathStruct * cached = nullptr;
+		TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == before_duplicate + 1
+			&& !MTPathfinder::Try_Consume_Cached_Path(probe, start, goal, moves, ARRAY_SIZE(moves), 0,
+				AStarClass::AVOIDANCE_NONE, cached), "An off-origin duplicate requester aborted its scheduled search");
+		TEST_CHECK(custom.WorkerCalls == 0 && custom.CallerCalls == 0, "The custom blocker behind the duplicate was never queried");
+		duplicate.OccupierPtr = saved;
+		Map[next].OccupierPtr = blocker;
+		probe->Next = nullptr;
+		probe->Mark(MARK_DOWN);
+		blocker_loco = &locos[1];
+		probe->Path[0] = FACING_NONE;
+		predict();
+		blocker_loco = &custom;
+		TEST_CHECK(query(false), "A blocker's mid-tick switch to custom locomotion invalidated the cached result");
+
+		blocker->Mark(MARK_UP);
+		blocker->PositionCoord = Coord(next + Cell(1, 1));
+		blocker->Mark(MARK_DOWN);
+		probe->Mark(MARK_UP);
+		TestPath const expected = Serial_Test_Path(probe, start, goal, AStarClass::AVOIDANCE_HARD);
+		custom.CallerCalls = 0;
+		std::vector<MTPathfinder::RawBatchRequest> batch(8);
+		for (auto & req : batch) {
+			req.Foot = probe;
+			req.From = start;
+			req.To = goal;
+			req.MZone = MZONE_NONE;
+			req.Avoidance = AStarClass::AVOIDANCE_HARD;
+		}
+		bool completed_in_worker = true;
+		MTRuntime::Parallel_For(1, 1, [&](int, int, int) {
+			completed_in_worker = MTPathfinder::Execute_Parallel_Batch_For_Test(batch);
+		});
+		TEST_CHECK(!completed_in_worker && custom.WorkerCalls == 0, "Worker caller defers raw serial replay");
+		TEST_CHECK(MTPathfinder::Execute_Parallel_Batch_For_Test(batch), "Caller completed the deferred raw batch");
+		for (auto const & req : batch) {
+			TEST_CHECK(TestPath(req.Found ? &req.ResultPath : nullptr) == expected, "Raw batch fallback matches serial A*");
+		}
+		TEST_CHECK(custom.CallerCalls > 0 && custom.WorkerCalls == 0, "Raw hard-avoidance blocker scan stayed on the caller");
+
+		// The requesters are outside each other's collision scans. A moving-here probe can only select itself.
+		blocker->Mark(MARK_UP);
+		blocker->PositionCoord = Coord(start + Cell(0, 4));
+		blocker->Mark(MARK_DOWN);
+		probe->Mark(MARK_DOWN);
+		std::atomic<int> self_probes{0};
+		std::vector<TestPath> picked_up;
+		batch.resize(2);
+		for (int i = 0; i < 2; ++i) {
+			auto & req = batch[i];
+			req.Foot = i == 0 ? probe : blocker;
+			req.From = req.Foot->Get_Cell();
+			req.To = req.From + Cell(8, 0);
+			StubLocomotion & loco = i == 0 ? locos[0] : static_cast<StubLocomotion &>(custom);
+			Cell const ahead = Adjacent_Cell(req.From, FACING_E);
+			loco.HeadCoord = Coord(ahead, Map[ahead].Height * LEVEL_LEPTON_H);
+			loco.Moving = true;
+			loco.MovingHereQueries = &self_probes;
+			self_probes = 0;
+			TEST_CHECK(Serial_Test_Path(req.Foot, req.From, req.To, req.Avoidance).Found && self_probes > 0,
+				"Linked serial control checks whether its own requester is the moving blocker");
+			req.Foot->Mark(MARK_UP);
+			picked_up.push_back(Serial_Test_Path(req.Foot, req.From, req.To, req.Avoidance));
+			req.Foot->Mark(MARK_DOWN);
+		}
+		self_probes = 0;
+		custom.CallerCalls = 0;
+		TEST_CHECK(MTPathfinder::Execute_Parallel_Batch_For_Test(batch), "Mixed locomotor batch completed");
+		for (int i = 0; i < 2; ++i) {
+			auto const & req = batch[i];
+			TEST_CHECK(req.Found && TestPath(&req.ResultPath) == picked_up[i],
+				"Known and custom hard-avoidance requests both match requester-excluded serial A*");
+		}
+		TEST_CHECK(self_probes == 0 && custom.CallerCalls > 0 && custom.WorkerCalls == 0,
+			"Mixed-batch replay keeps each requester out of its own collision scan");
+		locos[0].HeadCoord = COORD_NONE;
+		locos[0].Moving = false;
+		locos[0].MovingHereQueries = nullptr;
+		custom.MovingHereQueries = nullptr;
+		blocker->Mark(MARK_UP);
+		blocker_loco = &locos[1];
+		blocker->PositionCoord = Coord(next);
+		std::fill(std::begin(probe->Path), std::end(probe->Path), FACING_NONE);
+		probe->Mark(MARK_DOWN);
+		MTPathfinder::End_Tick();
+	}
+
+	probe->Path[0] = FACING_E;
+	TEST_CHECK(enter() == MOVE_OK, "Lookahead next cell is open");
+	predict();
+	probe->Path[0] = FACING_NONE;
+	TEST_CHECK(query(true), "Single remaining step predicts ordinary lookahead");
+
+	utype->IsTrain = true;
+	probe->Path[0] = FACING_E;
+	predict();
+	TEST_CHECK(Check_Path_Query(probe, goal, 1, AStarClass::AVOIDANCE_NONE, true),
+		"Train lookahead preserves its first step and searches from the next cell");
+	{
+		Cell const rear = Adjacent_Cell(next, FACING_SW);
+		auto & slot = Map.Array[rear.X + rear.Y * MAP_CELL_W];
+		auto * saved = slot;
+		TEST_CHECK(saved != nullptr, "Train rear slot exists before the sparse-edge case");
+		auto const scheduled = MTPathfinder::Stat_Precomputed_Count();
+		slot = nullptr;
+		predict();
+		std::vector<MTPathfinder::RawBatchRequest> edge_batch(2);
+		edge_batch[0].From = next;
+		edge_batch[0].To = goal;
+		edge_batch[0].Foot = probe;
+		edge_batch[0].MZone = MZONE_NONE;
+		edge_batch[0].Avoidance = AStarClass::AVOIDANCE_NONE;
+		edge_batch[1] = edge_batch[0];
+		MTPathfinder::Execute_Parallel_Batch_For_Test(edge_batch);
+		TEST_CHECK(!edge_batch[0].Found && !edge_batch[1].Found, "Raw train queries skip missing rear slots before A*");
+		edge_batch[1].Foot = nullptr;
+		MTPathfinder::Execute_Parallel_Batch_For_Test(edge_batch);
+		TEST_CHECK(!edge_batch[0].Found && edge_batch[0].WorkerIndex == -1, "Raw serial replay also skips the edge train");
+		slot = saved;
+		TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == scheduled,
+			"Train lookahead skips an adjusted source with an absent rear neighbor");
+	}
+	utype->IsTrain = false;
+	probe->Path[0] = FACING_NONE;
+
+	locos[0].Moving = true;
+	locos[0].HeadCoord = Coord(start);
+	probe->PositionCoord = locos[0].HeadCoord - Coord(8, 0, 0);
+	TEST_CHECK(probe->Get_Cell() == start, "Final interpolated position remains within the completion cell");
+	predict();
+	probe->PositionCoord = locos[0].HeadCoord;
+	locos[0].HeadCoord = COORD_NONE;
+	locos[0].Moving = false;
+	TEST_CHECK(query(true), "Final motion to cell center preserves exact query");
+
+	blocker->Mark(MARK_DOWN);
+	probe->Path[0] = FACING_E;
+	TEST_CHECK(enter() == MOVE_TEMP, "Stationary allied blocker produces MOVE_TEMP");
+	predict();
+	probe->Path[0] = FACING_NONE;
+	TEST_CHECK(query(true), "MOVE_TEMP clear-and-retry consumes predicted ordinary search");
+	blocker->Mark(MARK_UP);
+
+	Map[next].Land = LAND_ROCK;
+	probe->Path[0] = FACING_E;
+	TEST_CHECK(enter() == MOVE_NO, "Impassable terrain produces MOVE_NO");
+	predict();
+	probe->Path[0] = FACING_NONE;
+	TEST_CHECK(query(true), "MOVE_NO clear-and-retry consumes predicted ordinary search");
+	Map[next].Land = LAND_CLEAR;
+
+	alignas(BuildingTypeClass) unsigned char type_bytes[sizeof(BuildingTypeClass)]{};
+	auto * btype = new (type_bytes) BuildingTypeClass(NoInitClass{});
+	alignas(BuildingClass) unsigned char building_bytes[sizeof(BuildingClass)]{};
+	auto * building = new (building_bytes) BuildingClass(NoInitClass{});
+	building->AbstractFlags = 3;
+	building->House = dummy_house;
+	building->Class = btype;
+	building->IsActive = true;
+	building->PositionCoord = Coord(goal);
+	btype->UnitAbsorb = true;
+	Map[goal].OccupierPtr = building;
+	probe->NavCom = building;
+	probe->CurrentMission = MISSION_ENTER;
+	locos[0].DestCoord = COORD_NONE;
+	Cell const entry = building->Destination_Coord(probe).As_Cell();
+	TEST_CHECK(entry == goal && probe->Can_Enter_Cell(&Map[entry]) == MOVE_OK, "Unit can enter target building");
+	predict();
+	locos[0].DestCoord = Coord(entry);
+	TEST_CHECK(query(true), "Building-entry mission with pending locomotor destination consumes predicted path");
+
+	alignas(InfantryTypeClass) unsigned char infantry_type_bytes[sizeof(InfantryTypeClass)]{};
+	auto * itype = new (infantry_type_bytes) InfantryTypeClass(NoInitClass{});
+	itype->IsEngineer = true;
+	itype->MZone = MZONE_INFANTRY;
+	itype->Speed = SPEED_FOOT;
+	alignas(InfantryClass) unsigned char engineer_bytes[sizeof(InfantryClass)]{};
+	auto * engineer = new (engineer_bytes) InfantryClass(NoInitClass{});
+	StubLocomotion walking;
+	walking.LinkedFoot = engineer;
+	walking.DestCoord = COORD_NONE;
+	*reinterpret_cast<ILocomotion **>(&engineer->Locomotion) = &walking;
+	engineer->Class = itype;
+	engineer->House = dummy_house;
+	engineer->AbstractFlags = 7;
+	engineer->IsActive = true;
+	engineer->IsInPlayfield = true;
+	engineer->CurrentTube = -1;
+	engineer->NavCom = building;
+	engineer->CurrentMission = MISSION_CAPTURE;
+	engineer->Path[0] = FACING_NONE;
+	engineer->PathDelay = 0;
+	engineer->PositionCoord = Coord(start);
+	probe->Mark(MARK_UP);
+	Map[start].OccupierPtr = engineer;
+	Map[start].Flag.Occupy.Center = true;
+	Logic.Clear();
+	Logic.Add(engineer);
+	TEST_CHECK(engineer->Can_Enter_Cell(&Map[goal]) == MOVE_OK, "Engineer can enter the capture target");
+	predict();
+	walking.DestCoord = Coord(goal);
+	Map[start].Occupy_Up(engineer);
+	TEST_CHECK(Check_Path_Query(engineer, goal, 0, AStarClass::AVOIDANCE_NONE, true, 2000, false),
+		"Engineer capture entry matches serial infantry A*");
+	Map[start].OccupierPtr = engineer;
+	predict();
+	building->BeingWarpedOut = true;
+	TEST_CHECK(engineer->Can_Enter_Cell(&Map[goal]) == MOVE_NO, "Warping target closes the engineer entrance");
+	Map[start].Occupy_Up(engineer);
+	TEST_CHECK(Check_Path_Query(engineer, goal, 0, AStarClass::AVOIDANCE_NONE, false, 2000, false),
+		"Mid-tick capture target warp invalidates the engineer path");
+	building->BeingWarpedOut = false;
+
+	alignas(AircraftClass) unsigned char aircraft_bytes[sizeof(AircraftClass)]{};
+	auto * aircraft = new (aircraft_bytes) AircraftClass(NoInitClass{});
+	alignas(AircraftTypeClass) unsigned char aircraft_type_bytes[sizeof(AircraftTypeClass)]{};
+	aircraft->Class = new (aircraft_type_bytes) AircraftTypeClass(NoInitClass{});
+	StubLocomotion flying;
+	flying.LinkedFoot = aircraft;
+	*reinterpret_cast<ILocomotion **>(&aircraft->Locomotion) = &flying;
+	aircraft->AbstractFlags = 7;
+	aircraft->House = dummy_house;
+	aircraft->IsDown = true;
+	aircraft->PositionCoord = Coord(goal, Map.Get_Height_GL(Coord(goal)));
+	Map[goal].OccupierPtr = aircraft;
+	engineer->CurrentMission = MISSION_MOVE;
+	engineer->NavCom = aircraft;
+	itype->IsEngineer = false;
+	itype->IsVehicleThief = true;
+	TEST_CHECK(aircraft->IsStrange() && engineer->Can_Enter_Cell(&Map[goal]) == MOVE_OK,
+		"Vehicle thief can enter a landed aircraft's cell");
+	TestPath const landed = Serial_Test_Path(engineer, start, goal, AStarClass::AVOIDANCE_NONE);
+	Map[start].OccupierPtr = engineer;
+	predict();
+	aircraft->PositionCoord = aircraft->PositionCoord + Coord(0, 0, 2 * LEVEL_LEPTON_H);
+	TEST_CHECK(aircraft->In_Which_Layer() == LAYER_GROUND && !aircraft->IsStrange()
+		&& engineer->Can_Enter_Cell(&Map[goal]) == MOVE_NO, "Height alone closes the vehicle thief's aircraft target");
+	Map[start].Occupy_Up(engineer);
+	TEST_CHECK(landed.Found && !(landed == Serial_Test_Path(engineer, start, goal, AStarClass::AVOIDANCE_NONE)),
+		"Ground-layer aircraft height changes the serial path");
+	TEST_CHECK(Check_Path_Query(engineer, goal, 0, AStarClass::AVOIDANCE_NONE, false, 2000, false),
+		"Rising aircraft invalidates the cached vehicle thief path");
+	*reinterpret_cast<ILocomotion **>(&aircraft->Locomotion) = nullptr;
+	Map[start].Flag.Occupy.Center = false;
+	*reinterpret_cast<ILocomotion **>(&engineer->Locomotion) = nullptr;
+	probe->Mark(MARK_DOWN);
+	Logic.Clear();
+	Logic.Add(probe);
+	Map[goal].OccupierPtr = nullptr;
+
+	Tactical tactical;
+	probe->CurrentMission = MISSION_MOVE;
+	probe->NavCom = &Map[goal];
+	blocker->PositionCoord = Coord(goal);
+	blocker->Mark(MARK_DOWN);
+	TEST_CHECK(probe->Can_Enter_Cell(&Map[goal]) == MOVE_TEMP, "Group member occupies distant destination");
+	{
+		Cell const hole = goal + Cell(-1, -1);
+		auto & slot = Map.Array[hole.X + hole.Y * MAP_CELL_W];
+		auto * saved = slot;
+		TEST_CHECK(saved != nullptr, "Nearby search fixture starts with an allocated candidate");
+		Cell const sentinel_before = InvalidCell.CellID;
+		Cell const marker(-21, -23);
+		slot = nullptr;
+		InvalidCell.CellID = marker;
+		bool burrow;
+		MTPathfinder::Nearby_Path_Destination(probe, goal, burrow);
+		TEST_CHECK(InvalidCell.CellID != marker, "Live nearby search actually reads a missing candidate");
+		InvalidCell.CellID = marker;
+		predict();
+		TEST_CHECK(InvalidCell.CellID == marker, "Speculative nearby search preserves the global invalid cell");
+		slot = saved;
+		InvalidCell.CellID = sentinel_before;
+	}
+	predict();
+	auto const group_hits_before = MTPathfinder::Stat_Cache_Hit_Count();
+	TEST_CHECK(probe->Basic_Path(goal, 0, AStarClass::AVOIDANCE_NONE), "Basic_Path resolved occupied group goal");
+	TEST_CHECK(MTPathfinder::Stat_Cache_Hit_Count() == group_hits_before + 1, "Retargeted Basic_Path consumed cache");
+	Cell const redirected = locos[0].DestCoord.As_Cell();
+	TEST_CHECK(redirected != goal && probe->NavCom == &Map[redirected], "Live retarget selected a nearby cell");
+	probe->Mark(MARK_UP);
+	FacingType serial_moves[2000];
+	TestPath const redirected_serial(Search.Find_Path(start, redirected, probe, serial_moves, -1, MZONE_NONE, AStarClass::AVOIDANCE_NONE));
+	TEST_CHECK(redirected_serial.Found && redirected_serial == probe->CapturedPath, "Retargeted path matches live serial search");
+	probe->Mark(MARK_DOWN);
+	blocker->Mark(MARK_UP);
+	probe->NavCom = &Map[goal];
+	locos[0].DestCoord = Coord(goal);
+	probe->Path[0] = FACING_NONE;
+	probe->Path[1] = FACING_NONE;
+
+	// Mutate one queried input per tick. A miss must also recompute the live serial answer.
+	auto const before_shared = MTPathfinder::Stat_Precomputed_Count();
+	probe->Next = blocker;
+	predict();
+	TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == before_shared, "Requester sharing its origin is excluded");
+	probe->Next = nullptr;
+	Map[start].OccupierPtr = nullptr;
+	Map[start].BridgeOccupierPtr = probe;
+	predict();
+	TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == before_shared, "Requester on the bridge layer is excluded");
+	Map[start].BridgeOccupierPtr = nullptr;
+	probe->Mark(MARK_DOWN);
+	predict();
+	TEST_CHECK(Check_Path_Query(probe, goal, 0, AStarClass::AVOIDANCE_NONE, false, 2000, false),
+		"Consuming before pickup rejects the linked requester");
+	predict();
+	Map[next].OccupierPtr = probe;
+	TEST_CHECK(query(false), "A requester appearing on another searched cell must invalidate");
+	Map[next].OccupierPtr = nullptr;
+	predict();
+	TEST_CHECK(Check_Path_Query(probe, goal, 0, AStarClass::AVOIDANCE_NONE, false, 4),
+		"Shorter serial move capacity must reject a full-buffer prediction");
+	predict();
+	Map[start].BridgeFlag.Occupy.Vehicle = true;
+	TEST_CHECK(query(false), "Picking up the ground mover must preserve the bridge-layer vehicle reservation");
+	Map[start].BridgeFlag.Occupy.Vehicle = false;
+
+	predict();
+	Map[next].Land = LAND_ROCK;
+	TEST_CHECK(query(false), "A queried terrain change must invalidate");
+	Map[next].Land = LAND_CLEAR;
+	predict();
+	Map[next].Flag.Occupy.Vehicle = true;
+	TEST_CHECK(query(false), "A changed occupancy flag must invalidate");
+	Map[next].Flag.Occupy.Vehicle = false;
+
+	alignas(TerrainClass) unsigned char tree_bytes[sizeof(TerrainClass)]{};
+	auto * tree = new (tree_bytes) TerrainClass(NoInitClass{});
+	alignas(TerrainTypeClass) unsigned char tree_type_bytes[sizeof(TerrainTypeClass)]{};
+	tree->Class = new (tree_type_bytes) TerrainTypeClass(NoInitClass{});
+	tree->AbstractFlags = 2;
+	tree->PositionCoord = Coord(goal);
+	Map[goal].OccupierPtr = tree;
+	alignas(WeaponTypeClass) unsigned char weapon_bytes[sizeof(WeaponTypeClass)]{};
+	auto * secondary = new (weapon_bytes) WeaponTypeClass(NoInitClass{});
+	alignas(WarheadTypeClass) unsigned char warhead_bytes[sizeof(WarheadTypeClass)]{};
+	auto * warhead = new (warhead_bytes) WarheadTypeClass(NoInitClass{});
+	warhead->IsWoodDestroyer = true;
+	secondary->WarheadPtr = warhead;
+	utype->Weapons[1].Weapon = secondary;
+	utype->DeployFire = true;
+	utype->DeployFireWeapon = 1;
+	utype->IsTrain = true;
+	TEST_CHECK(probe->PrimaryWeapon == nullptr && probe->Can_Enter_Cell(&Map[goal]) == MOVE_NO,
+		"Train with no primary weapon cannot enter the tree before selecting the secondary");
+	probe->Mark(MARK_UP);
+	TestPath const unarmed = Serial_Test_Path(probe, start, goal, AStarClass::AVOIDANCE_NONE);
+	probe->Mark(MARK_DOWN);
+	predict();
+	probe->Deployed = true;
+	TEST_CHECK(probe->What_Weapon_Should_I_Use(tree) == 1 && probe->Can_Enter_Cell(&Map[goal]) == MOVE_DESTROYABLE,
+		"Train with an empty slot zero uses its deployed secondary to destroy wood");
+	probe->Mark(MARK_UP);
+	TestPath const armed = Serial_Test_Path(probe, start, goal, AStarClass::AVOIDANCE_NONE);
+	probe->Mark(MARK_DOWN);
+	TEST_CHECK(armed.Found && !(armed == unarmed), "Changing the selected train weapon changes the serial path");
+	TEST_CHECK(query(false), "Selected train terrain weapon invalidates a stale cached path");
+	probe->Deployed = false;
+	utype->IsTrain = false;
+	utype->DeployFire = false;
+	utype->Weapons[1].Weapon = nullptr;
+	Map[goal].OccupierPtr = nullptr;
+
+	predict();
+	auto & zone_id = Map.CellZones[Map.Get_Cell_Zone_Index(goal)].ZoneID;
+	auto const previous_goal_zone = zone_id;
+	TEST_CHECK(previous_goal_zone != 0 && Map.Zones[MZONE_NORMAL][previous_goal_zone] != Map.Zones[MZONE_NORMAL][0],
+		"Moving goal to the outside zone separates source and destination");
+	zone_id = 0;
+	TEST_CHECK(query(false), "Cached reachable result must fall back for a now-disconnected goal");
+	probe->Mark(MARK_UP);
+	TEST_CHECK(Search.Find_Path(start, goal, probe, serial_moves, -1, MZONE_NONE, AStarClass::AVOIDANCE_NONE) == nullptr,
+		"Serial A* now returns no path across the zone boundary");
+	probe->Mark(MARK_DOWN);
+	zone_id = previous_goal_zone;
+
+	blocker->PositionCoord = Coord(next);
+	blocker->Mark(MARK_DOWN);
+	blocker->NavCom = nullptr;
+	predict();
+	blocker->NavCom = &Map[goal];
+	TEST_CHECK(query(false), "Stationary ally acquiring a destination must invalidate");
+
+	blocker->Path[0] = FACING_N;
+	predict();
+	blocker->Path[0] = FACING_S;
+	TEST_CHECK(query(true), "Stationary blocker's new first step still leads to an empty cell");
+	SyntheticPathUnit * other = units[2];
+	other->PositionCoord = Coord(Adjacent_Cell(next, FACING_E));
+	other->Speed = 0.0;
+	other->NavCom = &Map[goal];
+	other->Path[0] = FACING_W;
+	other->Mark(MARK_DOWN);
+	predict();
+	blocker->Path[0] = FACING_E;
+	TEST_CHECK(query(false), "Closing a two-unit movement cycle invalidates a previously clear chain");
+	other->Mark(MARK_UP);
+
+	probe->Path[0] = FACING_E;
+	probe->IsToPathAroundBlockage = true;
+	probe->BlockagePathDelay = 0;
+	blocker->LastPathingCell = next;
+	blocker->Path[0] = FACING_E;
+	blocker->Path[1] = FACING_E;
+	blocker->Path[2] = FACING_NONE;
+	TEST_CHECK(enter() == MOVE_MOVING_BLOCK, "Collision-avoidance retry sees moving ally");
+	predict();
+	probe->Path[0] = FACING_NONE;
+	blocker->Path[1] = FACING_S;
+	TEST_CHECK(Check_Path_Query(probe, goal, 0, AStarClass::AVOIDANCE_HARD, false),
+		"Hard avoidance invalidates a changed blocker lookahead path");
+	{
+		Cell const entrance = start + Cell(8, 9);
+		TEST_CHECK(Map[entrance].Get_Tunnel() == nullptr, "Remote blocker tunnel entrance starts clear");
+		TubeClass tunnel(entrance, FACING_E);
+		tunnel.Exit = start + Cell(3, 0);
+		blocker->Speed = 0.5;
+		blocker->LastPathingCell = entrance;
+		blocker->Path[0] = FACING_COUNT;
+		blocker->Path[1] = FACING_E;
+		probe->Path[0] = FACING_E;
+		predict();
+		probe->Path[0] = FACING_NONE;
+		TEST_CHECK(Check_Path_Query(probe, goal, 0, AStarClass::AVOIDANCE_HARD, true),
+			"Unchanged first-step blocker tunnel matches serial hard avoidance");
+		probe->Path[0] = FACING_E;
+		predict();
+		probe->Path[0] = FACING_NONE;
+		tunnel.Exit = start + Cell(5, 1);
+		TEST_CHECK(Check_Path_Query(probe, goal, 0, AStarClass::AVOIDANCE_HARD, false),
+			"Changing the first blocker tunnel exit at a remote pre-step cell invalidates the path");
+		probe->Path[0] = FACING_E;
+		predict();
+		probe->Path[0] = FACING_NONE;
+		auto const tube_index = Map[entrance].Tube;
+		Map[entrance].Tube = TUBE_NONE;
+		TEST_CHECK(Check_Path_Query(probe, goal, 0, AStarClass::AVOIDANCE_HARD, false),
+			"Removing the first blocker tunnel at its pre-step cell invalidates the path");
+		Map[entrance].Tube = tube_index;
+		blocker->LastPathingCell = next;
+		blocker->Path[0] = FACING_E;
+		blocker->Speed = 0.0;
+	}
+	blocker->Mark(MARK_UP);
+	probe->IsToPathAroundBlockage = false;
+
+	{
+		TubeClass tunnel(start, FACING_E);
+		Cell const exit = start + Cell(4, 3);
+		auto & slot = Map.Array[exit.X + exit.Y * MAP_CELL_W];
+		auto * saved = slot;
+		TEST_CHECK(saved != nullptr, "Tunnel exit fixture starts on a live cell");
+		std::vector<MTPathfinder::RawBatchRequest> batch(1);
+		auto & req = batch.front();
+		req.Foot = probe;
+		req.From = start;
+		req.To = goal;
+		req.MZone = MZONE_NONE;
+		req.Avoidance = AStarClass::AVOIDANCE_NONE;
+		tunnel.Exit = exit;
+		TEST_CHECK(MTPathfinder::Execute_Parallel_Batch_For_Test(batch) && req.Found, "A tunnel with an allocated exit is searchable");
+		Cell const alias(exit.X + MAP_CELL_W, exit.Y - 1);
+		for (Cell const invalid : {Cell(0, MAP_CELL_H), Cell(-1, -1), alias, exit}) {
+			tunnel.Exit = invalid;
+			if (invalid == exit) slot = nullptr;
+			auto const scheduled = MTPathfinder::Stat_Precomputed_Count();
+			auto const invalidations = MTPathfinder::Stat_Invalidated_Count();
+			predict();
+			probe->Mark(MARK_UP);
+			FacingType moves[2000];
+			PathStruct * cached = nullptr;
+			TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == scheduled + 1
+				&& !MTPathfinder::Try_Consume_Cached_Path(probe, start, goal, moves, ARRAY_SIZE(moves), 0,
+					AStarClass::AVOIDANCE_NONE, cached) && MTPathfinder::Stat_Invalidated_Count() == invalidations,
+				"Out-of-array, wrapped and missing tunnel exits abort during speculative search");
+			TEST_CHECK(MTPathfinder::Execute_Parallel_Batch_For_Test(batch) && !req.Found
+				&& req.Moves.empty() && req.Heights.empty(), "Raw A* rejects the malformed tunnel before traversal");
+			probe->Mark(MARK_DOWN);
+			slot = saved;
+		}
+	}
+
+	{
+		predict();
+		Map[goal].IsUnderBridge = true;
+		TEST_CHECK(Map.Zone_Connection_Index(goal, 2) < 0
+			&& Map.Get_Bridge_Zone_Connection_Cell(&Map[goal], true) == CELL_NONE,
+			"An isolated bridge cell has no connection or span end");
+		TEST_CHECK(query(false), "An endpoint losing its bridge connection safely rejects the cached path");
+		Map[goal].IsUnderBridge = false;
+	}
+
+	{
+		Cell const seed((start.X / 8) * 8 + 7, (start.Y / 8) * 8 + 7);
+		Cell const radar_probe = seed + Cell(7, 7);
+		auto & cell = Map[radar_probe];
+		auto const height = cell.Height;
+		auto const ramp = cell.Ramp;
+		cell.Height = static_cast<char>(radar_probe.X + radar_probe.Y - Map.PlayRect.Width - 2 * Map.LocalRect.Y - 1);
+		cell.Ramp = 1;
+		TEST_CHECK(!Map.In_Local_Radar(radar_probe, true), "Retry flood's distant radar probe initially fails");
+		AStarMTContext ctx;
+		MTPathDependencies inputs;
+		ctx.Begin_Search(probe, &inputs);
+		DynamicVectorClass<unsigned short> connected;
+		{
+			AStarMTContext::ThreadScope scope(&ctx);
+			Map.Build_Reachable_Subzones(&Map[seed], SUBZONE_COARSE, connected, probe);
+		}
+		int const index = radar_probe.X + radar_probe.Y * MAP_CELL_W;
+		auto const dep = std::find_if(inputs.Cells.begin(), inputs.Cells.end(),
+			[index](MTCellDependency const & d) { return d.CellIndex == index; });
+		TEST_CHECK(dep != inputs.Cells.end(), "Retry flood records the height probe even when radar rejects it");
+		cell.Ramp = 0;
+		TEST_CHECK(Map.In_Local_Radar(radar_probe, true) && dep->Snapshot != Capture_MT_Cell_Snapshot(&cell, probe),
+			"Ramp mutation flips the radar predicate and fails the captured dependency");
+		cell.Ramp = 1;
+		--cell.Height;
+		TEST_CHECK(Map.In_Local_Radar(radar_probe, true) && dep->Snapshot != Capture_MT_Cell_Snapshot(&cell, probe),
+			"Height mutation also flips the radar predicate and fails the captured dependency");
+		cell.Height = height;
+		cell.Ramp = ramp;
+	}
+
+	// Grow the object table and reorder two occupiers without changing the head or chain length.
+	for (int i = 1; i < num_queries; ++i) {
+		auto * u = units[i];
+		u->PositionCoord = Coord(next);
+		u->NavCom = &Map[goal];
+		u->Speed = 0.0;
+		u->Path[0] = FACING_NONE;
+		u->Next = i + 1 < num_queries ? units[i + 1] : nullptr;
+	}
+	blocker->Mark(MARK_DOWN);
+	predict();
+	TEST_CHECK(query(true), "A long unchanged occupier chain survives object-table growth");
+	predict();
+	units[1]->Next = units[3];
+	units[3]->Next = units[2];
+	units[2]->Next = units[4];
+	TEST_CHECK(query(false), "Reordering non-head occupiers invalidates the exact chain");
+	blocker->Mark(MARK_UP);
+	for (auto * u : units) u->Next = nullptr;
+
+	// The new building has a different lifetime and ID at the exact address used by the cached occupier.
+	for (bool bridge_tail : {false, true}) {
+		alignas(ReplacementPathBuilding) unsigned char storage[sizeof(ReplacementPathBuilding)]{};
+		alignas(ReplacementPathBuilding) unsigned char witness_storage[sizeof(ReplacementPathBuilding)]{};
+		auto * witness = ::new (witness_storage) ReplacementPathBuilding(NoInitClass{});
+		Cell const diagonal = Adjacent_Cell(start, FACING_SE);
+		Cell const changed = bridge_tail ? diagonal : next;
+		Cell const observed = bridge_tail ? next : diagonal;
+		auto initialize = [&](BuildingClass * item, int id, Cell cell) {
+			item->ID = id;
+			item->AbstractFlags = 3;
+			item->House = dummy_house;
+			item->Class = btype;
+			item->IsActive = true;
+			item->PositionCoord = Coord(cell);
+			item->Next = nullptr;
+		};
+		initialize(witness, 712, observed);
+		Map[observed].OccupierPtr = witness;
+		auto place = [&](BuildingClass * item, int id) {
+			initialize(item, id, changed);
+			if (bridge_tail) {
+				blocker->Next = item;
+				Map[changed].BridgeOccupierPtr = blocker;
+			} else {
+				Map[changed].OccupierPtr = item;
+			}
+		};
+		auto * original = ::new (storage) BuildingClass(NoInitClass{});
+		place(original, 710);
+		auto const old_address = reinterpret_cast<std::uintptr_t>(static_cast<ObjectClass *>(original));
+		predict();
+		TEST_CHECK(witness->TypeReads > 0, "Unchanged blocker in a different cell participated in prediction");
+		witness->TypeReads = 0;
+		blocker->Next = nullptr;
+		Map[changed].OccupierPtr = nullptr;
+		Map[changed].BridgeOccupierPtr = nullptr;
+		auto * replacement = ::new (storage) ReplacementPathBuilding(NoInitClass{});
+		place(replacement, 711);
+		TEST_CHECK(reinterpret_cast<std::uintptr_t>(static_cast<ObjectClass *>(replacement)) == old_address,
+			"Replacement occupies the captured address");
+		probe->Mark(MARK_UP);
+		FacingType moves[2000];
+		PathStruct * cached = nullptr;
+		auto const invalidations = MTPathfinder::Stat_Invalidated_Count();
+		TEST_CHECK(!MTPathfinder::Try_Consume_Cached_Path(probe, start, goal, moves, 2000, 0, AStarClass::AVOIDANCE_NONE, cached)
+			&& replacement->TypeReads == 0 && witness->TypeReads == 0 && MTPathfinder::Stat_Invalidated_Count() == invalidations + 1,
+			"Replacement ID is rejected before properties of either the replacement or the other cell's blocker are read");
+		auto const serial = Serial_Test_Path(probe, start, goal, AStarClass::AVOIDANCE_NONE);
+		probe->Mark(MARK_DOWN);
+		TEST_CHECK(probe->Basic_Path(goal, 0, AStarClass::AVOIDANCE_NONE) && probe->CapturedPath == serial,
+			"Serial fallback on replaced occupier matches the live search");
+		probe->Path[0] = FACING_NONE;
+		blocker->Next = nullptr;
+		Map[changed].OccupierPtr = nullptr;
+		Map[changed].BridgeOccupierPtr = nullptr;
+		Map[observed].OccupierPtr = nullptr;
+	}
+
+	predict();
+	auto & fine_zone = Map.CellSubzones[Map.Get_Cell_Zone_Index(next)].SubzoneID[SUBZONE_FINE];
+	auto const previous_zone = fine_zone;
+	TEST_CHECK(previous_zone != 0, "Queried next cell has a fine subzone");
+	fine_zone = 0;
+	TEST_CHECK(query(false), "Changed fine subzone on the path must invalidate");
+	fine_zone = previous_zone;
+	predict();
+	Map.Zone_Reset();
+	TEST_CHECK(query(true), "Equal queried zones survive a zone rebuild");
+
+	predict();
+	--Map.LocalRect.Width;
+	TEST_CHECK(query(false), "Changing the playable boundary must invalidate");
+	++Map.LocalRect.Width;
+
+	probe->ThreatAvoidanceCoefficient = 1.0;
+	int const near_region = Map.Cell_Region(goal);
+	int const far_region = MAP_TOTAL_REGIONS - 2 - MAP_REGION_WIDTH;
+	predict();
+	dummy_house->Adjust_Threat(far_region, 100);
+	TEST_CHECK(query(true), "Change to distant threat buckets preserves the path");
+	predict();
+	dummy_house->Adjust_Threat(near_region, 100);
+	{
+		AStarMTContext ctx;
+		MTPathDependencies deps;
+		ctx.Begin_Search(probe, &deps);
+		AStarMTContext::ThreadScope scope(&ctx);
+		int const threat = Map.GetThreatPosed(goal, dummy_house);
+		TEST_CHECK(threat == dummy_house->Regions[near_region].Threat_Value() && threat != 0,
+			"GetThreatPosed reads the live house threat");
+		TEST_CHECK(deps.Threats.size() == 1 && deps.Threats[0].Region == near_region && deps.Threats[0].Value == threat,
+			"GetThreatPosed records the exact region and value used by A*");
+	}
+	TEST_CHECK(query(false), "Change to queried threat buckets must invalidate");
+	dummy_house->Adjust_Threat(far_region, -100);
+	dummy_house->Adjust_Threat(near_region, -100);
+
+	probe->ThreatAvoidanceCoefficient = 0.0;
+	probe->Mark(MARK_UP);
+	Cell const local_start((start.X + 7) / 8 * 8 + 1, start.Y);
+	Cell const local_goal = local_start + Cell(4, 0);
+	probe->PositionCoord = Coord(local_start);
+	probe->NavCom = &Map[local_goal];
+	locos[0].DestCoord = Coord(local_goal);
+	probe->Mark(MARK_DOWN);
+	auto const & local_from = Map.CellSubzones[Map.Get_Cell_Zone_Index(local_start)];
+	auto const & local_to = Map.CellSubzones[Map.Get_Cell_Zone_Index(local_goal)];
+	TEST_CHECK(local_from.SubzoneID[SUBZONE_FINE] != local_to.SubzoneID[SUBZONE_FINE]
+		&& local_from.SubzoneID[SUBZONE_COARSE] == local_to.SubzoneID[SUBZONE_COARSE],
+		"Local query crosses a fine boundary within one coarse block");
+	Cell distant = CELL_NONE;
+	for (Cell const & candidate : valid_cells) {
+		if (abs(candidate.X / 8 - local_start.X / 8) >= 4 || abs(candidate.Y / 8 - local_start.Y / 8) >= 4) {
+			distant = candidate;
+			break;
+		}
+	}
+	TEST_CHECK(distant != CELL_NONE, "A distant playable hierarchy block exists");
+	auto & rebuilt = Map.CellSubzones[Map.Get_Cell_Zone_Index(distant)];
+	short const old_id = rebuilt.SubzoneID[SUBZONE_FINE];
+	predict();
+	Map.Update_Cell_Subzones(distant);
+	TEST_CHECK(old_id != rebuilt.SubzoneID[SUBZONE_FINE], "Remote rebuild replaced the distant fine subzone");
+	TEST_CHECK(Check_Path_Query(probe, local_goal, 0, AStarClass::AVOIDANCE_NONE, true),
+		"Rebuilding distant subzones preserves the traversed local hierarchy");
+	predict();
+	Map.Update_Cell_Subzones(local_goal);
+	TEST_CHECK(Check_Path_Query(probe, local_goal, 0, AStarClass::AVOIDANCE_NONE, false),
+		"Rebuilding a traversed local subzone invalidates the same query");
+
+	auto const coverage_hits = MTPathfinder::Stat_Cache_Hit_Count();
+	auto const invalidated = MTPathfinder::Stat_Invalidated_Count();
+	MTPathfinder::End_Tick();
+	MTPathfinder::Set_Test_Locomotor_Implementation(nullptr);
+	MTRuntime::Set_Force_Parallel_For_Test(false);
+	Logic.Clear();
+	probe->Mark(MARK_UP);
+	for (auto * unit : units) {
+		*reinterpret_cast<ILocomotion **>(&unit->Locomotion) = nullptr;
+		unit->CapturedPath.~TestPath();
 	}
 	Scen = nullptr;
 	Rule = nullptr;
 
-	std::printf("  PASS (%d/36 paths non-empty, 0 diffs across 1/4/8 workers, cache hit + invalidation verified)\n",
-		found_paths);
+	std::printf("  PASS (%d/%d paths non-empty, 0 diffs vs serial across 1/4/8 workers)\n", found_paths, num_queries);
+	std::printf("  Reconfigured dispatch: %d/%d paths match serial after 1 -> 8 workers\n", num_queries, num_queries);
+	std::printf("  Group cache: %d/%d hits, 0 cascading invalidations\n", group_hits, group_size * 3);
+	std::printf("  Coverage and mutation checks: %llu hits, %llu required invalidations, 0 false hits\n",
+		static_cast<unsigned long long>(coverage_hits), static_cast<unsigned long long>(invalidated));
 	return true;
 }
 

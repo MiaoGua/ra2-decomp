@@ -1597,6 +1597,9 @@ boolean STDMETHODCALLTYPE DriveLocomotionClass::Is_Moving_Here(CoordStruct to)
 // FUNCTION: GAMEMD 0x004B4B00
 boolean STDMETHODCALLTYPE DriveLocomotionClass::Will_Jump_Tracks(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (TrackNumber < 0) return(false);
+#endif
 	TurnTrackType	const * track;
 	int				tracknum;
 	FacingType		nextface;

@@ -322,6 +322,9 @@ LONG STDMETHODCALLTYPE MapClass::Is_Visible(CellStruct cell)
 namespace {
 CellClass & Thread_Local_Invalid_Cell(Cell const & id)
 {
+	if (AStarMTContext * ctx = AStarMTContext::Current()) {
+		ctx->UsedInvalidCell = true;
+	}
 	thread_local alignas(CellClass) unsigned char tl_invalid_storage[sizeof(CellClass)]{};
 	thread_local CellClass * tl_invalid_ptr = NULL;
 	if (tl_invalid_ptr == NULL) {
@@ -376,7 +379,7 @@ CellClass & MapClass::operator[](Coord const & coord) const
 	}
 
 #ifdef RA2_MODERN_BUILD
-	if (MTRuntime::In_Parallel_Region()) {
+	if (MTRuntime::In_Parallel_Region() || MTPathfinder::Use_Private_Invalid_Cell()) {
 		return(Thread_Local_Invalid_Cell(Cell(x, y)));
 	}
 #endif
@@ -394,7 +397,7 @@ CellClass & MapClass::operator[](Cell const & cell) const
 	}
 
 #ifdef RA2_MODERN_BUILD
-	if (MTRuntime::In_Parallel_Region()) {
+	if (MTRuntime::In_Parallel_Region() || MTPathfinder::Use_Private_Invalid_Cell()) {
 		return(Thread_Local_Invalid_Cell(cell));
 	}
 #endif
@@ -460,6 +463,9 @@ void MapClass::Init_Clear(void)
 // FUNCTION: GAMEMD 0x00565AA0
 void MapClass::Alloc_Cells(void)
 {
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_Map_Replaced();
+#endif
 	new (&Array) VectorClass<CellClass *>;
 	Array.Resize(Size);
 
@@ -471,6 +477,9 @@ void MapClass::Alloc_Cells(void)
 // FUNCTION: GAMEMD 0x00565B00
 void MapClass::Free_Cells(void)
 {
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_Map_Replaced();
+#endif
 	int i;
 
 	for (i = 0; i < Array.Length(); i++) {
@@ -501,6 +510,9 @@ void MapClass::Free_Cells(void)
 // FUNCTION: GAMEMD 0x00565BC0
 void MapClass::Init_Cells(void)
 {
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_Map_Replaced();
+#endif
 	TotalValue = 0;
 	for (int y = 0; y < MAP_CELL_H; y++) {
 		for (int x = 0; x < MAP_CELL_W; x++) {
@@ -515,6 +527,9 @@ void MapClass::Init_Cells(void)
 // FUNCTION: GAMEMD 0x00565C10
 void MapClass::Set_Map_Dimensions(Rect const & rect, bool reset_cells, int cell_height, bool refresh_map)
 {
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_Map_Replaced();
+#endif
 	int i = 0;
 
 	int w = PlayRect.Width;
@@ -742,6 +757,9 @@ void MapClass::Set_Map_Dimensions(Rect const & rect, bool reset_cells, int cell_
 // FUNCTION: GAMEMD 0x00567110
 void MapClass::Fresh_Map(void)
 {
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_Map_Replaced();
+#endif
 	int i;
 
 	if (CellZones != NULL) {
@@ -778,6 +796,9 @@ void MapClass::Fresh_Map(void)
 // FUNCTION: GAMEMD 0x00567230
 void MapClass::Set_Local_Dimensions(Rect const & size)
 {
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_Map_Replaced();
+#endif
 	LocalRect = Intersect(size, PlayRect);
 	LocalRect.X = MAX(LocalRect.X, 2);
 	LocalRect.Y = MAX(LocalRect.Y, 2);
@@ -2148,7 +2169,15 @@ void MapClass::Logic(void)
 // FUNCTION: GAMEMD 0x0056BC50
 int MapClass::Cell_Region(Cell const & cell)
 {
+#ifdef RA2_MODERN_BUILD
+	int const region = ((cell.X / REGION_WIDTH) + 1) + (((cell.Y / REGION_HEIGHT) + 1) * MAP_REGION_WIDTH);
+	if (AStarMTContext * ctx = AStarMTContext::Current()) {
+		ctx->Record_Threat(region);
+	}
+	return region;
+#else
 	return((cell.X / REGION_WIDTH) + 1) + (((cell.Y / REGION_HEIGHT) + 1) * MAP_REGION_WIDTH);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0056BC80
@@ -2309,9 +2338,6 @@ static inline void Set_Zone_Record(SUBZONE_CONNECTION_HASH_SET::ObjectType & rec
 // FUNCTION: GAMEMD 0x0056C510
 int MapClass::Zone_Reset(void)
 {
-#ifdef RA2_MODERN_BUILD
-	MTPathfinder::Notify_Map_Reset();
-#endif
 	int i;
 	int j;
 	int k;
@@ -2513,7 +2539,11 @@ int MapClass::Get_Cell_Zone(Cell const * cell, MZoneType mzone, bool bridge)
 {
 	if (bridge && Map[*cell].IsUnderBridge) {
 		int index = Zone_Connection_Index(*cell, 1, 0);
+#ifdef RA2_MODERN_BUILD
+		if (index >= 0 && index < ZoneConnections.Count()) {
+#else
 		if (index != -1) {
+#endif
 			ZoneConnectionClass & connection = ZoneConnections[index];
 			if (connection.IsPassable) {
 				cell = &connection.From;
@@ -2666,6 +2696,11 @@ int MapClass::Get_Cell_Zone_Index(Cell const & cell)
 	} else if (index >= CellZoneCount) {
 		index = CellZoneCount - 1;
 	}
+#ifdef RA2_MODERN_BUILD
+	if (AStarMTContext * ctx = AStarMTContext::Current()) {
+		ctx->Record_Zone(index);
+	}
+#endif
 	return(index);
 }
 
@@ -2678,9 +2713,6 @@ int MapClass::Get_Cell_Subzone_Index(Cell const & cell)
 // FUNCTION: GAMEMD 0x0056D460
 void MapClass::Update_Cell_Zone(Cell const & cell)
 {
-#ifdef RA2_MODERN_BUILD
-	MTPathfinder::Notify_Map_Reset();
-#endif
 	CellZoneStruct * cell_data = Zone_Of(this, cell);
 
 	int stride = Map.PlayRect.Width + Map.PlayRect.Height + 1;
@@ -2731,9 +2763,6 @@ void MapClass::Update_Cell_Zone(Cell const & cell)
 // FUNCTION: GAMEMD 0x0056D5A0
 void MapClass::Update_Cell_Zone_Constructively(Cell const & cell)
 {
-#ifdef RA2_MODERN_BUILD
-	MTPathfinder::Notify_Map_Reset();
-#endif
 	CellZoneStruct * cell_data = Zone_Of(this, cell);
 	int passability = cell_data->Passability;
 
@@ -2784,6 +2813,11 @@ void MapClass::Update_Cell_Zone_Constructively(Cell const & cell)
 // FUNCTION: GAMEMD 0x0056D6E0
 void MapClass::Compute_Zone_Connections(void)
 {
+#ifdef RA2_MODERN_BUILD
+	for (int level = 0; level < SUBZONE_COUNT; ++level) {
+		MTPathfinder::Notify_Subzone_Changed(level);
+	}
+#endif
 	static int _bridge_subtiles1[] = {
 		7, 7, -1, 7, 7, -1, 4, 4,
 		4, 4,  4, 2, 2,  2, 2, 2
@@ -8858,6 +8892,9 @@ CellClass * MapClass::Find_Nearby_Shroud(FootClass * foot)
 // FUNCTION: GAMEMD 0x00581090
 void MapClass::Shutdown(void)
 {
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::Notify_Map_Replaced();
+#endif
 	int index;
 
 	for (index = 0; index < MZONE_COUNT; index++) {
@@ -9099,7 +9136,7 @@ void MapClass::Reset_All_Subzones(void)
 void MapClass::Reset_Subzone(int subzone)
 {
 #ifdef RA2_MODERN_BUILD
-	MTPathfinder::Notify_Map_Reset();
+	MTPathfinder::Notify_Subzone_Changed(subzone, SubzoneTracking[subzone].Count() == 0);
 #endif
 	CellSubzoneStruct * subend = &CellSubzones[CellZoneCount];
 	SUBZONE_CONNECTION_HASH_SET * set = SubzoneConnectionHashTable[subzone];
@@ -9490,6 +9527,11 @@ Cell MapClass::Get_Bridge_Zone_Connection_Cell(CellClass * cptr, bool isbridge)
 
 	if (isbridge && cptr->IsUnderBridge) {
 		int cidx = Map.Zone_Connection_Index(cptr->CellID, 2, 0);
+#ifdef RA2_MODERN_BUILD
+		if (cidx < 0 || cidx >= Map.ZoneConnections.Count()) {
+			return Find_Bridge_Span_End_Cell(cptr->CellID, cptr->CellID);
+		}
+#else
 		bool none = cidx == -1;
 		if (none) {
 			ncell = Find_Bridge_Span_End_Cell(cptr->CellID, cptr->CellID);
@@ -9497,6 +9539,7 @@ Cell MapClass::Get_Bridge_Zone_Connection_Cell(CellClass * cptr, bool isbridge)
 				return(ncell);
 			}
 		}
+#endif
 
 		ZoneConnectionClass *zcon = &Map.ZoneConnections[cidx];
 		if (cptr->IsBridgeEastWest) {
@@ -9793,6 +9836,7 @@ bool MapClass::Build_Reachable_Subzones(CellClass *cptr, int layer, DynamicVecto
 #ifdef RA2_MODERN_BUILD
 	AStarMTContext * mt_ctx = AStarMTContext::Current();
 	if (mt_ctx != NULL) {
+		mt_ctx->GraphLevels |= 1u << layer;
 		mt_ctx->Record_Cell(cptr);
 	}
 #endif
@@ -9851,6 +9895,11 @@ bool MapClass::Build_Reachable_Subzones(CellClass *cptr, int layer, DynamicVecto
 	int y = cptr->CellID.Y;
 	int bx = (dim - 1) & x;
 	int by = (dim - 1) & y;
+#ifdef RA2_MODERN_BUILD
+	if (mt_ctx != NULL) {
+		mt_ctx->Record_Cell(&Map[Cell(bx, by) + cptr->CellID]);
+	}
+#endif
 	for (facing = 0; facing < dim; facing++) {
 		for (int col = 0; col < dim; col++) {
 			Cell c = Cell(bx, by) + cptr->CellID;
@@ -9883,11 +9932,10 @@ bool MapClass::Build_Reachable_Subzones(CellClass *cptr, int layer, DynamicVecto
 // FUNCTION: GAMEMD 0x00584550
 void MapClass::Update_Cell_Subzones(Cell const & cell)
 {
-#ifdef RA2_MODERN_BUILD
-	MTPathfinder::Notify_Map_Reset();
-#endif
 	if (In_Local_Radar(cell, true)) {
-
+#ifdef RA2_MODERN_BUILD
+		MTPathfinder::Notify_Subzone_Block_Changed(cell);
+#endif
 		int y;
 		int x;
 		for (int subzone = SUBZONE_COUNT-1; subzone >= 0; subzone--) {
@@ -10055,6 +10103,9 @@ void MapClass::Unregister_Subzone_Connection(ZoneConnectionClass * connection)
 	int sidx1;
 	int sidx2;
 	for (int i = 0; i < ARRAY_SIZE(SubzoneTracking); i++) {
+#ifdef RA2_MODERN_BUILD
+		MTPathfinder::Notify_Subzone_Changed(i);
+#endif
 		sidx1 = Subzone_Of(this, from)->SubzoneID[i];
 		sidx2 = Subzone_Of(this, to)->SubzoneID[i];
 
@@ -10107,6 +10158,9 @@ void MapClass::Register_Subzone_Connection(ZoneConnectionClass * connection)
 	int sidx1;
 	int sidx2;
 	for (int i = 0; i < ARRAY_SIZE(SubzoneTracking); i++) {
+#ifdef RA2_MODERN_BUILD
+		MTPathfinder::Notify_Subzone_Changed(i);
+#endif
 		sidx1 = Subzone_Of(this, from)->SubzoneID[i];
 		sidx2 = Subzone_Of(this, to)->SubzoneID[i];
 
@@ -10375,6 +10429,11 @@ int MapClass::Region_Threat(HouseClass * house, int level, int from_subzone, int
 			return(0);
 
 		case 1:
+#ifdef RA2_MODERN_BUILD
+			if (AStarMTContext * ctx = AStarMTContext::Current()) {
+				ctx->Record_Threat(Map.SubzoneTracking[level][to_subzone].ThreatRegion);
+			}
+#endif
 			return(house->Regions[Map.SubzoneTracking[level][to_subzone].ThreatRegion].Threat_Value());
 
 		case 2: {

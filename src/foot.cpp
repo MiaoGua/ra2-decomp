@@ -6,6 +6,9 @@
 #include "always.h"
 #include "geometry.h"
 #include "foot.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_pathfind.h"
+#endif
 #include "_astar.h"
 #include "_bench.h"
 #include "_convert.h"
@@ -290,6 +293,24 @@ bool FootClass::Is_In_Same_Zone(Coord const & coord) const
 	return(Map.Is_Same_Cell_Zone(cell2, cell1, zone, ((ObjectClass *)this)->Is_Moving_Onto_Bridge(), Map[cell1].IsUnderBridge, Is_Allowed_To_Leave_Map()));
 }
 
+#ifdef RA2_MODERN_BUILD
+Cell MTPathfinder::Nearby_Path_Destination(FootClass const * foot, Cell const & dest, bool & burrow)
+{
+	static const MZoneType simple_zone[MZONE_COUNT] = {
+		MZONE_NORMAL, MZONE_NORMAL, MZONE_NORMAL,
+		MZONE_AMPHIBIOUS, MZONE_AMPHIBIOUS, MZONE_AMPHIBIOUS,
+		MZONE_SUBTERANNEAN, MZONE_INFANTRY, MZONE_INFANTRY, MZONE_FLYER,
+		MZONE_WATER, MZONE_WATER_BEACH
+	};
+	TechnoTypeClass const * type = foot->Techno_Type_Class();
+	MZoneType const zone = simple_zone[type->MZone];
+	Cell const from = foot->Get_Cell();
+	burrow = type->IsSubterranean && Map[dest].Can_Burrow_Here();
+	return Map.Nearby_Location(dest, type->Speed, Map.Get_Cell_Zone(&from, zone, foot->IsOnBridge),
+		zone, foot->IsOnBridge, Point2D(1, 1), false, true, burrow, true, from);
+}
+#endif
+
 // FUNCTION: GAMEMD 0x004D3920
 bool FootClass::Basic_Path(Cell cell, int path_offset, int avoidance)
 {
@@ -328,6 +349,24 @@ bool FootClass::Basic_Path(Cell cell, int path_offset, int avoidance)
 
 	MoveType move = Can_Enter_Cell(&Map[cell]);
 
+#ifdef RA2_MODERN_BUILD
+	bool const occupied = move == MOVE_TEMP && dist > checkdist;
+	if (!istrain && (occupied || (move == MOVE_NO && Map[cell].Cell_Building() != NULL))) {
+		bool burrow;
+		Cell const nearby = MTPathfinder::Nearby_Path_Destination(this, cell, burrow);
+		bool redirect = !occupied;
+		if (occupied && nearby != CELL_NONE && ::Distance(Coord(cell), Coord(nearby)) < dist) {
+			maxdist = MAX(abs(nearby.X - cell.X), abs(nearby.Y - cell.Y));
+			int const walk = Search.Test_Cell_Walk(nearby, cell, this, Map[nearby].IsUnderBridge, Map[cell].IsUnderBridge,
+				burrow ? MZONE_NORMAL : MZONE_NONE);
+			redirect = walk <= maxdist + 6;
+		}
+		if (redirect) {
+			Assign_Destination(&Map[nearby]);
+			cell = nearby;
+		}
+	}
+#else
 	if (move == MOVE_TEMP && dist > checkdist && !istrain) {
 		MZoneType mzone = _simple_mzone[Techno_Type_Class()->MZone];
 		bool check = Techno_Type_Class()->IsSubterranean && Map[cell].Can_Burrow_Here() ? true : false;
@@ -365,6 +404,7 @@ bool FootClass::Basic_Path(Cell cell, int path_offset, int avoidance)
 			cell = nearby;
 		}
 	}
+#endif
 
 	Mark(MARK_UP);
 	if (path_offset == 0) {
