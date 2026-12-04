@@ -9,6 +9,9 @@
 #include "video.h"
 #include "ahandle.h"
 #include "vqadebug.h"
+#ifdef RA2_MODERN_BUILD
+#include "vqalib/vqa_asm_port.h"
+#endif
 
 long VQA_ResetLastFrameNum(VQAHandle *vqa);
 
@@ -311,7 +314,11 @@ long VQA_Open(char const *filename, VQAConfig *_config, VQAHandle **handle)
 		Lock_Audio_Handler();
 		audio->Flags |= VQAAUDF_MEMLOCKED;
 
+#ifdef RA2_MODERN_BUILD
+		RA2_VQA_sosCODECInitStream(&audio->ADPCM_Info);
+#else
 		VQA_sosCODECInitStream(&audio->ADPCM_Info);
+#endif
 
 
 	} else {

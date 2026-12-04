@@ -26,6 +26,9 @@
 #include <vqaplayp.h>
 #include <cmath>
 #include "fastmath.h"
+#ifdef RA2_MODERN_BUILD
+#include "vqalib/vqa_asm_port.h"
+#endif
 
 long __cdecl VQAMixFileHandler(VQAHandle * vqa, long action, void * buffer, long nbytes);
 long __cdecl VQACCFileHandler(VQAHandle * vqa, long action, void * buffer, long nbytes);
@@ -434,9 +437,17 @@ int VQAClass::Play_VQA(int last_frame_to_play, bool nobreakout)
 		if (cmode == 1) {
 			Hicolor_Init_Table(PrimaryColorMode);
 			if (Get_Option(OPTION_ALTERNATE_UNVQ)) {
+#ifdef RA2_MODERN_BUILD
+				VQA_SetUnVQ(Handle, RA2_UnVQ1_C1_TABLE_ALT, UnVQ2_4x2_Table);
+#else
 				VQA_SetUnVQ(Handle, ASM_UnVQ1_C1_TABLE_ALT, UnVQ2_4x2_Table);
+#endif
 			} else {
+#ifdef RA2_MODERN_BUILD
+				VQA_SetUnVQ(Handle, RA2_UnVQ1_C1_TABLE, UnVQ2_4x4_Table);
+#else
 				VQA_SetUnVQ(Handle, ASM_UnVQ1_C1_TABLE, UnVQ2_4x4_Table);
+#endif
 			}
 		} else if (cmode == 4) {
 			Hicolor_Init_Table(PrimaryColorMode);
@@ -543,7 +554,11 @@ bool VQAClass::Advance_Frame(bool & finished)
 			if (cmode == 1 || cmode == 4) {
 				Hicolor_Init_Table(PrimaryColorMode);
 				if (cmode == 1) {
+#ifdef RA2_MODERN_BUILD
+					VQA_SetUnVQ(Handle, RA2_UnVQ1_C1_TABLE, UnVQ2_4x4_Table);
+#else
 					VQA_SetUnVQ(Handle, ASM_UnVQ1_C1_TABLE, UnVQ2_4x4_Table);
+#endif
 				}
 			}
 		}

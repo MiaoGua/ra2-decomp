@@ -10,6 +10,9 @@
 #include	<stdio.h>
 #include	<string.h>
 #include	"video.h"
+#ifdef RA2_MODERN_BUILD
+#include	"vqalib/vqa_asm_port.h"
+#endif
 
 _STATIC long Select_Frame(VQAHandleP *vqap);
 
@@ -148,7 +151,11 @@ long VQA_Configure_Drawer(VQAHandleP *vqap)
 		case BLOCK_4X2:
 			switch (header->ColorMode) {
 				case 0:
+#ifdef RA2_MODERN_BUILD
+					vqap->UnVQ1 = RA2_UnVQ_4x2;
+#else
 					vqap->UnVQ1 = ASM_UnVQ_4x2;
+#endif
 
 					if (header->Flags & VQAHDF_TRANS) {
 						if (vqap->Config.DrawFlags & VQACFGF_NOTRANS) {
@@ -174,12 +181,20 @@ long VQA_Configure_Drawer(VQAHandleP *vqap)
 					break;
 
 				case 1:
+#ifdef RA2_MODERN_BUILD
+					vqap->UnVQ1 = RA2_UnVQ1_C1_4x4;
+#else
 					vqap->UnVQ1 = ASM_UnVQ1_C1_4x4;
+#endif
 					vqap->UnVQ2 = UnVQ2_C1_4x4;
 					break;
 
 				case 0:
+#ifdef RA2_MODERN_BUILD
+					vqap->UnVQ1 = RA2_UnVQ_4x4;
+#else
 					vqap->UnVQ1 = ASM_UnVQ_4x4;
+#endif
 
 					if (header->Flags & VQAHDF_TRANS) {
 						if (vqap->Config.DrawFlags & VQACFGF_NOTRANS) {
@@ -191,7 +206,11 @@ long VQA_Configure_Drawer(VQAHandleP *vqap)
 						}
 					} else {
 						if (vqap->Config.DrawFlags & VQACFGF_HALFSIZE) {
+#ifdef RA2_MODERN_BUILD
+							vqap->UnVQ1 = RA2_UnVQ_4x4_HALF;
+#else
 							vqap->UnVQ1 = ASM_UnVQ_4x4_HALF;
+#endif
 						}
 					}
 					break;
@@ -428,9 +447,15 @@ STATIC long Select_Frame(VQAHandleP *vqap)
 
 		if (curframe->Flags & VQAFRMF_PALETTE) {
 			if (curframe->Flags & VQAFRMF_PALCOMP) {
+#ifdef RA2_MODERN_BUILD
+				curframe->PaletteSize = RA2_VQA_LCW_Uncompress((char *)curframe->Palette
+						+ curframe->PalOffset, (char *)curframe->Palette,
+						vqap->Max_Pal_Size);
+#else
 				curframe->PaletteSize = VQA_LCW_Uncompress((char *)curframe->Palette
 						+ curframe->PalOffset, (char *)curframe->Palette,
 						vqap->Max_Pal_Size);
+#endif
 
 				curframe->Flags &= ~VQAFRMF_PALCOMP;
 			}
@@ -593,14 +618,23 @@ STATIC void Prepare_Frame(VQAHandleP *vqap)
 			cbbuffer = codebook->Buffer;
 		}
 
+#ifdef RA2_MODERN_BUILD
+		codebook->CodebookSize = RA2_VQA_LCW_Uncompress((char *)(codebook->Buffer + codebook->CBOffset), (char *)cbbuffer, vqap->CBBufferSize);
+#else
 		codebook->CodebookSize = VQA_LCW_Uncompress((char *)(codebook->Buffer + codebook->CBOffset), (char *)cbbuffer, vqap->CBBufferSize);
+#endif
 
 		codebook->Flags &= (~VQACBF_CBCOMP);
 	}
 
 	if (curframe->Flags & VQAFRMF_PALCOMP) {
+#ifdef RA2_MODERN_BUILD
+		curframe->PaletteSize = RA2_VQA_LCW_Uncompress((char *)curframe->Palette +
+				curframe->PalOffset,(char *)curframe->Palette,vqap->Max_Pal_Size);
+#else
 		curframe->PaletteSize = VQA_LCW_Uncompress((char *)curframe->Palette +
 				curframe->PalOffset,(char *)curframe->Palette,vqap->Max_Pal_Size);
+#endif
 
 		curframe->Flags &= ~VQAFRMF_PALCOMP;
 	}
@@ -613,8 +647,13 @@ STATIC void Prepare_Frame(VQAHandleP *vqap)
 		} else {
 			ptrbuffer = curframe->Pointers;
 		}
+#ifdef RA2_MODERN_BUILD
+		RA2_VQA_LCW_Uncompress((char *)curframe->Pointers + curframe->PtrOffset,
+				(char *)ptrbuffer, vqap->PtrBufferSize);
+#else
 		VQA_LCW_Uncompress((char *)curframe->Pointers + curframe->PtrOffset,
 				(char *)ptrbuffer, vqap->PtrBufferSize);
+#endif
 
 		curframe->Flags &= ~VQAFRMF_PTRCOMP;
 	}

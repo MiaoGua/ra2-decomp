@@ -7,6 +7,9 @@
 #include <stdio.h>
 #include <memory.h>
 #include "vqaplayp.h"
+#ifdef RA2_MODERN_BUILD
+#include "vqalib/vqa_asm_port.h"
+#endif
 
 long Load_FINF(VQAHandleP *vqap, unsigned long iffsize);
 
@@ -2327,7 +2330,11 @@ long Load_CPLZ(VQAHandleP *vqap, unsigned long iffsize)
 	}
 
 	if (vqap->PaletteInfo.Header.Count == 1) {
+#ifdef RA2_MODERN_BUILD
+		curframe->PaletteSize = RA2_VQA_LCW_Uncompress((char *)(curframe->Palette + curframe->PalOffset), (char *)curframe->Palette, vqap->Max_Pal_Size);
+#else
 		curframe->PaletteSize = VQA_LCW_Uncompress((char *)(curframe->Palette + curframe->PalOffset), (char *)curframe->Palette, vqap->Max_Pal_Size);
+#endif
 		curframe->Flags &= ~VQAFRMF_PALCOMP;
 		memcpy(drawer->Palette_24, curframe->Palette, curframe->PaletteSize);
 		drawer->CurPalSize = curframe->PaletteSize;
@@ -2441,7 +2448,11 @@ long Load_SND1(VQAHandleP *vqap, unsigned long iffsize)
 				return(VQAERR_READ);
 			}
 
+#ifdef RA2_MODERN_BUILD
+			RA2_AudioUnzap(loadbuf, audio->Buffer, zap.UnCompSize);
+#else
 			AudioUnzap(loadbuf, audio->Buffer, zap.UnCompSize);
+#endif
 		}
 
 		audio->AudBufPos += zap.UnCompSize;
@@ -2465,7 +2476,11 @@ long Load_SND1(VQAHandleP *vqap, unsigned long iffsize)
 			return(VQAERR_READ);
 		}
 
+#ifdef RA2_MODERN_BUILD
+		RA2_AudioUnzap(loadbuf, audio->TempBuf, zap.UnCompSize);
+#else
 		AudioUnzap(loadbuf, audio->TempBuf, zap.UnCompSize);
+#endif
 	}
 
 	audio->TempBufLen = zap.UnCompSize;
@@ -2512,7 +2527,11 @@ long Load_SND2(VQAHandleP *vqap, unsigned long iffsize)
 			return(VQAERR_READ);
 		}
 
+#ifdef RA2_MODERN_BUILD
+		RA2_VQA_sosCODECDecompressData(loadbuf, (char *)audio->Buffer, vqap->BitsPerSample, vqap->Channels, uncomp_size, &audio->ADPCM_Info);
+#else
 		VQA_sosCODECDecompressData(loadbuf, (char *)audio->Buffer, vqap->BitsPerSample, vqap->Channels, uncomp_size, &audio->ADPCM_Info);
+#endif
 
 		if (audio->BufferOffset) {
 			uncomp_size -= audio->BufferOffset;
@@ -2535,7 +2554,11 @@ long Load_SND2(VQAHandleP *vqap, unsigned long iffsize)
 		return(VQAERR_READ);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	RA2_VQA_sosCODECDecompressData(loadbuf, (char *)audio->TempBuf, vqap->BitsPerSample, vqap->Channels, uncomp_size, &audio->ADPCM_Info);
+#else
 	VQA_sosCODECDecompressData(loadbuf, (char *)audio->TempBuf, vqap->BitsPerSample, vqap->Channels, uncomp_size, &audio->ADPCM_Info);
+#endif
 
 	audio->TempBufLen = uncomp_size;
 
