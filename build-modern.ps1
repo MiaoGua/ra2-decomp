@@ -78,9 +78,9 @@ try {
     }
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     if (-not $ConfigureOnly) {
-        $toolArgs = foreach ($arg in $BuildArgs) {
+        $toolArgs = @(foreach ($arg in $BuildArgs) {
             if ($arg -match '^-j\s+(\d+)$') { '-j'; $Matches[1] } else { $arg }
-        }
+        })
         if ($Generator -eq 'VS') {
             & $cmakeCmd --build $buildDir --config $Config @toolArgs
         } else {
