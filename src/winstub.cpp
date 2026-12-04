@@ -38,6 +38,13 @@
 #include <commctrl.h>
 #include <math.h>
 #include "geometry.h"
+#ifdef RA2_MODERN_BUILD
+#include "present_dxgi.h"
+#include <cstddef>
+#include <memory>
+
+void __cdecl Process_Mouse_Unthreaded(void);
+#endif
 
 // SYNTHETIC: GAMEMD 0x007771B0 SYMBOL
 // _$E2
@@ -110,6 +117,9 @@ void Focus_Restore(void)
 	if (Win_WWMouseCursor && Win_MouseWasCaptured == true && !Unsorted::ArmageddonMode) {
 		Win_WWMouseCursor->Capture_Mouse();
 	}
+#ifdef RA2_MODERN_BUILD
+	RedrawWindow(MainWindow, NULL, NULL, RDW_INTERNALPAINT);
+#else
 	if (!WindowedMode) {
 		if (AlternateSurface != NULL) {
 			((DSurface *)AlternateSurface)->Restore_Check();
@@ -139,6 +149,7 @@ void Focus_Restore(void)
 			}
 		}
 	}
+#endif
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);
 	InvalidateRect(MainWindow, 0, 0);
 	Pause_Ingame_Movie(false);
@@ -163,6 +174,27 @@ extern WWMouseClass * Win_WWMouseCursor;
 
 namespace OwnerDraw { int __fastcall ServiceIMEMessage(HWND window, UINT message, WPARAM wparam, LPARAM lparam); }
 
+#ifdef RA2_MODERN_BUILD
+namespace {
+int WindowModeWidth;
+int WindowModeHeight;
+
+RECT Window_Frame(HWND hwnd, int width, int height)
+{
+	RECT frame{0, 0, width, height};
+	HMODULE user32 = GetModuleHandleA("user32.dll");
+	auto dpi = reinterpret_cast<decltype(&GetDpiForWindow)>(GetProcAddress(user32, "GetDpiForWindow"));
+	auto adjust = reinterpret_cast<decltype(&AdjustWindowRectExForDpi)>(GetProcAddress(user32, "AdjustWindowRectExForDpi"));
+	DWORD style = GetWindowLong(hwnd, GWL_STYLE);
+	DWORD ex_style = GetWindowLong(hwnd, GWL_EXSTYLE);
+	if (!dpi || !adjust || !adjust(&frame, style, FALSE, ex_style, dpi(hwnd))) {
+		AdjustWindowRectEx(&frame, style, FALSE, ex_style);
+	}
+	return frame;
+}
+}
+
+#endif
 // FUNCTION: GAMEMD 0x007775C0
 LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lParam)
 {
@@ -176,7 +208,21 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	LONG map_param = lParam;
+	if (Win_WWMouseCursor && (message == WM_LBUTTONDOWN || message == WM_LBUTTONUP ||
+		message == WM_RBUTTONDOWN || message == WM_RBUTTONUP)) {
+		POINT screen{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+		ClientToScreen(hwnd, &screen);
+		int x = screen.x;
+		int y = screen.y;
+		Win_WWMouseCursor->Convert_Coordinate(x, y);
+		map_param = MAKELPARAM(x, y);
+	}
+	Map.Message_Handler(hwnd, message, wParam, map_param);
+#else
 	Map.Message_Handler(hwnd, message, wParam, lParam);
+#endif
 
 	if (MainWindow) {
 		GetMenu(MainWindow);
@@ -192,6 +238,15 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 			return(0);
 
 		case WM_PAINT:
+#ifdef RA2_MODERN_BUILD
+		{
+			PAINTSTRUCT paint;
+			BeginPaint(hwnd, &paint);
+			ModernPresenter::Repaint();
+			EndPaint(hwnd, &paint);
+			return 0;
+		}
+#else
 			if (SpecialDialog == 0) {
 				if (GameInFocus == true || WindowedMode == true) {
 					if (Win_WWMouseCursor != NULL && VisibleSurface != NULL && HiddenSurface != NULL && CompositeSurface != NULL) {
@@ -212,6 +267,7 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 			}
 			ValidateRect(hwnd, NULL);
 			break;
+#endif
 
 		case WM_ERASEBKGND:
 			return(1);
@@ -220,13 +276,105 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 			ToolTips = new CCToolTip(hwnd);
 			break;
 
+#ifdef RA2_MODERN_BUILD
+		case WM_SETCURSOR:
+			if (LOWORD(lParam) == HTCLIENT && reinterpret_cast<HWND>(wParam) == hwnd) {
+				bool hide = Win_WWMouseCursor && (Win_WWMouseCursor->Is_Captured() || Win_WWMouseCursor->Is_Hidden());
+				SetCursor(hide ? NULL : LoadCursor(NULL, IDC_ARROW));
+				return TRUE;
+			}
+			break;
+
+		case WM_MOUSEMOVE:
+		{
+			TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, hwnd, 0};
+			TrackMouseEvent(&track);
+			Process_Mouse_Unthreaded();
+			break;
+		}
+
+		case WM_MOUSELEAVE:
+			RedrawWindow(hwnd, NULL, NULL, RDW_INTERNALPAINT);
+			return 0;
+
+		case WM_WINDOWPOSCHANGING:
+		{
+			WINDOWPOS & pos = *reinterpret_cast<WINDOWPOS *>(lParam);
+			if (hwnd != MainWindow || (pos.flags & SWP_NOSIZE) || IsIconic(hwnd)) break;
+			if (!WindowedMode && (pos.flags & SWP_NOMOVE)) {
+				// A logical mode change must keep the borderless window covering its monitor.
+				MONITORINFO monitor{sizeof(monitor)};
+				if (GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &monitor)) {
+					pos.cx = monitor.rcMonitor.right - monitor.rcMonitor.left;
+					pos.cy = monitor.rcMonitor.bottom - monitor.rcMonitor.top;
+				}
+			} else if (WindowedMode && VideoModeWidth > 0 && VideoModeHeight > 0 &&
+				(WindowModeWidth != VideoModeWidth || WindowModeHeight != VideoModeHeight)) {
+				WindowModeWidth = VideoModeWidth;
+				WindowModeHeight = VideoModeHeight;
+				RECT frame = Window_Frame(hwnd, WindowModeWidth, WindowModeHeight);
+				pos.flags |= SWP_NOMOVE;
+				pos.cx = frame.right - frame.left;
+				pos.cy = frame.bottom - frame.top;
+			}
+			break;
+		}
+
+		case WM_DPICHANGED:
+		case WM_DISPLAYCHANGE:
+		{
+			if (hwnd != MainWindow) break;
+			RECT bounds;
+			if (WindowedMode) {
+				if (message != WM_DPICHANGED) break;
+				bounds = *reinterpret_cast<RECT const *>(lParam);
+			} else {
+				HMONITOR target = message == WM_DPICHANGED
+					? MonitorFromRect(reinterpret_cast<RECT const *>(lParam), MONITOR_DEFAULTTONEAREST)
+					: MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+				MONITORINFO monitor{sizeof(monitor)};
+				if (!GetMonitorInfo(target, &monitor)) break;
+				bounds = monitor.rcMonitor;
+			}
+			SetWindowPos(hwnd, NULL, bounds.left, bounds.top, bounds.right - bounds.left,
+				bounds.bottom - bounds.top, SWP_NOZORDER | SWP_NOACTIVATE);
+			return 0;
+		}
+
+		case WM_SIZE:
+			MainWindowMinimized = wParam == SIZE_MINIMIZED;
+			if (hwnd == MainWindow && !MainWindowMinimized && LOWORD(lParam) && HIWORD(lParam)) {
+				if (Win_WWMouseCursor) Win_WWMouseCursor->Calc_Confining_Rect();
+				RedrawWindow(hwnd, NULL, NULL, RDW_INTERNALPAINT);
+			}
+			break;
+
+		case WM_SYSKEYDOWN:
+			if (wParam == VK_F4 && (lParam & (1L << 29))) {
+				return SendMessage(hwnd, WM_CLOSE, 0, 0);
+			}
+			break;
+
+		case WM_CLOSE:
+			// WM_QUIT alone leaves the engine's nested menu and focus loops running.
+			DestroyWindow(hwnd);
+			exit(EXIT_SUCCESS); // Runs the registered Prog_End shutdown.
+
+#endif
 		case WM_MOVE:
+#ifdef RA2_MODERN_BUILD
+			if (Win_WWMouseCursor) {
+#else
 			if (WindowedMode == true && Win_WWMouseCursor != NULL) {
+#endif
 				Win_WWMouseCursor->Calc_Confining_Rect();
 			}
 			break;
 
 		case WM_DESTROY:
+#ifdef RA2_MODERN_BUILD
+			ModernPresenter::Shutdown();
+#endif
 			if (ToolTips != NULL) {
 				delete ToolTips;
 				ToolTips = NULL;
@@ -244,9 +392,15 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 			return(0);
 
 		case WM_SYSCOMMAND:
+#ifdef RA2_MODERN_BUILD
+			switch (wParam & 0xfff0) {
+				case SC_CLOSE:
+					return DefWindowProc(hwnd, message, wParam, lParam);
+#else
 			switch (wParam) {
 				case SC_CLOSE:
 					return(0);
+#endif
 
 				case SC_MINIMIZE:
 					MainWindowMinimized = true;
@@ -295,14 +449,25 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 			break;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (Keyboard && Keyboard->Message_Handler(hwnd, message, wParam, lParam)) {
+#else
 	if (Keyboard->Message_Handler(hwnd, message, wParam, lParam)) {
+#endif
 		return(0);
 	}
 
 	if (message == WM_IME_CHAR) {
 		int length = wcslen(IMEResultString);
+#ifdef RA2_MODERN_BUILD
+		if (length >= ARRAY_SIZE(IMEResultString) - 1) return 0;
+#endif
 		char mb[4];
+#ifdef RA2_MODERN_BUILD
+		wchar_t wc;
+#else
 		int wc;
+#endif
 		if (wParam & 0xFF00) {
 			mb[0] = (char)(wParam >> 8);
 			mb[1] = (char)wParam;
@@ -421,6 +586,30 @@ void Create_Main_Window(HINSTANCE instance, int command_show, int width, int hei
 
 	RegisterClass(&wndclass);
 
+#ifdef RA2_MODERN_BUILD
+	POINT cursor{};
+	GetCursorPos(&cursor);
+	MONITORINFO monitor{sizeof(monitor)};
+	if (!GetMonitorInfo(MonitorFromPoint(cursor, MONITOR_DEFAULTTOPRIMARY), &monitor)) {
+		SetRect(&monitor.rcMonitor, 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+		monitor.rcWork = monitor.rcMonitor;
+	}
+	RECT bounds = WindowedMode ? monitor.rcWork : monitor.rcMonitor;
+	DWORD style = (WindowedMode ? WS_OVERLAPPEDWINDOW : WS_POPUP) | WS_CLIPCHILDREN;
+	WindowModeWidth = width;
+	WindowModeHeight = height;
+	MainWindow = CreateWindowEx(0, wndclass.lpszClassName, "Yuri's Revenge", style, bounds.left,
+		bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top, NULL, NULL, instance, NULL);
+	if (!MainWindow) exit(EXIT_FAILURE);
+	if (WindowedMode) {
+		RECT frame = Window_Frame(MainWindow, width, height);
+		int w = min<LONG>(bounds.right - bounds.left, frame.right - frame.left);
+		int h = min<LONG>(bounds.bottom - bounds.top, frame.bottom - frame.top);
+		SetWindowPos(MainWindow, NULL, bounds.left + (bounds.right - bounds.left - w) / 2,
+			bounds.top + (bounds.bottom - bounds.top - h) / 2, w, h, SWP_NOACTIVATE | SWP_NOZORDER);
+	}
+	Game::hIMC = ImmAssociateContext_Thunk(MainWindow, NULL);
+#else
 	if (WindowedMode) {
 		MainWindow = CreateWindowEx(0, "Yuri's Revenge", "Yuri's Revenge", WS_SYSMENU|WS_CAPTION|WS_MINIMIZEBOX|WS_CLIPCHILDREN, 0, 0, 0, 0, NULL, NULL, instance, NULL);
 
@@ -434,6 +623,7 @@ void Create_Main_Window(HINSTANCE instance, int command_show, int width, int hei
 
 	Game::hIMC = ImmGetContext_Thunk(MainWindow);
 	ImmAssociateContext_Thunk(MainWindow, NULL);
+#endif
 
 	ShowWindow(MainWindow, SW_NORMAL);
 	ShowCommand = command_show;
@@ -468,9 +658,49 @@ struct IMECandidateList {
 	unsigned long Offset[1];
 };
 
+#ifdef RA2_MODERN_BUILD
+using CandidateQuery = unsigned int (__stdcall *)(void *, unsigned int, void *, unsigned int);
+
+void __fastcall Read_IME_Candidate_Text(void * context, unsigned int index, char * buffer, int length, CandidateQuery query)
+{
+	if (!buffer || length <= 0) return;
+	char * end = static_cast<char *>(memchr(buffer, 0, length));
+	if (!end) {
+		buffer[length - 1] = 0;
+		return;
+	}
+	size_t room = length - (end - buffer) - 1;
+	if (!context || !room) return;
+	unsigned int size = query(context, index, NULL, 0);
+	if (size < sizeof(IMECandidateList)) return;
+	std::unique_ptr<unsigned char[]> data(new (std::nothrow) unsigned char[size]);
+	if (!data) return;
+	unsigned int copied = query(context, index, data.get(), size);
+	if (copied < sizeof(IMECandidateList) || copied > size) return;
+
+	IMECandidateList header;
+	memcpy(&header, data.get(), sizeof(header));
+	constexpr size_t table = offsetof(IMECandidateList, Offset);
+	if (header.Size < sizeof(header) || header.Size > copied || header.Selection >= header.Count ||
+		header.Count > (header.Size - table) / sizeof(DWORD)) return;
+	DWORD offset;
+	memcpy(&offset, data.get() + table + header.Selection * sizeof(DWORD), sizeof(offset));
+	if (offset < table + header.Count * sizeof(DWORD) || offset >= header.Size) return;
+	char const * text = reinterpret_cast<char const *>(data.get() + offset);
+	char const * terminator = static_cast<char const *>(memchr(text, 0, header.Size - offset));
+	if (!terminator) return;
+	size_t count = min<size_t>(room, terminator - text);
+	memcpy(end, text, count);
+	end[count] = 0;
+}
+
+#endif
 // FUNCTION: GAMEMD 0x00777E40
 void __fastcall IME_Get_Candidate_Text(void * context, unsigned int index, char * buffer, int length)
 {
+#ifdef RA2_MODERN_BUILD
+	Read_IME_Candidate_Text(context, index, buffer, length, ImmGetCandidateListA_Thunk);
+#else
 	if (context) {
 		unsigned int size = ImmGetCandidateListA_Thunk(context, index, NULL, 0);
 		if (size) {
@@ -484,6 +714,7 @@ void __fastcall IME_Get_Candidate_Text(void * context, unsigned int index, char 
 			}
 		}
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00777EA0
@@ -495,6 +726,19 @@ void OwnerDraw::UpdateIMECompositionString(void)
 	if (Game::hIMC) {
 		char buffer[513];
 		int size = ImmGetCompositionStringA_Thunk(Game::hIMC, 8, buffer, 512);
+#ifdef RA2_MODERN_BUILD
+		if (size > 0 && size < sizeof(buffer)) {
+			int wide = MultiByteToWideChar(CP_ACP, 0, buffer, size, IMECompositionString, ARRAY_SIZE(IMECompositionString) - 1);
+			IMECompositionString[wide] = 0;
+			IMECompositionTerminator = 0;
+			IMECompositionStringLength = wide;
+			int bytes = ImmGetCompositionStringA_Thunk(Game::hIMC, 0x80, NULL, 0);
+			if (wide && bytes > 0) {
+				int cursor = MultiByteToWideChar(CP_ACP, 0, buffer, min(bytes, size), NULL, 0);
+				IMECompositionCursorPos = min(cursor, wide);
+			}
+		}
+#else
 		if (size > 0) {
 			buffer[size] = 0;
 			int wide = MultiByteToWideChar(0, 0, buffer, -1, IMECompositionString, 256);
@@ -516,6 +760,7 @@ void OwnerDraw::UpdateIMECompositionString(void)
 				IMECompositionCursorPos = 0;
 			}
 		}
+#endif
 	}
 }
 
@@ -631,7 +876,11 @@ void Disassociate_Main_Window_IME_Context(void)
 wchar_t OwnerDraw::ConvertIMECharToWide(unsigned int wparam, long lparam)
 {
 	char mb[4];
+#ifdef RA2_MODERN_BUILD
+	wchar_t wc;
+#else
 	int wc;
+#endif
 	if (wparam & 0xFF00) {
 		mb[0] = (char)(wparam >> 8);
 		mb[1] = (char)wparam;

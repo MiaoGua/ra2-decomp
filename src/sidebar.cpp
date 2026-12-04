@@ -915,6 +915,32 @@ bool SidebarClass::IsToEraseSidebarMouse;
 // FUNCTION: GAMEMD 0x006A70E0
 void SidebarClass::Blit_Sidebar(bool complete)
 {
+#ifdef RA2_MODERN_BUILD
+	if (IsSidebarActive && GameActive && Unsorted::ScenarioStarted) {
+		int const left = Options.IsSidebarOnRight ? DSurface::ViewBounds.Width : 0;
+		auto blit = [left](Rect const &src) {
+			Rect dest = src;
+			dest.X += left;
+			VisibleSurface->Blit_From(VisibleSurface->Get_Rect(), dest, *SidebarSurface,
+				SidebarSurface->Get_Rect(), src, false, true);
+		};
+
+		if (complete) {
+			blit(SidebarSurface->Get_Rect());
+		} else if (LastDrawRect == RECT_NONE) {
+			if (IsToRedrawCredits) {
+				blit(Rect(0, 0, SidebarRect.Width, 16));
+				IsToRedrawCredits = false;
+			}
+			if (IsToBlitSidebar) {
+				blit(Rect(0, SidebarRect.Y, SidebarRect.Width, SidebarRect.Height));
+			}
+		} else {
+			blit(IsToBlitSidebar ? SidebarSurface->Get_Rect() : LastDrawRect);
+		}
+	}
+	IsToBlitSidebar = false;
+#else
 	if (IsSidebarActive && GameActive && Unsorted::ScenarioStarted) {
 
 		RECT crect;
@@ -963,6 +989,7 @@ void SidebarClass::Blit_Sidebar(bool complete)
 		IsToEraseSidebarMouse = true;
 	}
 	IsToBlitSidebar = false;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x006A74A0

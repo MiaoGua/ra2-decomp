@@ -459,6 +459,9 @@ const char *Make_Identifier(char *str, int num)
 // FUNCTION: GAMEMD 0x00776D80
 bool On_WM_MOVING(HWND window, WPARAM wparam, LPARAM lparam)
 {
+#ifdef RA2_MODERN_BUILD
+	return false;
+#else
 	RECT *rcl = (RECT *)lparam;
 
 	bool res = false;
@@ -489,6 +492,7 @@ bool On_WM_MOVING(HWND window, WPARAM wparam, LPARAM lparam)
 	}
 
 	return(res);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00776E10
@@ -533,6 +537,14 @@ WindowsVersionInfo::WindowsVersionInfo(void) :
 	IsWin9x(false),
 	IsWinNT(false)
 {
+#ifdef RA2_MODERN_BUILD
+	// The global WinVersion is constructed before WinMain creates OLE or game windows.
+	auto set_awareness = reinterpret_cast<decltype(&SetProcessDpiAwarenessContext)>(
+		GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDpiAwarenessContext"));
+	if (set_awareness) {
+		set_awareness(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+	}
+#endif
 	OSVERSIONINFO version_info;
 
 	version_info.dwOSVersionInfoSize = sizeof(version_info);
@@ -597,6 +609,17 @@ void Center_Window_Within_Window(HWND window)
 // FUNCTION: GAMEMD 0x00777080
 void Center_Window_Within_Window(HWND window, HWND parent)
 {
+#ifdef RA2_MODERN_BUILD
+	RECT area, dialog;
+	if (!GetClientRect(parent, &area) || !GetWindowRect(window, &dialog)) return;
+	POINT center{
+		max<LONG>(0, (area.right - (dialog.right - dialog.left)) / 2),
+		max<LONG>(0, (area.bottom - (dialog.bottom - dialog.top)) / 2)
+	};
+	HWND relative = (GetWindowLong(window, GWL_STYLE) & WS_CHILD) ? GetParent(window) : NULL;
+	MapWindowPoints(parent, relative, &center, 1);
+	SetWindowPos(window, NULL, center.x, center.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+#else
 	RECT rcl;
 	GetClientRect(parent, &rcl);
 
@@ -627,6 +650,7 @@ void Center_Window_Within_Window(HWND window, HWND parent)
 	}
 
 	SetWindowPos(window, 0, x, y, -1, -1, SWP_NOSIZE|SWP_NOZORDER);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00777160

@@ -1,0 +1,311 @@
+// SPDX-License-Identifier: MIT
+// Copyright 2026 ra2-decomp contributors
+
+#include "always.h"
+#include "_convert.h"
+#include "_surface.h"
+#include "convert.h"
+#include "dsurface.h"
+#include "present_dxgi.h"
+#include "wwmous.h"
+
+#include <array>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <vector>
+
+void Prep_Direct_Draw(void);
+bool Set_Video_Mode(HWND, int, int, int);
+void Reset_Video_Mode(void);
+DWORD GetVideoMemory(void);
+extern bool WindowedMode;
+extern bool GameInFocus;
+extern int VideoModeWidth, VideoModeHeight;
+void __fastcall IME_Get_Candidate_Text(void *, unsigned, char *, int);
+void __fastcall Read_IME_Candidate_Text(void *, unsigned, char *, int,
+	unsigned (__stdcall *)(void *, unsigned, void *, unsigned));
+
+namespace {
+using namespace ModernPresenter;
+
+void Check(bool ok, char const *condition, int line)
+{
+	if (!ok) {
+		std::fprintf(stderr, "FAIL line %d: %s\n", line, condition);
+		std::exit(1);
+	}
+}
+#define CHECK(condition) Check(!!(condition), #condition, __LINE__)
+
+uint32_t Reference(uint16_t value)
+{
+	unsigned red = ((value >> 11) * 255 + 15) / 31;
+	unsigned green = (((value >> 5) & 63) * 255 + 31) / 63;
+	unsigned blue = ((value & 31) * 255 + 15) / 31;
+	return 0xff000000u | (red << 16) | (green << 8) | blue;
+}
+
+void Test_Conversion()
+{
+	std::vector<uint16_t> colors(65536);
+	std::vector<uint32_t> output(colors.size());
+	for (unsigned i = 0; i < colors.size(); ++i) colors[i] = static_cast<uint16_t>(i);
+	Convert_RGB565(colors.data(), 131072, output.data(), 262144, 65536, 1);
+	for (unsigned i = 0; i < colors.size(); ++i) {
+		CHECK(output[i] == Reference(colors[i]));
+		CHECK(Expand_RGB565(colors[i]) == output[i]);
+	}
+
+	constexpr int w = 13, h = 4, src_pitch = 31, dst_pitch = 57;
+	RECT clips[] = {{0, 0, w, h}, {-9, 1, 11, 6}, {4, -1, 8, 2}, {9, 0, 5, 2}, {23, 0, 25, 4}};
+	for (int src_sign : {-1, 1}) for (int dst_sign : {-1, 1}) for (RECT r : clips) {
+		std::array<unsigned char, src_pitch * h + 2> src{};
+		std::array<unsigned char, dst_pitch * h + 2> dst;
+		dst.fill(0x5a);
+		auto expected = dst;
+		auto *in = src.data() + 1 + (src_sign < 0 ? (h - 1) * src_pitch : 0);
+		int origin = 1 + (dst_sign < 0 ? (h - 1) * dst_pitch : 0);
+		for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) {
+			uint16_t value = static_cast<uint16_t>((y * w + x + 1) * 1237);
+			std::memcpy(in + y * src_sign * src_pitch + x * 2, &value, 2);
+			if (x >= r.left && x < r.right && y >= r.top && y < r.bottom) {
+				uint32_t pixel = Reference(value);
+				std::memcpy(expected.data() + origin + y * dst_sign * dst_pitch + x * 4, &pixel, 4);
+			}
+		}
+		Convert_RGB565(in, src_sign * src_pitch, dst.data() + origin, dst_sign * dst_pitch, w, h, &r);
+		CHECK(dst == expected);
+	}
+	std::puts("PASS RGB565 conversion (65536 colors, odd widths, signed pitches, clipped writes and guards)");
+}
+
+void Test_Offscreen()
+{
+	CHECK(Initialize(nullptr, 3, 2));
+	CHECK(Active_Backend() == Backend::Offscreen);
+	uint16_t frame[] = {0xf800, 0x07e0, 0x001f, 0xffff, 0, 1};
+	RECT dirty{1, 0, 2, 1};
+	CHECK(!Repaint());
+	CHECK(!Present(frame, 5));
+	CHECK(Present(frame, 6, &dirty));
+	CHECK(Pixels()[0] == Reference(0xf800) && Pixels()[2] == Reference(0x001f));
+	frame[0] = frame[1] = 0xffff;
+	CHECK(Present(frame, 6, &dirty));
+	CHECK(Pixels()[0] == Reference(0xf800) && Pixels()[1] == Reference(0xffff));
+	CHECK(!Resize(-1, 2) && Pixels()[1] == Reference(0xffff));
+	CHECK(Resize(2, 3) && !Pixels());
+	CHECK(Present(frame, 4) && Pixels()[5] == Reference(1));
+	Shutdown();
+	Shutdown();
+	CHECK(Active_Backend() == Backend::None && !Pixels() && !Present(frame, 4));
+	std::puts("PASS offscreen init, full and partial present, resize and teardown");
+}
+
+struct TestWindow {
+	HWND Handle = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"RA2 presenter test",
+		WS_POPUP | WS_CLIPCHILDREN, 40, 40, 81, 63, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+	TestWindow() { CHECK(Handle); ShowWindow(Handle, SW_SHOWNOACTIVATE); }
+	~TestWindow() { Shutdown(); DestroyWindow(Handle); }
+};
+
+void Test_Window()
+{
+	TestWindow window;
+	uint16_t colors[] = {0xf800, 0x07e0, 0x001f, 0xffff};
+	for (bool force_gdi : {true, false}) {
+		CHECK(Initialize(window.Handle, 2, 2, force_gdi));
+		CHECK(Present(colors, 4));
+		CHECK(SetWindowPos(window.Handle, nullptr, 54, 68, 101, 75, SWP_NOACTIVATE | SWP_NOZORDER));
+		CHECK(Repaint());
+		if (force_gdi) {
+			CHECK(Active_Backend() == Backend::GDI);
+			HDC dc = GetDC(window.Handle);
+			CHECK(dc);
+			CHECK(GetPixel(dc, 10, 10) == RGB(255, 0, 0));
+			CHECK(GetPixel(dc, 85, 12) == RGB(0, 255, 0));
+			CHECK(GetPixel(dc, 10, 62) == RGB(0, 0, 255));
+			ReleaseDC(window.Handle, dc);
+		}
+		CHECK(Resize(4, 1) && Present(colors, 8));
+		char const *effect = "GDI";
+		switch (Active_Swap_Effect()) {
+			case SwapEffect::FlipDiscard: effect = "DXGI FLIP_DISCARD"; break;
+			case SwapEffect::FlipSequential: effect = "DXGI FLIP_SEQUENTIAL"; break;
+			case SwapEffect::Discard: effect = "DXGI DISCARD"; break;
+			default: CHECK(Active_Backend() == Backend::GDI); break;
+		}
+		std::printf("PASS HWND init, present, client and buffer resize, teardown (%s)\n", effect);
+		Shutdown();
+		CHECK(Active_Backend() == Backend::None);
+		CHECK(!GetWindow(window.Handle, GW_CHILD));
+	}
+}
+
+void Test_Engine()
+{
+	TestWindow window;
+	MainWindow = window.Handle;
+	WindowedMode = true;
+	Prep_Direct_Draw();
+	// Windowed startup sets these without calling Set_Video_Mode.
+	VideoModeWidth = 9;
+	VideoModeHeight = 5;
+	std::unique_ptr<DSurface> primary(DSurface::Create_Primary());
+	CHECK(primary && primary->Bytes_Per_Pixel() == 2 && !primary->In_Video_Ram());
+	CHECK(DSurface::PrimaryColorMode == COLORMODE_565);
+	VisibleSurface = primary.get();
+	DSurface scene(9, 5, false, true);
+	CompositeSurface = LogicalSurface = &scene;
+	CHECK(LogicalSurface->Bytes_Per_Pixel() == 2 && !scene.In_Video_Ram());
+	CHECK(scene.Fill(0x001f));
+	CHECK(VisibleSurface->Blit_From(scene));
+	CHECK(Pixels()[44] == Reference(0x001f));
+	CHECK(scene.Fill(0xf800));
+	POINT origin{};
+	CHECK(ClientToScreen(window.Handle, &origin));
+	CHECK(primary->Blit_From(Rect(origin.x + 3, origin.y + 2, 2, 1), scene, Rect(1, 1, 2, 1)));
+	CHECK(Pixels()[21] == Reference(0xf800) && Pixels()[20] == Reference(0x001f));
+	CHECK(primary->Blit_From(primary->Get_Rect(), Rect(0, 0, 3, 2), scene, scene.Get_Rect(), Rect(0, 0, 1, 1)));
+	CHECK(Pixels()[11] == Reference(0xf800) && Pixels()[12] == Reference(0x001f));
+	HDC dc = primary->GetDC();
+	CHECK(dc && SetPixelV(dc, 8, 4, RGB(0, 255, 0)));
+	CHECK(primary->ReleaseDC(dc) && Pixels()[44] == Reference(0x07e0));
+	VideoModeWidth = 11;
+	VideoModeHeight = 7;
+	DSurface resized_scene(11, 7);
+	CHECK(primary->Get_Width() == 11 && primary->Get_Height() == 7);
+	CHECK(resized_scene.Fill(0xffff) && primary->Blit_From(resized_scene));
+	CHECK(Pixels()[76] == Reference(0xffff));
+	CompositeSurface = LogicalSurface = VisibleSurface = nullptr;
+	primary.reset();
+	Reset_Video_Mode();
+	CHECK(Set_Video_Mode(nullptr, 9, 5, 16));
+	primary.reset(DSurface::Create_Primary());
+	CHECK(primary && primary->Fill(0x001f));
+
+	PaletteClass palette(RGBClass(0, 0, 0));
+	palette[1] = RGBClass(255, 0, 0);
+	palette[2] = RGBClass(0, 255, 0);
+	ConvertClass drawer(palette, palette, *primary);
+	MouseDrawer = &drawer;
+	GameInFocus = true;
+	struct { SHPFile shp; uint8_t indices[12]; } shape{};
+	shape.shp.Count = 1;
+	shape.shp.Width = 3;
+	shape.shp.Height = 2;
+	auto &sprite = shape.shp.Frames[0];
+	sprite.Width = 3;
+	sprite.Height = 2;
+	sprite.Offset = sizeof(SHPFile);
+	uint8_t indices[] = {1, 0, 2, 0, 2, 1};
+	std::memcpy(shape.indices, indices, sizeof(indices));
+	{
+		WWMouseClass mouse(primary.get(), nullptr);
+		mouse.Rect0 = Rect(-100, 80, 18, 10);
+		int x = -97, y = 89;
+		mouse.Convert_Coordinate(x, y);
+		CHECK(x == 1 && y == 4);
+		mouse.Set_Cursor(Point2D(1, 0), reinterpret_cast<ShapeSet *>(&shape.shp), 0);
+		mouse.Capture_Mouse();
+		mouse.Show_Mouse();
+		mouse.Update_Mouse_Position(1, 1, true);
+		CHECK(Repaint());
+		CHECK(Pixels()[9] == Reference(0xf800) && Pixels()[10] == Reference(0x001f));
+		CHECK(Pixels()[11] == Reference(0x07e0));
+		CHECK(primary->Get_Pixel(Point2D(0, 1)) == 0x001f);
+		mouse.Update_Mouse_Position(0, 0, true);
+		CHECK(Repaint());
+		CHECK(Pixels()[0] == Reference(0x001f) && Pixels()[1] == Reference(0x07e0));
+		CHECK(Pixels()[11] == Reference(0x001f));
+		sprite.Flags = 2;
+		uint8_t rle[] = {6, 0, 1, 0, 1, 2, 6, 0, 0, 1, 2, 1};
+		std::memcpy(shape.indices, rle, sizeof(rle));
+		CHECK(Repaint() && Pixels()[1] == Reference(0x07e0) && Pixels()[9] == Reference(0x07e0));
+		mouse.Hide_Mouse();
+		CHECK(Repaint() && Pixels()[9] == Reference(0x001f));
+	}
+	MouseDrawer = nullptr;
+	MainWindow = nullptr;
+	primary.reset();
+	Reset_Video_Mode();
+	std::puts("PASS engine RGB565 surfaces, primary blits and GDI locks, indexed and RLE cursor composition");
+}
+
+struct CandidateReply {
+	std::array<DWORD, 12> Words{};
+	unsigned Returned = sizeof(Words);
+	unsigned Calls = 0;
+};
+
+unsigned __stdcall Query(void *ctx, unsigned index, void *out, unsigned size)
+{
+	auto &reply = *static_cast<CandidateReply *>(ctx);
+	CHECK(index == 3);
+	++reply.Calls;
+	if (!out) { CHECK(size == 0); return sizeof(reply.Words); }
+	CHECK(size == sizeof(reply.Words));
+	std::memcpy(out, reply.Words.data(), size);
+	return reply.Returned;
+}
+
+void Test_IME()
+{
+	CandidateReply list;
+	list.Words = {48, 0, 2, 1, 0, 0, 32, 38};
+	char *data = reinterpret_cast<char *>(list.Words.data());
+	std::memcpy(data + 32, "first", 6);
+	std::memcpy(data + 38, "second", 7);
+	char text[12] = "> ";
+	Read_IME_Candidate_Text(&list, 3, text, 11, Query);
+	CHECK(list.Calls == 2 && std::strcmp(text, "> second") == 0);
+	std::memcpy(text, "pref", 5);
+	text[8] = '!';
+	Read_IME_Candidate_Text(&list, 3, text, 8, Query);
+	CHECK(std::strcmp(text, "prefsec") == 0 && text[8] == '!');
+	for (int fault = 0; fault < 7; ++fault) {
+		auto bad = list;
+		switch (fault) {
+			case 0: bad.Words[0] = 128; break;
+			case 1: bad.Words[2] = 0xffffffffu; break;
+			case 2: bad.Words[3] = 2; break;
+			case 3: bad.Words[7] = 4; break;
+			case 4: bad.Words[7] = 48; break;
+			case 5: std::memset(reinterpret_cast<char *>(bad.Words.data()) + 38, 'a', 10); break;
+			case 6: bad.Returned = 0; break;
+		}
+		char prefix[] = "x\0zz";
+		Read_IME_Candidate_Text(&bad, 3, prefix, sizeof(prefix), Query);
+		CHECK(std::memcmp(prefix, "x\0zz", sizeof(prefix)) == 0);
+	}
+	char guard[] = {'a', 'b', 'c', '!'};
+	IME_Get_Candidate_Text(nullptr, 0, guard, 0);
+	CHECK(guard[0] == 'a' && guard[2] == 'c');
+	IME_Get_Candidate_Text(nullptr, 0, guard, 3);
+	CHECK(std::strcmp(guard, "ab") == 0 && guard[3] == '!');
+	IME_Get_Candidate_Text(nullptr, 0, nullptr, 5);
+	std::puts("PASS IME candidate fetch, selection, truncation, invalid replies and buffer guards");
+}
+}
+
+int __cdecl main()
+{
+	Test_Conversion();
+	Test_Offscreen();
+	Test_Window();
+	Test_Engine();
+	CHECK(ModernPresenter::Clamp_Video_Memory(0) == 0);
+	CHECK(ModernPresenter::Clamp_Video_Memory(0xfffffffeull) == 0xfffffffeu);
+	CHECK(ModernPresenter::Clamp_Video_Memory(0x100000000ull) == 0xffffffffu);
+	CHECK(ModernPresenter::Clamp_Video_Memory(UINT64_MAX) == 0xffffffffu);
+	uint64_t before = ModernPresenter::Video_Memory();
+	DWORD reported = GetVideoMemory();
+	uint64_t after = ModernPresenter::Video_Memory();
+	CHECK(reported > 0);
+	if (before == after) CHECK(reported == ModernPresenter::Clamp_Video_Memory(before));
+	std::puts("PASS GetVideoMemory and saturation above 4 GiB");
+	Test_IME();
+	std::puts("ALL PRESENTER TESTS PASSED");
+	return 0;
+}

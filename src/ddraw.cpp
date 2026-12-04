@@ -14,6 +14,11 @@
 #include "timer.h"
 #include "vector.h"
 #include <cstdio>
+#ifdef RA2_MODERN_BUILD
+#include "present_dxgi.h"
+#include <set>
+#include <utility>
+#endif
 
 // SYNTHETIC: GAMEMD 0x004A3C10 SYMBOL
 // _$E2
@@ -237,6 +242,12 @@ void Check_Overlapped_Blit_Capability(void)
 // FUNCTION: GAMEMD 0x004A3FD0
 void Prep_Direct_Draw(void)
 {
+#ifdef RA2_MODERN_BUILD
+	RECT client = {};
+	if (WindowedMode && GetClientRect(MainWindow, &client) && client.right > 0 && client.bottom > 0) {
+		ModernPresenter::Initialize(MainWindow, client.right, client.bottom);
+	}
+#else
 	DebugString("Prep direct draw.\n");
 
 	if ( DirectDrawObject == NULL ) {
@@ -253,21 +264,29 @@ void Prep_Direct_Draw(void)
 			DebugString("DirectDrawCreate failed!\n");
 		}
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004A40C0
 void Destroy_Direct_Draw(void)
 {
+#ifdef RA2_MODERN_BUILD
+	ModernPresenter::Shutdown();
+#else
 	if (DirectDrawObject != NULL) {
 		HRESULT result = DirectDrawObject->Release();
 		Process_DD_Result(result, FALSE);
 		DirectDrawObject = NULL;
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004A4130
 DWORD GetVideoMemory(void)
 {
+#ifdef RA2_MODERN_BUILD
+	return ModernPresenter::Clamp_Video_Memory(ModernPresenter::Video_Memory());
+#else
 	HRESULT result;
 	bool created = false;
 	DDCAPS video_capabilities;
@@ -312,11 +331,24 @@ DWORD GetVideoMemory(void)
 	}
 
 	return(video_memory);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004A42F0
+#ifdef RA2_MODERN_BUILD
+bool Set_Video_Mode(HWND window, int w, int h, int bits_per_pixel)
+#else
 bool Set_Video_Mode(HWND , int w, int h, int bits_per_pixel)
+#endif
 {
+#ifdef RA2_MODERN_BUILD
+	if ((bits_per_pixel != 16 && bits_per_pixel != 8) || !ModernPresenter::Initialize(window, w, h)) return false;
+
+	VideoModeWidth = w;
+	VideoModeHeight = h;
+	VideoModeBitsPerPixel = 16;
+	return true;
+#else
 	HRESULT result;
 
 	Prep_Direct_Draw();
@@ -371,11 +403,18 @@ bool Set_Video_Mode(HWND , int w, int h, int bits_per_pixel)
 #endif
 
 	return(true);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004A44F0
 void Reset_Video_Mode(void)
 {
+#ifdef RA2_MODERN_BUILD
+	ModernPresenter::Shutdown();
+	VideoModeWidth = 0;
+	VideoModeHeight = 0;
+	VideoModeBitsPerPixel = 0;
+#else
 	HRESULT result;
 
 	if ( DirectDrawObject ) {
@@ -389,11 +428,16 @@ void Reset_Video_Mode(void)
 
 		DirectDrawObject = NULL;
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004A45C0
 unsigned int Get_Free_Video_Memory(void)
 {
+#ifdef RA2_MODERN_BUILD
+	MEMORYSTATUSEX memory = {sizeof(memory)};
+	return GlobalMemoryStatusEx(&memory) ? ModernPresenter::Clamp_Video_Memory(memory.ullAvailPhys) : 0;
+#else
 	DDCAPS	video_capabilities;
 
 	if (DirectDrawObject) {
@@ -407,6 +451,7 @@ unsigned int Get_Free_Video_Memory(void)
 	}
 
 	return(0);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004A4620
@@ -447,6 +492,9 @@ unsigned Get_Video_Hardware_Capabilities(void)
 // FUNCTION: GAMEMD 0x004A4700
 void Wait_Vert_Blank(void)
 {
+#ifdef RA2_MODERN_BUILD
+	// Frame pacing is handled by the presenter.
+#else
 	if (CanVblankSync) {
 		HRESULT result = DirectDrawObject->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, 0);
 		if (result == E_NOTIMPL) {
@@ -455,6 +503,7 @@ void Wait_Vert_Blank(void)
 		}
 		Process_DD_Result(result, false);
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004A4780
@@ -490,11 +539,15 @@ void Set_Palette(void const * palette)
 // FUNCTION: GAMEMD 0x004A4830
 void Wait_Blit (void)
 {
+#ifdef RA2_MODERN_BUILD
+	// CPU surface copies complete before the blit returns.
+#else
 	HRESULT	return_code;
 
 	do {
 		return_code=PaletteSurface->GetBltStatus (DDGBS_ISBLTDONE);
 	} while (return_code != DD_OK && return_code != DDERR_SURFACELOST);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004A4850
@@ -529,6 +582,33 @@ int __cdecl CompareModes(const void *p1, const void *p2)
 // FUNCTION: GAMEMD 0x004A4900
 int * EnumDisplayModes(DWORD minw, DWORD minh, DWORD maxw, DWORD maxh, DWORD bitdepth)
 {
+#ifdef RA2_MODERN_BUILD
+	if (bitdepth != 16) return nullptr;
+	std::set<std::pair<DWORD, DWORD>> modes;
+	auto add = [&](DWORD w, DWORD h) {
+		if (w >= minw && w <= maxw && h >= minh && h <= maxh) modes.emplace(w, h);
+	};
+	add(640, 480);
+	add(800, 600);
+	add(1024, 768);
+	MONITORINFOEXA monitor = {};
+	monitor.cbSize = sizeof(monitor);
+	char const * device = nullptr;
+	if (GetMonitorInfoA(MonitorFromWindow(MainWindow, MONITOR_DEFAULTTONEAREST), &monitor)) device = monitor.szDevice;
+	DEVMODEA mode = {};
+	mode.dmSize = sizeof(mode);
+	for (DWORD i = 0; EnumDisplaySettingsA(device, i, &mode); ++i) add(mode.dmPelsWidth, mode.dmPelsHeight);
+
+	if (modes.empty()) return nullptr;
+	int *list = new int[2 * modes.size() + 1];
+	int *out = list;
+	for (auto const & size : modes) {
+		*out++ = size.first;
+		*out++ = size.second;
+	}
+	*out = 0;
+	return list;
+#else
 	if (DirectDrawObject != NULL) {
 		DynamicVectorClass<DDSURFACEDESC *> descs;
 		HRESULT result = DirectDrawObject->EnumDisplayModes(0, NULL, &descs, EnumDisplayModesCallback);
@@ -564,6 +644,7 @@ int * EnumDisplayModes(DWORD minw, DWORD minh, DWORD maxw, DWORD maxh, DWORD bit
 		}
 	}
 	return(NULL);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004A4AC0

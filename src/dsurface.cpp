@@ -17,6 +17,12 @@
 #include "mt_render.h"
 #endif
 #include <math.h>
+#ifdef RA2_MODERN_BUILD
+#include "_surface.h"
+#include "present_dxgi.h"
+#include <climits>
+#include <vector>
+#endif
 
 // SYNTHETIC: GAMEMD 0x004BA390 SYMBOL
 // _$E41
@@ -46,6 +52,109 @@ void __cdecl DebugString(const char * string, ...);
 unsigned short DSurface::HalfbrightMask = 0;
 unsigned short DSurface::QuarterbrightMask = 0;
 unsigned short DSurface::EighthbrightMask = 0;
+#ifdef RA2_MODERN_BUILD
+
+extern int VideoModeWidth;
+extern int VideoModeHeight;
+extern int VideoModeBitsPerPixel;
+extern Surface * Egos_EndCreditsSurface;
+
+namespace {
+struct CpuSurface : DDSURFACEDESC {
+	HBITMAP Bitmap = nullptr;
+	HDC DrawingDC = nullptr;
+
+	CpuSurface(int width, int height) : DDSURFACEDESC{}
+	{
+		dwSize = sizeof(DDSURFACEDESC);
+		dwFlags = DDSD_WIDTH | DDSD_HEIGHT | DDSD_PIXELFORMAT | DDSD_PITCH | DDSD_LPSURFACE | DDSD_CAPS;
+		ddsCaps.dwCaps = DDSCAPS_SYSTEMMEMORY | DDSCAPS_OFFSCREENPLAIN;
+		ddpfPixelFormat.dwSize = sizeof(DDPIXELFORMAT);
+		ddpfPixelFormat.dwFlags = DDPF_RGB;
+		ddpfPixelFormat.dwRGBBitCount = 16;
+		ddpfPixelFormat.dwRBitMask = 0xf800;
+		ddpfPixelFormat.dwGBitMask = 0x07e0;
+		ddpfPixelFormat.dwBBitMask = 0x001f;
+		if (width <= 0 || height <= 0 || width > (INT_MAX - 3) / 2) return;
+		lPitch = (width * 2 + 3) & ~3;
+		if (height > INT_MAX / lPitch) return;
+		dwWidth = width;
+		dwHeight = height;
+
+		struct { BITMAPINFOHEADER header; DWORD masks[3]; } info = {};
+		info.header.biSize = sizeof(info.header);
+		info.header.biWidth = width;
+		info.header.biHeight = -height;
+		info.header.biPlanes = 1;
+		info.header.biBitCount = 16;
+		info.header.biCompression = BI_BITFIELDS;
+		info.masks[0] = ddpfPixelFormat.dwRBitMask;
+		info.masks[1] = ddpfPixelFormat.dwGBitMask;
+		info.masks[2] = ddpfPixelFormat.dwBBitMask;
+		Bitmap = CreateDIBSection(nullptr, reinterpret_cast<BITMAPINFO *>(&info), DIB_RGB_COLORS, &lpSurface, nullptr, 0);
+		if (Bitmap == nullptr) lpSurface = new unsigned char[lPitch * height];
+		if (lpSurface) memset(lpSurface, 0, lPitch * height);
+	}
+
+	~CpuSurface()
+	{
+		if (DrawingDC) DeleteDC(DrawingDC);
+		if (Bitmap) DeleteObject(Bitmap);
+		else delete[] static_cast<unsigned char *>(lpSurface);
+	}
+};
+
+class CpuPrimary : public DSurface {
+public:
+	CpuPrimary(int w, int h) : DSurface(w, h)
+	{
+		IsPrimary = true;
+		// The movie decoder queries this offscreen format surface. Rendering uses the CPU pixels.
+		if (!MainWindow || !GetModuleHandleA("binkw32.dll")) return;
+		if (FAILED(DirectDrawCreate(reinterpret_cast<GUID *>(DDCREATE_EMULATIONONLY), &MovieDevice, nullptr))) return;
+		DDSURFACEDESC desc = {};
+		desc.dwSize = sizeof(desc);
+		desc.dwFlags = DDSD_WIDTH | DDSD_HEIGHT | DDSD_PIXELFORMAT | DDSD_CAPS;
+		desc.dwWidth = 4;
+		desc.dwHeight = 1;
+		desc.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY;
+		desc.ddpfPixelFormat = Description->ddpfPixelFormat;
+		if (SUCCEEDED(MovieDevice->SetCooperativeLevel(MainWindow, DDSCL_NORMAL))) MovieDevice->CreateSurface(&desc, &SurfacePtr, nullptr);
+	}
+
+	~CpuPrimary() override
+	{
+		if (SurfacePtr) SurfacePtr->Release();
+		SurfacePtr = nullptr;
+		if (MovieDevice) MovieDevice->Release();
+	}
+
+	void Sync_Mode()
+	{
+		if (Is_Locked() || (Width == VideoModeWidth && Height == VideoModeHeight)) return;
+		if (VideoModeWidth <= 0 || VideoModeHeight <= 0) return;
+		auto replacement = new CpuSurface(VideoModeWidth, VideoModeHeight);
+		if (!replacement->lpSurface || !ModernPresenter::Resize(VideoModeWidth, VideoModeHeight)) {
+			delete replacement;
+			return;
+		}
+		delete static_cast<CpuSurface *>(Description);
+		Description = replacement;
+		Width = VideoModeWidth;
+		Height = VideoModeHeight;
+	}
+
+	bool Blit_From(Surface const & src, bool trans, bool unknown) override
+	{
+		return DSurface::Blit_From(Get_Rect(), Get_Rect(), src, src.Get_Rect(), src.Get_Rect(), trans, unknown);
+	}
+private:
+	LPDIRECTDRAW MovieDevice = nullptr;
+};
+CpuPrimary *primary = nullptr;
+}
+
+#endif
 
 // SYNTHETIC: GAMEMD 0x004BA3B0 SYMBOL
 // _$E2
@@ -84,6 +193,11 @@ DSurface::DSurface(int width, int height, unsigned char system_memory, bool devi
 	SurfacePtr(NULL),
 	Description(NULL)
 {
+#ifdef RA2_MODERN_BUILD
+	if (primary) primary->Sync_Mode();
+	Description = new CpuSurface(width, height);
+	BytesPerPixel = 2;
+#else
 	Description = new DDSURFACEDESC;
 	if (Description != NULL) {
 		memset(Description, '\0', sizeof(DDSURFACEDESC));
@@ -109,11 +223,17 @@ DSurface::DSurface(int width, int height, unsigned char system_memory, bool devi
 			IsVideoRam = ((Description->ddsCaps.dwCaps & DDSCAPS_VIDEOMEMORY) != 0);
 		}
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BA6B0
 DSurface::~DSurface(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (primary == this) primary = nullptr;
+	if (SurfacePtr) SurfacePtr->Release();
+	delete static_cast<CpuSurface *>(Description);
+#else
 	if (IsPrimary && SurfacePtr != NULL && Clipper != NULL) {
 		SurfacePtr->SetClipper(NULL);
 		Clipper->Release();
@@ -127,6 +247,7 @@ DSurface::~DSurface(void)
 		SurfacePtr->Release();
 	}
 	SurfacePtr = NULL;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BA720
@@ -137,14 +258,48 @@ DSurface::DSurface(void) :
 	IsVideoRam(false),
 	SurfacePtr(NULL)
 {
+#ifdef RA2_MODERN_BUILD
+	Description = new CpuSurface(0, 0);
+	BytesPerPixel = 2;
+#else
 	Description = new DDSURFACEDESC;
 	memset(Description, '\0', sizeof(DDSURFACEDESC));
 	Description->dwSize = sizeof(DDSURFACEDESC);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BA770
 DSurface * DSurface::Create_Primary(DSurface ** backsurface1)
 {
+#ifdef RA2_MODERN_BUILD
+	int w = VideoModeWidth;
+	int h = VideoModeHeight;
+	if (w <= 0 || h <= 0) return nullptr;
+	if (ModernPresenter::Active_Backend() == ModernPresenter::Backend::None) {
+		if (!ModernPresenter::Initialize(MainWindow, w, h)) return nullptr;
+	} else if (!ModernPresenter::Resize(w, h)) {
+		return nullptr;
+	}
+
+	auto surface = new CpuPrimary(w, h);
+	primary = surface;
+	VideoModeBitsPerPixel = 16;
+	PixelFormat = surface->Description->ddpfPixelFormat;
+	AllowHWFill = false;
+	AllowStretchBlits = true;
+	OverlappedVideoBlits = true;
+	RedRight = 11;
+	GreenRight = 5;
+	BlueRight = 0;
+	RedLeft = BlueLeft = 3;
+	GreenLeft = 2;
+	PrimaryColorMode = COLORMODE_565;
+	HalfbrightMask = Build_Hicolor_Pixel(127, 127, 127);
+	QuarterbrightMask = Build_Hicolor_Pixel(63, 63, 63);
+	EighthbrightMask = Build_Hicolor_Pixel(31, 31, 31);
+	if (backsurface1) *backsurface1 = new DSurface(w, h);
+	return surface;
+#else
 	DebugString("DSurface::Create_Primary\n");
 	unsigned video_capabilities = Get_Video_Hardware_Capabilities();
 	AllowStretchBlits = false;
@@ -262,6 +417,7 @@ DSurface * DSurface::Create_Primary(DSurface ** backsurface1)
 		surface = NULL;
 	}
 	return(surface);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BAC60
@@ -273,6 +429,25 @@ DSurface::DSurface(LPDIRECTDRAWSURFACE surfaceptr) :
 	SurfacePtr(surfaceptr),
 	Description(NULL)
 {
+#ifdef RA2_MODERN_BUILD
+	DDSURFACEDESC src = {};
+	src.dwSize = sizeof(src);
+	if (SurfacePtr && SUCCEEDED(SurfacePtr->Lock(nullptr, &src, DDLOCK_WAIT | DDLOCK_READONLY, nullptr))) {
+		Width = src.dwWidth;
+		Height = src.dwHeight;
+		Description = new CpuSurface(Width, Height);
+		if (Description->lpSurface && src.ddpfPixelFormat.dwRGBBitCount == 16) {
+			for (int y = 0; y < Height; ++y) {
+				memcpy(static_cast<char *>(Description->lpSurface) + y * Description->lPitch,
+					static_cast<char *>(src.lpSurface) + y * src.lPitch, Width * 2);
+			}
+		}
+		SurfacePtr->Unlock(src.lpSurface);
+	} else {
+		Description = new CpuSurface(0, 0);
+	}
+	BytesPerPixel = 2;
+#else
 	if (SurfacePtr != NULL) {
 		Description = new DDSURFACEDESC;
 		memset(Description, '\0', sizeof(DDSURFACEDESC));
@@ -285,10 +460,14 @@ DSurface::DSurface(LPDIRECTDRAWSURFACE surfaceptr) :
 			Height = Description->dwHeight;
 		}
 	}
+#endif
 }
 
 inline bool Restore_Surface(DSurface const * surface)
 {
+#ifdef RA2_MODERN_BUILD
+	return surface->Description && surface->Description->lpSurface;
+#else
 	if (!WindowedMode && !GameInFocus) {
 		return(false);
 	}
@@ -306,11 +485,25 @@ inline bool Restore_Surface(DSurface const * surface)
 	}
 
 	return(true);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BACF0
 HDC DSurface::GetDC(void)
 {
+#ifdef RA2_MODERN_BUILD
+	auto &cpu = *static_cast<CpuSurface *>(Description);
+	if (Is_Locked() || !cpu.Bitmap) return nullptr;
+	HDC dc = CreateCompatibleDC(nullptr);
+	if (!dc) return nullptr;
+	if (!SelectObject(dc, cpu.Bitmap)) {
+		DeleteDC(dc);
+		return nullptr;
+	}
+	cpu.DrawingDC = dc;
+	++LockCount;
+	return dc;
+#else
 	HDC hdc = NULL;
 	HRESULT hr;
 
@@ -324,11 +517,20 @@ HDC DSurface::GetDC(void)
 	}
 
 	return(hdc);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BAD30
 int DSurface::ReleaseDC(HDC hdc)
 {
+#ifdef RA2_MODERN_BUILD
+	auto &cpu = *static_cast<CpuSurface *>(Description);
+	if (!hdc || hdc != cpu.DrawingDC) return 0;
+	GdiFlush();
+	DeleteDC(hdc);
+	cpu.DrawingDC = nullptr;
+	return Unlock();
+#else
 	HRESULT hr;
 
 	hr = SurfacePtr->ReleaseDC(hdc);
@@ -338,6 +540,7 @@ int DSurface::ReleaseDC(HDC hdc)
 	}
 
 	return(1);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BAD60
@@ -355,6 +558,12 @@ int DSurface::Stride(void) const
 // FUNCTION: GAMEMD 0x004BAD80
 void * DSurface::Lock(Point2D point) const
 {
+#ifdef RA2_MODERN_BUILD
+	if (MTRenderQueue::Should_Auto_Flush(this)) MTRenderQueue::Flush();
+	if (!Can_Lock(point.X, point.Y)) return nullptr;
+	++LockCount;
+	return static_cast<char *>(Description->lpSurface) + point.Y * Stride() + point.X * 2;
+#else
 #ifdef RA2_MODERN_BUILD
 	if (MTRenderQueue::Should_Auto_Flush(this)) {
 		MTRenderQueue::Flush();
@@ -376,11 +585,16 @@ void * DSurface::Lock(Point2D point) const
 	}
 	BASECLASS::Lock();
 	return(((char*)LockPtr) + point.Y * Stride() + point.X * Bytes_Per_Pixel());
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BAEC0
 bool DSurface::Can_Lock(int x, int y) const
 {
+#ifdef RA2_MODERN_BUILD
+	return Description->lpSurface && !static_cast<CpuSurface *>(Description)->DrawingDC &&
+		x >= 0 && x < Width && y >= 0 && y < Height;
+#else
 	if (LockCount == 0) {
 		DDSURFACEDESC desc;
 		memset(&desc, 0, sizeof(desc));
@@ -390,17 +604,27 @@ bool DSurface::Can_Lock(int x, int y) const
 		SurfacePtr->Unlock(desc.lpSurface);
 	}
 	return(true);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BAF20
 bool DSurface::Can_Blit(void) const
 {
+#ifdef RA2_MODERN_BUILD
+	return Can_Lock();
+#else
 	return(SurfacePtr->GetBltStatus(DDGBS_CANBLT) == DD_OK);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BAF40
 bool DSurface::Unlock(void) const
 {
+#ifdef RA2_MODERN_BUILD
+	if (LockCount <= 0 || static_cast<CpuSurface *>(Description)->DrawingDC) return false;
+	if (--LockCount == 0 && IsPrimary) return ModernPresenter::Present(Description->lpSurface, Stride());
+	return true;
+#else
 	Restore_Surface(this);
 	if (LockCount > 0) {
 		BASECLASS::Unlock();
@@ -411,12 +635,17 @@ bool DSurface::Unlock(void) const
 		return(true);
 	}
 	return(false);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BAFE0
 bool DSurface::Is_Lost(void) const
 {
+#ifdef RA2_MODERN_BUILD
+	return !Restore_Surface(this);
+#else
 	return(SurfacePtr != NULL && SurfacePtr->IsLost() == DDERR_SURFACELOST);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BB000
@@ -428,12 +657,112 @@ bool DSurface::Restore_Check(void) const
 // FUNCTION: GAMEMD 0x004BB080
 bool DSurface::Blit_From(Rect const & destrect, Surface const & ssource, Rect const & sourcerect, bool trans, bool unknown)
 {
+#ifdef RA2_MODERN_BUILD
+	Rect dest = destrect;
+	Rect src = sourcerect;
+	if (this != &ssource && (IsPrimary || &ssource == primary)) {
+		POINT origin = {};
+		if (MainWindow && ClientToScreen(MainWindow, &origin)) {
+			Point2D offset(origin.x, origin.y);
+			if (IsPrimary && !(destrect == sourcerect && &ssource == Egos_EndCreditsSurface)) dest -= offset;
+			if (&ssource == primary && src != ssource.Get_Rect()) src -= offset;
+		}
+	}
+	return Blit_From(Get_Rect(), dest, ssource, ssource.Get_Rect(), src, trans, unknown);
+#else
 	return(Blit_From(Get_Rect(), destrect, ssource, ssource.Get_Rect(), sourcerect, trans, unknown));
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BB0D0
 bool DSurface::Blit_From(Rect const & dcliprect, Rect const & destrect, Surface const & ssource, Rect const & scliprect, Rect const & sourcerect, bool trans, bool unknown)
 {
+#ifdef RA2_MODERN_BUILD
+	if (MTRenderQueue::Should_Auto_Flush(this) || MTRenderQueue::Should_Auto_Flush(&ssource)) MTRenderQueue::Flush();
+	if (!Can_Blit() || ssource.Bytes_Per_Pixel() != 2 || !destrect.Is_Valid() || !sourcerect.Is_Valid()) return false;
+
+	Rect const dest = destrect.Bias_To(dcliprect);
+	Rect const src = sourcerect.Bias_To(scliprect);
+	Rect const src_bounds = Intersect(Intersect(ssource.Get_Rect(), scliprect), src);
+	Rect draw = Intersect(Intersect(Get_Rect(), dcliprect), dest);
+	if (!src_bounds.Is_Valid() || !draw.Is_Valid()) return false;
+
+	// Project clipped source edges into the destination before nearest-neighbor sampling.
+	auto scaled_edge = [](int delta, int to, int from) {
+		return static_cast<int>((static_cast<int64_t>(delta) * to + from - 1) / from);
+	};
+	int left = scaled_edge(src_bounds.X - src.X, dest.Width, src.Width);
+	int top = scaled_edge(src_bounds.Y - src.Y, dest.Height, src.Height);
+	int right = scaled_edge(src_bounds.X + src_bounds.Width - src.X, dest.Width, src.Width);
+	int bottom = scaled_edge(src_bounds.Y + src_bounds.Height - src.Y, dest.Height, src.Height);
+	draw = Intersect(draw, Rect(dest.X + left, dest.Y + top, right - left, bottom - top));
+	if (!draw.Is_Valid()) return false;
+
+	bool scaled = dest.Width != src.Width || dest.Height != src.Height;
+	Rect source_rect(src.X + draw.X - dest.X, src.Y + draw.Y - dest.Y, draw.Width, draw.Height);
+	if (!IsPrimary && &ssource != primary && !trans && !scaled &&
+		MTRenderQueue::Try_Parallel_Blit_Plain(*this, Get_Rect(), draw, ssource, ssource.Get_Rect(), source_rect)) return true;
+
+	int spitch = ssource.Stride() / 2;
+	unsigned short const * pixels;
+	if (&ssource == primary) {
+		if (!primary->Can_Lock()) return false;
+		pixels = static_cast<unsigned short const *>(primary->Description->lpSurface) + src_bounds.Y * spitch + src_bounds.X;
+	} else {
+		pixels = static_cast<unsigned short const *>(ssource.Lock(src_bounds.Top_Left()));
+		if (!pixels) return false;
+	}
+	int dpitch = Stride() / 2;
+	auto dst = static_cast<unsigned short *>(Description->lpSurface) + draw.Y * dpitch + draw.X;
+
+	if (!scaled && !trans) {
+		pixels += (source_rect.Y - src_bounds.Y) * spitch + source_rect.X - src_bounds.X;
+		if (this == &ssource && draw.Y > source_rect.Y) {
+			dst += (draw.Height - 1) * dpitch;
+			pixels += (draw.Height - 1) * spitch;
+			dpitch = -dpitch;
+			spitch = -spitch;
+		}
+		for (int y = 0; y < draw.Height; ++y) memmove(dst + y * dpitch, pixels + y * spitch, draw.Width * 2);
+	} else {
+		std::vector<unsigned short> snapshot;
+		if (this == &ssource && draw.Is_Overlapping(src_bounds)) {
+			snapshot.resize(src_bounds.Width * src_bounds.Height);
+			for (int y = 0; y < src_bounds.Height; ++y) {
+				memcpy(snapshot.data() + y * src_bounds.Width, pixels + y * spitch, src_bounds.Width * 2);
+			}
+			pixels = snapshot.data();
+			spitch = src_bounds.Width;
+		}
+		std::vector<int> columns;
+		if (scaled) {
+			columns.resize(draw.Width);
+			for (int x = 0; x < draw.Width; ++x) {
+				columns[x] = src.X - src_bounds.X + static_cast<int>(static_cast<int64_t>(draw.X + x - dest.X) * src.Width / dest.Width);
+			}
+		}
+		for (int y = 0; y < draw.Height; ++y) {
+			if (scaled) {
+				int sy = src.Y - src_bounds.Y + static_cast<int>(static_cast<int64_t>(draw.Y + y - dest.Y) * src.Height / dest.Height);
+				auto row = pixels + sy * spitch;
+				for (int x = 0; x < draw.Width; ++x) {
+					auto pixel = row[columns[x]];
+					if (!trans || pixel) dst[x] = pixel;
+				}
+			} else {
+				auto row = pixels + (source_rect.Y - src_bounds.Y + y) * spitch + source_rect.X - src_bounds.X;
+				for (int x = 0; x < draw.Width; ++x) if (row[x]) dst[x] = row[x];
+			}
+			dst += dpitch;
+		}
+	}
+	if (&ssource != primary) ssource.Unlock();
+	if (IsPrimary && !Is_Locked()) {
+		RECT dirty = {draw.X, draw.Y, draw.X + draw.Width, draw.Y + draw.Height};
+		return ModernPresenter::Present(Description->lpSurface, Stride(), &dirty);
+	}
+	return true;
+#else
 #ifdef RA2_MODERN_BUILD
 	if (MTRenderQueue::Should_Auto_Flush(this) || MTRenderQueue::Should_Auto_Flush(&ssource)) {
 		MTRenderQueue::Flush();
@@ -478,6 +807,7 @@ bool DSurface::Blit_From(Rect const & dcliprect, Rect const & destrect, Surface 
 		return(result == DD_OK);
 	}
 	return(false);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BB5F0
@@ -489,6 +819,10 @@ bool DSurface::Fill_Rect(Rect const & fillrect, int color)
 // FUNCTION: GAMEMD 0x004BB620
 bool DSurface::Fill_Rect(Rect const & cliprect, Rect const & fillrect, int color)
 {
+#ifdef RA2_MODERN_BUILD
+	if (MTRenderQueue::Should_Auto_Flush(this)) MTRenderQueue::Flush();
+	return BASECLASS::Fill_Rect(cliprect, fillrect, color);
+#else
 #ifdef RA2_MODERN_BUILD
 	if (MTRenderQueue::Should_Auto_Flush(this)) {
 		MTRenderQueue::Flush();
@@ -520,6 +854,7 @@ bool DSurface::Fill_Rect(Rect const & cliprect, Rect const & fillrect, int color
 	fx.dwFillColor = color;
 	HRESULT result = SurfacePtr->Blt(&rect, NULL, NULL, DDBLT_WAIT|DDBLT_COLORFILL, &fx);
 	return(result == DD_OK);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004BB830
@@ -2983,6 +3318,9 @@ int CheckDirect3DDeviceCaps(void)
 // FUNCTION: GAMEMD 0x004C1600
 int InitDirect3DInterfaces(void)
 {
+#ifdef RA2_MODERN_BUILD
+	return DDERR_UNSUPPORTED;
+#else
 	HRESULT result = DirectDrawWrap::lpDD->QueryInterface(IID_IDirectDraw2, (void **)&DDraw_DirectDraw2);
 	if (result == DD_OK) {
 		result = DDraw_DirectDraw2->QueryInterface(IID_IDirect3D2, (void **)&DSurf_Direct3D);
@@ -2992,6 +3330,7 @@ int InitDirect3DInterfaces(void)
 		}
 	}
 	return(result);
+#endif
 }
 
 struct SurfaceDesc : DDSURFACEDESC {
@@ -3001,6 +3340,9 @@ struct SurfaceDesc : DDSURFACEDESC {
 // FUNCTION: GAMEMD 0x004C16A0
 int InitDirect3DRendering(void)
 {
+#ifdef RA2_MODERN_BUILD
+	return DDERR_UNSUPPORTED;
+#else
 	LPDIRECTDRAWSURFACE surface = DSurface::Composite->Get_DD_Surface();
 	HRESULT result;
 	D3DVIEWPORT2 viewport;
@@ -3079,6 +3421,7 @@ int InitDirect3DRendering(void)
 	return(1);
 done:
 	return(result);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004C19B0

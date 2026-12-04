@@ -15,6 +15,12 @@
 #include "dsurface.h"
 #include "surface.h"
 #include "win.h"
+#ifdef RA2_MODERN_BUILD
+#include "_convert.h"
+#include "blitblit.h"
+#include "present_dxgi.h"
+#include "rlerle.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x007B84B0 SYMBOL
 // _$E2
@@ -52,6 +58,91 @@ DWORD Mouse_ThreadId;
 #include "_rect.h"
 extern ConvertClass * FileSystem_MOUSE_PAL;
 
+#ifdef RA2_MODERN_BUILD
+int __fastcall Get_Message_Recording_Mode(void);
+namespace {
+bool Pointer_In_Client(HWND window)
+{
+	POINT pt;
+	RECT client;
+	return GetCursorPos(&pt) && WindowFromPoint(pt) == window && ScreenToClient(window, &pt)
+		&& GetClientRect(window, &client) && PtInRect(&client, pt);
+}
+
+void Composite_Mouse(std::uint32_t *frame, int width, int height)
+{
+	WWMouseClass *mouse = _Mouse;
+	if (!mouse || !GameInFocus || !mouse->Is_Captured() || mouse->Is_Hidden() || !mouse->Image || !MouseDrawer) return;
+	if (mouse->hWnd && !Get_Message_Recording_Mode() && !Pointer_In_Client(mouse->hWnd)) return;
+	SHPStruct *image = mouse->Image;
+	int index = mouse->ImageFrameIndex;
+	auto pixels = image->GetPixels(index);
+	if (!pixels) return;
+	Rect bounds = image->GetFrameBounds(index);
+	bounds.X += mouse->MouseX - mouse->MouseXHot;
+	bounds.Y += mouse->MouseY - mouse->MouseYHot;
+	Rect clip = Intersect(bounds, Rect(0, 0, width, height));
+	if (!clip.Is_Valid()) return;
+
+	std::uint32_t palette[256];
+	for (int i = 0; i < 256; ++i) {
+		palette[i] = ModernPresenter::Expand_RGB565(static_cast<unsigned short>(MouseDrawer->Convert_Pixel(i)));
+	}
+	int const left = clip.X - bounds.X;
+	int const top = clip.Y - bounds.Y;
+	auto dest = frame + clip.Y * width + clip.X;
+	if (image->HasCompression(index)) {
+		RLEBlitTransXlat<std::uint32_t> blitter(palette);
+		for (int row = 0; row < top + clip.Height; ++row) {
+			unsigned short length;
+			memcpy(&length, pixels, sizeof(length));
+			if (length < sizeof(length)) return;
+			if (row >= top) {
+				blitter.Blit(dest, pixels + sizeof(length), clip.Width, left);
+				dest += width;
+			}
+			pixels += length;
+		}
+	} else {
+		BlitTransXlat<std::uint32_t> blitter(palette);
+		pixels += top * bounds.Width + left;
+		for (int row = 0; row < clip.Height; ++row) {
+			blitter.BlitForward(dest, pixels, clip.Width);
+			dest += width;
+			pixels += bounds.Width;
+		}
+	}
+}
+
+void Refresh_Mouse(WWMouseClass const &mouse)
+{
+	if (!mouse.hWnd) return;
+	if (Pointer_In_Client(mouse.hWnd)) {
+		SetCursor(mouse.Is_Captured() || mouse.Is_Hidden() ? NULL : LoadCursor(NULL, IDC_ARROW));
+	}
+	RedrawWindow(mouse.hWnd, NULL, NULL, RDW_INTERNALPAINT);
+}
+}
+
+// All mouse state and presentation belong to the window thread.
+static inline void Block_Mouse(void) {}
+static inline void Unblock_Mouse(void) {}
+
+void __cdecl Start_Mouse_Thread(void)
+{
+	Mouse_ThreadId = GetCurrentThreadId();
+}
+
+void __cdecl Process_Mouse_Unthreaded(void)
+{
+	if (GetCurrentThreadId() == Mouse_ThreadId && _Mouse) _Mouse->Process_Mouse();
+}
+
+void __cdecl Stop_Mouse_Thread(void)
+{
+	ModernPresenter::Set_Cursor_Hook(nullptr);
+}
+#else
 #line 1274 "D:\\ra2mdpost\\wwmous.cpp"
 static inline void Block_Mouse(void)
 {
@@ -146,6 +237,7 @@ void __cdecl Stop_Mouse_Thread(void)
 	}
 }
 
+#endif
 // FUNCTION: GAMEMD 0x007B8730
 WWMouseClass::WWMouseClass(DSurface * surface, HWND window) :
 	Image(0),
@@ -177,7 +269,12 @@ WWMouseClass::WWMouseClass(DSurface * surface, HWND window) :
 	MouseYHot = Rect0.Y + Rect0.Height / 2;
 	_Mouse = this;
 	Unblock_Mouse();
+#ifdef RA2_MODERN_BUILD
+	ModernPresenter::Set_Cursor_Hook(Composite_Mouse);
+	Refresh_Mouse(*this);
+#else
 	Hide_System_Cursor();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B88D0
@@ -185,6 +282,9 @@ WWMouseClass::~WWMouseClass(void)
 {
 	Block_Mouse();
 	if (_Mouse == this) {
+#ifdef RA2_MODERN_BUILD
+		ModernPresenter::Set_Cursor_Hook(nullptr);
+#endif
 		_Mouse = 0;
 	}
 	Unblock_Mouse();
@@ -205,6 +305,15 @@ WWMouseClass::~WWMouseClass(void)
 // FUNCTION: GAMEMD 0x007B8960
 void WWMouseClass::Calc_Confining_Rect(void)
 {
+#ifdef RA2_MODERN_BUILD
+	RECT client;
+	POINT origin = {};
+	if (hWnd && GetClientRect(hWnd, &client) && ClientToScreen(hWnd, &origin)) {
+		Rect0 = Rect(origin.x, origin.y, client.right, client.bottom);
+	} else {
+		Rect0 = Surface ? Surface->Get_Rect() : RECT_NONE;
+	}
+#else
 	RECT client;
 	GetClientRect(hWnd, &client);
 	POINT topleft;
@@ -218,6 +327,7 @@ void WWMouseClass::Calc_Confining_Rect(void)
 	Rect rect(topleft.x, topleft.y, bottomright.x - topleft.x, bottomright.y - topleft.y);
 	Rect0 = rect;
 	DebugString("Calc_Confining_Rect(%d,%d,%d,%d)\n", topleft.x, topleft.y, bottomright.x - topleft.x, bottomright.y - topleft.y);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B89F0
@@ -229,6 +339,15 @@ int WWMouseClass::Get_Mouse_State(void) const
 // FUNCTION: GAMEMD 0x007B8A00
 void WWMouseClass::Set_Cursor(Point2D const & hotspot, ShapeSet const * cursor, int shape)
 {
+#ifdef RA2_MODERN_BUILD
+	if (cursor) {
+		Image = (SHPStruct *)cursor;
+		ImageFrameIndex = shape;
+		MouseXHot = hotspot.X;
+		MouseYHot = hotspot.Y;
+		if (Is_Captured() && !Is_Hidden()) Refresh_Mouse(*this);
+	}
+#else
 	if (cursor != 0) {
 		if (Is_Captured()) {
 			Block_Mouse();
@@ -246,6 +365,7 @@ void WWMouseClass::Set_Cursor(Point2D const & hotspot, ShapeSet const * cursor, 
 			MouseYHot = hotspot.Y;
 		}
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B8C50
@@ -332,6 +452,9 @@ void WWMouseClass::Restore_Background(void)
 // FUNCTION: GAMEMD 0x007B90C0
 void WWMouseClass::Draw_Mouse(::Surface * surface, bool issidebarsurface)
 {
+#ifdef RA2_MODERN_BUILD
+	// The cursor is composited onto the presentation buffer.
+#else
 	BSurface * savesurface;
 	Rect * savedregion;
 	int xoffset;
@@ -375,11 +498,15 @@ void WWMouseClass::Draw_Mouse(::Surface * surface, bool issidebarsurface)
 			savedregion->Width = 0;
 		}
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B92D0
 void WWMouseClass::Erase_Mouse(::Surface * surface, bool issidebarsurface)
 {
+#ifdef RA2_MODERN_BUILD
+	// The cursor is composited onto the presentation buffer.
+#else
 	if (!Is_Hidden() && Is_Captured() && surface != 0 && surface != Surface && field_58 != 0 && field_6C != 0) {
 		BSurface * savesurface;
 		Rect savedregion;
@@ -398,6 +525,7 @@ void WWMouseClass::Erase_Mouse(::Surface * surface, bool issidebarsurface)
 			Unblock_Mouse();
 		}
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B93F0
@@ -419,23 +547,34 @@ void WWMouseClass::Raw_Draw_Mouse(DSurface * surface, int xoffset, int yoffset)
 // FUNCTION: GAMEMD 0x007B9530
 void WWMouseClass::Low_Show_Mouse(void)
 {
+#ifdef RA2_MODERN_BUILD
+	// The cursor is composited onto the presentation buffer.
+#else
 	Block_Mouse();
 	Save_Background();
 	Raw_Draw_Mouse(Surface, 0, 0);
 	Unblock_Mouse();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B9690
 void WWMouseClass::Low_Hide_Mouse(void)
 {
+#ifdef RA2_MODERN_BUILD
+	// The cursor is composited onto the presentation buffer.
+#else
 	Block_Mouse();
 	Restore_Background();
 	Unblock_Mouse();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B9750
 void WWMouseClass::Show_Mouse(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (RefCount < 0 && ++RefCount == 0) Refresh_Mouse(*this);
+#else
 	if (RefCount != 0) {
 		Block_Mouse();
 		RefCount++;
@@ -451,11 +590,15 @@ void WWMouseClass::Show_Mouse(void)
 		}
 		Unblock_Mouse();
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B9930
 void WWMouseClass::Hide_Mouse(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (RefCount-- == 0) Refresh_Mouse(*this);
+#else
 	Block_Mouse();
 	if (RefCount == 0) {
 		if (Is_Captured()) {
@@ -466,11 +609,18 @@ void WWMouseClass::Hide_Mouse(void)
 	}
 	RefCount--;
 	Unblock_Mouse();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B9A60
 void WWMouseClass::Capture_Mouse(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (field_10 != true) {
+		field_10 = true;
+		Refresh_Mouse(*this);
+	}
+#else
 	if (this != 0 && !Is_Captured()) {
 		DebugString("Capture_Mouse()\n");
 		Block_Mouse();
@@ -481,11 +631,18 @@ void WWMouseClass::Capture_Mouse(void)
 		::ShowCursor(FALSE);
 		Unblock_Mouse();
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B9C30
 void WWMouseClass::Release_Mouse(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (field_10 != false) {
+		field_10 = false;
+		Refresh_Mouse(*this);
+	}
+#else
 	if (this != 0 && Is_Captured()) {
 		DebugString("Release_Mouse()\n");
 		Block_Mouse();
@@ -496,6 +653,7 @@ void WWMouseClass::Release_Mouse(void)
 		}
 		Unblock_Mouse();
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B9D70
@@ -518,27 +676,59 @@ void WWMouseClass::Conditional_Show_Mouse(void)
 // FUNCTION: GAMEMD 0x007B9D90
 void WWMouseClass::Convert_Coordinate(int & x, int & y) const
 {
+#ifdef RA2_MODERN_BUILD
+	if (!Surface || Rect0.Width <= 0 || Rect0.Height <= 0) {
+		x = y = 0;
+		return;
+	}
+	int const width = Surface->Get_Width();
+	int const height = Surface->Get_Height();
+	x = static_cast<int>((int64_t(x) - Rect0.X) * width / Rect0.Width);
+	y = static_cast<int>((int64_t(y) - Rect0.Y) * height / Rect0.Height);
+	x = MAX(0, MIN(x, width - 1));
+	y = AllowNegativeY ? MIN(y, height - 1) : MAX(0, MIN(y, height - 1));
+#else
 	x -= Rect0.X;
 	y -= Rect0.Y;
 	if (x < 0) x = 0;
 	if (y < 0 && !AllowNegativeY) y = 0;
 	if (x >= Rect0.Width) x = Rect0.Width - 1;
 	if (y >= Rect0.Height) y = Rect0.Height - 1;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B9DF0
 void WWMouseClass::Get_Bounded_Position(int & x, int & y) const
 {
+#ifdef RA2_MODERN_BUILD
+	POINT pt;
+	if (!GetCursorPos(&pt)) {
+		x = MouseX;
+		y = MouseY;
+		return;
+	}
+	x = pt.x;
+	y = pt.y;
+	Convert_Coordinate(x, y);
+#else
 	POINT pt;
 	GetCursorPos(&pt);
 	x = pt.x;
 	y = pt.y;
 	Convert_Coordinate(x, y);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B9E30
 void WWMouseClass::Update_Mouse_Position(int x, int y, bool forced)
 {
+#ifdef RA2_MODERN_BUILD
+	if (x != MouseX || y != MouseY || forced) {
+		MouseX = x;
+		MouseY = y;
+		if (GameInFocus && Is_Captured() && !Is_Hidden() && hWnd) RedrawWindow(hWnd, NULL, NULL, RDW_INTERNALPAINT);
+	}
+#else
 	Block_Mouse();
 	if (x != MouseX || y != MouseY || forced) {
 		if (Is_Captured() && !Is_Hidden() && GameInFocus) {
@@ -551,11 +741,17 @@ void WWMouseClass::Update_Mouse_Position(int x, int y, bool forced)
 		}
 	}
 	Unblock_Mouse();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007BA090
 void WWMouseClass::Process_Mouse(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (!Surface) return;
+	if (!Get_Message_Recording_Mode()) Get_Bounded_Position(field_1C, field_20);
+	Update_Mouse_Position(field_1C, field_20, false);
+#else
 	if (Surface != 0) {
 		Block_Mouse();
 		int x;
@@ -578,6 +774,7 @@ void WWMouseClass::Process_Mouse(void)
 		}
 		Unblock_Mouse();
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007BA2C0

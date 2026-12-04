@@ -244,6 +244,9 @@ void GScreenClass::Render(void)
 // FUNCTION: GAMEMD 0x004F45B0
 void GScreenClass::Blit_Display(void)
 {
+#ifdef RA2_MODERN_BUILD
+	// The CPU composite already contains the completed tactical frame.
+#else
 	if (GScreen_Direct3DBlitEnabled && Data_Direct3DDepthBuffer != NULL && Data_Direct3DDevice->BeginScene() == 0) {
 		if (Data_Direct3DDepthBuffer->UpdateSurface(NULL) == 0) {
 			if (DSurf_OverrideTexture == NULL || DSurf_OverrideTexture->UpdateSurface(NULL) == 0) {
@@ -268,6 +271,7 @@ void GScreenClass::Blit_Display(void)
 		}
 		Data_Direct3DDevice->EndScene();
 	}
+#endif
 
 	if (!Ion_RenderingChronoCapture) {
 		Update_Visible_Surface(false, CompositeSurface, NULL);
@@ -288,6 +292,9 @@ void __fastcall Update_Visible_Surface(bool flip_mouse, Surface *surface, Rect *
 		rect = &default_rect;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	POINT screen_pt = {};
+#else
 	RECT client_rect;
 
 	if (!GetClientRect(MainWindow, &client_rect)) {
@@ -301,6 +308,7 @@ void __fastcall Update_Visible_Surface(bool flip_mouse, Surface *surface, Rect *
 	if (!ClientToScreen(MainWindow, &screen_pt)) {
 		return;
 	}
+#endif
 
 	Rect dest_rect(screen_pt.x, screen_pt.y, surface->Get_Width(), surface->Get_Height());
 
@@ -380,6 +388,10 @@ void __fastcall Update_Visible_Surface(bool flip_mouse, Surface *surface, Rect *
 		VisibleSurface->Fill_Rect(VisibleSurface->Get_Rect(), fill_rect, 0);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	VisibleSurface->Blit_From(VisibleSurface->Get_Rect(), dest_rect, *surface,
+		surface->Get_Rect(), src_rect, false, _dialog_count == 0);
+#else
 	if (flip_mouse && MouseCursor != NULL) {
 		MouseCursor->Draw_Mouse(surface, false);
 	}
@@ -390,6 +402,7 @@ void __fastcall Update_Visible_Surface(bool flip_mouse, Surface *surface, Rect *
 		Sleep(50);
 		MouseCursor->Erase_Mouse(surface, false);
 	}
+#endif
 	}
 }
 

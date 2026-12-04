@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright 2026 ra2-decomp contributors
+#pragma once
+
+#ifdef RA2_MODERN_BUILD
+
+#include <stdint.h>
+#include <windows.h>
+
+namespace ModernPresenter {
+
+enum class Backend { None, Offscreen, GDI, DXGI };
+enum class SwapEffect { None, FlipDiscard, FlipSequential, Discard };
+using CursorHook = void (*)(uint32_t * bgra, int width, int height);
+
+inline constexpr uint32_t Expand_RGB565(uint16_t pixel)
+{
+	uint32_t red = ((pixel >> 11) * 527u + 23u) >> 6;
+	uint32_t green = (((pixel >> 5) & 63u) * 259u + 33u) >> 6;
+	uint32_t blue = ((pixel & 31u) * 527u + 23u) >> 6;
+	return 0xff000000u | (red << 16) | (green << 8) | blue;
+}
+
+// Both pointers address logical row zero, including when their byte pitches are negative.
+void Convert_RGB565(void const * src, int src_pitch, void * dst, int dst_pitch,
+	int width, int height, RECT const * dirty = nullptr);
+
+// The window thread owns the presenter and runs the cursor hook on a private copy of the frame.
+bool Initialize(HWND window, int width, int height, bool force_gdi = false);
+bool Resize(int width, int height);
+void Shutdown();
+bool Present(void const * rgb565, int pitch, RECT const * dirty = nullptr);
+bool Repaint();
+void Set_Cursor_Hook(CursorHook hook);
+Backend Active_Backend();
+SwapEffect Active_Swap_Effect();
+uint32_t const * Pixels();
+uint64_t Video_Memory();
+uint32_t Clamp_Video_Memory(uint64_t bytes);
+
+}
+
+#endif
