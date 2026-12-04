@@ -45,6 +45,7 @@
 #ifdef RA2_MODERN_BUILD
 #include "mt_combat.h"
 #include "mt_pathfind.h"
+#include "mt_world_opt.h"
 #endif
 
 #include <math.h>
@@ -239,8 +240,10 @@ void LogicClass::AI(void)
 	for (index = 0; index < Count(); index++) {
 #ifdef RA2_MODERN_BUILD
 		if (index % MTCombat::WaveSize == 0) MTCombat::Begin_Wave(*this, index);
-#endif
+		MTWorldOpt::Run_Object_AI((*this)[index]);
+#else
 		(*this)[index]->AI();
+#endif
 	}
 #ifdef RA2_MODERN_BUILD
 	MTCombat::End_Wave();
