@@ -6563,16 +6563,17 @@ void TechnoClass::Draw_Voxel(VoxelDataStruct const & voxeldata, int frame, int k
 
 		if (key != -1) {
 			StaticBufferClass::Entry * data = VoxelStaticBuffer.Add(*VoxelDrawSystem::Get_Surface(), region);
-			if (data == NULL || !cache->Add_Index(key, data)) {
 #ifdef RA2_MODERN_BUILD
-				MTRenderQueue::Flush_For_Voxel_Cache_Reset();
-#endif
+			Index_Voxel_Pose(*cache, key, data, *VoxelDrawSystem::Get_Surface(), region);
+#else
+			if (data == NULL || !cache->Add_Index(key, data)) {
 				Class_Of()->Clear_Voxel_Indexes();
 				if (data == NULL) {
 					data = VoxelStaticBuffer.Add(*VoxelDrawSystem::Get_Surface(), region);
 				}
 				cache->Add_Index(key, data);
 			}
+#endif
 		}
 	}
 }
@@ -6602,11 +6603,18 @@ void TechnoClass::Techno_Draw_Voxel_Shadow(VoxelDataStruct const & voxeldata, in
 	SurfaceRegion region = Techno_Render_Voxel_Shadow(voxeldata, matrix, point, cliprect, layer_index, ShapeFlags_Type(SHAPE_DARKEN|SHAPE_ZGRAD), key != -1, surface, shadow_x, shadow_y);
 	if (key != -1) {
 		StaticBufferClass::Entry * data = VoxelStaticBuffer.Add(*VoxelDrawSystem::Get_Surface(), region);
+#ifdef RA2_MODERN_BUILD
+		data = Index_Voxel_Pose(*cache, key, data, *VoxelDrawSystem::Get_Surface(), region);
+		auto const flags = ShapeFlags_Type(SHAPE_DARKEN|SHAPE_ZGRAD);
+		if (data != NULL) {
+			Techno_Blit_Voxel(*data, point, cliprect, flags, NORMAL_LIGHT, 0);
+		} else {
+			Blit_Block(*LogicalSurface, *NormalDrawer, *VoxelDrawSystem::Get_Surface(), region.Bounds,
+				region.Point + point, cliprect, NULL, NormalDrawer->Blitter_From_Flags(flags), Get_Z_Adjust(), Get_Z_Gradient());
+		}
+#else
 		if (data == NULL || !cache->Add_Index(key, data)) {
 			Class_Of();
-#ifdef RA2_MODERN_BUILD
-			MTRenderQueue::Flush_For_Voxel_Cache_Reset();
-#endif
 			ObjectTypeClass::Clear_Voxel_Indexes();
 			if (data == NULL) {
 				data = VoxelStaticBuffer.Add(*VoxelDrawSystem::Get_Surface(), region);
@@ -6614,6 +6622,7 @@ void TechnoClass::Techno_Draw_Voxel_Shadow(VoxelDataStruct const & voxeldata, in
 			cache->Add_Index(key, data);
 		}
 		Techno_Draw_Voxel_Shadow(voxeldata, layer_index, key, cache, cliprect, point, matrix, false, NULL, 0, 0);
+#endif
 	}
 }
 
@@ -6726,7 +6735,11 @@ SurfaceRegion TechnoClass::Techno_Render_Voxel_Shadow(VoxelDataStruct const & vo
 // FUNCTION: GAMEMD 0x00707480
 void TechnoClass::Techno_Blit_Voxel(StaticBufferClass::Entry const & entry, Point2D const & point, Rect const & cliprect, ShapeFlags_Type flags, int brightness, unsigned short tint) const
 {
+#ifdef RA2_MODERN_BUILD
+	Rect const src_rect(0, 0, entry.Width, entry.Height);
+#else
 	BSurface bsurface(entry.Width, entry.Height, 1, entry.Data);
+#endif
 	flags = ShapeFlags_Type(flags & ~SHAPE_REMAP);
 
 	ConvertClass * converter = NULL;
@@ -6750,9 +6763,10 @@ void TechnoClass::Techno_Blit_Voxel(StaticBufferClass::Entry const & entry, Poin
 	if (blitter != NULL) {
 #ifdef RA2_MODERN_BUILD
 		Rect const dest_rect(entry.X + point.X, entry.Y + point.Y, entry.Width, entry.Height);
-		Rect const src_rect(0, 0, entry.Width, entry.Height);
+		if (MTRenderQueue::Try_Blit_Cached_Voxel_Color(*LogicalSurface, cliprect, dest_rect, entry.Data, *converter, *blitter)) return;
 		if (!MTRenderQueue::Try_Enqueue_Rle_Blit(*LogicalSurface, cliprect, dest_rect, entry.Data, src_rect, src_rect, *blitter, Get_Z_Adjust(), Get_Z_Gradient(), brightness, tint, (flags & SHAPE_PREDATOR) != 0, true)) {
-			RLE_Blit(*LogicalSurface, cliprect, dest_rect, bsurface, bsurface.Get_Rect(), bsurface.Get_Rect(), *blitter, Get_Z_Adjust(), Get_Z_Gradient(), brightness, predoffset, NULL, Point2D(0, 0), tint);
+			BSurface bsurface(entry.Width, entry.Height, 1, entry.Data);
+			RLE_Blit(*LogicalSurface, cliprect, dest_rect, bsurface, src_rect, src_rect, *blitter, Get_Z_Adjust(), Get_Z_Gradient(), brightness, predoffset, NULL, Point2D(0, 0), tint);
 		}
 #else
 		RLE_Blit(*LogicalSurface, cliprect, Rect(entry.X + point.X, entry.Y + point.Y, entry.Width, entry.Height), bsurface, bsurface.Get_Rect(), bsurface.Get_Rect(), *blitter, Get_Z_Adjust(), Get_Z_Gradient(), brightness, predoffset, NULL, Point2D(0, 0), tint);

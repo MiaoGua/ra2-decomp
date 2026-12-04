@@ -33,10 +33,12 @@
 #include "zbuffer.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <new>
 #include <thread>
 #include <vector>
 
@@ -59,6 +61,13 @@ enum {
 };
 
 const char kZeroZShape[4096] = {0};
+
+unsigned short Rle_Row_Size(unsigned char const * row)
+{
+	unsigned short size;
+	std::memcpy(&size, row, sizeof(size));
+	return size;
+}
 
 thread_local bool g_WorkerRemapActive = false;
 thread_local unsigned char const * g_WorkerRemapPtr = nullptr;
@@ -145,6 +154,7 @@ struct IsoExtraPayload {
 struct RleSpritePayload {
 	RLEBlitter const * BlitterPtr;
 	unsigned char const * Row0Src;
+	std::size_t VoxelRowsOffset;
 	int RemapOffset;
 	char const * ZShapeRow0;
 	int AbsX;
@@ -400,6 +410,15 @@ struct MTRenderState {
 	std::vector<int> CrossBandIndices;
 	std::vector<std::uint8_t> ScratchArena;
 	std::size_t ScratchUsed{0};
+	struct Pose {
+		unsigned char const * Packed;
+		int Width, Height;
+		std::size_t Rows;
+		std::vector<unsigned char> Decoded;
+		std::uint64_t Epoch;
+	};
+	std::array<Pose, 256> Poses{};
+	std::uint64_t PoseEpoch{1};
 	std::vector<AlphaLightingRemapClass *> RetainedLightRemaps;
 
 	std::atomic<std::uint64_t> StatEnqueued{0};
@@ -433,6 +452,74 @@ struct MTRenderState {
 		std::memcpy(ScratchArena.data() + static_cast<std::size_t>(off), remap, 256u);
 		LastRemapOffset = off;
 		return off;
+	}
+
+	Pose & Find_Pose(unsigned char const * packed, int width, int height)
+	{
+		auto const key = reinterpret_cast<std::uintptr_t>(packed);
+		Pose & pose = Poses[(key ^ (key >> 8)) % Poses.size()];
+		if (pose.Epoch != PoseEpoch || pose.Packed != packed || pose.Width != width || pose.Height != height) {
+			pose.Packed = packed;
+			pose.Width = width;
+			pose.Height = height;
+			pose.Epoch = PoseEpoch;
+			pose.Rows = SIZE_MAX;
+			pose.Decoded.clear();
+		}
+		return pose;
+	}
+
+	std::size_t Index_Rows(Pose & pose)
+	{
+		if (pose.Rows == SIZE_MAX) {
+			pose.Rows = Allocate_Scratch(sizeof(std::uint32_t) * pose.Height);
+			auto row = pose.Packed;
+			for (int y = 0; y < pose.Height; ++y) {
+				auto const offset = static_cast<std::uint32_t>(row - pose.Packed);
+				std::memcpy(ScratchArena.data() + pose.Rows + sizeof(offset) * y, &offset, sizeof(offset));
+				row += Rle_Row_Size(row);
+			}
+		}
+		return pose.Rows;
+	}
+
+	unsigned char const * Decode_Pose(Pose & pose)
+	{
+		if (pose.Decoded.empty()) {
+			pose.Decoded.resize(std::size_t(pose.Width) * pose.Height);
+			auto * out = pose.Decoded.data();
+			auto row = pose.Packed;
+			for (int y = 0; y < pose.Height; ++y) {
+				int const bytes = Rle_Row_Size(row);
+				if (bytes < int(sizeof(unsigned short))) {
+					pose.Decoded.clear();
+					return nullptr;
+				}
+				auto const * in = row + sizeof(unsigned short);
+				auto const * end = row + bytes;
+				for (int x = 0; x < pose.Width;) {
+					if (in == end) {
+						pose.Decoded.clear();
+						return nullptr;
+					}
+					auto const value = *in++;
+					if (value) {
+						out[x++] = value;
+					} else {
+						if (in == end || *in == 0) {
+							pose.Decoded.clear();
+							return nullptr;
+						}
+						int count = std::min<int>(*in++, pose.Width - x);
+						std::memset(out + x, 0, count);
+						x += count;
+					}
+				}
+				out += pose.Width;
+				row = end;
+			}
+		}
+		return pose.Decoded.data();
 	}
 
 	void Retain_Light_Remap(AlphaLightingRemapClass * aremap)
@@ -957,18 +1044,20 @@ void Execute_Rle_Sprite(
 	int warp_offset = cmd.Row0Warp;
 	char const * zshapelock = cmd.HasZShape ? cmd.ZShapeRow0 : kZeroZShape;
 
-	for (int r = 0; r < row_begin; ++r) {
-		warp_offset ^= 3;
-		sbuffer += *reinterpret_cast<unsigned short const *>(sbuffer);
-		if (cmd.HasZShape) {
-			zshapelock += cmd.ZShapeStride;
-		} else {
-			z_fraction += cmd.ZStepDenominator;
-			if (z_fraction >= cmd.ZStepNumerator) {
-				current_z += cmd.ZWrapIncrement;
-				z_fraction -= cmd.ZStepNumerator;
-			}
-		}
+	if (cmd.VoxelRowsOffset != SIZE_MAX) {
+		std::uint32_t offset;
+		std::memcpy(&offset, arena.data() + cmd.VoxelRowsOffset + sizeof(offset) * row_begin, sizeof(offset));
+		sbuffer += offset;
+	} else {
+		for (int r = 0; r < row_begin; ++r) sbuffer += Rle_Row_Size(sbuffer);
+	}
+	warp_offset ^= (row_begin & 1) * 3;
+	if (cmd.HasZShape) {
+		zshapelock += row_begin * cmd.ZShapeStride;
+	} else {
+		z_fraction += row_begin * cmd.ZStepDenominator;
+		current_z += (z_fraction / cmd.ZStepNumerator) * cmd.ZWrapIncrement;
+		z_fraction %= cmd.ZStepNumerator;
 	}
 
 	unsigned char * dbuffer = view.Target_Row_Bytes(cmd.AbsX, cmd.AbsY + row_begin);
@@ -976,7 +1065,7 @@ void Execute_Rle_Sprite(
 	std::uintptr_t a_addr = view.A_Addr(cmd.AbsX, cmd.AbsY + row_begin - view.ABoundsY);
 
 	for (int r = row_begin; r < row_end; ++r) {
-		void const * row_rle = reinterpret_cast<unsigned short const *>(sbuffer) + 1;
+		void const * row_rle = sbuffer + sizeof(unsigned short);
 		if (cmd.Tint != 0) {
 			cmd.BlitterPtr->Blit_Copy_Tinted(
 				dbuffer,
@@ -1005,7 +1094,7 @@ void Execute_Rle_Sprite(
 		}
 
 		warp_offset ^= 3;
-		sbuffer += *reinterpret_cast<unsigned short const *>(sbuffer);
+		sbuffer += Rle_Row_Size(sbuffer);
 		dbuffer += view.TargetPitch;
 		z_addr = view.Wrap_Z_Addr(z_addr + static_cast<unsigned int>(2 * view.ZWidth));
 		if (cmd.HasZShape) {
@@ -1690,6 +1779,7 @@ void Flush_Internal(MTRenderState & st, bool count_as_mid_pass)
 	st.CrossBandIndices.clear();
 	st.Commands.clear();
 	st.ScratchUsed = 0;
+	++st.PoseEpoch;
 	st.LastRemapOffset = -1;
 	st.HasVoxelCacheRefs = false;
 	st.Release_Light_Remaps();
@@ -1813,6 +1903,7 @@ void MTRenderQueue::Begin_Pass(Surface * target, Rect const & viewport)
 	st.Commands.clear();
 	st.CrossBandIndices.clear();
 	st.ScratchUsed = 0;
+	++st.PoseEpoch;
 	st.LastRemapOffset = -1;
 	st.HasVoxelCacheRefs = false;
 	if (st.BandBuckets.size() < static_cast<std::size_t>(st.NumBands)) {
@@ -2262,6 +2353,7 @@ bool MTRenderQueue::Try_Enqueue_Shape(
 		RenderCommand & cmd = st.Record_Command(RenderCmdKind::RleSprite, abs_y, abs_y + height, cross_band);
 		cmd.RleSprite.BlitterPtr = blitter;
 		cmd.RleSprite.Row0Src = sbuffer;
+		cmd.RleSprite.VoxelRowsOffset = SIZE_MAX;
 		cmd.RleSprite.RemapOffset = remap_offset;
 		cmd.RleSprite.ZShapeRow0 = zshape_row0;
 		cmd.RleSprite.AbsX = abs_x;
@@ -2567,7 +2659,7 @@ bool MTRenderQueue::Try_Enqueue_Rle_Blit(
 	int warp = ((a_pt.Y ^ a_pt.X) & 1) | ((a_pt.Y & 1) << 1);
 
 	int const leftmargin = srect.X - scliprect.X;
-	int topmargin = srect.Y - scliprect.Y;
+	int const topmargin = std::max(0, srect.Y - scliprect.Y);
 	int current_z = 0;
 	int z_fraction = 0;
 	if (grad.IsTopDown) {
@@ -2589,20 +2681,25 @@ bool MTRenderQueue::Try_Enqueue_Rle_Blit(
 	}
 
 	unsigned char const * sbuffer = static_cast<unsigned char const *>(rle_pixels);
-	while (topmargin > 0) {
-		warp ^= 3;
-		sbuffer += *reinterpret_cast<unsigned short const *>(sbuffer);
-		--topmargin;
+	std::size_t rows = SIZE_MAX;
+	warp ^= (topmargin & 1) * 3;
+	if (from_voxel_cache && topmargin <= scliprect.Height - height) {
+		auto & pose = st.Find_Pose(sbuffer, scliprect.Width, scliprect.Height);
+		try {
+			rows = st.Index_Rows(pose) + sizeof(std::uint32_t) * topmargin;
+		} catch (std::bad_alloc const &) {
+			return false;
+		}
+	} else {
+		for (int i = 0; i < topmargin; ++i) sbuffer += Rle_Row_Size(sbuffer);
 	}
-
-	if (from_voxel_cache) {
-		st.HasVoxelCacheRefs = true;
-	}
+	st.HasVoxelCacheRefs |= from_voxel_cache;
 
 	bool const cross_band = is_predator && !Predator_Row_Safe(st.View, abs_x, width);
 	RenderCommand & cmd = st.Record_Command(RenderCmdKind::RleSprite, abs_y, abs_y + height, cross_band);
 	cmd.RleSprite.BlitterPtr = &blitter;
 	cmd.RleSprite.Row0Src = sbuffer;
+	cmd.RleSprite.VoxelRowsOffset = rows;
 	cmd.RleSprite.RemapOffset = -1;
 	cmd.RleSprite.ZShapeRow0 = nullptr;
 	cmd.RleSprite.AbsX = abs_x;
@@ -2627,13 +2724,51 @@ void MTRenderQueue::Flush_For_Voxel_Cache_Reset(void)
 {
 	MTRenderState & st = State();
 	if (st.ActiveOwnerToken.load(std::memory_order_acquire) != Current_Thread_Token()
-		|| !st.Recording
-		|| !st.HasVoxelCacheRefs
-		|| st.Commands.empty()) {
+		|| !st.Recording) {
 		return;
 	}
+	++st.PoseEpoch;
+	if (!st.HasVoxelCacheRefs || st.Commands.empty()) return;
 	Flush_Internal(st, true);
 	st.StatVoxelCacheResetFlushes.fetch_add(1, std::memory_order_relaxed);
+}
+
+bool MTRenderQueue::Try_Blit_Cached_Voxel_Color(Surface & dest, Rect const & clip, Rect const & destination,
+	unsigned char const * packed, ConvertClass const & convert, RLEBlitter const & blitter)
+{
+	MTRenderState & st = State();
+	if (st.ActiveOwnerToken.load(std::memory_order_acquire) != Current_Thread_Token()
+		|| !st.Recording || &dest == st.TargetSurface || !packed || convert.Bytes_Per_Pixel() != 1
+		|| &blitter != convert.RLEBlitter_From_Flags(SHAPE_NORMAL) || dest.Bytes_Per_Pixel() != 1) {
+		return false;
+	}
+	Rect draw = destination;
+	Rect const bounds(0, 0, draw.Width, draw.Height);
+	Rect source = bounds;
+	if (!Blit_Clip(draw, clip, source, bounds)) return true;
+	if (std::uint64_t(bounds.Width) * bounds.Height > 65536u) return false;
+	auto & pose = st.Find_Pose(packed, bounds.Width, bounds.Height);
+	unsigned char const * pixels;
+	try {
+		pixels = st.Decode_Pose(pose);
+	} catch (std::bad_alloc const &) {
+		return false;
+	}
+	if (!pixels) return false;
+	pixels += source.Y * bounds.Width + source.X;
+	auto * out = static_cast<unsigned char *>(dest.Lock(clip.Top_Left() + draw.Top_Left()));
+	if (!out) return true;
+	auto const * table = static_cast<unsigned char const *>(convert.Get_Translate_Table());
+	int const stride = dest.Stride();
+	for (int y = 0; y < source.Height; ++y) {
+		for (int x = 0; x < source.Width; ++x) {
+			if (pixels[x]) out[x] = table[pixels[x]];
+		}
+		out += stride;
+		pixels += bounds.Width;
+	}
+	dest.Unlock();
+	return true;
 }
 
 bool MTRenderQueue::Try_Enqueue_Depth_Alpha_Pixel(

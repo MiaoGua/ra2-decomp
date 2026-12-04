@@ -5,13 +5,13 @@
 #ifdef RA2_MODERN_BUILD
 
 #include "present_dxgi.h"
+#include "gpu_render.h"
 #include "mt_runtime.h"
 #include "wwmous.h"
 #include <d3d11.h>
 #include <dxgi1_4.h>
 #include <emmintrin.h>
 #include <wrl/client.h>
-#include <algorithm>
 #include <climits>
 #include <cstring>
 #include <memory>
@@ -139,6 +139,9 @@ struct DxgiOutput {
 	ComPtr<ID3D11DeviceContext> Context;
 	ComPtr<IDXGISwapChain> Chain;
 	ComPtr<ID3D11Texture2D> Buffer;
+	ComPtr<ID3D11RenderTargetView> View;
+	GPURender Renderer;
+	bool ShadersReady = false, ShaderFailed = false, UploadPending = true;
 
 	bool Open(HWND window, int width, int height)
 	{
@@ -176,25 +179,31 @@ struct DxgiOutput {
 		return true;
 	}
 
+	void Release_Swap_Chain_Resources()
+	{
+		if (Context) Context->OMSetRenderTargets(0, nullptr, nullptr);
+		View.Reset();
+		Buffer.Reset();
+		UploadPending = true;
+	}
+
 	bool Resize(int width, int height)
 	{
-		Buffer.Reset();
+		Release_Swap_Chain_Resources();
+		ShaderFailed = false;
 		return SUCCEEDED(Chain->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, 0)) &&
 			SUCCEEDED(Chain->GetBuffer(0, IID_PPV_ARGS(Buffer.GetAddressOf())));
 	}
 
-	bool Display(HWND after, RECT const & client, uint32_t const * pixels, int pitch)
-	{
-		if (!Target.Position(after, client)) return false;
-		++Counts.TextureUploads;
-		Context->UpdateSubresource(Buffer.Get(), 0, nullptr, pixels, pitch, 0);
-		++Counts.SwapChainPresents;
-		return SUCCEEDED(Chain->Present(0, 0));
-	}
+	bool Draw_GPU();
+	bool Display(HWND after, RECT const & client);
+	bool Device_Lost() const { return Device && FAILED(Device->GetDeviceRemovedReason()); }
 
 	void Close()
 	{
-		Buffer.Reset();
+		Release_Swap_Chain_Resources();
+		Renderer.Reset();
+		ShadersReady = ShaderFailed = false;
 		Chain.Reset();
 		if (Context) {
 			Context->ClearState();
@@ -217,53 +226,94 @@ HWND Window;
 Backend Active;
 int Width, Height;
 std::unique_ptr<uint32_t[]> Scene;
+std::unique_ptr<uint16_t[]> Packed;
+RECT SceneDirty{}, CursorArea{};
 bool FrameReady, RepaintPending;
 unsigned BatchDepth;
 CursorHook Cursor;
 bool Busy, ShutdownPending;
 
-struct CursorPatch {
-	RECT Area{};
-	std::unique_ptr<uint32_t[]> Background;
-	size_t Capacity = 0;
+void Invalidate_Cursor()
+{
+	UnionRect(&SceneDirty, &SceneDirty, &CursorArea);
+	CursorArea = {};
+}
 
-	bool Save()
-	{
-		if (!_Mouse || !_Mouse->Is_Captured() || _Mouse->Is_Hidden()) return true;
-		RECT frame{0, 0, Width, Height};
-		Rect bounds = _Mouse->Matching_Rect();
-		RECT cursor{bounds.X, bounds.Y, bounds.X + bounds.Width, bounds.Y + bounds.Height};
-		if (!IntersectRect(&Area, &frame, &cursor)) return true;
-		int width = Area.right - Area.left;
-		size_t count = size_t(width) * (Area.bottom - Area.top);
-		if (count > Capacity) {
-			std::unique_ptr<uint32_t[]> pixels(new (std::nothrow) uint32_t[count]);
-			if (!pixels) {
-				Area = {};
-				return false;
-			}
-			Background = std::move(pixels);
-			Capacity = count;
-		}
-		for (int y = Area.top; y < Area.bottom; ++y) {
-			std::copy_n(Scene.get() + ptrdiff_t(y) * Width + Area.left, width,
-				Background.get() + size_t(y - Area.top) * width);
-		}
-		Counts.CursorPixelsSaved += count;
-		return true;
-	}
+void Composite_Cursor()
+{
+	Invalidate_Cursor();
+	if (!Cursor || !_Mouse || !_Mouse->Is_Captured() || _Mouse->Is_Hidden()) return;
+	RECT frame{0, 0, Width, Height};
+	Rect bounds = _Mouse->Matching_Rect();
+	RECT cursor{bounds.X, bounds.Y, bounds.X + bounds.Width, bounds.Y + bounds.Height};
+	if (!IntersectRect(&CursorArea, &frame, &cursor)) return;
+	Convert_RGB565(Packed.get(), Width * 2, Scene.get(), Width * 4, Width, Height, &CursorArea);
+	Counts.CursorPixelsSaved += uint64_t(CursorArea.right - CursorArea.left) * (CursorArea.bottom - CursorArea.top);
+	Cursor(Scene.get(), Width, Height);
+}
 
-	// Keep the displayed cursor available for readback until the next repaint or scene update.
-	void Restore()
-	{
-		int width = Area.right - Area.left;
-		for (int y = Area.top; y < Area.bottom; ++y) {
-			std::copy_n(Background.get() + size_t(y - Area.top) * width, width,
-				Scene.get() + ptrdiff_t(y) * Width + Area.left);
-		}
-		Area = {};
+uint32_t const * Materialize_Scene()
+{
+	if (IsRectEmpty(&SceneDirty)) return Scene.get();
+	auto expand = [](RECT rect) {
+		if (IsRectEmpty(&rect)) return;
+		Convert_RGB565(Packed.get(), Width * 2, Scene.get(), Width * 4, Width, Height, &rect);
+		Counts.CpuScenePixels += uint64_t(rect.right - rect.left) * (rect.bottom - rect.top);
+	};
+	RECT overlap{};
+	// Preserve the composited cursor while expanding the dirty background for readback or GDI.
+	if (IntersectRect(&overlap, &SceneDirty, &CursorArea)) {
+		expand({SceneDirty.left, SceneDirty.top, SceneDirty.right, overlap.top});
+		expand({SceneDirty.left, overlap.top, overlap.left, overlap.bottom});
+		expand({overlap.right, overlap.top, SceneDirty.right, overlap.bottom});
+		expand({SceneDirty.left, overlap.bottom, SceneDirty.right, SceneDirty.bottom});
+	} else {
+		expand(SceneDirty);
 	}
-} Patch;
+	SceneDirty = {};
+	return Scene.get();
+}
+
+bool DxgiOutput::Draw_GPU()
+{
+	if (!ShadersReady) {
+		if (!Renderer.Initialize(Device.Get(), Context.Get())) return false;
+		ShadersReady = true;
+	}
+	if (!View && FAILED(Device->CreateRenderTargetView(Buffer.Get(), nullptr, View.GetAddressOf()))) return false;
+	if (UploadPending) {
+		if (!Renderer.Upload_Surface(Packed.get(), Width * 2, Width, Height)) return false;
+		UploadPending = false;
+		++Counts.TextureUploads;
+		Counts.RGB565UploadBytes += uint64_t(Width) * Height * 2;
+	}
+	if (IsRectEmpty(&CursorArea)) return Renderer.Draw_Surface(View.Get());
+	auto patch = Scene.get() + ptrdiff_t(CursorArea.top) * Width + CursorArea.left;
+	if (!Renderer.Draw_Surface(View.Get(), &CursorArea, patch, Width * 4)) return false;
+	Counts.CursorUploadBytes += uint64_t(CursorArea.right - CursorArea.left) * (CursorArea.bottom - CursorArea.top) * 4;
+	return true;
+}
+
+bool DxgiOutput::Display(HWND after, RECT const & client)
+{
+	if (!Target.Position(after, client)) return false;
+	bool use_gpu = GPURender::Is_Enabled() && !ShaderFailed;
+	if (use_gpu && !Draw_GPU()) {
+		ShadersReady = false;
+		ShaderFailed = true;
+		Renderer.Reset();
+		UploadPending = true;
+		use_gpu = false;
+	}
+	if (!use_gpu) {
+		Context->OMSetRenderTargets(0, nullptr, nullptr);
+		Context->UpdateSubresource(Buffer.Get(), 0, nullptr, Materialize_Scene(), Width * 4, 0);
+		++Counts.TextureUploads;
+		Counts.BGRAUploadBytes += uint64_t(Width) * Height * 4;
+	}
+	++Counts.SwapChainPresents;
+	return SUCCEEDED(Chain->Present(0, 0));
+}
 
 void Release_Presenter()
 {
@@ -272,7 +322,8 @@ void Release_Presenter()
 	Output.Close();
 	GdiCanvas.Close();
 	Scene.reset();
-	Patch = {};
+	Packed.reset();
+	SceneDirty = CursorArea = {};
 	Width = Height = 0;
 	Window = nullptr;
 }
@@ -295,13 +346,19 @@ bool Resize_Frame(int width, int height)
 	if (width == Width && height == Height) return true;
 	size_t count = size_t(width) * height;
 	std::unique_ptr<uint32_t[]> scene(new (std::nothrow) uint32_t[count]);
-	if (!scene) return false;
+	std::unique_ptr<uint16_t[]> packed(new (std::nothrow) uint16_t[count]);
+	if (!scene || !packed) return false;
 	if (Active == Backend::DXGI && !Output.Resize(width, height)) {
-		Active = Backend::GDI;
+		bool retry = Output.Device_Lost();
 		Output.Close();
+		if (!retry || !Output.Open(Window, width, height)) {
+			Output.Close();
+			Active = Backend::GDI;
+		}
 	}
 	Scene = std::move(scene);
-	Patch = {};
+	Packed = std::move(packed);
+	SceneDirty = CursorArea = {};
 	FrameReady = RepaintPending = false;
 	Width = width;
 	Height = height;
@@ -323,7 +380,7 @@ void Clear_Menu_Margins(RECT const & draw, RECT const & client)
 	}
 }
 
-bool Display_Frame(uint32_t const * frame)
+bool Display_Frame()
 {
 	++Counts.Frames;
 	if (!Window) return true;
@@ -333,7 +390,12 @@ bool Display_Frame(uint32_t const * frame)
 	HWND after = Canvas_Position(Window, Active == Backend::DXGI ? Output.Target.Window : GdiCanvas.Window);
 	RECT draw = after == HWND_BOTTOM ? client : RECT{0, 0, Width, Height};
 	if (Active == Backend::DXGI) {
-		if (Output.Display(after, draw, frame, Width * 4)) {
+		bool displayed = Output.Display(after, draw);
+		if (!displayed && Output.Device_Lost()) {
+			Output.Close();
+			displayed = Output.Open(Window, Width, Height) && Output.Display(after, draw);
+		}
+		if (displayed) {
 			Clear_Menu_Margins(draw, client);
 			return true;
 		}
@@ -361,7 +423,8 @@ bool Display_Frame(uint32_t const * frame)
 	dib.bmiHeader.biPlanes = 1;
 	dib.bmiHeader.biBitCount = 32;
 	dib.bmiHeader.biCompression = BI_RGB;
-	int rows = StretchDIBits(dc, 0, 0, draw.right, draw.bottom, 0, 0, Width, Height, frame, &dib, DIB_RGB_COLORS, SRCCOPY);
+	int rows = StretchDIBits(dc, 0, 0, draw.right, draw.bottom, 0, 0, Width, Height,
+		Materialize_Scene(), &dib, DIB_RGB_COLORS, SRCCOPY);
 	ReleaseDC(target, dc);
 	return rows != GDI_ERROR && rows != 0;
 }
@@ -370,8 +433,6 @@ void Convert_Rows(void const * src, int src_pitch, void * dst, int dst_pitch,
 	int left, int right, int top, int bottom)
 {
 	const __m128i mask5 = _mm_set1_epi16(31), mask6 = _mm_set1_epi16(63);
-	const __m128i scale5 = _mm_set1_epi16(527), scale6 = _mm_set1_epi16(259);
-	const __m128i round5 = _mm_set1_epi16(23), round6 = _mm_set1_epi16(33);
 	for (int y = top; y < bottom; ++y) {
 		auto in = static_cast<uint8_t const *>(src) + ptrdiff_t(y) * src_pitch;
 		auto out = static_cast<uint8_t *>(dst) + ptrdiff_t(y) * dst_pitch;
@@ -381,9 +442,9 @@ void Convert_Rows(void const * src, int src_pitch, void * dst, int dst_pitch,
 			__m128i r = _mm_srli_epi16(p, 11);
 			__m128i g = _mm_and_si128(_mm_srli_epi16(p, 5), mask6);
 			__m128i b = _mm_and_si128(p, mask5);
-			r = _mm_srli_epi16(_mm_add_epi16(_mm_mullo_epi16(r, scale5), round5), 6);
-			g = _mm_srli_epi16(_mm_add_epi16(_mm_mullo_epi16(g, scale6), round6), 6);
-			b = _mm_srli_epi16(_mm_add_epi16(_mm_mullo_epi16(b, scale5), round5), 6);
+			r = _mm_or_si128(_mm_slli_epi16(r, 3), _mm_srli_epi16(r, 2));
+			g = _mm_or_si128(_mm_slli_epi16(g, 2), _mm_srli_epi16(g, 4));
+			b = _mm_or_si128(_mm_slli_epi16(b, 3), _mm_srli_epi16(b, 2));
 			__m128i bg = _mm_or_si128(b, _mm_slli_epi16(g, 8));
 			__m128i ra = _mm_or_si128(r, _mm_set1_epi16(-256));
 			_mm_storeu_si128(reinterpret_cast<__m128i *>(out + x * 4), _mm_unpacklo_epi16(bg, ra));
@@ -438,7 +499,7 @@ DisplayCounts Display_Counts() { return Counts; }
 bool Initialize(HWND window, int width, int height, bool force_gdi)
 {
 	if (Busy || (window && !IsWindow(window))) return false;
-	if (width <= 0 || height <= 0 || int64_t(width) * height > PTRDIFF_MAX / 4) return false;
+	if (width <= 0 || width > INT_MAX / 4 || height <= 0 || int64_t(width) * height > PTRDIFF_MAX / 4) return false;
 	PresenterOperation operation;
 	if (Active != Backend::None && Window == window && (!window || (force_gdi && Active == Backend::GDI) ||
 		(!force_gdi && Active == Backend::DXGI))) return Resize_Frame(width, height);
@@ -458,7 +519,8 @@ bool Initialize(HWND window, int width, int height, bool force_gdi)
 
 bool Resize(int width, int height)
 {
-	if (Busy || Active == Backend::None || width <= 0 || height <= 0 || int64_t(width) * height > PTRDIFF_MAX / 4) return false;
+	if (Busy || Active == Backend::None || width <= 0 || width > INT_MAX / 4 || height <= 0 ||
+		int64_t(width) * height > PTRDIFF_MAX / 4) return false;
 	PresenterOperation operation;
 	return Resize_Frame(width, height);
 }
@@ -477,9 +539,23 @@ void Shutdown()
 
 bool Present(void const * rgb565, int pitch, RECT const * dirty)
 {
-	if (!Scene || !rgb565 || Busy || !Fits_Surface(Width, Height, pitch, 2)) return false;
-	Patch.Restore();
-	Convert_RGB565(rgb565, pitch, Scene.get(), Width * 4, Width, Height, FrameReady ? dirty : nullptr);
+	if (!Packed || !rgb565 || Busy || !Fits_Surface(Width, Height, pitch, 2)) return false;
+	Invalidate_Cursor();
+	RECT area{0, 0, Width, Height};
+	if (!FrameReady || !dirty || IntersectRect(&area, &area, dirty)) {
+		auto bytes = static_cast<uint8_t const *>(rgb565);
+		if (area.left == 0 && area.right == Width && pitch == Width * 2) {
+			memcpy(Packed.get() + ptrdiff_t(area.top) * Width, bytes + ptrdiff_t(area.top) * pitch,
+				size_t(area.bottom - area.top) * pitch);
+		} else {
+			for (int y = area.top; y < area.bottom; ++y) {
+				memcpy(Packed.get() + ptrdiff_t(y) * Width + area.left, bytes + ptrdiff_t(y) * pitch + area.left * 2,
+					size_t(area.right - area.left) * 2);
+			}
+		}
+		Output.UploadPending = true;
+		UnionRect(&SceneDirty, &SceneDirty, &area);
+	}
 	FrameReady = true;
 	return Repaint();
 }
@@ -492,14 +568,8 @@ bool Repaint()
 		return true;
 	}
 	PresenterOperation operation;
-	Patch.Restore();
-	if (Cursor) {
-		if (!Patch.Save()) return false;
-		if (!IsRectEmpty(&Patch.Area)) {
-			Cursor(Scene.get(), Width, Height);
-		}
-	}
-	return !ShutdownPending && Display_Frame(Scene.get()) && !ShutdownPending;
+	Composite_Cursor();
+	return !ShutdownPending && Display_Frame() && !ShutdownPending;
 }
 
 void Set_Cursor_Hook(CursorHook hook) { Cursor = hook; }
@@ -532,7 +602,7 @@ Backend Active_Backend() { return Active; }
 SwapEffect Active_Swap_Effect() { return Output.Effect; }
 uint32_t const * Pixels()
 {
-	return FrameReady ? Scene.get() : nullptr;
+	return FrameReady ? Materialize_Scene() : nullptr;
 }
 
 uint64_t Video_Memory()

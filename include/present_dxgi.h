@@ -23,14 +23,16 @@ public:
 
 struct DisplayCounts {
 	uint64_t Frames, TextureUploads, SwapChainPresents, CursorPixelsSaved;
+	uint64_t RGB565UploadBytes, BGRAUploadBytes, CursorUploadBytes, CpuScenePixels;
 };
 DisplayCounts Display_Counts();
 
 inline constexpr uint32_t Expand_RGB565(uint16_t pixel)
 {
-	uint32_t red = ((pixel >> 11) * 527u + 23u) >> 6;
-	uint32_t green = (((pixel >> 5) & 63u) * 259u + 33u) >> 6;
-	uint32_t blue = ((pixel & 31u) * 527u + 23u) >> 6;
+	uint32_t red = pixel >> 11, green = (pixel >> 5) & 63, blue = pixel & 31;
+	red = (red << 3) | (red >> 2);
+	green = (green << 2) | (green >> 4);
+	blue = (blue << 3) | (blue >> 2);
 	return 0xff000000u | (red << 16) | (green << 8) | blue;
 }
 

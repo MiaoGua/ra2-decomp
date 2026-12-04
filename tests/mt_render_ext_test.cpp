@@ -838,12 +838,115 @@ bool Test_Techno_Rle_Voxel_And_Cache_Reset(ConvertClass & conv)
 	TEST_CHECK(run_reset(true, 8, 17, rm8), "8w odd-band cache-reset succeeded");
 	TEST_CHECK(Verify_Zero_Byte_Diff("RleVoxelReset", W, rs_ref, rm1, rm4, rm8), "Cache-reset 0-byte diff");
 
-	// Verify VoxelStaticBuffer was enlarged beyond retail 4 MB under RA2_MODERN_BUILD.
+	constexpr int cache_mib = sizeof(void *) == 8 ? 64 : 32;
 	VoxelStaticBuffer.Reset();
-	TEST_CHECK(VoxelStaticBuffer.Reserve(15000000) != nullptr, "VoxelStaticBuffer supports >= 15 MB under RA2_MODERN_BUILD");
+	TEST_CHECK(VoxelStaticBuffer.Reserve(cache_mib * 1024 * 1024) != nullptr, "Full architecture-specific pose arena is available");
 	VoxelStaticBuffer.Reset();
 
-	std::printf("  PASS (Normal mid_pass_flushes=0; Reset flush with 0xCC poison overwrite: 0 byte diffs; VoxelStaticBuffer >= 15 MB)\n");
+	std::printf("  PASS (0 unexpected flushes, 0 byte diffs after poison overwrite, %d MiB voxel arena)\n", cache_mib);
+	return true;
+}
+
+bool Test_House_Neutral_Pose(PaletteClass const & palette)
+{
+	Rect const frame(0, 0, 64, 56);
+	Rect const shape(0, 0, 13, 21);
+	SurfaceRegion const region{Point2D(0, 0), shape};
+	BSurface source(shape.Width, shape.Height, 1);
+	auto fill = [&](int seed) {
+		auto * p = static_cast<unsigned char *>(source.Lock());
+		for (int y = 0; y < shape.Height; ++y) {
+			for (int x = 0; x < shape.Width; ++x) {
+				bool const edge_run = (x == 0 || x == shape.Width - 1) && y < shape.Height - 1;
+				*p++ = edge_run || ((x + y + seed) % 5 == 0 && x != shape.Width - 1) ? 0 : 16 + (x + seed) % 2;
+			}
+		}
+		source.Unlock();
+	};
+	fill(0);
+	VoxelStaticBuffer.Reset();
+	auto * original = VoxelStaticBuffer.Add(source, region);
+	VoxelIndexClass index;
+	TEST_CHECK(original && index.Add_Index(37, original), "One indexed pose serves both houses");
+
+	MemDSurface target(frame.Width, frame.Height), reference(frame.Width, frame.Height);
+	BSurface scratch(frame.Width, frame.Height, 1), expected(frame.Width, frame.Height, 1);
+	scratch.Fill(51);
+	expected.Fill(51);
+	PaletteClass other = palette;
+	std::swap(other[16], other[17]);
+	ConvertClass red8(palette, palette, scratch), blue8(other, palette, scratch);
+	ConvertClass red16(palette, palette, target), blue16(other, palette, target);
+	TEST_CHECK(red8.Convert_Pixel(16) != blue8.Convert_Pixel(16) && red16.Convert_Pixel(16) != blue16.Convert_Pixel(16),
+		"House converters have distinct remap colors");
+
+	ZBuffer depth(frame);
+	ABuffer alpha(frame);
+	Init_Buffers(target, depth, alpha, frame, 0, 0);
+	reference.Pixels = target.Pixels;
+	MTRuntime::Configure(4, true, false);
+	MTRenderQueue::Set_Band_Height_For_Test(7);
+	MTRenderQueue::Reset_Stats();
+	MTRenderQueue::Begin_Pass(&target, frame);
+	auto draw = [&](StaticBufferClass::Entry * pose, Rect dst, ConvertClass & house8, ConvertClass & house16, bool queue) {
+		BSurface rows(shape.Width, shape.Height, 1, pose->Data);
+		auto const & blit8 = *house8.RLEBlitter_From_Flags(SHAPE_NORMAL);
+		TEST_CHECK(RLE_Blit(expected, frame, dst, rows, shape, shape, blit8), "Reference draws the packed pose");
+		TEST_CHECK(MTRenderQueue::Try_Blit_Cached_Voxel_Color(scratch, frame, dst, pose->Data, house8, blit8),
+			"Decoded scratch pose uses the current house converter");
+		if (queue) {
+			auto const & blit16 = *house16.RLEBlitter_From_Flags(SHAPE_NORMAL);
+			TEST_CHECK(RLE_Blit(reference, frame, dst, rows, shape, shape, blit16), "Reference draws the house-colored RGB565 pose");
+			TEST_CHECK(MTRenderQueue::Try_Enqueue_Rle_Blit(target, frame, dst, pose->Data, shape, shape, blit16,
+				0, ZGRAD_90DEG, NORMAL_LIGHT, 0, false, true), "House-colored RGB565 pose spans worker bands");
+		}
+		return true;
+	};
+	TEST_CHECK(draw(index[37], Rect(-2, -3, shape.Width, shape.Height), red8, red16, true), "First house clips top and left");
+	TEST_CHECK(draw(index[37], Rect(21, 5, shape.Width, shape.Height), blue8, blue16, true), "Second house reuses the indexed pose");
+	TEST_CHECK(index.Count() == 1 && index[37] == original, "Both draws share one allocation and key");
+	{
+		Rect const window(0, 3, shape.Width, shape.Height);
+		Rect const dst(42, 1, shape.Width, shape.Height);
+		BSurface rows(shape.Width, shape.Height, 1, original->Data);
+		auto const & blit = *red16.RLEBlitter_From_Flags(SHAPE_NORMAL);
+		TEST_CHECK(RLE_Blit(reference, frame, dst, rows, window, shape, blit), "Reference uses a nonzero RLE source window");
+		TEST_CHECK(MTRenderQueue::Try_Enqueue_Rle_Blit(target, frame, dst, original->Data, window, shape, blit,
+			0, ZGRAD_90DEG, NORMAL_LIGHT, 0, false, true), "Clipped RLE source window starts at the first encoded row");
+	}
+
+	fill(3);
+	auto * stale_candidate = VoxelStaticBuffer.Add(source, region);
+	TEST_CHECK(stale_candidate && stale_candidate != original, "Unindexed insertion candidate occupies the old arena");
+	index.Clear();
+	struct RejectFirst {
+		VoxelIndexClass & Index;
+		int Calls{};
+		bool Add_Index(int key, StaticBufferClass::Entry * entry) {
+			return ++Calls > 1 && Index.Add_Index(key, entry);
+		}
+	} retry{index};
+	auto * rebuilt = Index_Voxel_Pose(retry, 37, stale_candidate, source, region);
+	TEST_CHECK(rebuilt == original && rebuilt != stale_candidate, "Retry re-encodes at the new arena cursor");
+	TEST_CHECK(retry.Calls == 2 && index[37] == rebuilt, "Retry indexes only the rebuilt entry");
+	TEST_CHECK(MTRenderQueue::Stat_Voxel_Cache_Reset_Flushes() == 1, "Both pending draws finish before address reuse");
+	TEST_CHECK(draw(index[37], Rect(4, 25, shape.Width, shape.Height), blue8, blue16, false), "Reused address decodes the new pose");
+	fill(4);
+	index.Clear();
+	rebuilt = Reset_And_Add_Voxel_Pose(source, region);
+	TEST_CHECK(rebuilt == original, "Decoded-only reset reuses the same address");
+	TEST_CHECK(draw(rebuilt, Rect(39, 29, shape.Width, shape.Height), red8, red16, true), "Decoded-only reset refreshes neutral pixels");
+	MTRenderQueue::End_Pass();
+	std::vector<unsigned char> actual8, expected8;
+	Copy_Surface_Bytes(scratch, actual8);
+	Copy_Surface_Bytes(expected, expected8);
+	TEST_CHECK(actual8 == expected8 && target.Pixels == reference.Pixels, "Clipped cross-house scratch and RGB565 draws match packed RLE byte-for-byte");
+	TEST_CHECK(MTRenderQueue::Stat_Voxel_Cache_Reset_Flushes() == 1, "Decoded-only reset avoids an extra queue flush");
+	DepthBuffer = nullptr;
+	AlphaBuffer = nullptr;
+	LogicalSurface = nullptr;
+	VoxelStaticBuffer.Reset();
+	std::printf("  PASS (2 house palettes, 1 pose key, clipped 8-bit and RGB565 parity across 2 arena resets)\n");
 	return true;
 }
 
@@ -1359,6 +1462,7 @@ int main(void)
 	ok = ok && Test_Cached_Unit_Scratch(pal);
 #endif
 	ok = ok && Test_Techno_Rle_Voxel_And_Cache_Reset(conv);
+	ok = ok && Test_House_Neutral_Pose(pal);
 	ok = ok && Test_Shape_Predator_Causality(conv);
 	ok = ok && Test_Batched_Draw_Objects_Primitives_And_Waves(conv);
 

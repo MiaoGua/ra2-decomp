@@ -12,13 +12,18 @@
 #include "_keyboar.h"
 #include "_map.h"
 #include "_rect.h"
+#include "blitblit.h"
 #include "globals.h"
 #include "goptions.h"
+#include "gpu_render.h"
+#include "ini.h"
 #include "keyboard.h"
 #include "mt_runtime.h"
 #include "windlg.h"
 #include "winfix.h"
 #include "winstub.h"
+#include <d3d11.h>
+#include <wrl/client.h>
 #endif
 
 #include <imm.h>
@@ -59,9 +64,10 @@ void Check(bool ok, char const *condition, int line)
 
 uint32_t Reference(uint16_t value)
 {
-	unsigned red = ((value >> 11) * 255 + 15) / 31;
-	unsigned green = (((value >> 5) & 63) * 255 + 31) / 63;
-	unsigned blue = ((value & 31) * 255 + 15) / 31;
+	unsigned red = value >> 11, green = (value >> 5) & 63, blue = value & 31;
+	red = red * 8 + red / 4;
+	green = green * 4 + green / 16;
+	blue = blue * 8 + blue / 4;
 	return 0xff000000u | (red << 16) | (green << 8) | blue;
 }
 
@@ -100,6 +106,202 @@ void Test_Conversion()
 }
 
 #ifdef RA2_MODERN_BUILD
+using Microsoft::WRL::ComPtr;
+
+struct OffscreenTarget {
+	ComPtr<ID3D11Texture2D> Texture;
+	ComPtr<ID3D11RenderTargetView> View;
+
+	OffscreenTarget(ID3D11Device * device, unsigned width, unsigned height, DXGI_FORMAT format)
+	{
+		D3D11_TEXTURE2D_DESC desc{};
+		desc.Width = width;
+		desc.Height = height;
+		desc.MipLevels = desc.ArraySize = desc.SampleDesc.Count = 1;
+		desc.Format = format;
+		desc.BindFlags = D3D11_BIND_RENDER_TARGET;
+		CHECK(SUCCEEDED(device->CreateTexture2D(&desc, nullptr, Texture.GetAddressOf())));
+		CHECK(SUCCEEDED(device->CreateRenderTargetView(Texture.Get(), nullptr, View.GetAddressOf())));
+	}
+
+	template<class Pixel>
+	std::vector<Pixel> Read(ID3D11Device * device, ID3D11DeviceContext * context) const
+	{
+		D3D11_TEXTURE2D_DESC desc{};
+		Texture->GetDesc(&desc);
+		desc.Usage = D3D11_USAGE_STAGING;
+		desc.BindFlags = 0;
+		desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+		ComPtr<ID3D11Texture2D> staging;
+		CHECK(SUCCEEDED(device->CreateTexture2D(&desc, nullptr, staging.GetAddressOf())));
+		context->OMSetRenderTargets(0, nullptr, nullptr);
+		context->CopyResource(staging.Get(), Texture.Get());
+		D3D11_MAPPED_SUBRESOURCE mapped{};
+		CHECK(SUCCEEDED(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)));
+		std::vector<Pixel> pixels(size_t(desc.Width) * desc.Height);
+		for (unsigned y = 0; y < desc.Height; ++y) {
+			std::memcpy(pixels.data() + size_t(y) * desc.Width,
+				static_cast<unsigned char const *>(mapped.pData) + size_t(y) * mapped.RowPitch,
+				size_t(desc.Width) * sizeof(Pixel));
+		}
+		context->Unmap(staging.Get(), 0);
+		return pixels;
+	}
+};
+
+void Test_GPU_Surface(GPURender & gpu, ID3D11Device * device, ID3D11DeviceContext * context)
+{
+	constexpr int width = 256, height = 256, stride = width + 7;
+	std::vector<uint16_t> packed(stride * height);
+	auto * top = packed.data() + stride * (height - 1);
+	for (int y = 0; y < height; ++y) for (int x = 0; x < width; ++x) {
+		top[x - y * stride] = static_cast<uint16_t>((y * width + x) * 40503u + 17u);
+	}
+	std::vector<uint32_t> expected(width * height);
+	Convert_RGB565(top, -stride * 2, expected.data(), width * 4, width, height);
+	OffscreenTarget target(device, width, height, DXGI_FORMAT_B8G8R8A8_UNORM);
+	CHECK(gpu.Upload_Surface(top, -stride * 2, width, height));
+	CHECK(gpu.Draw_Surface(target.View.Get()));
+	CHECK(target.Read<uint32_t>(device, context) == expected);
+
+	constexpr int cw = 3, ch = 2, cp = cw + 1;
+	std::array<uint32_t, cp * ch> cursor{0xff123456, 0x42785634, 0xffcc1133, 0xdeadbeef,
+		0xffc25c19, 0xff876543, 0xff314159, 0xdeadbeef};
+	for (POINT origin : {POINT{0, 0}, POINT{103, 121}, POINT{width - cw, height - ch}}) {
+		RECT rect{origin.x, origin.y, origin.x + cw, origin.y + ch};
+		auto with_cursor = expected;
+		for (int y = 0; y < ch; ++y) {
+			std::memcpy(with_cursor.data() + (origin.y + y) * width + origin.x, &cursor[y * cp], cw * 4);
+		}
+		CHECK(gpu.Draw_Surface(target.View.Get(), &rect, cursor.data(), cp * 4));
+		CHECK(target.Read<uint32_t>(device, context) == with_cursor);
+	}
+	CHECK(gpu.Draw_Surface(target.View.Get()));
+	CHECK(target.Read<uint32_t>(device, context) == expected);
+}
+
+void Test_GPU_Sprites(GPURender & gpu, ID3D11Device * device, ID3D11DeviceContext * context)
+{
+	constexpr unsigned width = 15, height = 9;
+	constexpr int atlas_width = 6, atlas_height = 4, atlas_pitch = 8, palette_stride = 261;
+	std::array<uint8_t, atlas_pitch * atlas_height> atlas{
+		1, 2, 0, 17, 0, 9, 254, 254, 0, 3, 4, 0, 35, 0, 254, 254,
+		5, 0, 0, 6, 37, 8, 254, 254, 0, 250, 31, 0, 0, 41, 254, 254};
+	std::array<uint16_t, palette_stride * 4> palettes{};
+	for (int row = 0; row < 4; ++row) for (int i = 0; i < 256; ++i) {
+		palettes[row * palette_stride + i] = static_cast<uint16_t>(i * 1447 + row * 4093);
+	}
+	CHECK(gpu.Upload_Atlas(atlas.data(), atlas_pitch, atlas_width, atlas_height));
+	CHECK(gpu.Upload_Palette(palettes.data(), palette_stride * 2, 4));
+	RECT uv{0, 0, 4, 4}, clip{1, 1, 13, 8};
+	std::array<GPUSpriteInstance, 7> sprites{{
+		{{-1, 0, 7, 8}, uv, 0, 0, 0, 0, 0.75f},
+		{{4, 3, 12, 7}, uv, 2, 1, 0, 0, 0.50f},
+		{{9, 0, 13, 4}, uv, 2, 0, 0x38df, GPU_SPRITE_TINT, 0.25f},
+		{{2, 2, 10, 6}, uv, 0, 0, 0, GPU_SPRITE_SHADOW, 0.375f},
+		{{3, 2, 11, 6}, uv, 0, 0, 0, GPU_SPRITE_SHADOW, 0.125f},
+		{{4, 3, 12, 7}, uv, 0, 1, 0, 0, 0.50f},
+		{{9, 5, 14, 9}, {3, 1, 6, 4}, 0, 1, 0, 0, 0.45f}
+	}};
+
+	D3D11_TEXTURE2D_DESC desc{};
+	desc.Width = width;
+	desc.Height = height;
+	desc.MipLevels = desc.ArraySize = desc.SampleDesc.Count = 1;
+	desc.Format = DXGI_FORMAT_D32_FLOAT;
+	desc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+	ComPtr<ID3D11Texture2D> depth_texture;
+	ComPtr<ID3D11DepthStencilView> depth;
+	CHECK(SUCCEEDED(device->CreateTexture2D(&desc, nullptr, depth_texture.GetAddressOf())));
+	CHECK(SUCCEEDED(device->CreateDepthStencilView(depth_texture.Get(), nullptr, depth.GetAddressOf())));
+
+	std::vector<uint16_t> background(width * height);
+	std::vector<uint32_t> bgra(width * height);
+	for (unsigned i = 0; i < background.size(); ++i) {
+		background[i] = static_cast<uint16_t>(i * 313 + 0x394b);
+		bgra[i] = Reference(background[i]);
+	}
+	for (bool test_depth : {false, true}) {
+		auto expected = background;
+		std::vector<float> z(width * height, 1.0f);
+		BlitTransDarken<uint16_t> darken(0x7bef);
+		for (auto const & sprite : sprites) {
+			auto & dst = sprite.dstRect;
+			auto & src = sprite.uvRect;
+			auto * row = palettes.data() + (sprite.paletteRow + sprite.brightness) * palette_stride;
+			BlitTransXlat<uint16_t> translate(row);
+			for (int y = max(clip.top, dst.top); y < min(clip.bottom, dst.bottom); ++y) {
+				for (int x = max(clip.left, dst.left); x < min(clip.right, dst.right); ++x) {
+					int u = src.left + (x - dst.left) * (src.right - src.left) / (dst.right - dst.left);
+					int v = src.top + (y - dst.top) * (src.bottom - src.top) / (dst.bottom - dst.top);
+					uint8_t index = atlas[v * atlas_pitch + u];
+					unsigned i = y * width + x;
+					if (!index || (test_depth && sprite.zValue >= z[i])) continue;
+					z[i] = sprite.zValue;
+					if (sprite.flags & GPU_SPRITE_SHADOW) {
+						darken.BlitForward(&expected[i], &index, 1);
+					} else {
+						translate.BlitForward(&expected[i], &index, 1);
+						if (sprite.flags & GPU_SPRITE_TINT) {
+							expected[i] = ((expected[i] >> 1) & 0x7bef) + ((sprite.tint >> 1) & 0x7bef);
+						}
+					}
+				}
+			}
+		}
+		for (auto format : {DXGI_FORMAT_R16_UINT, DXGI_FORMAT_B8G8R8A8_UNORM}) {
+			OffscreenTarget target(device, width, height, format);
+			bool packed = format == DXGI_FORMAT_R16_UINT;
+			if (packed) context->UpdateSubresource(target.Texture.Get(), 0, nullptr, background.data(), width * 2, 0);
+			else context->UpdateSubresource(target.Texture.Get(), 0, nullptr, bgra.data(), width * 4, 0);
+			context->ClearDepthStencilView(depth.Get(), D3D11_CLEAR_DEPTH, 1, 0);
+			CHECK(gpu.Draw_Sprites(target.View.Get(), sprites, &clip, test_depth ? depth.Get() : nullptr));
+			if (packed) {
+				CHECK(target.Read<uint16_t>(device, context) == expected);
+			} else {
+				auto colors = target.Read<uint32_t>(device, context);
+				for (unsigned i = 0; i < colors.size(); ++i) CHECK(colors[i] == Reference(expected[i]));
+			}
+		}
+	}
+}
+
+bool Test_GPU()
+{
+	INIClass ini;
+	GPURender::Set_Enabled(false);
+	GPURender::Configure_From_INI(ini);
+	CHECK(GPURender::Is_Enabled());
+	CHECK(ini.Put_Bool("MultiThreading", "EnableGpuRender", false));
+	GPURender::Configure_From_INI(ini);
+	CHECK(!GPURender::Is_Enabled());
+	GPURender::Set_Enabled(true);
+
+	auto library = LoadLibraryW(L"d3d11.dll");
+	CHECK(library);
+	auto create = reinterpret_cast<decltype(&D3D11CreateDevice)>(GetProcAddress(library, "D3D11CreateDevice"));
+	CHECK(create);
+	bool verified = false, hardware = false;
+	for (auto driver : {D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP}) {
+		ComPtr<ID3D11Device> device;
+		ComPtr<ID3D11DeviceContext> context;
+		if (FAILED(create(nullptr, driver, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0,
+			D3D11_SDK_VERSION, device.GetAddressOf(), nullptr, context.GetAddressOf()))) continue;
+		if (device->GetFeatureLevel() < D3D_FEATURE_LEVEL_10_0) continue;
+		GPURender gpu;
+		CHECK(gpu.Initialize(device.Get(), context.Get()));
+		Test_GPU_Surface(gpu, device.Get(), context.Get());
+		Test_GPU_Sprites(gpu, device.Get(), context.Get());
+		std::printf("PASS D3D11 %s: 65536 colors, cursor overrides, indexed atlas, house/light LUTs, tint, shadow, scissor and depth on both targets\n",
+			driver == D3D_DRIVER_TYPE_HARDWARE ? "hardware" : "WARP");
+		verified = true;
+		if (driver == D3D_DRIVER_TYPE_HARDWARE) hardware = true;
+	}
+	FreeLibrary(library);
+	CHECK(verified);
+	return hardware;
+}
+
 void Test_Parallel_Conversion()
 {
 	constexpr int width = 517, height = 269, stride = 525;
@@ -188,6 +390,41 @@ struct TestWindow {
 	TestWindow() { CHECK(Handle); ShowWindow(Handle, SW_SHOWNOACTIVATE); }
 	~TestWindow() { Shutdown(); DestroyWindow(Handle); }
 };
+
+#ifdef RA2_MODERN_BUILD
+void Test_Frame_Uploads(bool hardware)
+{
+	constexpr int width = 3840, height = 2160;
+	constexpr size_t count = size_t(width) * height;
+	TestWindow window;
+	std::vector<uint16_t> frame(count, 0x77ac);
+	CHECK(Initialize(window.Handle, width, height));
+	auto before = Display_Counts();
+	CHECK(Present(frame.data(), width * 2));
+	auto packed = Display_Counts();
+	if (Active_Backend() == Backend::DXGI && (hardware || packed.RGB565UploadBytes > before.RGB565UploadBytes)) {
+		CHECK(packed.RGB565UploadBytes - before.RGB565UploadBytes == count * 2);
+		CHECK(packed.BGRAUploadBytes == before.BGRAUploadBytes && packed.CpuScenePixels == before.CpuScenePixels);
+		CHECK(Repaint());
+		auto repaint = Display_Counts();
+		CHECK(repaint.TextureUploads == packed.TextureUploads && repaint.SwapChainPresents == packed.SwapChainPresents + 1);
+		GPURender::Set_Enabled(false);
+		frame.back() = 0xa3b4;
+		CHECK(Present(frame.data(), width * 2));
+		auto cpu = Display_Counts();
+		CHECK(cpu.BGRAUploadBytes - repaint.BGRAUploadBytes == count * 4);
+		CHECK(cpu.CpuScenePixels - repaint.CpuScenePixels == count);
+		CHECK(Pixels()[count - 1] == Reference(frame.back()));
+		GPURender::Set_Enabled(true);
+		CHECK(Repaint());
+		CHECK(Display_Counts().RGB565UploadBytes - cpu.RGB565UploadBytes == count * 2);
+		std::puts("PASS DXGI 3840x2160: 16588800 RGB565 bytes, zero CPU scene pixels; disabled: 33177600 BGRA bytes");
+	} else {
+		CHECK(Pixels()[count - 1] == Reference(frame.back()));
+		std::puts("4K window used CPU fallback; swap-chain GPU upload counters unavailable");
+	}
+}
+#endif
 
 void Test_Window()
 {
@@ -616,6 +853,7 @@ int __cdecl main()
 {
 	Test_Conversion();
 #ifdef RA2_MODERN_BUILD
+	Test_Frame_Uploads(Test_GPU());
 	Test_Parallel_Conversion();
 	Test_Cursor_Without_Mouse();
 #endif

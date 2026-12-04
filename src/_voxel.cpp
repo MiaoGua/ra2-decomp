@@ -9,6 +9,10 @@
 
 #include "matrix3d.h"
 #include "stbuffer.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#include "objtype.h"
+#endif
 
 bool UseVoxelCache;
 Vector3 VoxelShadowLightVector;
@@ -17,7 +21,18 @@ Vector3 VoxelLightSource;
 float VoxelCameraAngle;
 Matrix3D VoxelCameraMatrix;
 #ifdef RA2_MODERN_BUILD
-StaticBufferClass VoxelStaticBuffer(16000000);
+#if defined(_WIN64)
+StaticBufferClass VoxelStaticBuffer(64 * 1024 * 1024);
+#else
+StaticBufferClass VoxelStaticBuffer(32 * 1024 * 1024);
+#endif
+
+StaticBufferClass::Entry * Reset_And_Add_Voxel_Pose(Surface & source, SurfaceRegion const & region)
+{
+	MTRenderQueue::Flush_For_Voxel_Cache_Reset();
+	ObjectTypeClass::Clear_Voxel_Indexes();
+	return VoxelStaticBuffer.Add(source, region);
+}
 #else
 StaticBufferClass VoxelStaticBuffer(4000000);
 #endif

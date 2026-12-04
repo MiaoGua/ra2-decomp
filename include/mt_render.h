@@ -6,6 +6,7 @@
 
 #include "draw.hh"
 #include "rect.h"
+#include "stbuffer.h"
 #include "zgrad.hh"
 
 #include <cstdint>
@@ -21,6 +22,18 @@ struct IsoTileRecord;
 
 // Returns worker-local remap table override during parallel sprite blits, or *slot otherwise.
 unsigned char const * MT_Resolve_Blit_Remap(unsigned char const * const * slot);
+
+StaticBufferClass::Entry * Reset_And_Add_Voxel_Pose(Surface & source, SurfaceRegion const & region);
+
+template<class Index>
+StaticBufferClass::Entry * Index_Voxel_Pose(Index & index, int key, StaticBufferClass::Entry * pose,
+	Surface & source, SurfaceRegion const & region)
+{
+	if (pose != nullptr && index.Add_Index(key, pose)) return pose;
+	pose = Reset_And_Add_Voxel_Pose(source, region);
+	if (pose != nullptr) index.Add_Index(key, pose);
+	return pose;
+}
 
 // Band-binned software command queue and parallel blitter for Tactical::Render passes.
 class MTRenderQueue
@@ -119,6 +132,9 @@ public:
 		bool from_voxel_cache);
 
 	static void Flush_For_Voxel_Cache_Reset(void);
+
+	static bool Try_Blit_Cached_Voxel_Color(Surface & dest, Rect const & clip, Rect const & destination,
+		unsigned char const * packed, ConvertClass const & convert, RLEBlitter const & blitter);
 
 	static bool Try_Enqueue_Depth_Alpha_Pixel(
 		Surface & surface,
