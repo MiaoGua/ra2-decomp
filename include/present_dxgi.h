@@ -30,9 +30,9 @@ DisplayCounts Display_Counts();
 inline constexpr uint32_t Expand_RGB565(uint16_t pixel)
 {
 	uint32_t red = pixel >> 11, green = (pixel >> 5) & 63, blue = pixel & 31;
-	red = (red << 3) | (red >> 2);
-	green = (green << 2) | (green >> 4);
-	blue = (blue << 3) | (blue >> 2);
+	red = (red * 255u + 15u) / 31u;
+	green = (green * 255u + 31u) / 63u;
+	blue = (blue * 255u + 15u) / 31u;
 	return 0xff000000u | (red << 16) | (green << 8) | blue;
 }
 

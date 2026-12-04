@@ -818,7 +818,19 @@ void MapClass::Set_Local_Dimensions(Rect const & size)
 }
 
 #ifdef RA2_MODERN_BUILD
-static thread_local Cell RecentSightOrigin(-32768, -32768);
+struct SightPassHistory {
+	Cell Origin{-32768, -32768};
+	unsigned Dispatches = 0;
+};
+static thread_local SightPassHistory RevealHistory, ShadowHistory;
+
+void Get_Sight_Dispatches_For_Test(unsigned & reveal, unsigned & shadow)
+{
+	reveal = RevealHistory.Dispatches;
+	shadow = ShadowHistory.Dispatches;
+}
+
+static bool Parallel_Sight_Plane(SightPassHistory & history, Cell const & origin, Cell const & center, int reach, int count);
 
 void MapClass::Sight_From(Coord const & coord, int sight, HouseClass * house, bool incremental, bool dont_map, bool unfog, bool byheight)
 {
@@ -894,10 +906,28 @@ void MapClass::RevealArea1(Coord * xcoord, int sightrange, HouseClass * house, b
 	bool edge = (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode != NULL && !Session.MPGameMode->IsCooperative();
 
 #ifdef RA2_MODERN_BUILD
-	for (auto const & offset : offsets) {
+	bool const check_height = byheight && Rule->IsRevealByHeight;
+	int const reach = sightrange + (check_height ? MAX(abs(hoffset.X), abs(hoffset.Y)) + 1 : 0);
+	int const count = static_cast<int>(offsets.size());
+	bool const parallel = Parallel_Sight_Plane(RevealHistory, cell, cell, reach, count);
+	auto visible_cell = [&](Cell const & candidate, MTWorldOpt::SightOffset const & offset) -> CellClass * {
+		if (!In_Radar(candidate)) return nullptr;
+		CellClass * cptr = &(*this)[candidate];
+		if (check_height && Map[OcclusionOffset[offset.SourceIndex] + (candidate - hoffset)].Height > cell_height + 3) return nullptr;
+		return cptr;
+	};
+	CellClass * visible[ARRAY_SIZE(Unsorted::CellSpreadTable)];
+	if (parallel) {
+		MTRuntime::Parallel_For(count, 64, [&](int begin, int end, int) {
+			for (int i = begin; i < end; ++i) {
+				auto const & offset = offsets[i];
+				visible[i] = visible_cell(cell + Cell(offset.X, offset.Y), offset);
+			}
+		});
+	}
+	for (int i = 0; i < count; ++i) {
+		auto const & offset = offsets[i];
 		Cell newcell = cell + Cell(offset.X, offset.Y);
-		if (!In_Radar(newcell)) continue;
-		Cell const * ptr2 = &OcclusionOffset[offset.SourceIndex];
 #else
 	while (count--) {
 		Cell newcell;
@@ -909,6 +939,10 @@ void MapClass::RevealArea1(Coord * xcoord, int sightrange, HouseClass * house, b
 		if (Distance(newcell, cell) > sightrange) continue;
 #endif
 
+#ifdef RA2_MODERN_BUILD
+		CellClass * cellptr = parallel ? visible[i] : visible_cell(newcell, offset);
+		if (!cellptr) continue;
+#else
 		CellClass * cellptr = &(*this)[newcell];
 		if (byheight && Rule->IsRevealByHeight) {
 			Cell offcell;
@@ -916,6 +950,7 @@ void MapClass::RevealArea1(Coord * xcoord, int sightrange, HouseClass * house, b
 			offcell.Y = newcell.Y - hoffset.Y;
 			if (Map[*ptr2 + offcell].Height > cell_height + 3) continue;
 		}
+#endif
 
 		int cx = cellptr->CellID.X;
 		int cy = cellptr->CellID.Y;
@@ -961,9 +996,6 @@ void MapClass::RevealArea1(Coord * xcoord, int sightrange, HouseClass * house, b
 		}
 #endif
 	}
-#ifdef RA2_MODERN_BUILD
-	if (!outer_only) RecentSightOrigin = coord.As_Cell();
-#endif
 	RevealArea3(coord, 0, sightrange + 3, 0);
 }
 
@@ -1124,11 +1156,10 @@ static bool Sight_Plane_Can_Dispatch(Cell const & center, int reach, bool force)
 	return true;
 }
 
-static bool Parallel_Sight_Plane(Coord const & coord, Cell const & center, int reach, int count)
+static bool Parallel_Sight_Plane(SightPassHistory & history, Cell const & origin, Cell const & center, int reach, int count)
 {
-	Cell const origin = coord.As_Cell();
-	Cell const previous = RecentSightOrigin;
-	RecentSightOrigin = origin;
+	Cell const previous = history.Origin;
+	history.Origin = origin;
 	if (count < MapClass::RadiusCount[10] || !MTWorldOpt::Is_Parallel_Sight_Enabled() || MTRuntime::In_Parallel_Region()) return false;
 	int const workers = MTRuntime::Worker_Count();
 	if (workers <= 1) return false;
@@ -1139,7 +1170,9 @@ static bool Parallel_Sight_Plane(Coord const & coord, Cell const & center, int r
 		if (workers > 4 || Map.PlayRect.Width < 128 || Map.PlayRect.Height < 128) return false;
 		if (abs(origin.X - previous.X) <= reach * 2 && abs(origin.Y - previous.Y) <= reach * 2) return false;
 	}
-	return Sight_Plane_Can_Dispatch(center, reach, force);
+	if (!Sight_Plane_Can_Dispatch(center, reach, force)) return false;
+	++history.Dispatches;
+	return true;
 }
 
 #endif
@@ -1165,7 +1198,7 @@ void MapClass::RevealArea3(Coord const & coord, int height, int radius, int skip
 		}
 #ifdef RA2_MODERN_BUILD
 		char shadows[ARRAY_SIZE(Unsorted::CellSpreadTable)];
-		bool const parallel = Parallel_Sight_Plane(coord, center, reach, radius);
+		bool const parallel = Parallel_Sight_Plane(ShadowHistory, coord.As_Cell(), center, reach, radius);
 		if (parallel) {
 			MTRuntime::Parallel_For(radius, 64, [&](int begin, int end, int) {
 				for (int i = begin; i < end; ++i) {
@@ -6082,11 +6115,27 @@ Cell MapClass::Pick_Random_Location(void) const
 	return(Cell(x, y));
 }
 
+#ifdef RA2_MODERN_BUILD
+HouseClass * Find_House_By_Heap_ID(int id)
+{
+	if (id >= 0 && id < Houses.Count() && Houses[id] && Houses[id]->HeapID == id) return Houses[id];
+	for (int i = 0; i < Houses.Count(); ++i) {
+		auto * house = Houses[i];
+		if (house && house->HeapID == id) return house;
+	}
+	return nullptr;
+}
+
+#endif
 // FUNCTION: GAMEMD 0x00577AB0
 void MapClass::Reshroud(HouseClass * house)
 {
 	if (house != NULL) {
+#ifdef RA2_MODERN_BUILD
+		if (auto * owner = Find_House_By_Heap_ID(house->HeapID)) owner->MapIsClear = false;
+#else
 		Houses[house->HeapID]->MapIsClear = false;
+#endif
 	}
 
 	if (house == PlayerPtr || house == NULL) {
@@ -6120,7 +6169,11 @@ void MapClass::Reshroud(HouseClass * house)
 void MapClass::Shroud_The_Map(HouseClass * house)
 {
 	if (house != NULL) {
+#ifdef RA2_MODERN_BUILD
+		if (auto * owner = Find_House_By_Heap_ID(house->HeapID)) owner->MapIsClear = false;
+#else
 		Houses[house->HeapID]->MapIsClear = false;
+#endif
 	}
 
 	if (house == PlayerPtr || house == NULL) {
@@ -6151,7 +6204,11 @@ void MapClass::Shroud_The_Map(HouseClass * house)
 void MapClass::Reshroud_Map(HouseClass * house)
 {
 	if (house != NULL) {
+#ifdef RA2_MODERN_BUILD
+		if (auto * owner = Find_House_By_Heap_ID(house->HeapID)) owner->MapIsClear = false;
+#else
 		Houses[house->HeapID]->MapIsClear = false;
+#endif
 	}
 
 	if (house == PlayerPtr || house == NULL) {
@@ -6186,7 +6243,11 @@ void MapClass::Reshroud_Map(HouseClass * house)
 void MapClass::Reveal(HouseClass * house)
 {
 	if (house != NULL) {
+#ifdef RA2_MODERN_BUILD
+		if (auto * owner = Find_House_By_Heap_ID(house->HeapID)) owner->MapIsClear = true;
+#else
 		Houses[house->HeapID]->MapIsClear = true;
+#endif
 	}
 
 	if (house == PlayerPtr || house == NULL) {
@@ -6240,7 +6301,11 @@ void MapClass::Reveal(HouseClass * house)
 void MapClass::Reveal_The_Map(HouseClass * house)
 {
 	if (house != NULL) {
+#ifdef RA2_MODERN_BUILD
+		if (auto * owner = Find_House_By_Heap_ID(house->HeapID)) owner->MapIsClear = true;
+#else
 		Houses[house->HeapID]->MapIsClear = true;
+#endif
 	}
 
 	if (house == PlayerPtr || house == NULL) {

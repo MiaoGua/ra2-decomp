@@ -3,16 +3,20 @@
 
 #ifdef RA2_MODERN_BUILD
 
+#include "rtti.hh"
+
 #include <cmath>
 #include <cstdint>
 
+class FacingClass;
 class INIClass;
 class ObjectClass;
 
 class MTInterp {
 public:
 	struct Pose {
-		int Type{}, HeapID{}, UniqueID{};
+		RTTIType Type{};
+		int UniqueID{};
 		int X{}, Y{}, Z{}, Height{}, Layer{}, Health{1};
 		std::uint16_t Primary{}, Secondary{};
 		bool OnBridge{}, InLimbo{}, Sinking{}, Falling{}, WarpingIn{}, WarpingOut{};
@@ -29,6 +33,7 @@ public:
 	static void Capture_Previous(void);
 	static void Capture_Current(void);
 	static bool Is_Subframe_Render(void);
+	static bool Painted_Facing(FacingClass const & facing, std::uint16_t & heading);
 	static bool Painted_Offset(ObjectClass const & object, int & dx, int & dy);
 	static void Begin_Subframe_Render(float alpha);
 	static void End_Subframe_Render(void);
@@ -64,10 +69,11 @@ public:
 
 	static Pose Interpolate(Pose const * prev, Pose const & curr, float alpha)
 	{
-		if (!prev || prev->Type != curr.Type || prev->HeapID != curr.HeapID ||
+		if (!prev || prev->Type != curr.Type ||
 			prev->UniqueID != curr.UniqueID || prev->Layer != curr.Layer ||
-			prev->OnBridge != curr.OnBridge || prev->InLimbo != curr.InLimbo ||
-			prev->Health <= 0 || curr.Health <= 0 || prev->Sinking || curr.Sinking ||
+			prev->OnBridge != curr.OnBridge || prev->InLimbo || curr.InLimbo ||
+			(curr.Type != RTTI_BULLET && (prev->Health <= 0 || curr.Health <= 0)) ||
+			prev->Sinking || curr.Sinking ||
 			prev->Falling || curr.Falling || prev->WarpingIn || curr.WarpingIn ||
 			prev->WarpingOut || curr.WarpingOut || !(alpha < 1.0f)) {
 			return curr;

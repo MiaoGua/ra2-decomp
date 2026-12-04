@@ -751,6 +751,7 @@ void Tactical::Render_Terrain(Rect const & xpanrect, Rect const & ypanrect, bool
 
 #ifdef RA2_MODERN_BUILD
 extern DynamicVectorClass<RadBeam *> RadBeamArray;
+HouseClass * Find_House_By_Heap_ID(int id);
 
 namespace {
 class ScopedDrawState {
@@ -760,7 +761,7 @@ class ScopedDrawState {
 		int UniqueID;
 		int Z;
 		short SinkingOffset;
-		bool Down, Visible, Dirty, AnimHidden;
+		bool Down, Visible, Dirty;
 	};
 	inline static thread_local std::vector<State> Spare;
 	std::vector<State> Saved;
@@ -775,9 +776,8 @@ public:
 			ObjectClass *object = Objects[i];
 			RTTIType type = object->RTTI;
 			State state{object, type, object->ID, object->Position.Z, 0, object->IsDown,
-				object->IsVisible, object->IsToDisplay, false};
-			if (type == RTTI_ANIM) state.AnimHidden = static_cast<AnimClass *>(object)->Invisible;
-			if (type == RTTI_UNIT) state.SinkingOffset = static_cast<TechnoClass *>(object)->SinkingYOffset;
+				object->IsVisible, object->IsToDisplay};
+			if (object->Is_Techno()) state.SinkingOffset = static_cast<TechnoClass *>(object)->SinkingYOffset;
 			Saved.push_back(state);
 			// Aircraft shadow height setters must take the direct coordinate path.
 			if (type == RTTI_AIRCRAFT) object->IsDown = false;
@@ -798,9 +798,8 @@ public:
 			if (state.Type == RTTI_AIRCRAFT) {
 				object->Position.Z = state.Z;
 				object->IsDown = state.Down;
-			} else if (state.Type == RTTI_ANIM) {
-				static_cast<AnimClass *>(object)->Invisible = state.AnimHidden;
-			} else if (state.Type == RTTI_UNIT) {
+			}
+			if (object->Is_Techno()) {
 				static_cast<TechnoClass *>(object)->SinkingYOffset = state.SinkingOffset;
 			}
 		}
@@ -808,6 +807,14 @@ public:
 		Saved.swap(Spare);
 	}
 };
+
+void Advance_Radial_Pulse(int &pulse, int &direction)
+{
+	if (MTInterp::Is_Subframe_Render()) return;
+	pulse += direction * 10;
+	if (pulse >= 100) direction = -1;
+	else if (pulse <= 0) direction = 1;
+}
 
 void Draw_Subframe_Effects()
 {
@@ -1166,7 +1173,11 @@ void Tactical::DrawTimer(int index, ColorScheme * scheme, int time, wchar_t cons
 
 	ColorScheme * flash = scheme;
 	if (time == 0 && flashtime && flashstate) {
+#ifdef RA2_MODERN_BUILD
+		if (!MTInterp::Is_Subframe_Render() && *flashtime <= AudioGetTime()) {
+#else
 		if (*flashtime <= AudioGetTime()) {
+#endif
 			*flashtime = AudioGetTime() + 1000;
 			*flashstate = !*flashstate;
 		}
@@ -3333,9 +3344,13 @@ void Tactical::Draw_Radial_Indicators(void)
 			static RGBClass black(0, 0, 0);
 			static int pulse = 0;
 			static int direction = 1;
+#ifdef RA2_MODERN_BUILD
+			Advance_Radial_Pulse(pulse, direction);
+#else
 			pulse += direction * 10;
 			if (pulse >= 100) direction = -1;
 			else if (pulse <= 0) direction = 1;
+#endif
 			RGBClass color = pending->House->RemapColorRGB;
 			color.Adjust(pulse, black);
 			int range = pending->GetRadialIndicatorRange();
@@ -3369,12 +3384,22 @@ void Tactical::Draw_Radial_Indicators(void)
 			static RGBClass black(0, 0, 0);
 			static int pulse = 0;
 			static int direction = 1;
+#ifdef RA2_MODERN_BUILD
+			HouseClass * house = PlayerPtr ? Find_House_By_Heap_ID(PlayerPtr->HeapID) : nullptr;
+			if (!house) return;
+			Advance_Radial_Pulse(pulse, direction);
+#else
 			pulse += direction * 10;
 			if (pulse >= 100) direction = -1;
 			else if (pulse <= 0) direction = 1;
+#endif
 			int shade = pulse;
 			int step = direction;
+#ifdef RA2_MODERN_BUILD
+			RGBClass color = house->RemapColorRGB;
+#else
 			RGBClass color = Houses[PlayerPtr->HeapID]->RemapColorRGB;
+#endif
 			RGBClass faded;
 			if (type->LineMultiplier > 0) {
 				for (int line = 0; line <= type->LineMultiplier * range; ++line) {

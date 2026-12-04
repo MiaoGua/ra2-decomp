@@ -27,6 +27,7 @@
 #include <vector>
 
 namespace Unsorted { extern Cell CellSpreadTable[]; }
+void Get_Sight_Dispatches_For_Test(unsigned & reveal, unsigned & shadow);
 
 namespace {
 
@@ -269,6 +270,30 @@ bool Compare_Sight(std::vector<CellClass *> const & cells, Coord origin, int rad
 		TacticalMap->CellRedraw, TacticalMap->CellRedraw + TacticalMap->CellRedrawCount);
 }
 
+bool Check_Displaced_Sight()
+{
+	Map.Set_Map_Dimensions(Rect(0, 0, 128, 128), true, 0, false);
+	std::vector<CellClass *> cells;
+	for (int i = 0; i < Map.Array.Length(); ++i) if (Map.Array[i]) cells.push_back(Map.Array[i]);
+	cells.push_back(&InvalidCell);
+	Rule->IsRevealByHeight = true;
+	unsigned reveal, shadow;
+	Get_Sight_Dispatches_For_Test(reveal, shadow);
+	auto compare = [&](Cell const & origin, unsigned expected) {
+		unsigned const before_reveal = reveal, before_shadow = shadow;
+		if (!Compare_Sight(cells, Coord(origin), 10, false, true, Reveal::Sight)) return false;
+		Get_Sight_Dispatches_For_Test(reveal, shadow);
+		if (reveal - before_reveal != expected || shadow - before_shadow != expected) {
+			std::fprintf(stderr, "sight at (%d,%d): expected %u dispatch per pass, got reveal=%u shadow=%u\n",
+				origin.X, origin.Y, expected, reveal - before_reveal, shadow - before_shadow);
+			return false;
+		}
+		return true;
+	};
+	Cell const distant(175, 124);
+	return compare(Cell(124, 124), 1) && compare(distant, 1) && compare(distant, 0);
+}
+
 bool Check_Sight()
 {
 	Tactical tactical;
@@ -303,7 +328,39 @@ bool Check_Sight()
 		}
 	}
 	MTRuntime::Set_Force_Parallel_For_Test(false);
-	return true;
+	return Check_Displaced_Sight();
+}
+
+bool Check_Shroud_Houses()
+{
+	TestObject<HouseClass> owner;
+	PlayerPtr->HeapID = static_cast<HousesType>(7);
+	PlayerPtr->MapIsClear = false;
+	Houses.Add(PlayerPtr);
+	Houses.Add(nullptr);
+	Houses.Add(owner.Value);
+	bool ok = true;
+	for (int id : {0, 1, 2, 91}) {
+		owner.Value->HeapID = static_cast<HousesType>(id);
+		owner.Value->MapIsClear = false;
+		Map.Reveal(owner.Value);
+		ok &= owner.Value->MapIsClear;
+		Map.Reshroud(owner.Value);
+		ok &= !owner.Value->MapIsClear;
+		Map.Reveal_The_Map(owner.Value);
+		ok &= owner.Value->MapIsClear;
+		Map.Shroud_The_Map(owner.Value);
+		ok &= !owner.Value->MapIsClear;
+		owner.Value->MapIsClear = true;
+		Map.Reshroud_Map(owner.Value);
+		ok &= !owner.Value->MapIsClear;
+	}
+	Houses.Delete(owner.Value);
+	owner.Value->HeapID = static_cast<HousesType>(0);
+	Map.Reveal(owner.Value);
+	ok &= !owner.Value->MapIsClear && !PlayerPtr->MapIsClear;
+	Houses.Clear();
+	return ok;
 }
 }
 
@@ -322,10 +379,11 @@ int main(int argc, char ** argv)
 	bool const sleeping = Check_Terrain(false);
 	bool const verified = Check_Terrain(true);
 	bool const sight = Check_Sight();
+	bool const houses = Check_Shroud_Houses();
 	MTRuntime::Shutdown();
 	Scen = nullptr;
 	PlayerPtr = nullptr;
 	Rule = nullptr;
-	std::printf("settings=%d terrain=%d shadow=%d sight=%d\n", settings, sleeping, verified, sight);
-	return settings && sleeping && verified && sight ? 0 : 1;
+	std::printf("settings=%d terrain=%d shadow=%d sight=%d houses=%d\n", settings, sleeping, verified, sight, houses);
+	return settings && sleeping && verified && sight && houses ? 0 : 1;
 }

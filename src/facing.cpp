@@ -5,6 +5,9 @@
 
 #include "always.h"
 #include "facing.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_interp.h"
+#endif
 #include <math.h>
 
 // SYNTHETIC: GAMEMD 0x004C81D0 SYMBOL
@@ -726,6 +729,14 @@ bool FacingClass::Set(DirType const & facing)
 // FUNCTION: GAMEMD 0x004C93D0
 DirType FacingClass::Current(void) const
 {
+#ifdef RA2_MODERN_BUILD
+	std::uint16_t heading;
+	if (MTInterp::Painted_Facing(*this, heading)) {
+		DirType dir;
+		dir.Raw = heading;
+		return dir;
+	}
+#endif
 	if (Is_Rotating()) {
 		short diff = Turn_Arc();
 		short rot = abs(diff) / ROT.Facing;

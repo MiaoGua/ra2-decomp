@@ -64,10 +64,9 @@ void Check(bool ok, char const *condition, int line)
 
 uint32_t Reference(uint16_t value)
 {
-	unsigned red = value >> 11, green = (value >> 5) & 63, blue = value & 31;
-	red = red * 8 + red / 4;
-	green = green * 4 + green / 16;
-	blue = blue * 8 + blue / 4;
+	unsigned red = ((value >> 11) * 255u + 15u) / 31u;
+	unsigned green = (((value >> 5) & 63u) * 255u + 31u) / 63u;
+	unsigned blue = ((value & 31u) * 255u + 15u) / 31u;
 	return 0xff000000u | (red << 16) | (green << 8) | blue;
 }
 
@@ -153,12 +152,13 @@ void Test_GPU_Surface(GPURender & gpu, ID3D11Device * device, ID3D11DeviceContex
 {
 	constexpr int width = 256, height = 256, stride = width + 7;
 	std::vector<uint16_t> packed(stride * height);
+	std::vector<uint32_t> expected(width * height);
 	auto * top = packed.data() + stride * (height - 1);
 	for (int y = 0; y < height; ++y) for (int x = 0; x < width; ++x) {
-		top[x - y * stride] = static_cast<uint16_t>((y * width + x) * 40503u + 17u);
+		auto color = static_cast<uint16_t>((y * width + x) * 40503u + 17u);
+		top[x - y * stride] = color;
+		expected[y * width + x] = Reference(color);
 	}
-	std::vector<uint32_t> expected(width * height);
-	Convert_RGB565(top, -stride * 2, expected.data(), width * 4, width, height);
 	OffscreenTarget target(device, width, height, DXGI_FORMAT_B8G8R8A8_UNORM);
 	CHECK(gpu.Upload_Surface(top, -stride * 2, width, height));
 	CHECK(gpu.Draw_Surface(target.View.Get()));
@@ -277,11 +277,11 @@ bool Test_GPU()
 	CHECK(!GPURender::Is_Enabled());
 	GPURender::Set_Enabled(true);
 
-	auto library = LoadLibraryW(L"d3d11.dll");
+	auto library = LoadLibraryExW(L"d3d11.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
 	CHECK(library);
 	auto create = reinterpret_cast<decltype(&D3D11CreateDevice)>(GetProcAddress(library, "D3D11CreateDevice"));
 	CHECK(create);
-	bool verified = false, hardware = false;
+	bool warp = false, hardware = false;
 	for (auto driver : {D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP}) {
 		ComPtr<ID3D11Device> device;
 		ComPtr<ID3D11DeviceContext> context;
@@ -294,11 +294,11 @@ bool Test_GPU()
 		Test_GPU_Sprites(gpu, device.Get(), context.Get());
 		std::printf("PASS D3D11 %s: 65536 colors, cursor overrides, indexed atlas, house/light LUTs, tint, shadow, scissor and depth on both targets\n",
 			driver == D3D_DRIVER_TYPE_HARDWARE ? "hardware" : "WARP");
-		verified = true;
 		if (driver == D3D_DRIVER_TYPE_HARDWARE) hardware = true;
+		if (driver == D3D_DRIVER_TYPE_WARP) warp = true;
 	}
 	FreeLibrary(library);
-	CHECK(verified);
+	CHECK(warp);
 	return hardware;
 }
 

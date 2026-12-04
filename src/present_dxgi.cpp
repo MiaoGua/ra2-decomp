@@ -96,17 +96,6 @@ bool Fits_Surface(int width, int height, int pitch, int bytes_per_pixel)
 	return stride >= row && stride * (height - 1) + row <= PTRDIFF_MAX;
 }
 
-HMODULE Load_System_Library(char const * name)
-{
-	char path[MAX_PATH];
-	UINT length = GetSystemDirectoryA(path, MAX_PATH);
-	size_t suffix = strlen(name) + 1;
-	if (!length || length >= MAX_PATH || length + 1 + suffix > MAX_PATH) return nullptr;
-	path[length] = '\\';
-	memcpy(path + length + 1, name, suffix);
-	return LoadLibraryA(path);
-}
-
 bool Open_Adapter(HMODULE dxgi, ComPtr<IDXGIFactory1> & factory, ComPtr<IDXGIAdapter1> & adapter)
 {
 	if (!dxgi) return false;
@@ -145,8 +134,8 @@ struct DxgiOutput {
 
 	bool Open(HWND window, int width, int height)
 	{
-		DXGI = Load_System_Library("dxgi.dll");
-		D3D11 = Load_System_Library("d3d11.dll");
+		DXGI = LoadLibraryExW(L"dxgi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+		D3D11 = LoadLibraryExW(L"d3d11.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
 		ComPtr<IDXGIFactory1> factory;
 		if (!D3D11 || !Open_Adapter(DXGI, factory, Adapter)) return false;
 		auto create = reinterpret_cast<decltype(&D3D11CreateDevice)>(GetProcAddress(D3D11, "D3D11CreateDevice"));
@@ -433,6 +422,8 @@ void Convert_Rows(void const * src, int src_pitch, void * dst, int dst_pitch,
 	int left, int right, int top, int bottom)
 {
 	const __m128i mask5 = _mm_set1_epi16(31), mask6 = _mm_set1_epi16(63);
+	const __m128i scale5 = _mm_set1_epi16(527), scale6 = _mm_set1_epi16(259);
+	const __m128i round5 = _mm_set1_epi16(23), round6 = _mm_set1_epi16(33);
 	for (int y = top; y < bottom; ++y) {
 		auto in = static_cast<uint8_t const *>(src) + ptrdiff_t(y) * src_pitch;
 		auto out = static_cast<uint8_t *>(dst) + ptrdiff_t(y) * dst_pitch;
@@ -442,9 +433,9 @@ void Convert_Rows(void const * src, int src_pitch, void * dst, int dst_pitch,
 			__m128i r = _mm_srli_epi16(p, 11);
 			__m128i g = _mm_and_si128(_mm_srli_epi16(p, 5), mask6);
 			__m128i b = _mm_and_si128(p, mask5);
-			r = _mm_or_si128(_mm_slli_epi16(r, 3), _mm_srli_epi16(r, 2));
-			g = _mm_or_si128(_mm_slli_epi16(g, 2), _mm_srli_epi16(g, 4));
-			b = _mm_or_si128(_mm_slli_epi16(b, 3), _mm_srli_epi16(b, 2));
+			r = _mm_srli_epi16(_mm_add_epi16(_mm_mullo_epi16(r, scale5), round5), 6);
+			g = _mm_srli_epi16(_mm_add_epi16(_mm_mullo_epi16(g, scale6), round6), 6);
+			b = _mm_srli_epi16(_mm_add_epi16(_mm_mullo_epi16(b, scale5), round5), 6);
 			__m128i bg = _mm_or_si128(b, _mm_slli_epi16(g, 8));
 			__m128i ra = _mm_or_si128(r, _mm_set1_epi16(-256));
 			_mm_storeu_si128(reinterpret_cast<__m128i *>(out + x * 4), _mm_unpacklo_epi16(bg, ra));
@@ -609,7 +600,7 @@ uint64_t Video_Memory()
 {
 	uint64_t bytes = Adapter_Memory(Output.Adapter.Get());
 	if (!bytes && !Output.Adapter) {
-		HMODULE dxgi = Load_System_Library("dxgi.dll");
+		HMODULE dxgi = LoadLibraryExW(L"dxgi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
 		if (dxgi) {
 			{
 				ComPtr<IDXGIFactory1> factory;

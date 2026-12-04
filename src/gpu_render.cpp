@@ -32,7 +32,7 @@ Texture2D<uint> previous565 : register(t4);
 
 float4 expand565(uint p) {
 	uint3 c = uint3(p >> 11, (p >> 5) & 63, p & 31);
-	c = (c << uint3(3,2,3)) | (c >> uint3(2,4,2));
+	c = (c * 255u + uint3(15,31,15)) / uint3(31,63,31);
 	return float4(c,255) / 255.0;
 }
 
@@ -103,7 +103,7 @@ float4 spritePSBGRA(Sprite s) : SV_Target {
 )hlsl";
 
 struct Compiler {
-	HMODULE Library = LoadLibraryW(L"d3dcompiler_47.dll");
+	HMODULE Library = LoadLibraryExW(L"d3dcompiler_47.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
 	decltype(&D3DCompile) Compile = Library ?
 		reinterpret_cast<decltype(&D3DCompile)>(GetProcAddress(Library, "D3DCompile")) : nullptr;
 
