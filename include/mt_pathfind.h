@@ -133,6 +133,7 @@ struct AStarMTContext {
 	unsigned int GraphLevels{0};
 	bool RecordThreats{false};
 	bool UsedInvalidCell{false};
+	bool LimitSpeculativeCells{false};
 
 	AStarMTContext(void);
 
@@ -148,6 +149,7 @@ struct AStarMTContext {
 };
 
 MTCellSnapshot Capture_MT_Cell_Snapshot(CellClass const * cell, FootClass const * ignore_foot);
+bool MT_Drive_Reaches_Start_Of_Move(FootClass * foot);
 
 // Speculative parallel A* batch scheduler with exact dependency validation on consumption.
 class MTPathfinder
@@ -185,13 +187,21 @@ public:
 		AStarClass::ObstacleAvoidanceType avoidance,
 		PathStruct *& out_path);
 
+	static bool Try_Wavefront_Path(
+		FootClass * foot, Cell const & source, Cell const & dest, FacingType * final_moves, int maxlen,
+		int path_offset, AStarClass::ObstacleAvoidanceType avoidance, PathStruct *& out_path);
+
 	// Returns false when a worker caller must defer the batch or the map is unavailable.
 	static bool Execute_Parallel_Batch_For_Test(std::vector<RawBatchRequest> & requests, void (*before_dispatch)() = nullptr);
 	static void Set_Test_Locomotor_Implementation(ILocomotion const * example);
 
 	static std::uint64_t Stat_Precomputed_Count(void);
+	static std::uint64_t Stat_Direct_Dispatch_Count(void);
+	static std::uint64_t Stat_Direct_Count(void);
+	static std::uint64_t Stat_Unused_Count(void);
 	static std::uint64_t Stat_Cache_Hit_Count(void);
 	static std::uint64_t Stat_Invalidated_Count(void);
+	static std::uint64_t Stat_Budget_Deferred_Count(void);
 	static void Reset_Stats(void);
 };
 

@@ -98,13 +98,47 @@ static Cell Follow_Path2(Cell const & cell, int count, FacingType const * path)
 
 
 #ifdef RA2_MODERN_BUILD
+AStarClass::RegularOpenNode * AStarClass::Take_Next_Open_Node(RegularOpenNode * candidate)
+{
+	int & count = RegularQueue->ActiveCount;
+	if (count == 0) return candidate;
+	RegularOpenNode ** heap = RegularQueue->Heap;
+	RegularOpenNode * root = heap[1];
+	if (candidate != nullptr) {
+		if (candidate->Score < root->Score) return candidate;
+	} else {
+		candidate = heap[count--];
+		if (count == 0) return root;
+	}
+
+	// Move each winning child up once. A tie keeps the incumbent, then the left child.
+	int index = 1;
+	for (int left = 2; left <= count; left = index * 2) {
+		int best = index;
+		RegularOpenNode * winner = candidate;
+		if (heap[left]->Score < winner->Score) {
+			best = left;
+			winner = heap[left];
+		}
+		if (left < count && heap[left + 1]->Score < winner->Score) {
+			best = left + 1;
+			winner = heap[best];
+		}
+		if (best == index) break;
+		heap[index] = winner;
+		index = best;
+	}
+	heap[index] = candidate;
+	return root;
+}
+
 bool AStarClass::Is_Cell_Predicted_Path(CellClass const * cell) const
 {
 	if (cell == NULL) {
 		return(false);
 	}
 	bool const base = (cell->IsPredictedPath != 0);
-	if (MTContext != NULL) {
+	if (MTContext != NULL && !MTContext->ToggledPredictedCells.empty()) {
 		return(base != MTContext->Is_Predicted_Toggled(cell));
 	}
 	return(base);
@@ -467,6 +501,20 @@ PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, F
 
 			bool base_level = !neighbor_cell->IsUnderBridge || abs(CurrentCellHeight - neighbor_cell->Height) <= 1;
 
+#ifdef RA2_MODERN_BUILD
+			int & visited = (base_level ? RegularVisited : RegularBridgeVisited)[node_index];
+			float & best_cost = (base_level ? RegularMovementCosts : RegularBridgeMovementCosts)[node_index];
+			if (visited == UniqueID && (working_node->MovementCost + 1.009) > best_cost) {
+				continue;
+			}
+			short subzone_id = 0;
+			if (with_hs) {
+				subzone_id = Map.CellSubzones[Map.Get_Cell_Zone_Index(neighbor_id)].SubzoneID[SUBZONE_FINE];
+				if (fine_final_ids[subzone_id] != UniqueID && base_level && !neighbor_cell->AdjacentObjectCount) {
+					continue;
+				}
+			}
+#else
 			CellSubzoneStruct * subzone = &Map.CellSubzones[Map.Get_Cell_Zone_Index(neighbor_id)];
 			short subzone_id = subzone->SubzoneID[SUBZONE_FINE];
 			if (fine_final_ids[subzone_id] != UniqueID && base_level && !neighbor_cell->AdjacentObjectCount && with_hs) {
@@ -480,6 +528,7 @@ PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, F
 			if (!base_level && Is_Visited(0, false, node_index) && (working_node->MovementCost + 1.009) > RegularBridgeMovementCosts[node_index]) {
 				continue;
 			}
+#endif
 			MoveType move = foot->Can_Enter_Cell(neighbor_cell, face, CurrentCellHeight, *working_from, UseLocomotorEnterCheck);
 			if (is_train && move < MOVE_NO) {
 				move = MOVE_OK;
@@ -496,7 +545,11 @@ PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, F
 			}
 
 			if (move < MOVE_NO) {
+#ifdef RA2_MODERN_BUILD
+				if (visited == UniqueID) {
+#else
 				if (Is_Visited(0, base_level, node_index)) {
+#endif
 					continue;
 				}
 #ifdef RA2_MODERN_BUILD
@@ -517,6 +570,10 @@ PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, F
 					}
 				}
 
+#ifdef RA2_MODERN_BUILD
+				visited = UniqueID;
+				best_cost = new_node->MovementCost;
+#else
 				if (base_level) {
 					RegularVisited[node_index] = UniqueID;
 					RegularMovementCosts[node_index] = new_node->MovementCost;
@@ -524,6 +581,7 @@ PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, F
 					RegularBridgeVisited[node_index] = UniqueID;
 					RegularBridgeMovementCosts[node_index] = new_node->MovementCost;
 				}
+#endif
 #ifdef RA2_MODERN_BUILD
 				if (with_hs && (HierNodeIndex + 1) < HierSubzonePathCount[SUBZONE_FINE] && subzone_id == HierSubzonePath[SUBZONE_FINE][HierNodeIndex + 1]) {
 #else
@@ -539,11 +597,15 @@ PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, F
 			}
 		}
 
+#ifdef RA2_MODERN_BUILD
+		working_node = Take_Next_Open_Node(temp_node);
+#else
 		if (temp_node) {
 			working_node = RegularQueue->Replace_Root(*temp_node);
 		} else {
 			working_node = RegularQueue->Extract_Min();
 		}
+#endif
 
 		if (working_node) {
 			CurrentCellHeight = working_node->Node->CellHeight;
@@ -643,9 +705,14 @@ void AStarClass::Clear(void)
 	int i;
 	RegularNodes->ActiveCount = 0;
 	RegularOpenNodes->ActiveCount = 0;
+#ifdef RA2_MODERN_BUILD
+	RegularQueue->ActiveCount = 0;
+	HierQueue->ActiveCount = 0;
+#else
 	RegularQueue->Clear();
 
 	HierQueue->Clear();
+#endif
 
 	UniqueID++;
 
@@ -1033,6 +1100,9 @@ void AStarClass::Apply_Path_Collision_Avoidance(FootClass * foot)
 				while (blocker->Path[index] != FACING_NONE && index < ARRAY_SIZE(blocker->Path)) {
 #endif
 					FacingType facing = blocker->Path[index];
+#ifdef RA2_MODERN_BUILD
+					if (MTContext != nullptr && facing == TUNNEL) MTContext->Record_Cell(&Map[blocker_cell]);
+#endif
 					blocker_cell = Next_Cell(blocker_cell, facing);
 #ifdef RA2_MODERN_BUILD
 					CellClass & bcell = Map[blocker_cell];
@@ -1643,7 +1713,11 @@ bool AStarClass::Find_Path_Hierarchical(Cell const & from, Cell const & to, MZon
 	bool avoid_threats = threat_avoidance > 0.00001;
 
 	for (int subzone_level = SUBZONE_COARSE; subzone_level >= SUBZONE_FINE; subzone_level--) {
+#ifdef RA2_MODERN_BUILD
+		HierQueue->ActiveCount = 0;
+#else
 		HierQueue->Clear();
+#endif
 
 		CellSubzoneStruct & start_cell_subzones = Map.CellSubzones[Map.Get_Cell_Zone_Index(from)];
 		int start_subzone = start_cell_subzones.SubzoneID[subzone_level];

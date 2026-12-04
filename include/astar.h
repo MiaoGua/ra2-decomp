@@ -188,6 +188,7 @@ class AStarClass
 		int HierSubzonePathCount[SUBZONE_COUNT];
 
 #ifdef RA2_MODERN_BUILD
+		RegularOpenNode * Take_Next_Open_Node(RegularOpenNode * candidate);
 		bool Is_Cell_Predicted_Path(CellClass const * cell) const;
 		ObjectClass * First_Cell_Occupier(CellClass const * cell, bool bridge) const;
 		ObjectClass * Next_Cell_Occupier(ObjectClass const * object) const;

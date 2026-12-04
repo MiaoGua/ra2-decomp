@@ -74,10 +74,12 @@ PathStruct * FootClass::Find_Path(Cell const & dest, FacingType * final_moves, i
 	if (maxlen <= 0) {
 		return(NULL);
 	}
-	if (MTPathfinder::Try_Consume_Cached_Path(this, source, dest, final_moves, maxlen, path_offset, (AStarClass::ObstacleAvoidanceType)avoidance, path)) {
+	Search.Set_Move_Buffer_Cap(maxlen);
+	auto const mode = static_cast<AStarClass::ObstacleAvoidanceType>(avoidance);
+	if (MTPathfinder::Try_Consume_Cached_Path(this, source, dest, final_moves, maxlen, path_offset, mode, path)
+		|| MTPathfinder::Try_Wavefront_Path(this, source, dest, final_moves, maxlen, path_offset, mode, path)) {
 		return(path);
 	}
-	Search.Set_Move_Buffer_Cap(maxlen);
 #endif
 	path = Search.Find_Path(source, dest, this, final_moves, -1, MZONE_NONE, (AStarClass::ObstacleAvoidanceType)avoidance);
 

@@ -56,6 +56,11 @@
 
 #include <algorithm>
 #include <atomic>
+#ifdef RA2_MODERN_BUILD
+#include <array>
+#include <barrier>
+#include <cfenv>
+#endif
 #include <cfloat>
 #include <chrono>
 #include <future>
@@ -802,6 +807,48 @@ public:
 	}
 };
 
+#ifdef RA2_MODERN_BUILD
+struct PathRoundingCheck {
+	inline static PathRoundingCheck * Active = nullptr;
+	std::thread::id Caller = std::this_thread::get_id();
+	std::promise<void> Arrived;
+	std::shared_future<void> Ready = Arrived.get_future().share();
+	std::atomic<int> WorkerSamples{0};
+	std::atomic<bool> Correct{true};
+	std::vector<std::fenv_t> Saved;
+
+	// One blocking task per participant makes each persistent worker visit the barrier exactly once.
+	void Set_Worker_Modes(bool restore)
+	{
+		int const count = MTRuntime::Worker_Count();
+		Saved.resize(count);
+		std::barrier rendezvous(count);
+		MTRuntime::Parallel_For(count, 1, [&](int, int, int worker) {
+			if (worker != 0) {
+				if (restore) {
+					if (std::fegetround() != FE_UPWARD) Correct = false;
+					if (std::fesetenv(&Saved[worker]) != 0) Correct = false;
+				} else {
+					if (std::fegetenv(&Saved[worker]) != 0 || std::fesetround(FE_UPWARD) != 0) Correct = false;
+				}
+			}
+			rendezvous.arrive_and_wait();
+		});
+	}
+
+	static void Before_Search()
+	{
+		if (!MTRuntime::In_Parallel_Region()) return;
+		if (std::fegetround() != FE_TOWARDZERO) Active->Correct = false;
+		if (std::this_thread::get_id() == Active->Caller) {
+			Active->Ready.wait_for(std::chrono::seconds(2));
+		} else if (Active->WorkerSamples.fetch_add(1) == 0) {
+			Active->Arrived.set_value();
+		}
+	}
+};
+#endif
+
 TestPath Serial_Test_Path(FootClass * foot, Cell source, Cell dest,
 	AStarClass::ObstacleAvoidanceType avoidance, int capacity = 2000)
 {
@@ -835,6 +882,134 @@ bool Check_Path_Query(FootClass * unit, Cell dest, int offset,
 	TEST_CHECK(MTPathfinder::Stat_Invalidated_Count() - invalidated == (expect_hit ? 0 : 1), "Unexpected invalidation count");
 	return true;
 }
+
+#ifdef RA2_MODERN_BUILD
+bool Test_Adaptive_Wavefront(std::vector<SyntheticPathUnit *> const & units, std::vector<Cell> const & valid_cells)
+{
+	std::array<SyntheticPathUnit *, 19> movers{};
+	int count = 0;
+	for (auto const & cell : valid_cells) {
+		if (cell.X % 8 != 0 || cell.Y % 5 != 0 || !Map.In_Local_Radar(cell - Cell(2, 2), true)
+			|| !Map.In_Local_Radar(cell + Cell(5, 2), true)) continue;
+		auto * mover = units[8 + count];
+		mover->PositionCoord = Coord(cell);
+		mover->LastPathingCell = cell;
+		mover->IsInPlayfield = true;
+		mover->CurrentMission = MISSION_MOVE;
+		mover->Assign_Destination(&Map[cell + Cell(3, 0)]);
+		mover->Mark(MARK_DOWN);
+		movers[count++] = mover;
+		if (count == static_cast<int>(movers.size())) break;
+	}
+	TEST_CHECK(count == static_cast<int>(movers.size()), "Enough independent routes exist to exceed the largest batch");
+	auto request = [](SyntheticPathUnit * mover) {
+		Cell const goal = mover->Get_Cell() + Cell(3, 0);
+		mover->Mark(MARK_UP);
+		auto const serial = Serial_Test_Path(mover, mover->Get_Cell(), goal, AStarClass::AVOIDANCE_NONE);
+		mover->Mark(MARK_DOWN);
+		return serial.Found && mover->Basic_Path(goal) && mover->CapturedPath == serial;
+	};
+	for (bool sparse : {false, true}) {
+		Logic.Clear();
+		if (sparse) {
+			for (int i = 0; i < 250; ++i) Logic.Add(nullptr);
+		}
+		for (int i = 0; i < count; ++i) {
+			if (sparse && (i == 3 || i == 4)) {
+				for (int gap = 0; gap < 15; ++gap) Logic.Add(nullptr);
+			}
+			Logic.Add(movers[i]);
+		}
+		for (int workers : {1, 4, 8}) {
+			MTRuntime::Configure(workers, false, true);
+			MTRuntime::Set_Force_Parallel_For_Test(workers == 1);
+			for (auto * mover : movers) {
+				mover->Path[0] = FACING_NONE;
+				mover->PathDelay = 0;
+			}
+			movers[1]->PathDelay = movers[2]->PathDelay = 1;
+			MTPathfinder::Reset_Stats();
+			MTPathfinder::Precompute_Tick_Paths(Logic);
+			int const target = std::clamp(workers * 2, 8, 16);
+			TEST_CHECK(request(movers[0]) && MTPathfinder::Stat_Direct_Count() == 1
+				&& MTPathfinder::Stat_Precomputed_Count() == target,
+				"Both dense and sparse Logic fill the worker-scaled batch on the first demand");
+
+			movers[1]->PathDelay = movers[2]->PathDelay = 0;
+			TEST_CHECK(request(movers[1]) && MTPathfinder::Stat_Direct_Count() == 2,
+				"A newly eligible requester refills an overlapping wavefront");
+			for (int i = 2; i < target + 2; ++i) {
+				Cell const goal = movers[i]->Get_Cell() + Cell(3, 0);
+				TEST_CHECK(Check_Path_Query(movers[i], goal, 0, AStarClass::AVOIDANCE_NONE, true),
+					"The refill and each retained prediction consume their exact serial paths");
+			}
+			for (int i = target + 2; i < count; ++i) {
+				TEST_CHECK(request(movers[i]), "Requests beyond the first batch match the serial path");
+			}
+			MTPathfinder::End_Tick();
+			TEST_CHECK(MTPathfinder::Stat_Unused_Count() == 0 && MTPathfinder::Stat_Invalidated_Count() == 0,
+				"No pending sparse or dense prediction was overwritten or recomputed unused");
+		}
+	}
+	Logic.Clear();
+	Logic.Add(movers[0]);
+	Logic.Add(movers[1]);
+	while (Logic.Count() < 256) Logic.Add(nullptr);
+	for (int i = 2; i < 5; ++i) Logic.Add(movers[i]);
+	for (auto * mover : movers) mover->Path[0] = FACING_NONE;
+	MTPathfinder::Reset_Stats();
+	MTPathfinder::Precompute_Tick_Paths(Logic);
+	TEST_CHECK(request(movers[0]) && request(movers[2]) && MTPathfinder::Stat_Direct_Count() == 2,
+		"An out-of-order demand can dispatch while an earlier cache slot is still live");
+	TEST_CHECK(Check_Path_Query(movers[1], movers[1]->Get_Cell() + Cell(3, 0), 0, AStarClass::AVOIDANCE_NONE, true),
+		"A candidate 256 slots later preserved the earlier pending result");
+	TEST_CHECK(request(movers[3]) && request(movers[4]), "Later demands return their own serial paths");
+	MTPathfinder::End_Tick();
+	TEST_CHECK(MTPathfinder::Stat_Unused_Count() == 0, "An overlapping cache slot discarded no pending result");
+
+	Logic.Clear();
+	for (int i = 0; i < 3; ++i) Logic.Add(movers[i]);
+	TEST_CHECK(valid_cells.size() > 1024, "The fixture covers more playable cells than the speculative dependency budget");
+	static std::vector<Cell> const * budget_cells;
+	static std::atomic<bool> started_speculative;
+	static std::atomic<bool> finished_speculative;
+	static std::atomic<bool> finished_direct;
+	budget_cells = &valid_cells;
+	movers[1]->BeforeSearch = []() {
+		auto * ctx = AStarMTContext::Current();
+		if (ctx == nullptr || !MTRuntime::In_Parallel_Region()) return;
+		if (ctx->Recorded != nullptr) started_speculative = true;
+		for (auto const & cell : *budget_cells) ctx->Record_Cell(&Map[cell]);
+		if (ctx->Recorded != nullptr) finished_speculative = true;
+		else finished_direct = true;
+	};
+	for (bool refill : {false, true}) {
+		started_speculative = finished_speculative = finished_direct = false;
+		for (int i = 0; i < 3; ++i) movers[i]->Path[0] = FACING_NONE;
+		movers[2]->PathDelay = 1;
+		MTPathfinder::Reset_Stats();
+		MTPathfinder::Precompute_Tick_Paths(Logic);
+		TEST_CHECK(request(movers[0]) && MTPathfinder::Stat_Precomputed_Count() == 2
+			&& started_speculative && !finished_speculative && MTPathfinder::Stat_Budget_Deferred_Count() == 0,
+			"The over-budget speculative search stops before the actual demand");
+		if (refill) movers[2]->PathDelay = 0;
+		TEST_CHECK(request(movers[1]) && finished_direct == refill && MTPathfinder::Stat_Direct_Count() == (refill ? 2 : 1)
+			&& MTPathfinder::Stat_Budget_Deferred_Count() == 1 && MTPathfinder::Stat_Invalidated_Count() == 0
+			&& MTPathfinder::Stat_Cache_Hit_Count() == 0,
+			"Both serial and direct demand return the complete path and count one budget deferral");
+		if (refill) {
+			TEST_CHECK(Check_Path_Query(movers[2], movers[2]->Get_Cell() + Cell(3, 0), 0, AStarClass::AVOIDANCE_NONE, true),
+				"The refill still records and consumes an independent follower after the budget abort");
+		}
+		MTPathfinder::End_Tick();
+	}
+	movers[1]->BeforeSearch = nullptr;
+	budget_cells = nullptr;
+	for (auto * mover : movers) mover->Mark(MARK_UP);
+	Logic.Clear();
+	return true;
+}
+#endif
 
 // Verifies 1 vs 4 vs 8 thread A* bit-exactness, overlay isolation, and dependency invalidation.
 bool Test_Multithreaded_Pathfinding_Determinism(void)
@@ -966,6 +1141,10 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	}
 	Search.Reset();
 
+#ifdef RA2_MODERN_BUILD
+	std::fenv_t previous_rounding;
+	TEST_CHECK(std::fegetenv(&previous_rounding) == 0 && std::fesetround(FE_TOWARDZERO) == 0, "Set serial oracle to game rounding");
+#endif
 	std::vector<MTPathfinder::RawBatchRequest> serial_reqs(static_cast<std::size_t>(num_queries));
 	for (int q = 0; q < num_queries; ++q) {
 		SyntheticPathUnit * u = units[static_cast<std::size_t>(q)];
@@ -1018,6 +1197,11 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 			batch[i].Avoidance = serial_reqs[i].Avoidance;
 		}
 		if (config.Prepare != config.Dispatch) {
+#ifdef RA2_MODERN_BUILD
+			PathRoundingCheck rounding;
+			PathRoundingCheck::Active = &rounding;
+			for (auto * unit : units) unit->BeforeSearch = PathRoundingCheck::Before_Search;
+#else
 			// Hold the caller's first search until a worker claims another request.
 			static auto const caller = std::this_thread::get_id();
 			static std::promise<void> arrived;
@@ -1032,11 +1216,21 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 					}
 				};
 			}
+#endif
 			MTPathfinder::Execute_Parallel_Batch_For_Test(batch, []() {
 				std::thread change([]() { MTRuntime::Configure(8, false, true); });
 				change.join();
+#ifdef RA2_MODERN_BUILD
+				PathRoundingCheck::Active->Set_Worker_Modes(false);
+#endif
 			});
 			for (auto * unit : units) unit->BeforeSearch = nullptr;
+#ifdef RA2_MODERN_BUILD
+			rounding.Set_Worker_Modes(true);
+			PathRoundingCheck::Active = nullptr;
+			TEST_CHECK(rounding.WorkerSamples > 0 && rounding.Correct && std::fegetround() == FE_TOWARDZERO,
+				"Raw worker searches use caller rounding and restore their prior rounding afterward");
+#endif
 			TEST_CHECK(MTRuntime::Worker_Count() == config.Dispatch, "Pool grew after path batch preparation");
 			TEST_CHECK(std::any_of(batch.begin(), batch.end(), [](auto const & req) { return req.WorkerIndex > 0; }),
 				"A worker outside the original count computed a path");
@@ -1085,9 +1279,35 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	}
 	TEST_CHECK(origin != CELL_NONE, "Clear playable group-move test area");
 	Cell const common_goal = origin + Cell(13, 5);
+#ifdef RA2_MODERN_BUILD
+	int const group_size = 7;
+	TEST_CHECK(Test_Adaptive_Wavefront(units, valid_cells), "Adaptive Logic lookahead and overlapping waves");
+#else
 	int const group_size = 8;
+#endif
 	DirType east;
 	east.Raw = static_cast<int>(FACING_E) << 13;
+#ifdef RA2_MODERN_BUILD
+	auto * anchor = units.back();
+	auto clear_lane = [&](int y_offset) {
+		for (auto const & cell : valid_cells) {
+			if (cell.Y == origin.Y + y_offset && Map.In_Local_Radar(cell - Cell(2, 2), true)
+				&& Map.In_Local_Radar(cell + Cell(10, 2), true)) return cell;
+		}
+		return CELL_NONE;
+	};
+	Cell const anchor_cell = clear_lane(28);
+	Cell const late_cell = clear_lane(16);
+	TEST_CHECK(anchor_cell != CELL_NONE && late_cell != CELL_NONE, "Separate clear lanes exist for the demands");
+	Cell const anchor_goal = anchor_cell + Cell(4, 0);
+	anchor->PositionCoord = Coord(anchor_cell);
+	anchor->IsInPlayfield = true;
+	anchor->LastPathingCell = anchor_cell;
+	anchor->PrimaryFacing.Set(east);
+	anchor->CurrentMission = MISSION_MOVE;
+	anchor->PathDelay = 0;
+	Logic.Add(anchor);
+#endif
 	for (int i = 0; i < group_size; ++i) {
 		auto * u = units[i];
 		u->PositionCoord = Coord(i == 0 ? common_goal : origin + Cell(1, i + 1));
@@ -1110,9 +1330,41 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 		MTRuntime::Set_Force_Parallel_For_Test(workers == 1);
 		MTPathfinder::Reset_Stats();
 		units[0]->Path[0] = FACING_NONE;
+#ifdef RA2_MODERN_BUILD
+		anchor->NavCom = nullptr;
+		locos.back().DestCoord = COORD_NONE;
+#endif
 		MTPathfinder::Precompute_Tick_Paths(Logic);
+#ifdef RA2_MODERN_BUILD
+		TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == 0, "Tick start dispatched no work");
+		anchor->Assign_Destination(&Map[anchor_goal]);
+		TestPath const expected = Serial_Test_Path(anchor, anchor_cell, anchor_goal, AStarClass::AVOIDANCE_NONE);
+		PathRoundingCheck rounding;
+		if (workers > 1) {
+			PathRoundingCheck::Active = &rounding;
+			rounding.Set_Worker_Modes(false);
+			for (auto * unit : units) unit->BeforeSearch = PathRoundingCheck::Before_Search;
+		}
+		TEST_CHECK(expected.Found && anchor->Basic_Path(anchor_goal) && expected == anchor->CapturedPath,
+			"First demand after a mid-tick destination assignment returns the exact serial path");
+		if (workers > 1) {
+			for (auto * unit : units) unit->BeforeSearch = nullptr;
+			rounding.Set_Worker_Modes(true);
+			PathRoundingCheck::Active = nullptr;
+			TEST_CHECK(rounding.WorkerSamples > 0 && rounding.Correct && std::fegetround() == FE_TOWARDZERO,
+				"Wavefront workers use caller rounding and restore their prior rounding afterward");
+		}
+		TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == group_size + 1 && MTPathfinder::Stat_Direct_Count() == 1
+			&& MTPathfinder::Stat_Cache_Hit_Count() == 0 && MTPathfinder::Stat_Invalidated_Count() == 0,
+			"The requesting item was returned directly and the upcoming group was batched");
+		anchor->Mark(MARK_UP);
+#else
 		TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() >= group_size, "Group destinations scheduled");
+#endif
 		for (int i = 0; i < group_size; ++i) {
+#ifdef RA2_MODERN_BUILD
+			units[i]->Path[23] = static_cast<FacingType>((i + workers) % FACING_COUNT);
+#endif
 			TEST_CHECK(Check_Path_Query(units[i], locos[i].DestCoord.As_Cell(), 0, AStarClass::AVOIDANCE_NONE, true),
 				"Group member consumed its serial-equivalent path");
 			if (i == 0) {
@@ -1130,6 +1382,95 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 		TEST_CHECK(MTPathfinder::Stat_Invalidated_Count() == 0, "Group updates caused no cascading invalidations");
 	}
 	MTPathfinder::End_Tick();
+#ifdef RA2_MODERN_BUILD
+	Logic.Clear();
+	auto * first = units[1];
+	auto * late = units[group_size - 1];
+	late->Mark(MARK_UP);
+	late->PositionCoord = Coord(late_cell);
+	late->Mark(MARK_DOWN);
+	DriveLocomotionClass drive;
+	drive.Link_To_Object(first);
+	auto & first_loco = *reinterpret_cast<ILocomotion **>(&first->Locomotion);
+	first_loco = &drive;
+	Logic.Add(anchor);
+	Logic.Add(first);
+	Logic.Add(late);
+	Cell const first_goal = first->Get_Cell() + Cell(8, 0);
+	Cell const late_goal = late->Get_Cell() + Cell(8, 0);
+	CellClass & obstacle = Map[Adjacent_Cell(first->Get_Cell(), FACING_E)];
+	for (int workers : {1, 4, 8}) {
+		MTRuntime::Configure(workers, false, true);
+		MTRuntime::Set_Force_Parallel_For_Test(workers == 1);
+		first->Assign_Destination(&Map[first_goal]);
+		first->Path[0] = FACING_NONE;
+		late->NavCom = nullptr;
+		locos[group_size - 1].DestCoord = COORD_NONE;
+		late->Path[0] = FACING_NONE;
+		MTPathfinder::Reset_Stats();
+		MTPathfinder::Precompute_Tick_Paths(Logic);
+		first->PathDelay = 3;
+		TEST_CHECK(anchor->Basic_Path(anchor_goal) && MTPathfinder::Stat_Precomputed_Count() == 0,
+			"An active Drive path delay leaves the only pending demand serial");
+		anchor->Mark(MARK_UP);
+		late->Assign_Destination(&Map[anchor_cell]);
+		TEST_CHECK(anchor->Basic_Path(anchor_goal) && MTPathfinder::Stat_Precomputed_Count() == 0,
+			"A route ending on the lifted caller is deferred");
+		anchor->Mark(MARK_UP);
+		late->NavCom = nullptr;
+		locos[group_size - 1].DestCoord = COORD_NONE;
+		first->PathDelay = 0;
+		TEST_CHECK(anchor->Basic_Path(anchor_goal), "First wavefront found its requesting path");
+		anchor->Mark(MARK_UP);
+		TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == 2 && MTPathfinder::Stat_Direct_Count() == 1,
+			"Only the already eligible future request was dispatched");
+		late->Assign_Destination(&Map[late_goal]);
+		obstacle.Land = LAND_ROCK;
+		first->Mark(MARK_UP);
+		TestPath const detour = Serial_Test_Path(first, first->Get_Cell(), first_goal, AStarClass::AVOIDANCE_NONE);
+		first->Mark(MARK_DOWN);
+		TEST_CHECK(detour.Found && first->Basic_Path(first_goal) && first->CapturedPath == detour,
+			"Invalidated demand gets the updated detour through FootClass::Find_Path");
+		TEST_CHECK(MTPathfinder::Stat_Invalidated_Count() == 1 && MTPathfinder::Stat_Direct_Count() == 2
+			&& MTPathfinder::Stat_Precomputed_Count() == 4, "Invalidation opened a second two-item wavefront");
+		late->Mark(MARK_UP);
+		TestPath const expected = Serial_Test_Path(late, late->Get_Cell(), late_goal, AStarClass::AVOIDANCE_NONE);
+		late->Mark(MARK_DOWN);
+		TEST_CHECK(expected.Found && late->Basic_Path(late_goal) && late->CapturedPath == expected
+			&& MTPathfinder::Stat_Cache_Hit_Count() == 1, "The newly eligible requester consumes the refill");
+		obstacle.Land = LAND_CLEAR;
+		MTPathfinder::End_Tick();
+	}
+	Logic[1] = late;
+	Logic[2] = first;
+	late->Path[0] = first->Path[0] = FACING_NONE;
+	MTPathfinder::Reset_Stats();
+	MTPathfinder::Precompute_Tick_Paths(Logic);
+	TEST_CHECK(anchor->Basic_Path(anchor_goal) && MTPathfinder::Stat_Precomputed_Count() == 3,
+		"The unchanged first index batches both requesters in the reordered suffix");
+	anchor->Mark(MARK_UP);
+	TEST_CHECK(Check_Path_Query(late, late_goal, 0, AStarClass::AVOIDANCE_NONE, true)
+		&& Check_Path_Query(first, first_goal, 0, AStarClass::AVOIDANCE_NONE, true),
+		"Reindexed requests consume their own serial-equivalent paths");
+	MTPathfinder::End_Tick();
+
+	Logic.Delete_Index(2);
+	MTPathfinder::Reset_Stats();
+	MTPathfinder::Precompute_Tick_Paths(Logic);
+	Logic.Delete_Index(0);
+	Logic.Add(first);
+	late->Mark(MARK_UP);
+	TestPath const live = Serial_Test_Path(late, late_cell, late_goal, AStarClass::AVOIDANCE_NONE);
+	late->Mark(MARK_DOWN);
+	TEST_CHECK(live.Found && late->Basic_Path(late_goal) && late->CapturedPath == live
+		&& MTPathfinder::Stat_Precomputed_Count() == 0, "A request shifted mid-tick safely takes the serial path");
+	MTPathfinder::Precompute_Tick_Paths(Logic);
+	TEST_CHECK(late->Basic_Path(late_goal) && late->CapturedPath == live && MTPathfinder::Stat_Direct_Count() == 1
+		&& Check_Path_Query(first, first_goal, 0, AStarClass::AVOIDANCE_NONE, true),
+		"The next index admits the shifted requester and newly appended follower");
+	MTPathfinder::End_Tick();
+	first_loco = &locos[1];
+#endif
 	MTRuntime::Configure(4, false, true);
 	MTRuntime::Set_Force_Parallel_For_Test(true);
 	for (int i = 0; i < group_size; ++i) units[i]->Mark(MARK_UP);
@@ -1147,6 +1488,9 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	probe->NavCom = &Map[goal];
 	locos[0].DestCoord = Coord(goal);
 	probe->Mark(MARK_DOWN);
+#ifdef RA2_MODERN_BUILD
+	Logic.Add(anchor);
+#endif
 	Logic.Add(probe);
 	blocker->PositionCoord = Coord(next);
 	blocker->LastPathingCell = next;
@@ -1157,7 +1501,17 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	locos[0].Moving = false;
 	MTPathfinder::Reset_Stats();
 
+#ifdef RA2_MODERN_BUILD
+	auto predict = [&]() {
+		MTPathfinder::Precompute_Tick_Paths(Logic);
+		FacingType moves[2000];
+		PathStruct * path = nullptr;
+		MTPathfinder::Try_Wavefront_Path(anchor, anchor_cell, anchor_goal, moves, ARRAY_SIZE(moves), 0,
+			AStarClass::AVOIDANCE_NONE, path);
+	};
+#else
 	auto predict = [&]() { MTPathfinder::Precompute_Tick_Paths(Logic); };
+#endif
 	auto query = [&](bool hit) {
 		return Check_Path_Query(probe, goal, 0, AStarClass::AVOIDANCE_NONE, hit);
 	};
@@ -1235,9 +1589,15 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 		predict();
 		FacingType moves[2000];
 		PathStruct * cached = nullptr;
+#ifdef RA2_MODERN_BUILD
+		TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == before_duplicate + 2
+			&& !MTPathfinder::Try_Consume_Cached_Path(probe, start, goal, moves, ARRAY_SIZE(moves), 0,
+				AStarClass::AVOIDANCE_NONE, cached), "An off-origin duplicate requester aborted its scheduled search");
+#else
 		TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == before_duplicate + 1
 			&& !MTPathfinder::Try_Consume_Cached_Path(probe, start, goal, moves, ARRAY_SIZE(moves), 0,
 				AStarClass::AVOIDANCE_NONE, cached), "An off-origin duplicate requester aborted its scheduled search");
+#endif
 		TEST_CHECK(custom.WorkerCalls == 0 && custom.CallerCalls == 0, "The custom blocker behind the duplicate was never queried");
 		duplicate.OccupierPtr = saved;
 		Map[next].OccupierPtr = blocker;
@@ -1431,6 +1791,9 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	Map[start].OccupierPtr = engineer;
 	Map[start].Flag.Occupy.Center = true;
 	Logic.Clear();
+#ifdef RA2_MODERN_BUILD
+	Logic.Add(anchor);
+#endif
 	Logic.Add(engineer);
 	TEST_CHECK(engineer->Can_Enter_Cell(&Map[goal]) == MOVE_OK, "Engineer can enter the capture target");
 	predict();
@@ -1481,6 +1844,9 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	*reinterpret_cast<ILocomotion **>(&engineer->Locomotion) = nullptr;
 	probe->Mark(MARK_DOWN);
 	Logic.Clear();
+#ifdef RA2_MODERN_BUILD
+	Logic.Add(anchor);
+#endif
 	Logic.Add(probe);
 	Map[goal].OccupierPtr = nullptr;
 
@@ -1706,10 +2072,17 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 			probe->Mark(MARK_UP);
 			FacingType moves[2000];
 			PathStruct * cached = nullptr;
+#ifdef RA2_MODERN_BUILD
+			TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == scheduled + 2
+				&& !MTPathfinder::Try_Consume_Cached_Path(probe, start, goal, moves, ARRAY_SIZE(moves), 0,
+					AStarClass::AVOIDANCE_NONE, cached) && MTPathfinder::Stat_Invalidated_Count() == invalidations,
+				"Out-of-array, wrapped and missing tunnel exits abort during speculative search");
+#else
 			TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == scheduled + 1
 				&& !MTPathfinder::Try_Consume_Cached_Path(probe, start, goal, moves, ARRAY_SIZE(moves), 0,
 					AStarClass::AVOIDANCE_NONE, cached) && MTPathfinder::Stat_Invalidated_Count() == invalidations,
 				"Out-of-array, wrapped and missing tunnel exits abort during speculative search");
+#endif
 			TEST_CHECK(MTPathfinder::Execute_Parallel_Batch_For_Test(batch) && !req.Found
 				&& req.Moves.empty() && req.Heights.empty(), "Raw A* rejects the malformed tunnel before traversal");
 			probe->Mark(MARK_DOWN);
@@ -1760,13 +2133,21 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	}
 
 	// Grow the object table and reorder two occupiers without changing the head or chain length.
+#ifdef RA2_MODERN_BUILD
+	for (int i = 1; i < num_queries - 1; ++i) {
+#else
 	for (int i = 1; i < num_queries; ++i) {
+#endif
 		auto * u = units[i];
 		u->PositionCoord = Coord(next);
 		u->NavCom = &Map[goal];
 		u->Speed = 0.0;
 		u->Path[0] = FACING_NONE;
+#ifdef RA2_MODERN_BUILD
+		u->Next = i + 1 < num_queries - 1 ? units[i + 1] : nullptr;
+#else
 		u->Next = i + 1 < num_queries ? units[i + 1] : nullptr;
+#endif
 	}
 	blocker->Mark(MARK_DOWN);
 	predict();
@@ -1927,6 +2308,10 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	std::printf("  PASS (%d/%d paths non-empty, 0 diffs vs serial across 1/4/8 workers)\n", found_paths, num_queries);
 	std::printf("  Reconfigured dispatch: %d/%d paths match serial after 1 -> 8 workers\n", num_queries, num_queries);
 	std::printf("  Group cache: %d/%d hits, 0 cascading invalidations\n", group_hits, group_size * 3);
+#ifdef RA2_MODERN_BUILD
+	std::printf("  Wavefront demand, direct return and invalidation refill match serial across 1/4/8 workers\n");
+	std::fesetenv(&previous_rounding);
+#endif
 	std::printf("  Coverage and mutation checks: %llu hits, %llu required invalidations, 0 false hits\n",
 		static_cast<unsigned long long>(coverage_hits), static_cast<unsigned long long>(invalidated));
 	return true;

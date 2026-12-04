@@ -37,11 +37,13 @@
 #include "warhead.h"
 #include "weapon.h"
 
+#include <algorithm>
+#include <array>
 #include <atomic>
+#include <cfenv>
 #include <cstring>
 #include <memory>
 #include <mutex>
-#include <unordered_map>
 
 extern unsigned int MapCellStride;
 
@@ -52,10 +54,30 @@ enum {
 	MT_BATCH_MOVE_CAP = AStarClass::MT_OUT_HEIGHTS_CAP
 };
 
+constexpr int MT_MAX_SCAN_SLOTS = 128;
+constexpr int MT_MAX_BATCH = 16;
+constexpr int MT_CACHE_SLOTS = 256;
+constexpr int MT_MAX_SPECULATIVE_CELLS = 1024;
+static_assert(MT_CACHE_SLOTS >= MT_MAX_SCAN_SLOTS);
+
 thread_local AStarMTContext * g_ActiveMTContext = nullptr;
+thread_local bool g_TickCaller = false;
+constexpr std::uint32_t NeighborhoodRecorded = 1u << 31;
 
 struct SerialPathRequired {};
 struct UnsafePathCell : SerialPathRequired {};
+struct SpeculativeCellLimit {};
+
+// WinMain changes the simulation's floating-point rounding mode before the worker pool starts.
+struct SearchFloatScope {
+	std::fenv_t Previous;
+	explicit SearchFloatScope(std::fenv_t const & caller)
+	{
+		std::fegetenv(&Previous);
+		std::fesetenv(&caller);
+	}
+	~SearchFloatScope() { std::fesetenv(&Previous); }
+};
 
 void const * Locomotor_Vtable(ILocomotion const * loco)
 {
@@ -67,8 +89,11 @@ void const * Locomotor_Vtable(ILocomotion const * loco)
 template<class Locomotor>
 void const * Builtin_Locomotor_Vtable()
 {
-	Locomotor instance;
-	return Locomotor_Vtable(static_cast<ILocomotion const *>(&instance));
+	static void const * const table = [] {
+		Locomotor instance;
+		return Locomotor_Vtable(static_cast<ILocomotion const *>(&instance));
+	}();
+	return table;
 }
 
 std::atomic<void const *> TestLocomotorVtable{nullptr};
@@ -287,12 +312,13 @@ void AStarMTContext::Begin_Search(FootClass const * ignore_foot, MTPathDependenc
 	Clear_Predicted_Cells();
 	IgnoreFoot = ignore_foot;
 	Recorded = output;
+	LimitSpeculativeCells = false;
 	OverflowedMoveCap = false;
 	GraphLevels = 0;
 	UsedInvalidCell = false;
 	RecordThreats = output != nullptr && ignore_foot != nullptr && ignore_foot->House != nullptr
 		&& ignore_foot->Threat_Avoidance_Value() != 0.0;
-	if (++CurrentStamp == 0) {
+	if (++CurrentStamp == NeighborhoodRecorded) {
 		std::fill(SeenZoneStamps.begin(), SeenZoneStamps.end(), 0u);
 		std::fill(SeenThreatStamps.begin(), SeenThreatStamps.end(), 0u);
 		std::fill(SeenCellStamps.begin(), SeenCellStamps.end(), 0u);
@@ -385,7 +411,7 @@ void AStarMTContext::Clear_Predicted_Cells(void)
 static std::size_t Object_Slot(std::vector<int> const & table, std::vector<MTObjectDependency> const & objects, std::uintptr_t address)
 {
 	std::size_t const mask = table.size() - 1;
-	std::size_t slot = ((address >> 3) * 2654435761u) & mask;
+	std::size_t slot = ((address >> 4) ^ (address >> 13) ^ (address >> 23)) & mask;
 	while (table[slot] >= 0 && objects[table[slot]].Address != address) {
 		slot = (slot + 1) & mask;
 	}
@@ -413,7 +439,7 @@ int AStarMTContext::Record_Object(ObjectClass const * object)
 
 static void Record_Missing_Cell(AStarMTContext & ctx, int index)
 {
-	if (ctx.SeenCellStamps[index] != ctx.CurrentStamp) {
+	if ((ctx.SeenCellStamps[index] & ~NeighborhoodRecorded) != ctx.CurrentStamp) {
 		ctx.SeenCellStamps[index] = ctx.CurrentStamp;
 		ctx.Recorded->MissingCells.push_back(index);
 	}
@@ -429,7 +455,7 @@ void AStarMTContext::Record_Cell(CellClass const * cell)
 		if (MTRuntime::In_Parallel_Region() && !Read_Safe_Occupiers(*cell)) throw SerialPathRequired{};
 		return;
 	}
-	if (SeenCellStamps[static_cast<std::size_t>(idx)] == CurrentStamp) {
+	if ((SeenCellStamps[idx] & ~NeighborhoodRecorded) == CurrentStamp) {
 		return;
 	}
 	SeenCellStamps[static_cast<std::size_t>(idx)] = CurrentStamp;
@@ -442,10 +468,12 @@ void AStarMTContext::Record_Cell(CellClass const * cell)
 		return;
 	}
 
+	if (Recorded->Cells.size() == MT_MAX_SPECULATIVE_CELLS && LimitSpeculativeCells) throw SpeculativeCellLimit{};
 	MTCellDependency dep;
 	dep.CellIndex = idx;
 	dep.Snapshot = Capture_MT_Cell_Snapshot(cell, IgnoreFoot);
 
+	bool bibbed = false;
 	for (int layer = 0; layer < 2; ++layer) {
 		auto first = cell->Cell_Occupier(layer != 0);
 		if (layer == 0 && first != nullptr && first == IgnoreFoot && cell->CellID == IgnoreFoot->Get_Cell()) {
@@ -454,17 +482,13 @@ void AStarMTContext::Record_Cell(CellClass const * cell)
 		for (auto live = first; live != nullptr; live = live->Next) {
 			if (live == IgnoreFoot) throw SerialPathRequired{};
 			Recorded->OccupierIndices.push_back(Record_Object(live));
+			if (layer == 0 && live->RTTI == RTTI_BUILDING && static_cast<BuildingClass const *>(live)->Class->IsBibbed) bibbed = true;
 		}
 		dep.OccupierEnd[layer] = Recorded->OccupierIndices.size();
 	}
 	Recorded->Cells.push_back(dep);
 	// A bibbed foundation also checks the building in the cell immediately east.
-	for (auto cur = cell->OccupierPtr; cur != nullptr; cur = cur->Next) {
-		if (cur->RTTI == RTTI_BUILDING && static_cast<BuildingClass const *>(cur)->Class->IsBibbed) {
-			Record_Cell(&cell->Adjacent_Cell(FACING_E));
-			break;
-		}
-	}
+	if (bibbed) Record_Cell(&cell->Adjacent_Cell(FACING_E));
 }
 
 void AStarMTContext::Record_Cell_And_Neighbors(CellClass const * cell)
@@ -474,14 +498,15 @@ void AStarMTContext::Record_Cell_And_Neighbors(CellClass const * cell)
 	}
 	Cell const center = cell->CellID;
 	int const index = center.X + center.Y * MAP_CELL_W;
-	if ((index < 0 || index >= MAP_CELL_TOTAL || Map.Array[index] != cell) && &Map[center] != cell) {
-		throw UnsafePathCell{};
-	}
+	bool const indexed = index >= 0 && index < MAP_CELL_TOTAL && Map.Array[index] == cell;
+	if (indexed && SeenCellStamps[index] == (CurrentStamp | NeighborhoodRecorded)) return;
+	if (!indexed && &Map[center] != cell) throw UnsafePathCell{};
 	Record_Cell(cell);
 	for (int f = FACING_FIRST; f < FACING_COUNT; ++f) {
 		Cell const adj = center + AdjacentCell[f];
 		int const idx = adj.X + adj.Y * MAP_CELL_W;
 		if (idx >= 0 && idx < MAP_CELL_TOTAL) {
+			if ((SeenCellStamps[idx] & ~NeighborhoodRecorded) == CurrentStamp) continue;
 			if (Map.Array[idx] != nullptr) {
 				Record_Cell(Map.Array[idx]);
 			} else if (Recorded != nullptr) {
@@ -489,6 +514,7 @@ void AStarMTContext::Record_Cell_And_Neighbors(CellClass const * cell)
 			}
 		}
 	}
+	if (indexed) SeenCellStamps[index] |= NeighborhoodRecorded;
 }
 
 namespace {
@@ -607,7 +633,10 @@ struct BlockerPath {
 	FacingType Moves[24]{};
 	int Length{0};
 
-	bool operator==(BlockerPath const &) const = default;
+	bool operator==(BlockerPath const & other) const
+	{
+		return Start == other.Start && Length == other.Length && std::equal(Moves, Moves + Length, other.Moves);
+	}
 };
 
 ObjectClass const * Find_Collision_Blocker(FootClass const * mover)
@@ -685,6 +714,8 @@ struct SpeculativePathEntry {
 	double ThreatAvoidance{0.0};
 	PathZoneEndpoints ZoneEndpoints{};
 	unsigned int GraphLevels{0};
+	std::array<std::uint64_t, SUBZONE_COUNT> GraphVersions{};
+	std::size_t FirstGraphEdit{0};
 	FacingType Facing{FACING_NONE};
 	bool IsOnBridge{false};
 	bool IsInPlayfield{false};
@@ -693,6 +724,7 @@ struct SpeculativePathEntry {
 	AStarClass::ObstacleAvoidanceType Avoidance{AStarClass::AVOIDANCE_NONE};
 
 	bool Computed{false};
+	bool BudgetDeferred{false};
 	bool Consumed{false};
 	bool Found{false};
 	PathStruct OutPath{};
@@ -701,22 +733,75 @@ struct SpeculativePathEntry {
 };
 
 struct MTPathfinderState {
+	struct IndexedObject {
+		ObjectClass const * Object;
+		int Next;
+	};
 	std::uint64_t MapResetEpoch{1};
-	unsigned int ChangedGraphLevels{0};
+	std::array<std::uint64_t, SUBZONE_COUNT> GraphVersions{};
 	unsigned int NonlocalGraphLevels{0};
 	std::vector<Cell> ChangedSubzoneBlocks;
+	std::size_t LastWaveEdit{0};
+	int WaveEnd{0};
 	unsigned int PrecomputedStride{0};
 	Rect PlayBounds{};
 	Rect LocalBounds{};
 	bool TickActive{false};
-	std::vector<SpeculativePathEntry> Entries;
-	std::unordered_map<FootClass *, std::size_t> Lookup;
+	LogicClass * TickLogic{nullptr};
+	std::vector<int> Buckets;
+	std::vector<IndexedObject> Order;
+	std::array<SpeculativePathEntry, MT_CACHE_SLOTS> Entries;
+	std::unique_ptr<WorkerAStarWorkspace> DirectWorkspace;
 	std::vector<ObjectClass const *> LiveOccupiers;
 
 	std::atomic<std::uint64_t> StatPrecomputed{0};
+	std::atomic<std::uint64_t> StatDirectDispatch{0};
+	std::atomic<std::uint64_t> StatDirect{0};
+	std::atomic<std::uint64_t> StatUnused{0};
 	std::atomic<std::uint64_t> StatHits{0};
 	std::atomic<std::uint64_t> StatInvalidated{0};
+	std::atomic<std::uint64_t> StatBudgetDeferred{0};
 };
+
+std::size_t Logic_Bucket(MTPathfinderState const & st, ObjectClass const * object)
+{
+	auto const address = reinterpret_cast<std::uintptr_t>(object);
+	return ((address >> 4) ^ (address >> 13) ^ (address >> 23)) & (st.Buckets.size() - 1);
+}
+
+int Logic_Index(MTPathfinderState const & st, ObjectClass const * object)
+{
+	for (int i = st.Buckets[Logic_Bucket(st, object)]; i >= 0; i = st.Order[i].Next) {
+		if (st.Order[i].Object == object) return i;
+	}
+	return -1;
+}
+
+void Index_Logic(MTPathfinderState & st, LogicClass const & logic)
+{
+	int const count = logic.Count();
+	int prefix = 0;
+	if (st.Buckets.size() < static_cast<std::size_t>(count) * 2) {
+		std::size_t size = 4;
+		while (size < static_cast<std::size_t>(count) * 2) size *= 2;
+		st.Buckets.assign(size, -1);
+	} else {
+		int const common = std::min(count, static_cast<int>(st.Order.size()));
+		while (prefix < common && st.Order[prefix].Object == logic[prefix]) ++prefix;
+		// Each bucket links indices from highest to lowest, so removing the suffix only pops heads.
+		for (int i = static_cast<int>(st.Order.size()) - 1; i >= prefix; --i) {
+			auto const & old = st.Order[i];
+			st.Buckets[Logic_Bucket(st, old.Object)] = old.Next;
+		}
+	}
+	st.Order.resize(count);
+	for (int i = prefix; i < count; ++i) {
+		auto * obj = logic[i];
+		auto & head = st.Buckets[Logic_Bucket(st, obj)];
+		st.Order[i] = {obj, head};
+		head = i;
+	}
+}
 
 MTPathfinderState & State(void)
 {
@@ -732,7 +817,7 @@ Cell Coarse_Block(Cell const & cell)
 
 bool Local_Graph_Changed(SpeculativePathEntry const & entry, std::vector<Cell> const & changed)
 {
-	if (entry.GraphLevels == 0 || changed.empty()) {
+	if (entry.GraphLevels == 0 || entry.FirstGraphEdit == changed.size()) {
 		return false;
 	}
 	// Finer searches stay within their coarse parent unless crush traversal or a retry opens another edge.
@@ -745,7 +830,8 @@ bool Local_Graph_Changed(SpeculativePathEntry const & entry, std::vector<Cell> c
 		|| Map.CellSubzones[Map.Get_Cell_Zone_Index(entry.ZoneEndpoints.HierFrom)].SubzoneID[SUBZONE_COARSE] == 0) {
 		return true;
 	}
-	for (Cell const & edit : changed) {
+	for (std::size_t i = entry.FirstGraphEdit; i < changed.size(); ++i) {
+		Cell const & edit = changed[i];
 		if (abs(edit.X - block.X) <= 2 && abs(edit.Y - block.Y) <= 2) {
 			return true;
 		}
@@ -827,7 +913,7 @@ bool Cell_Contains_Mover(CellClass const & cell, FootClass const * mover)
 	return false;
 }
 
-bool Predict_Unit_Query(FootClass * foot, SpeculativePathEntry & out_entry)
+bool Will_Call_Find_Path(FootClass * foot, SpeculativePathEntry & out_entry)
 {
 	if (foot == nullptr || !foot->IsActive || foot->IsInLimbo || !foot->Is_Foot()) {
 		return false;
@@ -835,6 +921,8 @@ bool Predict_Unit_Query(FootClass * foot, SpeculativePathEntry & out_entry)
 	if (foot->RTTI != RTTI_UNIT && foot->RTTI != RTTI_INFANTRY) {
 		return false;
 	}
+	// Hunt selects its target before the locomotor runs and can replace an existing destination.
+	if (foot->MissionQueue == MISSION_HUNT || (foot->CurrentMission == MISSION_HUNT && foot->Mission_Timer_Value() == 0)) return false;
 	if (!Read_Safe_Locomotor(foot) || foot->TClass == nullptr || foot->House == nullptr || foot->SlaveOwner != nullptr) {
 		return false;
 	}
@@ -844,8 +932,20 @@ bool Predict_Unit_Query(FootClass * foot, SpeculativePathEntry & out_entry)
 	if (foot->IsSinking || foot->IsUnderEMP() || foot->IsParalyzed() || foot->IsBeingWarpedOut() || foot->IsWarpingIn() || foot->CurrentTube >= 0) {
 		return false;
 	}
+	if (foot->IsFalling || (foot->DirectRockerLinkedUnit != nullptr && !foot->TClass->Pushy)) return false;
+	auto const table = Locomotor_Vtable(foot->Locomotion);
+	bool const tracked = table == Builtin_Locomotor_Vtable<DriveLocomotionClass>()
+		|| table == Builtin_Locomotor_Vtable<ShipLocomotionClass>();
+	bool const walking = table == Builtin_Locomotor_Vtable<MechLocomotionClass>() || table == Builtin_Locomotor_Vtable<WalkLocomotionClass>();
 	Coord const head_to(foot->Locomotion->Head_To_Coord());
 	bool const advancing = head_to != COORD_NONE && head_to != foot->PositionCoord;
+	if (tracked) {
+		if (!MT_Drive_Reaches_Start_Of_Move(foot)) return false;
+	} else if (walking) {
+		if (advancing || (table == Builtin_Locomotor_Vtable<MechLocomotionClass>() && foot->PrimaryFacing.Is_Rotating())) return false;
+	} else if (table == Builtin_Locomotor_Vtable<HoverLocomotionClass>()) {
+		if (advancing || !foot->Locomotion->Is_Moving() || foot->Path[0] != FACING_NONE) return false;
+	}
 	Coord dest_coord(foot->Locomotion->Destination());
 	if (dest_coord == COORD_NONE && foot->NavCom != nullptr && foot->NavCom->RTTI == RTTI_BUILDING) {
 		dest_coord = foot->NavCom->Destination_Coord(foot);
@@ -884,12 +984,15 @@ bool Predict_Unit_Query(FootClass * foot, SpeculativePathEntry & out_entry)
 			return false;
 		}
 		MoveType move = foot->Can_Enter_Cell(&Map[next], step, foot->Get_Cell_Height(), nullptr, true);
-		if (foot->TClass->IsTrain && move < MOVE_NO) {
+		bool const destroyable = move == MOVE_DESTROYABLE || move == MOVE_FRIENDLY_DESTROYABLE;
+		if ((foot->TClass->IsTrain && move < MOVE_NO)
+			|| (destroyable && foot->TClass->IsCrusher && ((tracked && Map[next].Overlay == OVERLAY_SANDBAG_WALL)
+				|| (table == Builtin_Locomotor_Vtable<MechLocomotionClass>() && Map[next].Overlay == OVERLAY_FIRST)))) {
 			move = MOVE_OK;
 		}
 		switch (move) {
 		case MOVE_OK:
-			if (foot->RTTI != RTTI_UNIT || foot->Path[1] != FACING_NONE || foot->Distance(dest_coord) <= 2 * CELL_LEPTON_W) {
+				if (walking || foot->RTTI != RTTI_UNIT || foot->Path[1] != FACING_NONE || foot->Distance(dest_coord) <= 2 * CELL_LEPTON_W) {
 				return false;
 			}
 			if (foot->TClass->IsTrain) {
@@ -913,7 +1016,7 @@ bool Predict_Unit_Query(FootClass * foot, SpeculativePathEntry & out_entry)
 		case MOVE_FRIENDLY_DESTROYABLE:
 			break;
 		case MOVE_CLOAK:
-			if (foot->PathDelay != 0) {
+				if (!walking && foot->PathDelay != 0) {
 				return false;
 			}
 			break;
@@ -972,6 +1075,7 @@ bool Predict_Unit_Query(FootClass * foot, SpeculativePathEntry & out_entry)
 	out_entry.IsIronCurtained = foot->IsIronCurtained();
 	out_entry.Avoidance = avoidance;
 	out_entry.Computed = false;
+	out_entry.BudgetDeferred = false;
 	out_entry.Consumed = false;
 	out_entry.Found = false;
 	return true;
@@ -995,7 +1099,7 @@ void MTPathfinder::Notify_Subzone_Changed(int level, bool rebuilt)
 {
 	MTPathfinderState & st = State();
 	unsigned int const bit = 1u << level;
-	st.ChangedGraphLevels |= bit;
+	++st.GraphVersions[level];
 	if (Map.ZoneConnections.Count() != 0) {
 		st.NonlocalGraphLevels |= bit;
 	} else if (rebuilt) {
@@ -1011,8 +1115,10 @@ void MTPathfinder::Notify_Subzone_Block_Changed(Cell const & cell)
 	}
 	if (st.TickActive) {
 		Cell const block = Coarse_Block(cell);
-		st.ChangedGraphLevels |= st.NonlocalGraphLevels;
-		if (st.ChangedSubzoneBlocks.empty() || st.ChangedSubzoneBlocks.back() != block) {
+		for (int level = 0; level < SUBZONE_COUNT; ++level) {
+			if (st.NonlocalGraphLevels & (1u << level)) ++st.GraphVersions[level];
+		}
+		if (st.ChangedSubzoneBlocks.size() == st.LastWaveEdit || st.ChangedSubzoneBlocks.back() != block) {
 			st.ChangedSubzoneBlocks.push_back(block);
 		}
 	}
@@ -1023,121 +1129,157 @@ void MTPathfinder::Notify_Map_Replaced(void)
 	State().TickActive = false;
 }
 
+static void Retire_Prediction(MTPathfinderState & st, SpeculativePathEntry & entry)
+{
+	if (entry.Foot != nullptr && !entry.Consumed) ++st.StatUnused;
+	entry.Foot = nullptr;
+}
+
 void MTPathfinder::Precompute_Tick_Paths(LogicClass & logic)
 {
-	MTPathfinderState & st = State();
-	st.TickActive = false;
-	st.Lookup.clear();
+	End_Tick();
+	if (!MTRuntime::Is_Pathfinding_Active() || MapCellStride == 0 || logic.Count() < 2) return;
 
-	if (!MTRuntime::Is_Pathfinding_Active() || MapCellStride == 0) {
-		st.Entries.clear();
-		return;
-	}
-
-	int const obj_count = logic.Count();
-	int const min_batch = MTRuntime::Force_Parallel_For_Test() ? 1 : 2;
-	if (obj_count < min_batch) {
-		st.Entries.clear();
-		return;
-	}
-
-	std::size_t scheduled = 0;
-	for (int i = 0; i < obj_count; ++i) {
-		ObjectClass * obj = logic[i];
-		if (obj == nullptr || !obj->Is_Foot()) {
-			continue;
-		}
-		if (scheduled == st.Entries.size()) st.Entries.emplace_back();
-		PredictionScope scope;
-		if (Predict_Unit_Query(static_cast<FootClass *>(obj), st.Entries[scheduled]) && !scope.InvalidRead) {
-			++scheduled;
-		}
-	}
-
-	st.Entries.resize(scheduled);
-	if (static_cast<int>(scheduled) < min_batch) {
-		st.Entries.clear();
-		return;
-	}
-
-	MTRuntime::Parallel_For(static_cast<int>(st.Entries.size()), 1, [&](int begin, int end, int) {
-		WorkerAStarWorkspace & ws = Workspace_For_Dispatch(st.MapResetEpoch);
-		ws.Finder.Set_Move_Buffer_Cap(MT_SPECULATIVE_MOVE_CAP);
-		FacingType local_moves[MT_SPECULATIVE_MOVE_CAP];
-
-		for (int idx = begin; idx < end; ++idx) {
-			SpeculativePathEntry & entry = st.Entries[static_cast<std::size_t>(idx)];
-			try {
-				if (!Read_Safe_Locomotor(entry.Foot)) throw SerialPathRequired{};
-				ws.Context.Begin_Search(entry.Foot, &entry.Inputs);
-				AStarMTContext::ThreadScope scope(&ws.Context);
-				entry.Mover = Capture_Mover(entry.Foot);
-				entry.CollisionPaths = Capture_Collision_Paths(entry.Foot, entry.Avoidance);
-				entry.ZoneEndpoints = Capture_Zone_Endpoints(entry.Foot, entry.Source, entry.Dest);
-				if (entry.ZoneEndpoints.HierFrom == CELL_NONE || entry.ZoneEndpoints.HierTo == CELL_NONE
-					|| !Record_Collision_Tunnels(entry.CollisionPaths, ws.Context)) {
-					ws.Context.Recorded = nullptr;
-					entry.Computed = false;
-					continue;
-				}
-				ws.Context.GraphLevels = Traversed_Graph_Levels(entry.ZoneEndpoints);
-
-				PathStruct * p = ws.Finder.Find_Path(
-					entry.Source,
-					entry.Dest,
-					entry.Foot,
-					local_moves,
-					-1,
-					MZONE_NONE,
-					entry.Avoidance);
-
-				ws.Context.Recorded = nullptr;
-				if (ws.Context.OverflowedMoveCap || ws.Context.UsedInvalidCell) {
-					ws.Context.Clear_Predicted_Cells();
-					entry.Computed = false;
-					continue;
-				}
-
-				if (p != nullptr && p->Length > 0 && p->Length < MT_SPECULATIVE_MOVE_CAP) {
-					entry.Found = true;
-					entry.OutPath = *p;
-					entry.Moves.assign(local_moves, local_moves + p->Length);
-					entry.Heights.assign(p->Height, p->Height + p->Length);
-				} else {
-					entry.Found = false;
-					entry.Moves.clear();
-					entry.Heights.clear();
-				}
-
-				entry.GraphLevels = ws.Context.GraphLevels;
-				ws.Context.Clear_Predicted_Cells();
-				entry.Computed = true;
-			} catch (SerialPathRequired const &) {
-				ws.Context.Recorded = nullptr;
-				ws.Context.Clear_Predicted_Cells();
-				entry.Computed = false;
-			}
-		}
-	});
-
-	st.Lookup.reserve(st.Entries.size() * 2);
-	for (std::size_t i = 0; i < st.Entries.size(); ++i) {
-		st.Lookup[st.Entries[i].Foot] = i;
-	}
-	st.ChangedGraphLevels = 0;
+	auto & st = State();
+	Index_Logic(st, logic);
+	st.TickLogic = &logic;
 	st.ChangedSubzoneBlocks.clear();
+	st.LastWaveEdit = 0;
+	st.WaveEnd = 0;
 	st.PrecomputedStride = MapCellStride;
 	st.PlayBounds = Map.PlayRect;
 	st.LocalBounds = Map.LocalRect;
 	st.TickActive = true;
-	st.StatPrecomputed.fetch_add(st.Entries.size(), std::memory_order_relaxed);
+	g_TickCaller = true;
 }
 
 void MTPathfinder::End_Tick(void)
 {
-	MTPathfinderState & st = State();
+	auto & st = State();
+	if (g_TickCaller) {
+		for (auto & entry : st.Entries) Retire_Prediction(st, entry);
+	}
 	st.TickActive = false;
-	st.Lookup.clear();
+	g_TickCaller = false;
+}
+
+static bool Crosses_Lifted_Mover(SpeculativePathEntry const & entry, Cell const & leader)
+{
+	// Longer searches can explore several cells to either side of their endpoints.
+	int const length = std::max(abs(entry.Source.X - entry.Dest.X), abs(entry.Source.Y - entry.Dest.Y));
+	int const pad = std::clamp(length / 5, 2, 8);
+	return leader.X >= std::min(entry.Source.X, entry.Dest.X) - pad && leader.X <= std::max(entry.Source.X, entry.Dest.X) + pad
+		&& leader.Y >= std::min(entry.Source.Y, entry.Dest.Y) - pad && leader.Y <= std::max(entry.Source.Y, entry.Dest.Y) + pad;
+}
+
+static void Compute_Prediction(SpeculativePathEntry & entry, WorkerAStarWorkspace & ws)
+{
+	auto & ctx = ws.Context;
+	ctx.Begin_Search(entry.Foot, &entry.Inputs);
+	ctx.LimitSpeculativeCells = true;
+	AStarMTContext::ThreadScope scope(&ctx);
+	try {
+		entry.Mover = Capture_Mover(entry.Foot);
+		entry.CollisionPaths = Capture_Collision_Paths(entry.Foot, entry.Avoidance);
+		entry.ZoneEndpoints = Capture_Zone_Endpoints(entry.Foot, entry.Source, entry.Dest);
+		if (entry.ZoneEndpoints.HierFrom != CELL_NONE && entry.ZoneEndpoints.HierTo != CELL_NONE
+			&& Record_Collision_Tunnels(entry.CollisionPaths, ctx)) {
+			ctx.GraphLevels = Traversed_Graph_Levels(entry.ZoneEndpoints);
+			FacingType moves[MT_SPECULATIVE_MOVE_CAP];
+			ws.Finder.Set_Move_Buffer_Cap(MT_SPECULATIVE_MOVE_CAP);
+			auto * p = ws.Finder.Find_Path(entry.Source, entry.Dest, entry.Foot, moves, -1, MZONE_NONE, entry.Avoidance);
+			entry.Found = p != nullptr;
+			if (p != nullptr && !ctx.OverflowedMoveCap && !ctx.UsedInvalidCell) {
+				entry.OutPath = *p;
+				entry.Moves.assign(moves, moves + p->Length);
+				entry.Heights.assign(p->Height, p->Height + p->Length);
+			}
+			entry.GraphLevels = ctx.GraphLevels;
+			entry.Computed = !ctx.OverflowedMoveCap && !ctx.UsedInvalidCell;
+		}
+	} catch (SpeculativeCellLimit const &) {
+		entry.BudgetDeferred = true;
+	} catch (SerialPathRequired const &) {
+		entry.Computed = false;
+	}
+	ctx.Recorded = nullptr;
+	ctx.Clear_Predicted_Cells();
+}
+
+bool MTPathfinder::Try_Wavefront_Path(
+	FootClass * foot, Cell const & source, Cell const & dest, FacingType * final_moves, int maxlen,
+	int, AStarClass::ObstacleAvoidanceType avoidance, PathStruct *& out_path)
+{
+	if (!g_TickCaller || MTRuntime::In_Parallel_Region()) return false;
+	auto & st = State();
+	if (!st.TickActive || st.PrecomputedStride != MapCellStride || foot == nullptr || final_moves == nullptr
+		|| maxlen != MT_SPECULATIVE_MOVE_CAP || st.PlayBounds != Map.PlayRect || st.LocalBounds != Map.LocalRect) return false;
+	int const index = Logic_Index(st, foot);
+	auto & logic = *st.TickLogic;
+	if (index < 0 || index >= logic.Count() || logic[index] != foot) return false;
+	if ((foot->RTTI != RTTI_UNIT && foot->RTTI != RTTI_INFANTRY) || !Read_Safe_Locomotor(foot)
+		|| foot->TClass == nullptr || foot->House == nullptr || !Is_Search_Cell(source) || !Is_Search_Cell(dest)
+		|| (foot->TClass->IsTrain && !Train_Start_Available(foot, source))) return false;
+
+	SpeculativePathEntry * batch[MT_MAX_BATCH];
+	int const target_batch = std::clamp(MTRuntime::Worker_Count() * 2, 8, MT_MAX_BATCH);
+	int count = 1;
+	int const indexed = std::min(logic.Count(), static_cast<int>(st.Order.size()));
+	int const horizon = index + std::min(indexed - index, MT_MAX_SCAN_SLOTS);
+	// On a miss inside the current wave, reconsider late destinations up to its last examined slot.
+	int const end = index < st.WaveEnd ? std::min(horizon, st.WaveEnd) : horizon;
+	Cell const leader = foot->Get_Cell();
+	int i = index + 1;
+	for (; i < end && count < target_batch; ++i) {
+		auto * obj = logic[i];
+		if (obj == nullptr || st.Order[i].Object != obj || !obj->Is_Foot() || obj == foot) continue;
+		auto & entry = st.Entries[i % MT_CACHE_SLOTS];
+		// An out-of-order caller can reach a slot still owned by a pending prediction.
+		if (entry.Foot == obj || (entry.Foot != nullptr && !entry.Consumed)) continue;
+		PredictionScope scope;
+		// Basic_Path puts the caller down again before its neighbor can consume a result.
+		if (!Will_Call_Find_Path(static_cast<FootClass *>(obj), entry) || scope.InvalidRead
+			|| (!foot->IsDown && (std::max(abs(entry.FootCell.X - leader.X), abs(entry.FootCell.Y - leader.Y)) <= 2
+				|| Crosses_Lifted_Mover(entry, leader)))) {
+			entry.Foot = nullptr;
+			continue;
+		}
+		entry.GraphVersions = st.GraphVersions;
+		entry.FirstGraphEdit = st.ChangedSubzoneBlocks.size();
+		batch[count++] = &entry;
+	}
+	if (count < 2) return false;
+
+	st.WaveEnd = std::max(st.WaveEnd, i);
+	st.LastWaveEdit = st.ChangedSubzoneBlocks.size();
+	if (!st.DirectWorkspace) st.DirectWorkspace = std::make_unique<WorkerAStarWorkspace>();
+	bool direct = false;
+	std::fenv_t caller_env;
+	std::fegetenv(&caller_env);
+	MTRuntime::Parallel_For(count, 1, [&](int begin, int end, int) {
+		SearchFloatScope rounding(caller_env);
+		if (begin == 0) {
+			// The live caller owns its move buffer. Keep its path and heights valid across the join.
+			auto & ws = *st.DirectWorkspace;
+			ws.Ensure_Synced(st.MapResetEpoch);
+			ws.Context.Begin_Search(nullptr, nullptr);
+			ws.Finder.Set_Move_Buffer_Cap(maxlen);
+			try {
+				out_path = ws.Finder.Find_Path(source, dest, foot, final_moves, -1, MZONE_NONE, avoidance);
+				direct = !ws.Context.UsedInvalidCell && !ws.Context.OverflowedMoveCap;
+			} catch (SerialPathRequired const &) {}
+			ws.Context.Clear_Predicted_Cells();
+			++begin;
+		}
+		if (begin < end) {
+			auto & ws = Workspace_For_Dispatch(st.MapResetEpoch);
+			for (int i = begin; i < end; ++i) Compute_Prediction(*batch[i], ws);
+		}
+	});
+	st.StatPrecomputed += count;
+	++st.StatDirectDispatch;
+	if (direct) ++st.StatDirect;
+	return direct;
 }
 
 bool MTPathfinder::Try_Consume_Cached_Path(
@@ -1150,21 +1292,21 @@ bool MTPathfinder::Try_Consume_Cached_Path(
 	AStarClass::ObstacleAvoidanceType avoidance,
 	PathStruct *& out_path) try
 {
+	if (!g_TickCaller || MTRuntime::In_Parallel_Region()) return false;
 	MTPathfinderState & st = State();
-	if (!st.TickActive || st.PrecomputedStride != MapCellStride || final_moves == nullptr || maxlen <= 0) {
+	if (!st.TickActive || st.PrecomputedStride != MapCellStride || foot == nullptr || final_moves == nullptr || maxlen <= 0) {
 		return false;
 	}
 
-	auto const it = st.Lookup.find(foot);
-	if (it == st.Lookup.end()) {
-		return false;
-	}
-
-	SpeculativePathEntry & entry = st.Entries[it->second];
-	if (!entry.Computed || entry.Consumed) {
-		return false;
-	}
+	int const index = Logic_Index(st, foot);
+	if (index < 0) return false;
+	SpeculativePathEntry & entry = st.Entries[index % MT_CACHE_SLOTS];
+	if (entry.Foot != foot || entry.Consumed) return false;
 	entry.Consumed = true;
+	if (!entry.Computed) {
+		if (entry.BudgetDeferred) ++st.StatBudgetDeferred;
+		return false;
+	}
 	PredictionScope validation;
 
 	if (entry.Source != source || entry.Dest != dest || entry.PathOffset != path_offset || entry.Avoidance != avoidance
@@ -1206,7 +1348,13 @@ bool MTPathfinder::Try_Consume_Cached_Path(
 		return false;
 	}
 
-	if (!Is_Search_Cell(source) || !Is_Search_Cell(dest) || (entry.GraphLevels & st.ChangedGraphLevels) != 0
+	for (int level = 0; level < SUBZONE_COUNT; ++level) {
+		if ((entry.GraphLevels & (1u << level)) && entry.GraphVersions[level] != st.GraphVersions[level]) {
+			++st.StatInvalidated;
+			return false;
+		}
+	}
+	if (!Is_Search_Cell(source) || !Is_Search_Cell(dest)
 		|| Local_Graph_Changed(entry, st.ChangedSubzoneBlocks)
 		|| !(entry.ZoneEndpoints == Capture_Zone_Endpoints(foot, source, dest))) {
 		st.StatInvalidated.fetch_add(1, std::memory_order_relaxed);
@@ -1214,7 +1362,7 @@ bool MTPathfinder::Try_Consume_Cached_Path(
 	}
 
 	for (MTZoneDependency const & dep : entry.Inputs.Zones) {
-		if (Map.CellZones[dep.Index].ZoneID != dep.Zone
+		if (dep.Index >= Map.CellZoneCount || Map.CellZones[dep.Index].ZoneID != dep.Zone
 			|| std::memcmp(Map.CellSubzones[dep.Index].SubzoneID, dep.Subzones, sizeof(dep.Subzones)) != 0) {
 			st.StatInvalidated.fetch_add(1, std::memory_order_relaxed);
 			return false;
@@ -1319,7 +1467,10 @@ bool MTPathfinder::Execute_Parallel_Batch_For_Test(std::vector<RawBatchRequest> 
 	MTPathfinderState & st = State();
 	std::atomic<bool> serial{false};
 	if (before_dispatch != nullptr) before_dispatch();
+	std::fenv_t caller_env;
+	std::fegetenv(&caller_env);
 	MTRuntime::Parallel_For(static_cast<int>(requests.size()), 1, [&](int begin, int end, int worker_index) {
+		SearchFloatScope rounding(caller_env);
 		WorkerAStarWorkspace & ws = Workspace_For_Dispatch(st.MapResetEpoch);
 		ws.Finder.Set_Move_Buffer_Cap(MT_BATCH_MOVE_CAP);
 		FacingType moves[MT_BATCH_MOVE_CAP];
@@ -1360,6 +1511,21 @@ std::uint64_t MTPathfinder::Stat_Precomputed_Count(void)
 	return State().StatPrecomputed.load(std::memory_order_relaxed);
 }
 
+std::uint64_t MTPathfinder::Stat_Direct_Dispatch_Count(void)
+{
+	return State().StatDirectDispatch.load(std::memory_order_relaxed);
+}
+
+std::uint64_t MTPathfinder::Stat_Direct_Count(void)
+{
+	return State().StatDirect.load(std::memory_order_relaxed);
+}
+
+std::uint64_t MTPathfinder::Stat_Unused_Count(void)
+{
+	return State().StatUnused.load(std::memory_order_relaxed);
+}
+
 std::uint64_t MTPathfinder::Stat_Cache_Hit_Count(void)
 {
 	return State().StatHits.load(std::memory_order_relaxed);
@@ -1370,12 +1536,21 @@ std::uint64_t MTPathfinder::Stat_Invalidated_Count(void)
 	return State().StatInvalidated.load(std::memory_order_relaxed);
 }
 
+std::uint64_t MTPathfinder::Stat_Budget_Deferred_Count(void)
+{
+	return State().StatBudgetDeferred.load(std::memory_order_relaxed);
+}
+
 void MTPathfinder::Reset_Stats(void)
 {
 	MTPathfinderState & st = State();
 	st.StatPrecomputed.store(0, std::memory_order_relaxed);
+	st.StatDirectDispatch.store(0, std::memory_order_relaxed);
+	st.StatDirect.store(0, std::memory_order_relaxed);
+	st.StatUnused.store(0, std::memory_order_relaxed);
 	st.StatHits.store(0, std::memory_order_relaxed);
 	st.StatInvalidated.store(0, std::memory_order_relaxed);
+	st.StatBudgetDeferred.store(0, std::memory_order_relaxed);
 }
 
 #endif // RA2_MODERN_BUILD

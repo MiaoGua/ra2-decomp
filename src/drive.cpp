@@ -31,6 +31,12 @@
 #include "tube.hh"
 #include <new.h>
 
+#ifdef RA2_MODERN_BUILD
+#include "building.h"
+#include "builtype.h"
+#include "mt_pathfind.h"
+#endif
+
 // SYNTHETIC: GAMEMD 0x004AF330 SYMBOL
 // _$E2
 // SYNTHETIC: GAMEMD 0x004AF360 SYMBOL
@@ -1740,7 +1746,11 @@ template class CDTimerClass<FrameTimerClass>;
 // DriveLocomotionClass::Release
 
 // Smooth-turn offsets are relative to the destination cell.
+#ifdef RA2_MODERN_BUILD
+static DriveLocomotionClass::TrackType const CardinalDriveTrack[] = {
+#else
 DriveLocomotionClass::TrackType const DriveLocomotionClass::Track1[24] = {
+#endif
 	{{0, 245}, (Dir256)0},
 	{{0, 234}, (Dir256)0},
 	{{0, 223}, (Dir256)0},
@@ -1767,7 +1777,11 @@ DriveLocomotionClass::TrackType const DriveLocomotionClass::Track1[24] = {
 	{{0, 0}, (Dir256)0}
 };
 
+#ifdef RA2_MODERN_BUILD
+static DriveLocomotionClass::TrackType const DiagonalDriveTrack[] = {
+#else
 DriveLocomotionClass::TrackType const DriveLocomotionClass::Track2[] = {
+#endif
 	{{-248, 248}, (Dir256)32},
 	{{-240, 240}, (Dir256)32},
 	{{-232, 232}, (Dir256)32},
@@ -1802,7 +1816,11 @@ DriveLocomotionClass::TrackType const DriveLocomotionClass::Track2[] = {
 	{{0, 0}, (Dir256)32}
 };
 
+#ifdef RA2_MODERN_BUILD
+static DriveLocomotionClass::TrackType const CardinalShallowDriveTrack[] = {
+#else
 DriveLocomotionClass::TrackType const DriveLocomotionClass::Track3[] = {
+#endif
 	{{-256, 501}, (Dir256)0},
 	{{-256, 490}, (Dir256)0},
 	{{-256, 479}, (Dir256)0},
@@ -1860,7 +1878,11 @@ DriveLocomotionClass::TrackType const DriveLocomotionClass::Track3[] = {
 	{{0, 0}, (Dir256)32}
 };
 
+#ifdef RA2_MODERN_BUILD
+static DriveLocomotionClass::TrackType const CardinalRightAngleDriveTrack[] = {
+#else
 DriveLocomotionClass::TrackType const DriveLocomotionClass::Track4[] = {
+#endif
 	{{-256, 245}, (Dir256)0},
 	{{-256, 235}, (Dir256)0},
 	{{-256, 224}, (Dir256)0},
@@ -1902,7 +1924,11 @@ DriveLocomotionClass::TrackType const DriveLocomotionClass::Track4[] = {
 	{{0, 0}, (Dir256)64}
 };
 
+#ifdef RA2_MODERN_BUILD
+static DriveLocomotionClass::TrackType const DiagonalRightAngleDriveTrack[] = {
+#else
 DriveLocomotionClass::TrackType const DriveLocomotionClass::Track5[] = {
+#endif
 	{{-504, -8}, (Dir256)32},
 	{{-496, -16}, (Dir256)32},
 	{{-488, -24}, (Dir256)32},
@@ -1967,7 +1993,11 @@ DriveLocomotionClass::TrackType const DriveLocomotionClass::Track5[] = {
 	{{0, 0}, (Dir256)96}
 };
 
+#ifdef RA2_MODERN_BUILD
+static DriveLocomotionClass::TrackType const DiagonalShallowDriveTrack[] = {
+#else
 DriveLocomotionClass::TrackType const DriveLocomotionClass::Track6[] = {
+#endif
 	{{-512, 256}, (Dir256)32},
 	{{-504, 248}, (Dir256)32},
 	{{-496, 240}, (Dir256)32},
@@ -2298,12 +2328,21 @@ extern DriveLocomotionClass::TrackType const BunkerExitTrack[17] = {
 
 // Each raw track supplies the jump, entry, and cell processing indices.
 DriveLocomotionClass::RawTrackType const DriveLocomotionClass::RawTracks[15] = {
+#ifdef RA2_MODERN_BUILD
+	{CardinalDriveTrack, -1, 0, -1},
+	{DiagonalDriveTrack, -1, 0, -1},
+	{CardinalShallowDriveTrack, 37, 12, 22},
+	{CardinalRightAngleDriveTrack, 26, 11, 19},
+	{DiagonalRightAngleDriveTrack, 45, 15, 31},
+	{DiagonalShallowDriveTrack, 44, 16, 27},
+#else
 	{Track1, -1, 0, -1},
 	{Track2, -1, 0, -1},
 	{Track3, 37, 12, 22},
 	{Track4, 26, 11, 19},
 	{Track5, 45, 15, 31},
 	{Track6, 44, 16, 27},
+#endif
 	{Track7, -1, 0, -1},
 	{Track8, -1, 0, -1},
 	{Track9, -1, 0, -1},
@@ -2392,3 +2431,74 @@ DriveLocomotionClass::TurnTrackType const DriveLocomotionClass::TrackControl[72]
 	{14, 14, DIR_NW, F_X},
 	{15, 15, DIR_W, F_}
 };
+
+#ifdef RA2_MODERN_BUILD
+static bool Finishes_Drive_Track(FootClass * foot, int track)
+{
+	if (track < 0 || track >= FACING_COUNT * FACING_COUNT || foot->PrimaryFacing.Is_Rotating()
+		|| foot->RTTI != RTTI_UNIT || static_cast<UnitClass *>(foot)->IsDumping) return false;
+
+	int const incoming = track / FACING_COUNT;
+	int const outgoing = track % FACING_COUNT;
+	int const delta = abs(incoming - outgoing);
+	int const turn = MIN(delta, FACING_COUNT - delta);
+	if (turn > 2 || (turn && static_cast<UnitClass *>(foot)->Class->Passive)) return false;
+	static constexpr int counts[2][3] = {
+		{ARRAY_SIZE(CardinalDriveTrack), ARRAY_SIZE(CardinalShallowDriveTrack), ARRAY_SIZE(CardinalRightAngleDriveTrack)},
+		{ARRAY_SIZE(DiagonalDriveTrack), ARRAY_SIZE(DiagonalShallowDriveTrack), ARRAY_SIZE(DiagonalRightAngleDriveTrack)}
+	};
+	int const remaining = counts[incoming & 1][turn] - foot->Locomotion->Get_Track_Index();
+	int const quantum = (PIXEL_LEPTON_W + PIXEL_LEPTON_H) / 2;
+	int const needed = remaining * quantum - foot->Locomotion->Get_Speed_Accum();
+	int speed = foot->Current_Speed();
+	if (foot->TClass->IsAccelerates && !static_cast<UnitClass *>(foot)->Class->Passive) {
+		// The next speed can fall by one deceleration step before While_Moving advances the track.
+		if (foot->Speed <= 0 || foot->IsCrushing || foot->TClass->AccelerationFactor < 0) return false;
+		double const lower = foot->Speed - foot->Get_Max_Speed() * MAX(0.0, foot->TClass->DeaccelerationFactor);
+		if (lower <= 0) return false;
+		speed = static_cast<int>(speed * (lower / foot->Speed));
+	}
+	return remaining > 0 && speed > needed;
+}
+
+bool MT_Drive_Reaches_Start_Of_Move(FootClass * foot)
+{
+	ILocomotion * drive = foot->Locomotion;
+	Coord const destination(drive->Destination());
+	if (destination == COORD_NONE || (foot->SpawnManager && foot->SpawnManager->CountLaunchingSpawns() != 0)) {
+		return false;
+	}
+
+	int const track = drive->Get_Track_Number();
+	Coord origin = foot->PositionCoord;
+	FacingType const step = foot->Path[0];
+	if (track == -1) {
+		if (foot->PrimaryFacing.Is_Rotating() || foot->Get_Mission() == MISSION_UNLOAD
+			|| (foot->NavCom && foot->NavCom->RTTI == RTTI_CELL && foot->PositionCell == static_cast<CellClass *>(foot->NavCom)->CellID)
+			|| (foot->Get_Mission() == MISSION_GUARD && origin == destination)) {
+			return false;
+		}
+	} else {
+		if (!Finishes_Drive_Track(foot, track)) return false;
+		origin = Coord(drive->Head_To_Coord());
+		if (!foot->NavCom || origin.As_Cell() == foot->NavCom->Destination_Coord(foot).As_Cell()) {
+			return false;
+		}
+	}
+
+	if (step == FACING_NONE) return foot->PathDelay == 0;
+	if (step < FACING_FIRST || step >= FACING_COUNT || !foot->Is_Ready_To_Move()
+		|| DirType(DIR_MIN) < (foot->PrimaryFacing.Current() - DirType(step))) {
+		return false;
+	}
+
+	// Opening an allied gate changes the world. Leave that decision to the mover.
+	CellClass const & next = Map[Adjacent_Cell(origin, step)];
+	for (auto * object = next.Cell_Occupier(); object; object = object->Next) {
+		if (object->RTTI == RTTI_BUILDING && static_cast<BuildingClass *>(object)->Class->IsGate) {
+			return false;
+		}
+	}
+	return true;
+}
+#endif
