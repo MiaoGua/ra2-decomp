@@ -1794,6 +1794,7 @@ class BlitTranslucentWriteAlpha : public Blitter {
 		T const * TranslateTable;
 };
 
+#ifndef RA2_MODERN_BUILD
 #if defined(_MSC_VER)
 
 #pragma optimize("", off)
@@ -1949,3 +1950,4 @@ again:
 #endif
 
 #pragma optimize("", on)
+#endif

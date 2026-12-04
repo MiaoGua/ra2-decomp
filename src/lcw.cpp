@@ -5,6 +5,10 @@
 
 #include	"always.h"
 #include	"lcw.h"
+#ifdef RA2_MODERN_BUILD
+#include	<cstddef>
+#include	<cstring>
+#endif
 
 // FUNCTION: GAMEMD 0x00551C60
 int LCW_Uncomp(void const * source, void * dest, unsigned long )
@@ -83,9 +87,138 @@ int LCW_Uncomp(void const * source, void * dest, unsigned long )
 	}
 }
 
+#ifdef RA2_MODERN_BUILD
+// Compresses a buffer into LCW format without reading past source + datasize.
+extern "C" int __cdecl RA2_LCW_Comp_CPP(void const * source, void * dest, int datasize)
+{
+	unsigned char * const dst_start = static_cast<unsigned char *>(dest);
+	unsigned char * dst = dst_start;
+
+	if (datasize <= 0) {
+		*dst++ = 0x80u;
+		return 1;
+	}
+
+	unsigned char const * const src_start = static_cast<unsigned char const *>(source);
+	unsigned char const * const end_of_data = src_start + datasize;
+	unsigned char const * src = src_start;
+
+	unsigned char * lenoff = dst;
+	*dst++ = 0x81u;
+	*dst++ = *src++;
+	bool inlen = true;
+
+	while (src < end_of_data) {
+		while (static_cast<std::size_t>(end_of_data - src) >= 65u && src[0] == src[64]) {
+			unsigned char const value = src[0];
+			std::size_t max_run = static_cast<std::size_t>(end_of_data - src);
+			if (max_run > 0xFFFFu) {
+				max_run = 0xFFFFu;
+			}
+			std::size_t run = 1u;
+			while (run < max_run && src[run] == value) {
+				++run;
+			}
+			if (run < 65u) {
+				break;
+			}
+			inlen = false;
+			*dst++ = 0xFEu;
+			*dst++ = static_cast<unsigned char>(run & 0xFFu);
+			*dst++ = static_cast<unsigned char>((run >> 8) & 0xFFu);
+			*dst++ = value;
+			src += run;
+		}
+
+		if (src >= end_of_data) {
+			break;
+		}
+
+		std::size_t best_len = 1u;
+		unsigned char const * best_match = nullptr;
+		unsigned char const first_byte = src[0];
+		std::size_t max_match = static_cast<std::size_t>(end_of_data - src);
+		if (max_match > 0xFFFFu) {
+			max_match = 0xFFFFu;
+		}
+
+		unsigned char const * scan = src_start;
+		while (scan < src) {
+			unsigned char const * found = static_cast<unsigned char const *>(
+				std::memchr(scan, first_byte, static_cast<std::size_t>(src - scan)));
+			if (found == nullptr) {
+				break;
+			}
+			scan = found + 1;
+
+			if (found[best_len - 1u] != src[best_len - 1u]) {
+				continue;
+			}
+
+			std::size_t match_len = 1u;
+			while (match_len < max_match && found[match_len] == src[match_len]) {
+				++match_len;
+			}
+
+			std::size_t const abs_off = static_cast<std::size_t>(found - src_start);
+			if (abs_off > 0xFFFFu) {
+				std::size_t const rel_off = static_cast<std::size_t>(src - found);
+				if (rel_off > 0xFFFu) {
+					continue;
+				}
+				if (match_len > 10u) {
+					match_len = 10u;
+				}
+			}
+
+			if (match_len >= best_len) {
+				best_len = match_len;
+				best_match = found;
+			}
+		}
+
+		if (best_len <= 2u || best_match == nullptr) {
+			if (!inlen || *lenoff == 0xBFu) {
+				lenoff = dst;
+				*dst++ = 0x80u;
+			}
+			(*lenoff)++;
+			*dst++ = *src++;
+			inlen = true;
+		} else {
+			std::size_t const rel_off = static_cast<std::size_t>(src - best_match);
+			if (best_len <= 10u && rel_off <= 0xFFFu) {
+				*dst++ = static_cast<unsigned char>(((best_len - 3u) << 4) | ((rel_off >> 8) & 0x0Fu));
+				*dst++ = static_cast<unsigned char>(rel_off & 0xFFu);
+			} else if (best_len <= 64u) {
+				std::size_t const abs_off = static_cast<std::size_t>(best_match - src_start);
+				*dst++ = static_cast<unsigned char>(0xC0u | (best_len - 3u));
+				*dst++ = static_cast<unsigned char>(abs_off & 0xFFu);
+				*dst++ = static_cast<unsigned char>((abs_off >> 8) & 0xFFu);
+			} else {
+				std::size_t const abs_off = static_cast<std::size_t>(best_match - src_start);
+				*dst++ = 0xFFu;
+				*dst++ = static_cast<unsigned char>(best_len & 0xFFu);
+				*dst++ = static_cast<unsigned char>((best_len >> 8) & 0xFFu);
+				*dst++ = static_cast<unsigned char>(abs_off & 0xFFu);
+				*dst++ = static_cast<unsigned char>((abs_off >> 8) & 0xFFu);
+			}
+			src += best_len;
+			inlen = false;
+		}
+	}
+
+	*dst++ = 0x80u;
+	return static_cast<int>(dst - dst_start);
+}
+#endif
+
 // FUNCTION: GAMEMD 0x00551E50
 int LCW_Comp(void const * source, void * dest, int datasize)
 {
+#ifdef RA2_MODERN_BUILD
+	return RA2_LCW_Comp_CPP(source, dest, datasize);
+#else
 	int inlen = 0;
 	int a1stdest = 0;
 	int a1stsrc = 0;
@@ -309,4 +442,5 @@ outofhere:
 	}
 
 	return(retval);
+#endif
 }

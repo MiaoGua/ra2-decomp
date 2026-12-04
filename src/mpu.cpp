@@ -7,6 +7,10 @@
 #include "mpu.h"
 #include "win.h"
 #include <math.h>
+#ifdef RA2_MODERN_BUILD
+#include <climits>
+#include <intrin.h>
+#endif
 
 typedef union {
 	LARGE_INTEGER LargeInt;
@@ -35,7 +39,9 @@ unsigned int Get_CPU_Rate(unsigned int & high)
 	return(0);
 }
 
+#ifndef RA2_MODERN_BUILD
 #define ASM_RDTSC _asm _emit 0x0f _asm _emit 0x31
+#endif
 #define MAX_TRIES 20
 #define ROUND_THRESHOLD 6
 #define TOLERANCE 1
@@ -43,20 +49,106 @@ unsigned int Get_CPU_Rate(unsigned int & high)
 static unsigned long TSC_High;
 static unsigned long TSC_Low;
 
+#ifdef RA2_MODERN_BUILD
+// Computes rounded CPU frequency in MHz from 64-bit cycle and QPC deltas without overflow.
+int RA2_Compute_CPU_MHz(unsigned long long cycles, unsigned long long qpc_ticks, unsigned long long qpc_freq)
+{
+	if (qpc_ticks == 0 || qpc_freq == 0) {
+		return 0;
+	}
+	double elapsed_us = (static_cast<double>(qpc_ticks) * 1000000.0) / static_cast<double>(qpc_freq);
+	if (elapsed_us <= 0.0) {
+		return 0;
+	}
+	double mhz = static_cast<double>(cycles) / elapsed_us;
+	if (mhz >= static_cast<double>(INT_MAX)) {
+		return INT_MAX;
+	}
+	return static_cast<int>(mhz + 0.5);
+}
+#endif
+
 // FUNCTION: GAMEMD 0x005CAFB0
 void RDTSC(void)
 {
+#ifdef RA2_MODERN_BUILD
+	unsigned __int64 tsc = __rdtsc();
+	TSC_Low = static_cast<unsigned long>(tsc & 0xFFFFFFFFu);
+	TSC_High = static_cast<unsigned long>(tsc >> 32);
+#else
 	_asm
 	{
 		ASM_RDTSC;
 		mov	TSC_Low, eax
 		mov	TSC_High, edx
 	}
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005CAFC0
 int Get_RDTSC_CPU_Speed(void)
 {
+#ifdef RA2_MODERN_BUILD
+	LARGE_INTEGER count_freq;
+	if (!QueryPerformanceFrequency(&count_freq) || count_freq.QuadPart <= 0) {
+		return 0;
+	}
+
+	unsigned long long qpc_freq = static_cast<unsigned long long>(count_freq.QuadPart);
+	unsigned long long min_ticks = (qpc_freq >= 2000000ULL) ? (qpc_freq / 2000ULL) : 1000ULL;
+	if (min_ticks == 0) {
+		min_ticks = 1;
+	}
+
+	unsigned long long total_cycles = 0;
+	unsigned long long total_qpc_ticks = 0;
+	int freq = 0;
+	int freq2 = 0;
+	int freq3 = 0;
+	int tries = 0;
+	int valid_tries = 0;
+
+	do {
+		tries++;
+		freq3 = freq2;
+		freq2 = freq;
+
+		LARGE_INTEGER t0, t1;
+		QueryPerformanceCounter(&t0);
+		t1 = t0;
+		while (static_cast<unsigned long long>(t1.QuadPart - t0.QuadPart) < 50ULL) {
+			QueryPerformanceCounter(&t1);
+		}
+
+		unsigned __int64 stamp0 = __rdtsc();
+		t0 = t1;
+		while (static_cast<unsigned long long>(t1.QuadPart - t0.QuadPart) < min_ticks) {
+			QueryPerformanceCounter(&t1);
+		}
+		unsigned __int64 stamp1 = __rdtsc();
+
+		unsigned long long elapsed_qpc = static_cast<unsigned long long>(t1.QuadPart - t0.QuadPart);
+		unsigned long long cycles = (stamp1 >= stamp0) ? (stamp1 - stamp0) : 0ULL;
+		if (elapsed_qpc == 0 || cycles == 0) {
+			continue;
+		}
+
+		valid_tries++;
+		total_qpc_ticks += elapsed_qpc;
+		total_cycles += cycles;
+		freq = RA2_Compute_CPU_MHz(cycles, elapsed_qpc, qpc_freq);
+
+		int total = freq + freq2 + freq3;
+		if (valid_tries >= 3 &&
+			abs(3 * freq - total) <= 3 * TOLERANCE &&
+			abs(3 * freq2 - total) <= 3 * TOLERANCE &&
+			abs(3 * freq3 - total) <= 3 * TOLERANCE) {
+			break;
+		}
+	} while (tries < MAX_TRIES);
+
+	return RA2_Compute_CPU_MHz(total_cycles, total_qpc_ticks, qpc_freq);
+#else
 	LARGE_INTEGER t0,t1;
 	unsigned int	freq=0;
 	unsigned int	freq2=0;
@@ -146,5 +238,5 @@ int Get_RDTSC_CPU_Speed(void)
 	if ( (freq3 - freq) >= ROUND_THRESHOLD ) norm_freq++;
 
 	return (norm_freq);
-
+#endif
 }

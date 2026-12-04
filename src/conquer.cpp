@@ -281,6 +281,7 @@ void Main_Game(int argc, char * argv[])
 		return;
 	}
 
+#ifndef RA2_MODERN_BUILD
 	__asm {
 		mov ExceptionReturnStack, esp
 		mov ExceptionReturnFrame, ebp
@@ -289,6 +290,7 @@ void Main_Game(int argc, char * argv[])
 	}
 
 ret_addr:
+#endif
 	DebugString("ExceptionReturnStack = %08X\n", ExceptionReturnStack);
 	DebugString("ExceptionReturnAddress = %08X\n", ExceptionReturnAddress);
 
@@ -809,6 +811,15 @@ TechnoTypeClass const * Fetch_Techno_Type(RTTIType type, int id)
 	return(NULL);
 }
 
+#ifdef RA2_MODERN_BUILD
+// Converts free bytes to KiB clamped to unsigned int to avoid 32-bit overflow.
+unsigned int RA2_Bytes_To_Disk_Space_KB(unsigned long long free_bytes)
+{
+	unsigned long long kb = free_bytes / 1024ULL;
+	return (kb > UINT_MAX) ? UINT_MAX : static_cast<unsigned int>(kb);
+}
+#endif
+
 // FUNCTION: GAMEMD 0x0048DD50
 unsigned int Disk_Space_Available(void)
 {
@@ -830,8 +841,13 @@ unsigned int Disk_Space_Available(void)
 			if (!getfreediskspaceex(NULL, &freebytecount, &totalbytecount, &totalfreebytecount)) {
 				DebugString("GetDiskFreeSpaceEx failed with error code %d - %s\n", GetLastError(), Last_Error_Text());
 			} else {
+#ifdef RA2_MODERN_BUILD
+				diskspace = RA2_Bytes_To_Disk_Space_KB(freebytecount.QuadPart);
+				DebugString("Free disk space is %u Mb\n", diskspace / 1024);
+#else
 				diskspace = int(((int)freebytecount.LowPart + ((int)freebytecount.HighPart * (double)((__int64)UINT_MAX + 1))) / (double)1024);
 				DebugString("Free disk space is %d Mb\n", diskspace / 1024);
+#endif
 				return(diskspace);
 			}
 		} else {
@@ -844,8 +860,14 @@ unsigned int Disk_Space_Available(void)
 	DWORD sectorspercluster, bytespersector, freeclustercount, totalclustercount;
 
 	if (GetDiskFreeSpace(NULL, &sectorspercluster, &bytespersector, &freeclustercount, &totalclustercount)) {
+#ifdef RA2_MODERN_BUILD
+		unsigned long long cluster_bytes = static_cast<unsigned long long>(sectorspercluster) * static_cast<unsigned long long>(bytespersector);
+		diskspace = RA2_Bytes_To_Disk_Space_KB(cluster_bytes * static_cast<unsigned long long>(freeclustercount));
+		DebugString("Free disk space is %u Mb\n", diskspace / 1024);
+#else
 		diskspace = ((sectorspercluster * bytespersector) / 1024) * freeclustercount;
 		DebugString("Free disk space is %d Mb\n", diskspace / 1024);
+#endif
 		return(diskspace);
 	}
 

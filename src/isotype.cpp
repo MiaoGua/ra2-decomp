@@ -1228,7 +1228,9 @@ unsigned char _iso_start_cols[ISO_DRAW_WIDTH*ISO_DRAW_HEIGHT];
 unsigned char _iso_run_lengths[ISO_DRAW_WIDTH][ISO_DRAW_WIDTH*ISO_DRAW_HEIGHT];
 char IsoSpanTablesBuilt;
 char IsoTileUseAsmDrawFunc;
+#ifndef RA2_MODERN_BUILD
 extern "C" void __cdecl Iso_Blit_Asm2(IsoBlitState *state);
+#endif
 
 // FUNCTION: GAMEMD 0x00547CF0
 void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, Surface & surface, int x, int y, Rect cliprect, int height, int brightness, bool use_z, int cell_variation, bool fill, bool depth_only, bool fog, signed int fog_color) const
@@ -1893,8 +1895,10 @@ void IsometricTileTypeClass::Draw_Tile(LightConvertClass * drawer, int subtile, 
 											IsoDrawData.AlphaPtr = &IsoDrawData.AlphaPtr[IsoDrawData.AlphaWidth];
 											IsoDrawData.AlphaPtr = (unsigned short *)AlphaBuffer->Wrap_Overflow((unsigned int)IsoDrawData.AlphaPtr);
 										}
+#ifndef RA2_MODERN_BUILD
 									} else if (IsoTileUseAsmDrawFunc) {
 										Iso_Blit_Asm2(&IsoDrawData);
+#endif
 									} else {
 
 										for (int row = 0; row < IsoDrawData.SpanHeight; ++row) {

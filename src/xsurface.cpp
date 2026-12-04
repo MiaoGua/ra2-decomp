@@ -495,6 +495,20 @@ bool XSurface::Fill_Rect(Rect const & fillrect, int color)
 	return(XSurface::Fill_Rect(fillrect, Get_Rect(), color));
 }
 
+#ifdef RA2_MODERN_BUILD
+static void *surface_quick_fill(void *buf, int count, int color)
+{
+	unsigned int *dst = static_cast<unsigned int *>(buf);
+	if (count > 0) {
+		unsigned int fill = static_cast<unsigned int>(color);
+		for (int i = 0; i < count; ++i) {
+			dst[i] = fill;
+		}
+		dst += count;
+	}
+	return dst;
+}
+#else
 #pragma warning(disable: 4035)
 static void *surface_quick_fill(void *buf, int count, int color)
 {
@@ -516,6 +530,7 @@ static void *surface_quick_fill(void *buf, int count, int color)
 	}
 }
 #pragma warning(default: 4035)
+#endif
 
 // FUNCTION: GAMEMD 0x007BB050
 bool XSurface::Fill_Rect(Rect const & cliprect, Rect const & fillrect, int color)

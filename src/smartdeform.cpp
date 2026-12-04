@@ -136,11 +136,19 @@ struct DeformPointStruct {
 extern "C" {
 DeformPointStruct * DeformPoints = NULL;
 
+#ifdef RA2_MODERN_NO_ASM
+int DeformPointXAdd = 0;
+int DeformPointYAdd = 0;
+
+int DeformPointWidth = 0;
+int DeformPointHeight = 0;
+#else
 extern int DeformPointXAdd;
 extern int DeformPointYAdd;
 
 extern int DeformPointWidth;
 extern int DeformPointHeight;
+#endif
 
 extern bool Asm_Ripple_Deform_Points(int startpointx, int startpointy, int general_direction, bool forced);
 }

@@ -28,7 +28,7 @@ public:
 	static WWINLINE long Float_To_Long(float f);
 };
 
-#if defined(_MSC_VER) && defined(_M_IX86)
+#if defined(_MSC_VER) && defined(_M_IX86) && !defined(RA2_MODERN_BUILD)
 WWINLINE long WWMath::Float_To_Long(float f)
 {
 	long i;
