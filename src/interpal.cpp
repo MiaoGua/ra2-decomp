@@ -45,6 +45,12 @@ extern "C"{
 }
 
 #ifdef RA2_MODERN_BUILD
+// MASM consumes pairs for widths >= 4. Its unguarded pair loop has no valid result for smaller rows.
+static int Interpolated_Source_Width(int source_width)
+{
+	return source_width < 4 ? source_width : (source_width & ~1);
+}
+
 // Horizontally doubles one palette scanline via PaletteInterpolationTable with a trailing zero byte.
 static inline void Interpolate_Single_Line_CPP(unsigned char const * src, unsigned char * dst, int source_width)
 {
@@ -84,11 +90,12 @@ void __cdecl RA2_Interpolate(
 	if (lines <= 0 || src_width <= 0) {
 		return;
 	}
+	int const consumed = Interpolated_Source_Width(src_width);
 	unsigned char const * src = src_ptr;
 	unsigned char * dst = dest_ptr;
 	for (int y = 0; y < lines; ++y) {
-		Interpolate_Single_Line_CPP(src, dst, src_width);
-		src += src_width;
+		Interpolate_Single_Line_CPP(src, dst, consumed);
+		src += consumed;
 		dst += dest_width;
 	}
 }
@@ -103,16 +110,17 @@ void __cdecl RA2_Interpolate_Line_Double(
 	if (lines <= 0 || src_width <= 0) {
 		return;
 	}
+	int const consumed = Interpolated_Source_Width(src_width);
 	int const half_dest = dest_width >> 1;
 	int const copy_bytes = (src_width >> 1) * 4;
 	unsigned char const * src = src_ptr;
 	unsigned char * dst = dest_ptr;
 	for (int y = 0; y < lines; ++y) {
-		Interpolate_Single_Line_CPP(src, dst, src_width);
+		Interpolate_Single_Line_CPP(src, dst, consumed);
 		if (copy_bytes > 0) {
-			memcpy(dst + half_dest, dst, static_cast<size_t>(copy_bytes));
+			memmove(dst + half_dest, dst, static_cast<size_t>(copy_bytes));
 		}
-		src += src_width;
+		src += consumed;
 		dst += half_dest * 2;
 	}
 }
@@ -128,7 +136,8 @@ void __cdecl RA2_Interpolate_Line_Interpolate(
 		return;
 	}
 	int const half_dest = dest_width >> 1;
-	int const out_width = src_width * 2;
+	int const consumed = Interpolated_Source_Width(src_width);
+	int const out_width = consumed * 2;
 	int const copy_bytes = (src_width >> 1) * 4;
 
 	unsigned char stack_buf[3 * 2560];
@@ -145,12 +154,13 @@ void __cdecl RA2_Interpolate_Line_Interpolate(
 	unsigned char const * src = src_ptr;
 	unsigned char * dst = dest_ptr;
 
-	Interpolate_Single_Line_CPP(src, last_line, src_width);
+	// Mode 2 advances by the declared row stride even when only the even prefix is expanded.
+	Interpolate_Single_Line_CPP(src, last_line, consumed);
 	src += src_width;
 
 	for (int y = 1; y < lines; ++y) {
-		Interpolate_Single_Line_CPP(src, next_line, src_width);
-		Interpolate_Between_Lines_CPP(last_line, next_line, mid_line, src_width);
+		Interpolate_Single_Line_CPP(src, next_line, consumed);
+		Interpolate_Between_Lines_CPP(last_line, next_line, mid_line, consumed);
 		if (copy_bytes > 0) {
 			memcpy(dst, last_line, static_cast<size_t>(copy_bytes));
 			memcpy(dst + half_dest, mid_line, static_cast<size_t>(copy_bytes));

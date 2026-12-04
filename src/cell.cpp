@@ -70,6 +70,9 @@
 #include "ramp.hh"
 #include "tube.hh"
 #include "cast.h"
+#ifdef RA2_MODERN_BUILD
+#include <cstdint>
+#endif
 
 // SYNTHETIC: GAMEMD 0x0047B150 SYMBOL
 // _$E2
@@ -1412,39 +1415,32 @@ void CellClass::Draw_Shroud_Or_Fog_Shape_CPP(Point2D const & drawpoint, Rect con
 	int src_x = inter_left - drawpoint.X - shaperect.X;
 	int inter_right = MIN(drawpoint.X + shaperect.X + shaperect.Width, cliprect.X + cliprect.Width);
 
-	int shape_skip = drawpoint.X - inter_right + shaperect.X + shaperect.Width + src_x;
-	int alpha_skip = inter_left - inter_right + AlphaBuffer->Get_Buffer_Width();
+	if (inter_left >= inter_right || inter_top >= inter_bottom) return;
 
-	unsigned char * shapeptr = shapes->GetPixels(shapenum);
-	unsigned short * alphaptr = (unsigned short *)AlphaBuffer->Get_Buffer_Offset(Point2D(inter_left, inter_top - TacticalRect.Y));
+	unsigned char const * pixels = shapes->GetPixels(shapenum);
+	std::uintptr_t const buffer_end = AlphaBuffer->Get_Buffer_End();
+	std::uintptr_t const buffer_start = AlphaBuffer->Wrap_Overflow(buffer_end);
+	std::uintptr_t const pitch = AlphaBuffer->Get_Buffer_Width() * sizeof(unsigned short);
+	std::uintptr_t row_address = AlphaBuffer->Get_Buffer_Offset(Point2D(inter_left, inter_top - TacticalRect.Y));
 
-	shapeptr += src_x + src_y * shaperect.Width;
-	if (&alphaptr[inter_right - inter_left + (inter_bottom - inter_top) * AlphaBuffer->Get_Buffer_Width() + 2] >= (unsigned short *)AlphaBuffer->Get_Buffer_End()) {
-		for (int i = inter_top; i < inter_bottom; i++) {
-			for (int j = inter_left; j < inter_right; j++) {
-				unsigned char pixel = *shapeptr++;
-				if (pixel != 0xFE) {
-					*alphaptr = pixel;
-				}
-				alphaptr++;
-				alphaptr = (unsigned short *)AlphaBuffer->Wrap_Overflow((unsigned)alphaptr);
+	for (int y = inter_top; y < inter_bottom; ++y) {
+		unsigned char const * src = pixels + static_cast<size_t>(src_y) * shaperect.Width + src_x;
+		std::uintptr_t address = row_address;
+		unsigned int remaining = static_cast<unsigned int>(inter_right - inter_left);
+		while (remaining != 0) {
+			unsigned int const until_end = (buffer_end - address) / sizeof(unsigned short);
+			unsigned int const count = MIN(remaining, until_end);
+			unsigned short * dst = reinterpret_cast<unsigned short *>(address);
+			for (unsigned int x = 0; x < count; ++x) {
+				unsigned char const pixel = *src++;
+				if (pixel != Cell_ShroudSkipPixel) dst[x] = pixel;
 			}
-			shapeptr += shape_skip;
-			alphaptr += alpha_skip;
-			alphaptr = (unsigned short *)AlphaBuffer->Wrap_Overflow((unsigned)alphaptr);
+			remaining -= count;
+			address = buffer_start;
 		}
-	} else {
-		for (int i = inter_top; i < inter_bottom; i++) {
-			for (int j = inter_left; j < inter_right; j++) {
-				unsigned char pixel = *shapeptr++;
-				if (static_cast<int>(pixel) != Cell_ShroudSkipPixel) {
-					*alphaptr = pixel;
-				}
-				++alphaptr;
-			}
-			shapeptr += shape_skip;
-			alphaptr += alpha_skip;
-		}
+		std::uintptr_t const bytes_to_end = buffer_end - row_address;
+		row_address = pitch < bytes_to_end ? row_address + pitch : buffer_start + (pitch - bytes_to_end);
+		++src_y;
 	}
 }
 

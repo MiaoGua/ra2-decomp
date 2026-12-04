@@ -6,18 +6,25 @@
 #include	"always.h"
 #include	"lcw.h"
 #ifdef RA2_MODERN_BUILD
+#include	<algorithm>
 #include	<cstddef>
 #include	<cstring>
+#include	<vector>
 #endif
 
 // FUNCTION: GAMEMD 0x00551C60
 int LCW_Uncomp(void const * source, void * dest, unsigned long )
 {
 	unsigned char * source_ptr, * dest_ptr, * copy_ptr;
+#ifdef RA2_MODERN_BUILD
+	unsigned char op_code;
+	unsigned count;
+#else
 	unsigned char op_code, data;
 	unsigned count;
 	unsigned * word_dest_ptr;
 	unsigned word_data;
+#endif
 
 	source_ptr = (unsigned char*) source;
 	dest_ptr   = (unsigned char*) dest;
@@ -45,6 +52,11 @@ int LCW_Uncomp(void const * source, void * dest, unsigned long )
 			} else {
 				if (op_code == 0xfe) {
 					count = *source_ptr + ((unsigned) *(source_ptr + 1) << 8);
+#ifdef RA2_MODERN_BUILD
+					std::memset(dest_ptr, source_ptr[2], count);
+					source_ptr += 3;
+					dest_ptr += count;
+#else
 					word_data = data = *(source_ptr + 2);
 					word_data  = (word_data << 24) + (word_data << 16) + (word_data << 8) + word_data;
 					source_ptr += 3;
@@ -65,6 +77,7 @@ int LCW_Uncomp(void const * source, void * dest, unsigned long )
 
 					copy_ptr = dest_ptr + (count & 0x3);
 					while (dest_ptr < copy_ptr) *dest_ptr++ = data;
+#endif
 
 				} else {
 					if (op_code == 0xff) {
@@ -107,11 +120,17 @@ extern "C" int __cdecl RA2_LCW_Comp_CPP(void const * source, void * dest, int da
 	*dst++ = 0x81u;
 	*dst++ = *src++;
 	bool inlen = true;
+	int const absolute_count = std::min(datasize, 65536);
+	std::vector<int> previous(absolute_count);
+	int latest[256];
+	std::fill_n(latest, 256, -1);
+	int indexed = 0;
 
 	while (src < end_of_data) {
 		while (static_cast<std::size_t>(end_of_data - src) >= 65u && src[0] == src[64]) {
 			unsigned char const value = src[0];
-			std::size_t max_run = static_cast<std::size_t>(end_of_data - src);
+			// SCASB backs up one byte even when the run reaches the end of input.
+			std::size_t max_run = static_cast<std::size_t>(end_of_data - src) - 1u;
 			if (max_run > 0xFFFFu) {
 				max_run = 0xFFFFu;
 			}
@@ -142,39 +161,31 @@ extern "C" int __cdecl RA2_LCW_Comp_CPP(void const * source, void * dest, int da
 			max_match = 0xFFFFu;
 		}
 
-		unsigned char const * scan = src_start;
-		while (scan < src) {
-			unsigned char const * found = static_cast<unsigned char const *>(
-				std::memchr(scan, first_byte, static_cast<std::size_t>(src - scan)));
-			if (found == nullptr) {
-				break;
+		int const position = static_cast<int>(src - src_start);
+		while (indexed < position && indexed < absolute_count) {
+			unsigned char const value = src_start[indexed];
+			previous[indexed] = latest[value];
+			latest[value] = indexed;
+			++indexed;
+		}
+		// Newest-first traversal preserves the last matching offset on equal lengths.
+		auto consider = [&](int offset, std::size_t limit) {
+			auto const * candidate = src_start + offset;
+			if (candidate[best_len] != src[best_len]) return;
+			std::size_t length = 1;
+			while (length < limit && candidate[length] == src[length]) ++length;
+			if (length > best_len) {
+				best_len = length;
+				best_match = candidate;
 			}
-			scan = found + 1;
-
-			if (found[best_len - 1u] != src[best_len - 1u]) {
-				continue;
-			}
-
-			std::size_t match_len = 1u;
-			while (match_len < max_match && found[match_len] == src[match_len]) {
-				++match_len;
-			}
-
-			std::size_t const abs_off = static_cast<std::size_t>(found - src_start);
-			if (abs_off > 0xFFFFu) {
-				std::size_t const rel_off = static_cast<std::size_t>(src - found);
-				if (rel_off > 0xFFFu) {
-					continue;
-				}
-				if (match_len > 10u) {
-					match_len = 10u;
-				}
-			}
-
-			if (match_len >= best_len) {
-				best_len = match_len;
-				best_match = found;
-			}
+		};
+		std::size_t const short_limit = std::min<std::size_t>(max_match, 10);
+		int const first_relative = std::max(65536, position - 4095);
+		for (int i = position - 1; i >= first_relative && best_len < short_limit; --i) {
+			if (src_start[i] == first_byte) consider(i, short_limit);
+		}
+		for (int i = latest[first_byte]; i >= 0 && best_len < max_match; i = previous[i]) {
+			consider(i, max_match);
 		}
 
 		if (best_len <= 2u || best_match == nullptr) {

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2026 ra2-decomp contributors
+// Copyright 2025 Electronic Arts Inc.; 2026 OpenTS contributors
+// Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
 
@@ -10,6 +12,7 @@
 #include "vqalib/unvq.h"
 #include "_vqa.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -53,18 +56,31 @@ constexpr int kImaIndexAdjust[16] = {
 	-1, -1, -1, -1, 2, 4, 6, 8
 };
 
-// Decodes one 16-bit IMA-ADPCM channel while preserving wIndex = step * 32 state.
-void decode_ima_channel(const uint8_t *in, uint8_t *out, size_t out_stride,
-		size_t num_samples, long &predicted_field, short &index_field)
+struct ImaState {
+	long predicted;
+	short index;
+};
+
+ImaState decode_ima_channel(const uint8_t *in, uint8_t *out, size_t out_stride,
+		size_t num_samples, ImaState state)
 {
-	int32_t predicted = static_cast<int32_t>(predicted_field);
-	uint16_t raw_index = static_cast<uint16_t>(index_field);
+	int32_t predicted = static_cast<int32_t>(state.predicted);
+	uint16_t raw_index = static_cast<uint16_t>(state.index);
+	uint32_t packed = 0;
+	size_t batch_left = 0;
+	size_t batch_size = num_samples < 8 ? num_samples : 8 - 2 * (reinterpret_cast<uintptr_t>(in) & 3u);
 
 	for (size_t i = 0; i < num_samples; ++i) {
-		uint8_t byte = in[i >> 1];
-		uint8_t nibble = (i & 1u)
-			? static_cast<uint8_t>(byte >> 4)
-			: static_cast<uint8_t>(byte & 0x0Fu);
+		// Fetch the alignment prefix, each full word and the tail before their overlapping PCM stores.
+		if (batch_left == 0) {
+			batch_left = std::min(batch_size, num_samples - i);
+			packed = 0;
+			std::memcpy(&packed, in + i / 2, (batch_left + 1) / 2);
+			batch_size = 8;
+		}
+		uint8_t nibble = static_cast<uint8_t>(packed & 0x0Fu);
+		packed >>= 4;
+		--batch_left;
 
 		uint16_t table_index = static_cast<uint16_t>(raw_index | (static_cast<uint16_t>(nibble) << 1));
 		int entry = static_cast<int>(table_index >> 1);
@@ -105,12 +121,10 @@ void decode_ima_channel(const uint8_t *in, uint8_t *out, size_t out_stride,
 		raw_index = static_cast<uint16_t>(next_step * 32);
 
 		int16_t sample = static_cast<int16_t>(predicted);
-		std::memcpy(out, &sample, sizeof(sample));
-		out += out_stride;
+		std::memcpy(out + i * out_stride, &sample, sizeof(sample));
 	}
 
-	predicted_field = static_cast<long>(predicted);
-	index_field = static_cast<short>(raw_index);
+	return {static_cast<long>(predicted), static_cast<short>(raw_index)};
 }
 
 } // namespace
@@ -365,22 +379,26 @@ void __cdecl RA2_VQA_sosCODECDecompressData(void *src, void *dst,
 		unsigned short wBitSize, unsigned short wChannels,
 		unsigned long dwUnCompSize, _VQA_SOS_COMPRESS_INFO *sosinfo)
 {
-	if (wBitSize != 16) {
+	if (wBitSize != 16 || (wChannels != 1 && wChannels != 2)) {
 		return;
 	}
 
 	const uint8_t *in = static_cast<const uint8_t *>(src);
 	uint8_t *out = static_cast<uint8_t *>(dst);
 
-	if (wChannels == 1) {
-		size_t samples = static_cast<size_t>(dwUnCompSize >> 1);
-		decode_ima_channel(in, out, 2, samples, sosinfo->dwPredicted, sosinfo->wIndex);
-	} else if (wChannels == 2) {
-		// Stereo chunks store planar left then right halves and decode interleaved L/R.
-		size_t samples = static_cast<size_t>(dwUnCompSize >> 2);
-		decode_ima_channel(in, out, 4, samples, sosinfo->dwPredicted, sosinfo->wIndex);
-		decode_ima_channel(in + static_cast<size_t>(dwUnCompSize >> 3), out + 2, 4,
-				samples, sosinfo->dwPredicted2, sosinfo->wIndex2);
+	const size_t stride = sizeof(int16_t) * wChannels;
+	const size_t samples = dwUnCompSize / stride;
+	if (samples == 0) {
+		return;
+	}
+	ImaState left = decode_ima_channel(in, out, stride, samples, {sosinfo->dwPredicted, sosinfo->wIndex});
+	sosinfo->dwPredicted = left.predicted;
+	sosinfo->wIndex = left.index;
+	if (wChannels == 2) {
+		ImaState right = decode_ima_channel(in + dwUnCompSize / 8, out + sizeof(int16_t), stride,
+				samples, {sosinfo->dwPredicted2, sosinfo->wIndex2});
+		sosinfo->dwPredicted2 = right.predicted;
+		sosinfo->wIndex2 = right.index;
 	}
 }
 
@@ -399,7 +417,7 @@ long __cdecl RA2_AudioUnzap(void *source, void *dest, long count)
 	uint8_t *dst = static_cast<uint8_t *>(dest);
 	int32_t remaining = static_cast<int32_t>(count);
 	uint8_t prev = 0x80u;
-	long incount = 0;
+	unsigned long incount = 0;
 
 	while (remaining > 0) {
 		uint8_t code_byte = *src++;
@@ -418,49 +436,46 @@ long __cdecl RA2_AudioUnzap(void *source, void *dest, long count)
 				*dst++ = prev;
 				remaining--;
 			} else {
-				int n = static_cast<int>(sub) + 1;
-				std::memcpy(dst, src, static_cast<size_t>(n));
+				int packet_size = static_cast<int>(sub) + 1;
+				int n = std::min<int>(remaining, packet_size);
+				// Copy forward a word at a time; input and output may occupy the same audio buffer.
+				for (int i = 0; i + 1 < n; i += 2) {
+					uint16_t word;
+					std::memcpy(&word, src + i, sizeof(word));
+					std::memcpy(dst + i, &word, sizeof(word));
+				}
+				if (n & 1) {
+					dst[n - 1] = src[n - 1];
+				}
 				src += n;
 				dst += n;
-				incount += n;
+				incount += packet_size;
 				remaining -= n;
 				prev = dst[-1];
 			}
-		} else if (op == 1u) {
-			int pairs = static_cast<int>(sub) + 1;
-			while (pairs-- > 0) {
+		} else if (op <= 1u) {
+			int packet_size = static_cast<int>(sub) + 1;
+			int bits = op == 0u ? 2 : 4;
+			const int8_t *deltas = op == 0u ? k2BitDecode : k4BitDecode;
+			int mask = (1 << bits) - 1;
+			incount += packet_size;
+			for (int i = 0; i < packet_size && remaining > 0; ++i) {
 				uint8_t packed = *src++;
-				incount++;
-				prev = clamp_u8_add(prev, k4BitDecode[packed & 0x0Fu]);
-				*dst++ = prev;
-				prev = clamp_u8_add(prev, k4BitDecode[packed >> 4]);
-				*dst++ = prev;
-				remaining -= 2;
-			}
-		} else if (op == 0u) {
-			int quads = static_cast<int>(sub) + 1;
-			while (quads-- > 0) {
-				uint8_t packed = *src++;
-				incount++;
-				prev = clamp_u8_add(prev, k2BitDecode[packed & 0x03u]);
-				*dst++ = prev;
-				prev = clamp_u8_add(prev, k2BitDecode[(packed >> 2) & 0x03u]);
-				*dst++ = prev;
-				prev = clamp_u8_add(prev, k2BitDecode[(packed >> 4) & 0x03u]);
-				*dst++ = prev;
-				prev = clamp_u8_add(prev, k2BitDecode[(packed >> 6) & 0x03u]);
-				*dst++ = prev;
-				remaining -= 4;
+				for (int shift = 0; shift < 8 && remaining > 0; shift += bits) {
+					prev = clamp_u8_add(prev, deltas[(packed >> shift) & mask]);
+					*dst++ = prev;
+					--remaining;
+				}
 			}
 		} else {
-			int n = static_cast<int>(sub) + 1;
+			int n = std::min<int>(remaining, static_cast<int>(sub) + 1);
 			std::memset(dst, prev, static_cast<size_t>(n));
 			dst += n;
 			remaining -= n;
 		}
 	}
 
-	return incount;
+	return static_cast<long>(incount);
 }
 
 unsigned long __cdecl RA2_VQA_LCW_Uncompress(char const *source, char *dest,
@@ -468,29 +483,23 @@ unsigned long __cdecl RA2_VQA_LCW_Uncompress(char const *source, char *dest,
 {
 	const uint8_t *src = reinterpret_cast<const uint8_t *>(source);
 	uint8_t *dst = reinterpret_cast<uint8_t *>(dest);
-	uint8_t *const dst_start = dst;
-	uint8_t *const dst_end = dst + static_cast<size_t>(length);
+	if (length == 0 || src == nullptr || dst == nullptr) {
+		return 0;
+	}
 
 	bool relative = (*src == 0u);
 	if (relative) {
 		src++;
+	} else if (length & 0x80000000UL) {
+		return 0;
 	}
 
-	while (dst < dst_end) {
-		size_t rem = static_cast<size_t>(dst_end - dst);
+	size_t produced = 0;
+	while (produced < length) {
+		size_t rem = length - produced;
 		uint8_t op = *src++;
 
-		if ((op & 0x80u) == 0u) {
-			size_t count = static_cast<size_t>(op >> 4) + 3u;
-			if (count > rem) {
-				count = rem;
-			}
-			size_t offset = (static_cast<size_t>(op & 0x0Fu) << 8) | static_cast<size_t>(*src++);
-			const uint8_t *copy_src = dst - offset;
-			while (count-- > 0u) {
-				*dst++ = *copy_src++;
-			}
-		} else if ((op & 0x40u) == 0u) {
+		if ((op & 0xC0u) == 0x80u) {
 			if (op == 0x80u) {
 				break;
 			}
@@ -499,7 +508,7 @@ unsigned long __cdecl RA2_VQA_LCW_Uncompress(char const *source, char *dest,
 				count = rem;
 			}
 			while (count-- > 0u) {
-				*dst++ = *src++;
+				dst[produced++] = *src++;
 			}
 		} else if (op == 0xFEu) {
 			size_t count = static_cast<size_t>(src[0]) | (static_cast<size_t>(src[1]) << 8);
@@ -508,29 +517,43 @@ unsigned long __cdecl RA2_VQA_LCW_Uncompress(char const *source, char *dest,
 			if (count > rem) {
 				count = rem;
 			}
-			std::memset(dst, val, count);
-			dst += count;
+			std::memset(dst + produced, val, count);
+			produced += count;
 		} else {
 			size_t count;
-			if (op == 0xFFu) {
-				count = static_cast<size_t>(src[0]) | (static_cast<size_t>(src[1]) << 8);
-				src += 2;
+			size_t offset;
+			bool short_copy = op < 0x80u;
+			if (short_copy) {
+				count = static_cast<size_t>(op >> 4) + 3u;
+				offset = (static_cast<size_t>(op & 0x0Fu) << 8) | *src++;
 			} else {
 				count = static_cast<size_t>(op & 0x3Fu) + 3u;
+				if (op == 0xFFu) {
+					count = static_cast<size_t>(src[0]) | (static_cast<size_t>(src[1]) << 8);
+					src += 2;
+				}
+				offset = static_cast<size_t>(src[0]) | (static_cast<size_t>(src[1]) << 8);
+				src += 2;
 			}
-			size_t offset = static_cast<size_t>(src[0]) | (static_cast<size_t>(src[1]) << 8);
-			src += 2;
-			const uint8_t *copy_src = relative ? (dst - offset) : (dst_start + offset);
-			if (count > rem) {
-				count = rem;
+			if (count == 0) {
+				continue;
 			}
+			if (relative || short_copy) {
+				if (offset == 0 || offset > produced) {
+					break;
+				}
+				offset = produced - offset;
+			} else if (offset >= produced) {
+				break;
+			}
+			count = std::min(count, rem);
 			while (count-- > 0u) {
-				*dst++ = *copy_src++;
+				dst[produced++] = dst[offset++];
 			}
 		}
 	}
 
-	return static_cast<unsigned long>(dst - dst_start);
+	return static_cast<unsigned long>(produced);
 }
 
 #ifdef RA2_MODERN_NO_ASM

@@ -50,8 +50,7 @@ static unsigned long TSC_High;
 static unsigned long TSC_Low;
 
 #ifdef RA2_MODERN_BUILD
-// Computes rounded CPU frequency in MHz from 64-bit cycle and QPC deltas without overflow.
-int RA2_Compute_CPU_MHz(unsigned long long cycles, unsigned long long qpc_ticks, unsigned long long qpc_freq)
+static int Rounded_CPU_MHz(unsigned long long cycles, unsigned long long qpc_ticks, unsigned long long qpc_freq, bool final_reading)
 {
 	if (qpc_ticks == 0 || qpc_freq == 0) {
 		return 0;
@@ -64,7 +63,24 @@ int RA2_Compute_CPU_MHz(unsigned long long cycles, unsigned long long qpc_ticks,
 	if (mhz >= static_cast<double>(INT_MAX)) {
 		return INT_MAX;
 	}
-	return static_cast<int>(mhz + 0.5);
+	int whole = static_cast<int>(mhz);
+	// The original rounds individual samples above .50 and the final average at .56.
+	return whole + (final_reading ? mhz >= whole + 0.56 : mhz > whole + 0.5);
+}
+
+int RA2_Compute_CPU_MHz(unsigned long long cycles, unsigned long long qpc_ticks, unsigned long long qpc_freq)
+{
+	return Rounded_CPU_MHz(cycles, qpc_ticks, qpc_freq, true);
+}
+
+bool RA2_CPU_Readings_Agree(int first, int second, int third)
+{
+	long long total = static_cast<long long>(first) + second + third;
+	auto within_tolerance = [total](int reading) {
+		long long delta = 3LL * reading - total;
+		return delta >= -3 * TOLERANCE && delta <= 3 * TOLERANCE;
+	};
+	return within_tolerance(first) && within_tolerance(second) && within_tolerance(third);
 }
 #endif
 
@@ -136,13 +152,9 @@ int Get_RDTSC_CPU_Speed(void)
 		valid_tries++;
 		total_qpc_ticks += elapsed_qpc;
 		total_cycles += cycles;
-		freq = RA2_Compute_CPU_MHz(cycles, elapsed_qpc, qpc_freq);
+		freq = Rounded_CPU_MHz(cycles, elapsed_qpc, qpc_freq, false);
 
-		int total = freq + freq2 + freq3;
-		if (valid_tries >= 3 &&
-			abs(3 * freq - total) <= 3 * TOLERANCE &&
-			abs(3 * freq2 - total) <= 3 * TOLERANCE &&
-			abs(3 * freq3 - total) <= 3 * TOLERANCE) {
+		if (valid_tries >= 3 && RA2_CPU_Readings_Agree(freq, freq2, freq3)) {
 			break;
 		}
 	} while (tries < MAX_TRIES);

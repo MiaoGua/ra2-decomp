@@ -11,6 +11,8 @@
 #include "swap.h"
 #ifdef RA2_MODERN_BUILD
 #include "mt_render.h"
+#include <cstdint>
+#include <cstring>
 #endif
 
 // SYNTHETIC: GAMEMD 0x007BA5C0 SYMBOL
@@ -496,17 +498,20 @@ bool XSurface::Fill_Rect(Rect const & fillrect, int color)
 }
 
 #ifdef RA2_MODERN_BUILD
-static void *surface_quick_fill(void *buf, int count, int color)
+static void surface_quick_fill(unsigned char *row, int pixels, std::uint16_t color)
 {
-	unsigned int *dst = static_cast<unsigned int *>(buf);
-	if (count > 0) {
-		unsigned int fill = static_cast<unsigned int>(color);
-		for (int i = 0; i < count; ++i) {
-			dst[i] = fill;
-		}
-		dst += count;
+	while (pixels > 0 && (reinterpret_cast<std::uintptr_t>(row) & 3u) != 0) {
+		std::memcpy(row, &color, sizeof(color));
+		row += sizeof(color);
+		--pixels;
 	}
-	return dst;
+	std::uint32_t const pair = color | (static_cast<std::uint32_t>(color) << 16);
+	while (pixels >= 2) {
+		std::memcpy(row, &pair, sizeof(pair));
+		row += sizeof(pair);
+		pixels -= 2;
+	}
+	if (pixels) std::memcpy(row, &color, sizeof(color));
 }
 #else
 #pragma warning(disable: 4035)
@@ -560,6 +565,11 @@ bool XSurface::Fill_Rect(Rect const & cliprect, Rect const & fillrect, int color
 				buffer = ((unsigned char *)buffer) + pitch;
 			}
 		} else {
+#ifdef RA2_MODERN_BUILD
+			for (int y = 0; y < height; ++y) {
+				surface_quick_fill(static_cast<unsigned char *>(buffer) + y * pitch, width, static_cast<std::uint16_t>(color));
+			}
+#else
 			switch ((unsigned int)buffer & 3) {
 				case 0: {
 					int odd_pixel = width & 1;
@@ -610,6 +620,7 @@ bool XSurface::Fill_Rect(Rect const & cliprect, Rect const & fillrect, int color
 					break;
 				}
 			}
+#endif
 		}
 		Unlock();
 		return(true);

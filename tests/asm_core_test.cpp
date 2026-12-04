@@ -7,7 +7,10 @@
 #include "bsurface.h"
 #include "conquer.h"
 #include "fastmath.h"
+#define VendorID VendorID[19]
 #include "getcpu.h"
+#undef VendorID
+#include "interpal.h"
 #include "lcw.h"
 #include "mpu.h"
 #include "wwmath.h"
@@ -51,9 +54,15 @@ extern "C" {
 	extern char CPUModel;
 
 	int __cdecl RA2_LCW_Comp_CPP(void const * source, void * dest, int datasize);
+	void __cdecl Asm_Interpolate(unsigned char *, unsigned char *, int, int, int);
+	void __cdecl Asm_Interpolate_Line_Double(unsigned char *, unsigned char *, int, int, int);
+	void __cdecl RA2_Interpolate(unsigned char *, unsigned char *, int, int, int);
+	void __cdecl RA2_Interpolate_Line_Double(unsigned char *, unsigned char *, int, int, int);
+	void __cdecl RA2_Interpolate_Line_Interpolate(unsigned char *, unsigned char *, int, int, int);
 }
 
 int RA2_Compute_CPU_MHz(unsigned long long cycles, unsigned long long qpc_ticks, unsigned long long qpc_freq);
+bool RA2_CPU_Readings_Agree(int first, int second, int third);
 unsigned int RA2_Bytes_To_Disk_Space_KB(unsigned long long free_bytes);
 int Get_CPU_Type_Index(void);
 const char * Get_CPU_Type_Name(void);
@@ -493,6 +502,28 @@ bool Test_LCW_Comp(void)
 		}
 	}
 
+	{
+		std::vector<unsigned char> data(128 * 1024);
+		for (std::size_t i = 0; i < data.size(); ++i) data[i] = static_cast<unsigned char>(i & 1);
+		TEST_CHECK(Verify_LCW_RoundTrip(data.data(), static_cast<int>(data.size()), "two maximum matches"),
+			"LCW stops at two consecutive 65535-byte matches");
+		for (std::size_t i = 0; i < data.size(); ++i) {
+			data[i] = static_cast<unsigned char>((i < 65536 ? 0xA0 : 0xB0) + (i & 1));
+		}
+		// The final eight bytes can match only offset zero, over 65535 bytes behind.
+		unsigned char const marker[] = {1, 2, 3, 4, 5, 6, 7, 8};
+		std::memcpy(data.data(), marker, sizeof(marker));
+		std::memcpy(data.data() + data.size() - sizeof(marker), marker, sizeof(marker));
+		std::vector<unsigned char> compressed(data.size() * 2);
+		int const length = LCW_Comp(data.data(), compressed.data(), static_cast<int>(data.size()));
+		unsigned char const tail[] = {0xC5, 0, 0, 0x80};
+		TEST_CHECK(length >= 4 && static_cast<std::size_t>(length) <= compressed.size() &&
+			std::memcmp(compressed.data() + length - 4, tail, sizeof(tail)) == 0, "LCW distant match keeps its absolute offset");
+		std::vector<unsigned char> restored(data.size());
+		TEST_CHECK(LCW_Uncomp(compressed.data(), restored.data(), 0) == static_cast<int>(data.size()) &&
+			restored == data, "LCW 128 KiB alternating halves round-trip");
+	}
+
 	// 2e: VirtualAlloc PAGE_NOACCESS guard page proves zero over-read past source + datasize.
 	{
 		SYSTEM_INFO si;
@@ -520,10 +551,33 @@ bool Test_LCW_Comp(void)
 				return false;
 			}
 		}
+		unsigned char * const run = region + page_sz - 66;
+		std::memset(run, 0xAD, 66);
+		unsigned char compressed[96];
+		int const length = LCW_Comp(run, compressed, 66);
+		unsigned char const expected_run[] = {0x81, 0xAD, 0xFF, 65, 0, 0, 0, 0x80};
+		TEST_CHECK(length == sizeof(expected_run) && std::memcmp(compressed, expected_run, sizeof(expected_run)) == 0,
+			"LCW exact 66-byte terminal run uses long copy");
+#if defined(_MSC_VER) && defined(_M_IX86)
+		unsigned char padded_run[66 + 128] = {};
+		std::memcpy(padded_run, run, 66);
+		unsigned char reference[96];
+		TEST_CHECK(Reference_LCW_Comp_ASM(padded_run, reference, 66) == length && std::memcmp(reference, compressed, length) == 0,
+			"LCW 66-byte terminal run matches MASM");
+#endif
+		std::memset(run, 0, 66);
+		TEST_CHECK(LCW_Uncomp(compressed, run, 0) == 66, "LCW terminal run fits an exact guarded destination");
+		for (int i = 0; i < 66; ++i) TEST_CHECK(run[i] == 0xAD, "LCW terminal run decode value");
+
+		unsigned char const raw_fill[] = {0xFE, 7, 0, 0xB6, 0x80};
+		unsigned char * const fill = region + page_sz - 7;
+		fill[-1] = 0xCE;
+		TEST_CHECK(LCW_Uncomp(raw_fill, fill, 0) == 7 && fill[-1] == 0xCE, "LCW seven-byte fill fits guarded output");
+		for (int i = 0; i < 7; ++i) TEST_CHECK(fill[i] == 0xB6, "LCW guarded fill decode value");
 		VirtualFree(region, 0, MEM_RELEASE);
 	}
 
-	std::printf("  PASS (ASM byte-exact diff, 0..65536 fuzz, and PAGE_NOACCESS guard test)\n");
+	std::printf("  PASS (ASM byte-exact diff, 0..65536 fuzz, 128 KiB round-trip, and guarded input/output)\n");
 	return true;
 }
 
@@ -606,6 +660,35 @@ bool Test_XSurface_Fill_Rect(void)
 		}
 	}
 
+	{
+		class PitchedSurface : public BSurface {
+		public:
+			PitchedSurface(int pitch, void * data) : BSurface(5, 4, 2, data), Pitch(pitch) {}
+			int Stride(void) const override { return Pitch; }
+		private:
+			int Pitch;
+		};
+		alignas(4) unsigned char storage[4 + 11 * 4 + 4];
+		unsigned char expected[sizeof(storage)];
+		for (int pitch = 10; pitch <= 11; ++pitch) {
+			PitchedSurface surface(pitch, storage + 4);
+			for (int left = 0; left < 2; ++left) {
+				std::memset(storage, 0x5A, sizeof(storage));
+				std::memset(expected, 0x5A, sizeof(expected));
+				for (int y = 0; y < 4; ++y) {
+					for (int x = left; x < left + 3; ++x) {
+						expected[4 + y * pitch + 2 * x] = 0x9A;
+						expected[4 + y * pitch + 2 * x + 1] = 0xD7;
+					}
+				}
+				TEST_CHECK(surface.Fill_Rect(Rect(0, 0, 5, 4), Rect(left, 0, 3, 4), 0xD79A),
+					"16bpp odd-width multirow fill");
+				TEST_CHECK(std::memcmp(storage, expected, sizeof(expected)) == 0,
+					"16bpp fill preserves each row, pitch padding and outer canaries");
+			}
+		}
+	}
+
 	// 8bpp test.
 	{
 		int const w = 31;
@@ -633,8 +716,73 @@ bool Test_XSurface_Fill_Rect(void)
 	return true;
 }
 
+bool Test_Odd_Width_Interpolation(void)
+{
+	for (int next = 0; next < SIZE_OF_PALETTE; ++next) {
+		for (int prev = 0; prev < SIZE_OF_PALETTE; ++prev) {
+			PaletteInterpolationTable[next][prev] = static_cast<unsigned char>(next);
+		}
+	}
+
+	unsigned char src[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+	constexpr int stride = 12;
+	unsigned char actual[4 * stride], expected[4 * stride];
+	typedef void (__cdecl * Interpolator)(unsigned char *, unsigned char *, int, int, int);
+	Interpolator const portable[] = {RA2_Interpolate, RA2_Interpolate_Line_Double, RA2_Interpolate_Line_Interpolate};
+	Interpolator const original[] = {Asm_Interpolate, Asm_Interpolate_Line_Double};
+	for (int mode = 0; mode < 2; ++mode) {
+		std::memset(actual, 0xEE, sizeof(actual));
+		std::memset(expected, 0xEE, sizeof(expected));
+		original[mode](src, expected, 2, 5, stride * 2);
+		portable[mode](src, actual, 2, 5, stride * 2);
+		TEST_CHECK(std::memcmp(actual, expected, sizeof(actual)) == 0, "Odd width matches MASM source stepping and row padding");
+	}
+
+	SYSTEM_INFO info;
+	GetSystemInfo(&info);
+	auto * region = static_cast<unsigned char *>(VirtualAlloc(NULL, 2 * info.dwPageSize, MEM_RESERVE, PAGE_NOACCESS));
+	TEST_CHECK(region != NULL, "Reserve guarded interpolation source");
+	if (!VirtualAlloc(region, info.dwPageSize, MEM_COMMIT, PAGE_READWRITE)) {
+		VirtualFree(region, 0, MEM_RELEASE);
+		TEST_CHECK(false, "Commit interpolation source before guard page");
+	}
+	unsigned char * guarded_src = region + info.dwPageSize - sizeof(src);
+	std::memcpy(guarded_src, src, sizeof(src));
+	std::memset(actual, 0xEE, sizeof(actual));
+	RA2_Interpolate_Line_Interpolate(guarded_src, actual, 2, 5, stride * 2);
+	VirtualFree(region, 0, MEM_RELEASE);
+
+	unsigned char const first[] = {1, 2, 2, 3, 3, 4, 4, 0};
+	unsigned char const second[] = {6, 7, 7, 8, 8, 9, 9, 0};
+	std::memset(expected, 0xEE, sizeof(expected));
+	std::memcpy(expected, first, sizeof(first));
+	std::memcpy(expected + stride, second, sizeof(second));
+	std::memcpy(expected + 2 * stride, second, sizeof(second));
+	TEST_CHECK(std::memcmp(actual, expected, sizeof(actual)) == 0, "Odd interpolated rows use declared stride and bounded final row");
+
+	// The unchecked ASM pair loop cannot handle widths below four. Exercise the bounded portable behavior.
+	for (int width = 1; width < 4; ++width) {
+		unsigned char row[6];
+		for (int x = 0; x < width; ++x) {
+			row[2 * x] = src[x];
+			row[2 * x + 1] = x + 1 < width ? src[x + 1] : 0;
+		}
+		int const copy_bytes = (width / 2) * 4;
+		for (int mode = 0; mode < 3; ++mode) {
+			std::memset(expected, 0xEE, sizeof(expected));
+			std::memcpy(expected, row, mode == 2 ? copy_bytes : 2 * width);
+			if (mode == 1) std::memcpy(expected + stride, row, copy_bytes);
+			std::memset(actual, 0xEE, sizeof(actual));
+			portable[mode](src, actual, 1, width, stride * 2);
+			TEST_CHECK(std::memcmp(actual, expected, sizeof(actual)) == 0, "Tiny interpolation width preserves bounded row and padding");
+		}
+	}
+	return true;
+}
+
 bool Test_Blitters_And_WWMath(void)
 {
+	if (!Test_Odd_Width_Interpolation()) return false;
 	std::printf("[TEST 4] BlitTrans / BlitTransXlat / BlitTransRemapXlat & WWMath::Float_To_Long...\n");
 
 	unsigned short xlat[256];
@@ -720,7 +868,10 @@ bool Test_CPU_And_System(void)
 	unsigned char const asm_use_cmov = UseCMOV;
 	unsigned char const asm_has_cmov = HasCMOV;
 	char asm_vendor[16] = {};
-	std::memcpy(asm_vendor, &VendorID, 16);
+	static_assert(sizeof(VendorID) == 19);
+	std::memcpy(asm_vendor, VendorID, sizeof(asm_vendor));
+	char vendor_tail[3];
+	std::memcpy(vendor_tail, VendorID + 16, sizeof(vendor_tail));
 
 	// Poison globals before calling C++ implementation to prove every field is written.
 	CPUType = 0x7F;
@@ -728,7 +879,7 @@ bool Test_CPU_And_System(void)
 	UseMMX = 0xAA;
 	UseCMOV = 0xAA;
 	HasCMOV = 0xAA;
-	std::memset(&VendorID, 0x55, 16);
+	std::memset(VendorID, 0x55, sizeof(asm_vendor));
 
 	bool const cpp_mmx = RA2_Detect_MMX_Availability();
 	bool const cpp_cmov = RA2_Detect_CMOV_Availability();
@@ -738,7 +889,9 @@ bool Test_CPU_And_System(void)
 	unsigned char const cpp_use_cmov = UseCMOV;
 	unsigned char const cpp_has_cmov = HasCMOV;
 	char cpp_vendor[16] = {};
-	std::memcpy(cpp_vendor, &VendorID, 16);
+	std::memcpy(cpp_vendor, VendorID, sizeof(cpp_vendor));
+	TEST_CHECK(std::memcmp(vendor_tail, VendorID + 16, sizeof(vendor_tail)) == 0,
+		"CPUID preserves the final three vendor storage bytes");
 
 	TEST_CHECK(cpp_mmx == asm_mmx, "RA2_Detect_MMX_Availability return parity");
 	TEST_CHECK(cpp_cmov == asm_cmov, "RA2_Detect_CMOV_Availability return parity");
@@ -753,6 +906,9 @@ bool Test_CPU_And_System(void)
 	int cpu_type = 0;
 	bool has_mmx = false;
 	char vendor_out[32] = {};
+	char untouched = 'v';
+	Get_CPU_Type(cpu_type, has_mmx, &untouched, -1);
+	TEST_CHECK(untouched == 'v', "Get_CPU_Type ignores a negative output length");
 	Get_CPU_Type(cpu_type, has_mmx, vendor_out, sizeof(vendor_out));
 	TEST_CHECK(cpu_type == static_cast<int>(asm_type), "Get_CPU_Type cpu_type match");
 	TEST_CHECK(has_mmx == asm_mmx, "Get_CPU_Type mmx match");
@@ -788,6 +944,13 @@ bool Test_CPU_And_System(void)
 		"Compute_CPU_MHz 1ms at 3.5GHz / 10MHz QPC");
 	TEST_CHECK(RA2_Compute_CPU_MHz(ULLONG_MAX, 1ULL, 10000000ULL) == INT_MAX,
 		"Compute_CPU_MHz clamps huge frequency to INT_MAX");
+	TEST_CHECK(RA2_CPU_Readings_Agree(INT_MAX, INT_MAX - 1, INT_MAX - 2),
+		"CPU readings at INT_MAX remain within tolerance");
+	TEST_CHECK(!RA2_CPU_Readings_Agree(INT_MAX, INT_MAX - 3, INT_MAX),
+		"CPU readings at INT_MAX still detect disagreement");
+	TEST_CHECK(!RA2_CPU_Readings_Agree(INT_MAX, 0, 1), "Widely separated CPU readings disagree");
+	TEST_CHECK(RA2_Compute_CPU_MHz(10055, 100, 1000000) == 100 &&
+		RA2_Compute_CPU_MHz(10056, 100, 1000000) == 101, "Final CPU rounding threshold is .56 MHz");
 
 	// Disk_Space_Available + >2 GiB / >2 TiB / >4 TiB helper checks.
 	unsigned int const avail_kb = Disk_Space_Available();

@@ -254,6 +254,46 @@ void test_vqa_sos()
 		check_sos_state(label, st_asm, st_cpp);
 	}
 
+	// SND2 loads each compressed chunk into the tail of its destination.
+	struct PackedState {
+		uint8_t leading;
+		_VQA_SOS_COMPRESS_INFO state;
+		uint8_t trailing;
+	};
+	static_assert(offsetof(PackedState, state) == 1);
+	for (unsigned short channels : {1, 2}) {
+		for (size_t alignment = 0; alignment < 4; ++alignment) {
+			for (size_t compressed : {3u, 7u, 8u, 39u, 40u, 41u, 43u, 48u}) {
+				const size_t size = 4 * compressed;
+				const size_t tail = alignment + size - ((compressed + 1) & ~size_t(1));
+				std::vector<uint8_t> legacy(alignment + size);
+				for (size_t i = 0; i < compressed; ++i) {
+					legacy[tail + i] = compressed == 40 ? 0x11 : rng.next_u8();
+				}
+				std::vector<uint8_t> modern = legacy;
+				alignas(4) PackedState a = {0xAA, {}, 0xBB};
+				alignas(4) PackedState b = a;
+				VQA_sosCODECDecompressData(legacy.data() + tail, legacy.data() + alignment,
+						16, channels, static_cast<unsigned long>(size), &a.state);
+				RA2_VQA_sosCODECDecompressData(modern.data() + tail, modern.data() + alignment,
+						16, channels, static_cast<unsigned long>(size), &b.state);
+				char label[96];
+				std::snprintf(label, sizeof(label), "SOS_inplace_ch%u_align%zu_size%zu",
+						static_cast<unsigned>(channels), alignment, size);
+				check_bytes(label, legacy.data(), modern.data(), legacy.size());
+				check_sos_state(label, a.state, b.state);
+				if (b.leading != 0xAA || b.trailing != 0xBB) {
+					std::printf("FAIL [%s]: packed state guard changed\n", label);
+					++g_failures;
+				}
+				if (channels == 2 && alignment == 0 && compressed == 40) {
+					_VQA_SOS_COMPRESS_INFO expected = {40, 0, 110, 0};
+					check_sos_state("SOS_inplace_golden", expected, b.state);
+				}
+			}
+		}
+	}
+
 	// Unsupported bit sizes / channel counts must be no-ops.
 	{
 		VQA_sosCODECInitStream(&st_asm);
@@ -354,6 +394,42 @@ void test_audio_unzap()
 		check_bytes("AudioUnzap_leading_silence", out_asm.data(), out_cpp.data(), out_asm.size());
 	}
 
+	// The SND1 loader places the word-padded packet at the tail of the exact PCM allocation.
+	{
+		uint8_t packet[] = {0x88, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0xC7};
+		uint8_t expected[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9};
+		uint8_t legacy[sizeof(expected)] = {}, modern[sizeof(expected)] = {};
+		const size_t tail = sizeof(expected) - ((sizeof(packet) + 1) & ~size_t(1));
+		std::memcpy(legacy + tail, packet, sizeof(packet));
+		std::memcpy(modern + tail, packet, sizeof(packet));
+		long a = AudioUnzap(legacy + tail, legacy, sizeof(legacy));
+		long b = RA2_AudioUnzap(modern + tail, modern, sizeof(modern));
+		if (a != sizeof(packet) || b != a) {
+			std::printf("FAIL [AudioUnzap_tail_literal]: packet size\n");
+			++g_failures;
+		}
+		check_bytes("AudioUnzap_tail_literal_asm", expected, legacy, sizeof(expected));
+		check_bytes("AudioUnzap_tail_literal_cpp", expected, modern, sizeof(expected));
+	}
+
+	// Raw literals advance by words in address order, including when the two ranges overlap.
+	for (size_t dest_offset : {1u, 8u, 9u, 10u, 11u}) {
+		uint8_t legacy[32] = {};
+		legacy[8] = 0x88u;
+		for (size_t i = 0; i < 9; ++i) {
+			legacy[9 + i] = static_cast<uint8_t>(0x20u + i);
+		}
+		uint8_t modern[32];
+		std::memcpy(modern, legacy, sizeof(modern));
+		long a = AudioUnzap(legacy + 8, legacy + dest_offset, 9);
+		long b = RA2_AudioUnzap(modern + 8, modern + dest_offset, 9);
+		if (a != b || b != 10) {
+			std::printf("FAIL [AudioUnzap_overlap]: packet size\n");
+			++g_failures;
+		}
+		check_bytes("AudioUnzap_overlap", legacy, modern, sizeof(modern));
+	}
+
 	// Randomized fuzz streams exercising all 4 opcodes and arbitrary stream boundaries.
 	Prng rng(0x8001u);
 	for (int iter = 0; iter < 50; ++iter) {
@@ -394,7 +470,7 @@ void test_audio_unzap()
 			}
 		}
 
-		// Allocate enough headroom since AudioUnzap finishes its active command packet.
+		// Legacy decoding completes the packet; the modern output must stop at the declared size.
 		const size_t cap = static_cast<size_t>(produced) + 64u;
 		std::vector<uint8_t> out_asm(cap, 0x77u);
 		std::vector<uint8_t> out_cpp(cap, 0x77u);
@@ -406,7 +482,14 @@ void test_audio_unzap()
 			std::printf("FAIL [%s]: return mismatch asm=%ld cpp=%ld\n", label, r_asm, r_cpp);
 			g_failures++;
 		}
-		check_bytes(label, out_asm.data(), out_cpp.data(), cap);
+		check_bytes(label, out_asm.data(), out_cpp.data(), static_cast<size_t>(target));
+		for (size_t i = static_cast<size_t>(target); i < cap; ++i) {
+			if (out_cpp[i] != 0x77u) {
+				std::printf("FAIL [%s]: write past output count\n", label);
+				++g_failures;
+				break;
+			}
+		}
 	}
 
 	std::printf("PASS: AudioUnzap (guards, all 4 opcodes, wrap/saturation, 50 fuzz streams)\n");
@@ -428,6 +511,29 @@ void run_lcw_diff(const char *label, const std::vector<uint8_t> &stream, unsigne
 
 void test_vqa_lcw()
 {
+	auto check_boundary = [](const char *label, const std::vector<uint8_t> &stream,
+			unsigned long limit, const char *prefix) {
+		char dst[16];
+		char expected[sizeof(dst)];
+		std::memset(dst, 0x55, sizeof(dst));
+		std::memcpy(expected, dst, sizeof(dst));
+		size_t len = std::strlen(prefix);
+		std::memcpy(expected, prefix, len);
+		unsigned long result = RA2_VQA_LCW_Uncompress(reinterpret_cast<const char *>(stream.data()), dst, limit);
+		if (result != len) {
+			std::printf("FAIL [%s]: returned %lu, expected %zu\n", label, result, len);
+			++g_failures;
+		}
+		check_bytes(label, expected, dst, sizeof(dst));
+	};
+	check_boundary("LCW_classic_signed_maxlen", {0x81, 'A', 0x80}, 0x80000000UL, "");
+	check_boundary("LCW_relative_unsigned_maxlen", {0, 0x81, 'A', 0x80}, 0xFFFFFFFFUL, "A");
+	check_boundary("LCW_unwritten_short_history", {0x81, 'A', 0, 2, 0x80}, 16, "A");
+	check_boundary("LCW_short_self_reference", {0x81, 'A', 0, 0, 0x80}, 16, "A");
+	check_boundary("LCW_unwritten_absolute_history", {0x81, 'A', 0xC0, 1, 0, 0x80}, 16, "A");
+	check_boundary("LCW_unwritten_long_relative", {0, 0x81, 'A', 0xFF, 3, 0, 2, 0, 0x80}, 16, "A");
+	check_boundary("LCW_zero_count_unused_offset", {0xFF, 0, 0, 0xFF, 0xFF, 0x81, 'A', 0x80}, 16, "A");
+
 	// Classic (absolute offset) LCW stream covering all opcodes & overlapping self-copies.
 	std::vector<uint8_t> classic;
 	// Literal 8 bytes ("ABCDEFGH") -> out=8

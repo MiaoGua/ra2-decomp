@@ -4,11 +4,12 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
-#ifdef RA2_MODERN_NO_ASM
-#define VendorID RA2_VendorID_HeaderDecl
+#ifdef RA2_MODERN_BUILD
+// The legacy header declares only the first byte of the MASM vendor string.
+#define VendorID VendorID[19]
 #endif
 #include "getcpu.h"
-#ifdef RA2_MODERN_NO_ASM
+#ifdef RA2_MODERN_BUILD
 #undef VendorID
 #endif
 #include <cstdio>
@@ -27,7 +28,7 @@ extern "C" {
 	unsigned char UseMMX = 0;
 	char CPUType = 0;
 	char CPUModel = 0;
-	char VendorID[20] = "Not available";
+	char VendorID[19] = "Not available";
 #else
 	extern unsigned char UseCMOV;
 	extern unsigned char HasCMOV;
@@ -40,15 +41,6 @@ extern "C" {
 	unsigned int __cdecl RA2_Get_CPU_Clock(unsigned int & high);
 }
 
-static char * Get_Vendor_ID_Buffer(void)
-{
-#ifdef RA2_MODERN_NO_ASM
-	return VendorID;
-#else
-	return &VendorID;
-#endif
-}
-
 // Queries CPUID vendor, family, model, and MMX support into the shared CPU globals.
 bool __cdecl RA2_Detect_MMX_Availability(void)
 {
@@ -57,7 +49,7 @@ bool __cdecl RA2_Detect_MMX_Availability(void)
 	int regs[4] = {0, 0, 0, 0};
 	__cpuid(regs, 0);
 
-	char * vendor = Get_Vendor_ID_Buffer();
+	char * vendor = VendorID;
 	memcpy(vendor + 0, &regs[1], 4);
 	memcpy(vendor + 4, &regs[3], 4);
 	memcpy(vendor + 8, &regs[2], 4);
@@ -160,9 +152,8 @@ void Get_CPU_Type(int & cpu_type, bool & mmx, char * vendor_id, int vendor_id_le
 
 	cpu_type = (int)CPUType;
 
-	if (vendor_id != NULL) {
-		char * vendor_ptr = Get_Vendor_ID_Buffer();
-		strncpy(vendor_id, vendor_ptr, vendor_id_length);
+	if (vendor_id != NULL && vendor_id_length > 0) {
+		strncpy(vendor_id, VendorID, vendor_id_length);
 	}
 #else
 	mmx = Detect_MMX_Availability();
@@ -190,9 +181,7 @@ int Get_CPU_Type_Index(void)
 	RA2_Detect_MMX_Availability();
 	RA2_Detect_CMOV_Availability();
 	int cpu = (int)CPUType;
-	if (vendor != NULL) {
-		strncpy(vendor, Get_Vendor_ID_Buffer(), 64);
-	}
+	strncpy(vendor, VendorID, sizeof(vendor));
 #else
 	Detect_MMX_Availability();
 	Detect_CMOV_Availability();
