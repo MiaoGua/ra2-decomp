@@ -2,6 +2,7 @@
 // Copyright 2026 ra2-decomp contributors
 
 #include "always.h"
+#include "mt_combat.h"
 #include "mt_pathfind.h"
 #include "mt_render.h"
 #include "mt_runtime.h"
@@ -46,6 +47,7 @@
 #include "airctype.h"
 #include "building.h"
 #include "builtype.h"
+#include "bullettype.h"
 #include "drive.h"
 #include "infantry.h"
 #include "infatype.h"
@@ -887,6 +889,245 @@ bool Check_Path_Query(FootClass * unit, Cell dest, int offset,
 }
 
 #ifdef RA2_MODERN_BUILD
+struct PathRNG : Random2Class {
+	static bool Same(Random2Class const & a, Random2Class const & b)
+	{
+		auto table = &PathRNG::Table;
+		return a.unknown_00 == b.unknown_00 && a.*&PathRNG::Index1 == b.*&PathRNG::Index1
+			&& a.*&PathRNG::Index2 == b.*&PathRNG::Index2 && std::equal(std::begin(a.*table), std::end(a.*table), std::begin(b.*table));
+	}
+};
+
+bool Test_Long_Path_Dependencies(std::vector<SyntheticPathUnit *> const & units, std::vector<Cell> const & cells)
+{
+	constexpr int width = 48, height = 47;
+	auto corner = std::find_if(cells.begin(), cells.end(), [&](Cell c) {
+		return Map.In_Local_Radar(c + Cell(width + 1, 0)) && Map.In_Local_Radar(c + Cell(0, height + 1))
+			&& Map.In_Local_Radar(c + Cell(width + 1, height + 1));
+	});
+	TEST_CHECK(corner != cells.end(), "The long path has room for 24 switchbacks");
+	for (int y = 0; y <= height + 1; ++y) {
+		for (int x = 0; x <= width + 1; ++x) {
+			bool const lane = (y & 1) != 0 || x == ((y % 4 == 2) ? width : 1);
+			bool const open = lane && x >= 1 && x <= width && y >= 1 && y <= height;
+			Map[*corner + Cell(x, y)].Land = open ? LAND_CLEAR : LAND_ROCK;
+		}
+	}
+	auto * mover = units[8];
+	auto * leader = units.back();
+	Cell const start = *corner + Cell(1, 1), goal = *corner + Cell(1, height);
+	Cell const lead = *corner + Cell(width + 4, 5);
+	mover->PositionCoord = Coord(start);
+	mover->IsInPlayfield = false;
+	mover->CurrentMission = MISSION_MOVE;
+	mover->Path[0] = FACING_NONE;
+	mover->Assign_Destination(&Map[goal]);
+	leader->PositionCoord = Coord(lead);
+	Logic.Add(leader);
+	Logic.Add(mover);
+	AStarMTContext ctx;
+	MTPathDependencies deps;
+	ctx.Begin_Search(mover, &deps);
+	Search.Set_MT_Context(&ctx);
+	auto const recorded = Serial_Test_Path(mover, start, goal, AStarClass::AVOIDANCE_NONE);
+	Search.Set_MT_Context(nullptr);
+	auto const serial = Serial_Test_Path(mover, start, goal, AStarClass::AVOIDANCE_NONE);
+	TEST_CHECK(recorded == serial && serial.Moves.size() > 1025 && deps.Cells.size() > 1024 && deps.Cells.size() <= 4096,
+		"A serial route longer than 1024 steps fits the expanded dependency budget");
+	std::vector<int> indices;
+	for (auto const & dep : deps.Cells) indices.push_back(dep.CellIndex);
+	std::sort(indices.begin(), indices.end());
+	TEST_CHECK(std::adjacent_find(indices.begin(), indices.end()) == indices.end(), "Each searched cell occurs exactly once");
+	ctx.CurrentStamp = (1u << 31) - 1;
+	ctx.SeenCellStamps[start.X + start.Y * MAP_CELL_W] = 1;
+	ctx.Begin_Search(mover, &deps);
+	for (int i = 0; i < 8; ++i) ctx.Record_Cell_And_Neighbors(&Map[start]);
+	TEST_CHECK(deps.Cells.size() == 9, "Generation rollover records all nine neighbors once");
+	mover->Mark(MARK_DOWN);
+	MTRuntime::Configure(8, false, true);
+	MTRuntime::Set_Force_Parallel_For_Test(false);
+	MTPathfinder::Reset_Stats();
+	MTPathfinder::Precompute_Tick_Paths(Logic);
+	FacingType moves[2000];
+	PathStruct * result = nullptr;
+	TEST_CHECK(MTPathfinder::Try_Wavefront_Path(leader, lead, lead + Cell(2, 0), moves, 2000, 0, AStarClass::AVOIDANCE_NONE, result),
+		"The long route runs in a speculative wave");
+	TEST_CHECK(mover->Basic_Path(goal) && mover->CapturedPath == serial && MTPathfinder::Stat_Cache_Hit_Count() == 1
+		&& MTPathfinder::Stat_Budget_Deferred_Count() == 0, "The complete switchback route is consumed from cache");
+	std::printf("  Long path: %zu steps, %zu unique cell dependencies, 1 cache hit\n", serial.Moves.size() - 1, indices.size());
+	MTPathfinder::End_Tick();
+	mover->Mark(MARK_UP);
+	Logic.Clear();
+	for (int y = 0; y <= height + 1; ++y) {
+		for (int x = 0; x <= width + 1; ++x) Map[*corner + Cell(x, y)].Land = LAND_CLEAR;
+	}
+	return true;
+}
+
+bool Test_Moving_Chain_Wave(std::vector<SyntheticPathUnit *> const & units, Cell origin, Cell leader_cell)
+{
+	auto * mover = units[8];
+	auto * leader = units.back();
+	Cell const start = origin + Cell(2, 0), goal = start + Cell(6, 0);
+	Cell const front = start + Cell(1, 0);
+	mover->CurrentMission = MISSION_MOVE;
+	mover->IsInPlayfield = true;
+	mover->PositionCoord = Coord(start);
+	mover->Assign_Destination(&Map[goal]);
+	leader->PositionCoord = Coord(leader_cell);
+	Logic.Add(leader);
+	Logic.Add(mover);
+	std::array<std::unique_ptr<unsigned char[]>, 11> storage;
+	std::array<StubLocomotion, 11> locomotors;
+	std::array<UnitClass *, 10> chain;
+	UnitClass * self = nullptr;
+	for (size_t i = 0; i < storage.size(); ++i) {
+		storage[i] = std::make_unique<unsigned char[]>(sizeof(UnitClass));
+		auto * link = ::new (storage[i].get()) UnitClass(NoInitClass{});
+		link->Class = mover->Class;
+		link->AbstractFlags = 7;
+		link->ID = 5600 + static_cast<int>(i);
+		link->House = mover->House;
+		link->IsActive = link->IsOccupyingCell = true;
+		locomotors[i].LinkedFoot = link;
+		link->Locomotion = static_cast<ILocomotion *>(&locomotors[i]);
+		if (i == chain.size()) {
+			self = link;
+			self->PositionCoord = Coord(start);
+			self->Path[0] = FACING_E;
+		} else {
+			chain[i] = link;
+			link->PositionCoord = Coord(front + Cell(0, static_cast<int>(i)));
+			link->NavCom = &Map[goal];
+			auto & cell = Map[link->Get_Cell()];
+			cell.OccupierPtr = link;
+			cell.Flag.Occupy.Vehicle = true;
+		}
+	}
+	TEST_CHECK(mover->Can_Enter_Cell(&Map[front]) == MOVE_MOVING_BLOCK, "The chain begins with a moving allied vehicle");
+	auto * neighbor = units[9];
+	neighbor->PositionCoord = Coord(start + Cell(0, 1));
+	neighbor->CurrentMission = MISSION_MOVE;
+	neighbor->Assign_Destination(&Map[goal]);
+	enum ChainCase { DepthLimit, ClearTail, Cycle, IgnoreMover, StopFifth, RedirectFifth, NewNavCom };
+	for (auto kind : {DepthLimit, ClearTail, Cycle, IgnoreMover, StopFifth, RedirectFifth, NewNavCom}) {
+		TestPath serial(nullptr);
+		Random2Class serial_rng(1);
+		for (int workers : {1, 8}) {
+			mover->Path[0] = FACING_NONE;
+			for (auto * link : chain) {
+				link->Path[0] = FACING_S;
+				link->NavCom = &Map[goal];
+			}
+			if (kind == ClearTail) chain.back()->Path[0] = FACING_NONE;
+			if (kind == Cycle) chain[4]->Path[0] = FACING_N;
+			if (kind == IgnoreMover) chain.front()->Path[0] = FACING_W;
+			mover->Mark(MARK_DOWN);
+			AStarMTContext ctx;
+			ctx.Begin_Search(nullptr, nullptr);
+			{
+				MTPathfinder::MovingChainScope table;
+				if (kind == IgnoreMover) Map[start].OccupierPtr = self;
+				TEST_CHECK(MTPathfinder::Moving_Chain_Clears(&Map[front], false, &ctx) == (kind == ClearTail),
+					"Ten progressing links and cycles block while a stopped tenth link clears");
+				ctx.IgnoreFoot = self;
+				TEST_CHECK(MTPathfinder::Moving_Chain_Clears(&Map[front], false, &ctx) == (kind == ClearTail || kind == IgnoreMover),
+					"A cached neutral cycle that returns to the lifted mover clears for that mover");
+				if (kind == DepthLimit) {
+					Map[front].BridgeOccupierPtr = self;
+					Map[front].IsUnderBridge = true;
+					ctx.IgnoreFoot = nullptr;
+					self->Path[0] = FACING_NONE;
+					TEST_CHECK(MTPathfinder::Moving_Chain_Clears(&Map[front], true, &ctx)
+						&& !MTPathfinder::Moving_Chain_Clears(&Map[front], false, &ctx), "The bridge and ground chains have distinct entries");
+					self->Path[0] = FACING_E;
+					Map[front].BridgeOccupierPtr = nullptr;
+					Map[front].IsUnderBridge = false;
+				}
+				Map[start].OccupierPtr = mover;
+			}
+			MTRuntime::Configure(workers, false, true);
+			MTRuntime::Set_Force_Parallel_For_Test(false);
+			MTPathfinder::Reset_Stats();
+			Scen->RandomNumber = Random2Class(58321);
+			MTPathfinder::Precompute_Tick_Paths(Logic);
+			FacingType moves[2000];
+			PathStruct * path = nullptr;
+			bool const dispatched = MTPathfinder::Try_Wavefront_Path(leader, leader_cell, leader_cell + Cell(3, 0),
+				moves, 2000, 0, AStarClass::AVOIDANCE_NONE, path);
+			TEST_CHECK(dispatched == (workers == 8), "Only the eight-worker wave precomputes the chain route");
+			if (kind == StopFifth) chain[4]->Path[0] = FACING_NONE;
+			if (kind == RedirectFifth) chain[4]->Path[0] = FACING_E;
+			if (kind == NewNavCom) chain[4]->NavCom = &Map[start];
+			TEST_CHECK(mover->Basic_Path(goal), "The chain query returns a path");
+			if (workers == 1) {
+				serial = mover->CapturedPath;
+				serial_rng = Scen->RandomNumber;
+			} else {
+				bool const changed = kind >= StopFifth;
+				TEST_CHECK(MTPathfinder::Stat_Cache_Hit_Count() == (changed ? 0 : 1)
+					&& MTPathfinder::Stat_Invalidated_Count() == (changed ? 1 : 0), "A changed fifth link invalidates the pending route");
+				TEST_CHECK(serial == mover->CapturedPath && PathRNG::Same(serial_rng, Scen->RandomNumber),
+					"The chain's full path and RNG state match one-worker execution");
+			}
+			MTPathfinder::End_Tick();
+		}
+	}
+	mover->Mark(MARK_UP);
+	std::vector<MTPathfinder::RawBatchRequest> batch(2);
+	std::vector<TestPath> serial_paths;
+	for (size_t i = 0; i < batch.size(); ++i) {
+		auto & req = batch[i];
+		req.Foot = i == 0 ? mover : neighbor;
+		req.From = req.Foot->Get_Cell();
+		req.To = front;
+		req.MZone = MZONE_NONE;
+		req.Avoidance = AStarClass::AVOIDANCE_NONE;
+		serial_paths.push_back(Serial_Test_Path(req.Foot, req.From, req.To, req.Avoidance));
+	}
+	TEST_CHECK(MTPathfinder::Execute_Parallel_Batch_For_Test(batch), "Two movers explore the common chain in one batch");
+	for (size_t i = 0; i < batch.size(); ++i) {
+		TEST_CHECK(batch[i].Found && TestPath(&batch[i].ResultPath) == serial_paths[i], "Both overlapping routes equal fresh serial paths");
+	}
+	unsigned const shared_hits = batch[0].SharedChainHits + batch[1].SharedChainHits;
+	TEST_CHECK(shared_hits > 0, "At least one route consumes a moving-chain entry created by the other mover");
+	std::printf("  Two-mover chain batch: %u cross-query memo hits\n", shared_hits);
+	auto & source = Map[front];
+	auto & under = Map[chain[1]->Get_Cell()];
+	auto const source_height = source.Height;
+	under.IsUnderBridge = true;
+	chain.front()->Speed = 0.5;
+	chain.front()->Path[0] = FACING_NONE;
+	DirType south;
+	south.Raw = static_cast<int>(FACING_S) << 13;
+	chain.front()->PrimaryFacing.Set(south);
+	for (int delta : {2, 3}) {
+		source.Height = under.Height + delta;
+		AStarMTContext ctx;
+		MTPathDependencies deps;
+		ctx.Begin_Search(mover, &deps);
+		MTPathfinder::MovingChainScope table;
+		TEST_CHECK(MTPathfinder::Moving_Chain_Clears(&source, false, &ctx) == (delta == 3),
+			"A moving link follows primary facing and switches to the empty bridge only above two height levels");
+		TEST_CHECK(std::any_of(deps.Cells.begin(), deps.Cells.end(), [&](auto const & dep) {
+			return dep.Snapshot.CellID == source.CellID && dep.Snapshot.Height == source.Height;
+		}), "The source height used for the bridge transition is recorded");
+	}
+	under.IsUnderBridge = false;
+	source.Height = source_height;
+	for (auto * link : chain) {
+		auto & cell = Map[link->Get_Cell()];
+		cell.OccupierPtr = nullptr;
+		cell.Flag.Occupy.Vehicle = false;
+		Technos.Delete(link);
+		link->Locomotion = nullptr;
+	}
+	Technos.Delete(self);
+	self->Locomotion = nullptr;
+	Logic.Clear();
+	return true;
+}
+
 bool Test_Adaptive_Wavefront(std::vector<SyntheticPathUnit *> const & units, std::vector<Cell> const & valid_cells)
 {
 	std::array<SyntheticPathUnit *, 19> movers{};
@@ -972,7 +1213,7 @@ bool Test_Adaptive_Wavefront(std::vector<SyntheticPathUnit *> const & units, std
 
 	Logic.Clear();
 	for (int i = 0; i < 3; ++i) Logic.Add(movers[i]);
-	TEST_CHECK(valid_cells.size() > 1024, "The fixture covers more playable cells than the speculative dependency budget");
+	TEST_CHECK(valid_cells.size() > 4096, "The fixture covers more playable cells than the speculative dependency budget");
 	static std::vector<Cell> const * budget_cells;
 	static std::atomic<bool> started_speculative;
 	static std::atomic<bool> finished_speculative;
@@ -1014,6 +1255,169 @@ bool Test_Adaptive_Wavefront(std::vector<SyntheticPathUnit *> const & units, std
 }
 #endif
 
+#ifdef RA2_MODERN_BUILD
+struct HuntFixtureStorage {
+	std::vector<std::unique_ptr<unsigned char[]>> Blocks;
+	template<class T> T * Make()
+	{
+		auto & bytes = Blocks.emplace_back(std::make_unique<unsigned char[]>(sizeof(T)));
+		return ::new (bytes.get()) T(NoInitClass{});
+	}
+};
+
+bool Test_Hunt_Path_Wave(SyntheticPathUnit * leader, std::vector<Cell> const & cells)
+{
+	HuntFixtureStorage storage;
+	auto * type = storage.Make<UnitTypeClass>();
+	type->MaxStrength = 400;
+	type->IsLegalTarget = type->CanApproachTarget = true;
+	type->Speed = SPEED_TRACK;
+	type->MZone = MZONE_NORMAL;
+	type->MovementRestrictedTo = LAND_NONE;
+	type->MyEffectivenessCoefficient = 200;
+	type->TargetDistanceCoefficient = -10;
+	auto * weapon = storage.Make<WeaponTypeClass>();
+	auto * projectile = storage.Make<BulletTypeClass>();
+	auto * warhead = storage.Make<WarheadTypeClass>();
+	projectile->IsAntiGround = true;
+	warhead->Modifier[type->Armor] = 1.0;
+	weapon->Bullet = projectile;
+	weapon->WarheadPtr = warhead;
+	weapon->Range = 1472;
+	weapon->Attack = 90;
+	weapon->Burst = 1;
+	weapon->OmniFire = true;
+	type->Weapons[0].Weapon = weapon;
+	auto * hunter = storage.Make<UnitClass>();
+	auto * target = storage.Make<UnitClass>();
+	for (auto * unit : {hunter, target}) {
+		unit->Class = type;
+		unit->House = storage.Make<HouseClass>();
+		unit->House->Class = storage.Make<HouseTypeClass>();
+		unit->House->HeapID = static_cast<HousesType>(unit == hunter ? 0 : 1);
+		unit->House->Enemy = HOUSE_NONE;
+		unit->House->IsThreatRatingNodeActive = true;
+		unit->ID = 4000 + unit->House->HeapID;
+		unit->AbstractFlags = 7;
+		unit->Strength = unit->EstimatedHealth = type->MaxStrength;
+		unit->IsActive = unit->IsInPlayfield = unit->IsDown = unit->IsDiscoveredByPlayer = true;
+		unit->Layer = LAYER_GROUND;
+		unit->CurrentMission = unit == hunter ? MISSION_HUNT : MISSION_GUARD;
+		unit->MissionQueue = MISSION_NONE;
+		unit->CurrentTube = unit->DeathCounter = unit->FiringSyncDelay = unit->Ammo = -1;
+		std::fill(std::begin(unit->Path), std::end(unit->Path), FACING_NONE);
+		auto * drive = new DriveLocomotionClass;
+		drive->Link_To_Object(unit);
+		unit->Locomotion = static_cast<ILocomotion *>(drive);
+		unit->SetLinkCount(1);
+	}
+	Point2D sum(0, 0);
+	for (Cell const & cell : cells) {
+		sum.X += cell.X;
+		sum.Y += cell.Y;
+	}
+	int const n = static_cast<int>(cells.size());
+	Cell const center(sum.X / n, sum.Y / n);
+	Cell const start = center - Cell(8, 0);
+	Cell const target_cell = center + Cell(7, 0);
+	hunter->Position = Coord(start);
+	auto const old_leader_position = leader->Position;
+	auto const old_rng = Scen->RandomNumber;
+	leader->Position = Coord(center - Cell(4, 12));
+	auto * old_tactical = TacticalMap;
+	TacticalMap = storage.Make<Tactical>();
+	auto * old_player = PlayerPtr;
+	PlayerPtr = hunter->House;
+	Logic.Clear();
+	Logic.Add(leader);
+	Logic.Add(hunter);
+
+	enum TargetMotion { Stationary, WithinCell, DifferentCell };
+	struct HuntCase { bool Acquire; TargetMotion Motion; };
+	for (auto const trial : {HuntCase{false, Stationary}, HuntCase{true, Stationary}, HuntCase{false, WithinCell},
+		HuntCase{true, WithinCell}, HuntCase{false, DifferentCell}, HuntCase{true, DifferentCell}}) {
+		std::array<FacingType, ARRAY_SIZE(hunter->Path)> reference_moves{};
+		Cell reference_dest = CELL_NONE;
+		Random2Class reference_rng(31);
+		int reference_delay = -1;
+		for (int workers : {1, 8}) {
+			target->Position = Coord(target_cell);
+			target->EstimatedHealth = type->MaxStrength;
+			Map[target_cell].OccupierPtr = target;
+			Map[target_cell].Flag.Occupy.Vehicle = true;
+			hunter->TarCom = trial.Acquire ? nullptr : target;
+			hunter->NavCom = nullptr;
+			auto * drive = new DriveLocomotionClass;
+			drive->Link_To_Object(hunter);
+			hunter->Locomotion = static_cast<ILocomotion *>(drive);
+			hunter->Position = Coord(start);
+			hunter->PrimaryFacing.Set(DirType(FACING_N));
+			std::fill(std::begin(hunter->Path), std::end(hunter->Path), FACING_NONE);
+			hunter->Shorten_Mission_Timer();
+			hunter->PathDelay = 0;
+			Scen->RandomNumber = Random2Class(314159);
+			MTRuntime::Configure(workers, false, true);
+			MTRuntime::Set_Force_Parallel_For_Test(false);
+			MTPathfinder::Reset_Stats();
+			MTPathfinder::Precompute_Tick_Paths(Logic);
+			MTCombat::Begin_Wave(Logic, 0);
+			TEST_CHECK((MTCombat::Approach_For(*hunter) != nullptr) == (workers == 8), "Hunt geometry is wave-local");
+			TEST_CHECK(leader->Basic_Path(leader->Get_Cell() + Cell(3, 0)),
+				"The first demand opens the Hunt path wave");
+			if (trial.Motion == WithinCell) {
+				++target->Position.X;
+			} else if (trial.Motion == DifferentCell) {
+				Map[target_cell].OccupierPtr = nullptr;
+				Map[target_cell].Flag.Occupy.Vehicle = false;
+				target->Position = Coord(target_cell + Cell(0, 6));
+				Map[target->Get_Cell()].OccupierPtr = target;
+				Map[target->Get_Cell()].Flag.Occupy.Vehicle = true;
+			}
+			int const delay = hunter->Do_MISSION_HUNT();
+			TEST_CHECK(hunter->TarCom == target && hunter->NavCom && hunter->NavCom->RTTI == RTTI_CELL,
+				"Live Hunt selected the enemy and assigned an approach cell");
+			Cell const destination = Coord(hunter->Locomotion->Destination()).As_Cell();
+			TEST_CHECK(hunter->NavCom == &Map[destination], "Drive received the approach destination");
+			hunter->Locomotion->Process();
+			auto const end = std::find(std::begin(hunter->Path), std::end(hunter->Path), FACING_NONE);
+			TEST_CHECK(end != hunter->Path && end != std::end(hunter->Path)
+				&& Follow_Path(start, static_cast<int>(end - hunter->Path), hunter->Path) == destination,
+				"The native drive requested a complete path to the approach cell");
+			if (workers == 1) {
+				std::copy(std::begin(hunter->Path), std::end(hunter->Path), reference_moves.begin());
+				reference_dest = destination;
+				reference_delay = delay;
+				reference_rng = Scen->RandomNumber;
+				TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == 0, "One-worker Hunt uses serial A*");
+			} else {
+				TEST_CHECK(destination == reference_dest && delay == reference_delay
+					&& std::equal(std::begin(hunter->Path), std::end(hunter->Path), reference_moves.begin())
+					&& PathRNG::Same(reference_rng, Scen->RandomNumber), "Hunt destination, path, delay and RNG match serial");
+				bool const stationary = trial.Motion == Stationary;
+				TEST_CHECK(MTPathfinder::Stat_Precomputed_Count() == 2 && MTPathfinder::Stat_Cache_Hit_Count() == (stationary ? 1u : 0u)
+					&& MTPathfinder::Stat_Invalidated_Count() == (stationary ? 0u : 1u), "Only the unchanged Hunt prediction is consumed");
+			}
+			Map[target->Get_Cell()].OccupierPtr = nullptr;
+			Map[target->Get_Cell()].Flag.Occupy.Vehicle = false;
+			MTCombat::End_Wave();
+			MTPathfinder::End_Tick();
+		}
+	}
+	Logic.Clear();
+	for (auto * unit : {hunter, target}) {
+		Technos.Delete(unit);
+		unit->Locomotion = nullptr;
+		unit->RadioLinks.Clear();
+	}
+	TacticalMap = old_tactical;
+	PlayerPtr = old_player;
+	leader->Mark(MARK_UP);
+	leader->Position = old_leader_position;
+	Scen->RandomNumber = old_rng;
+	return true;
+}
+#endif
+
 // Verifies 1 vs 4 vs 8 thread A* bit-exactness, overlay isolation, and dependency invalidation.
 bool Test_Multithreaded_Pathfinding_Determinism(void)
 {
@@ -1044,8 +1448,8 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	HouseClass * dummy_house = new (house_storage.data()) HouseClass(NoInitClass{});
 
 	Map.MapClass::One_Time();
-	Map.Set_Map_Dimensions(Rect(0, 0, 44, 44), true, 0, false);
-	Map.LocalRect = Rect(2, 2, 40, 36);
+	Map.Set_Map_Dimensions(Rect(0, 0, 60, 60), true, 0, false);
+	Map.LocalRect = Rect(2, 2, 56, 52);
 	Map.Fresh_Map();
 
 	std::vector<Cell> valid_cells;
@@ -1284,6 +1688,8 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	Cell const common_goal = origin + Cell(13, 5);
 #ifdef RA2_MODERN_BUILD
 	int const group_size = 7;
+	TEST_CHECK(Test_Hunt_Path_Wave(units.back(), valid_cells), "Native Hunt mission and path wave parity");
+	TEST_CHECK(Test_Long_Path_Dependencies(units, valid_cells), "Long-path cache coverage and deduplication");
 	TEST_CHECK(Test_Adaptive_Wavefront(units, valid_cells), "Adaptive Logic lookahead and overlapping waves");
 #else
 	int const group_size = 8;
@@ -1302,6 +1708,7 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	Cell const anchor_cell = clear_lane(28);
 	Cell const late_cell = clear_lane(16);
 	TEST_CHECK(anchor_cell != CELL_NONE && late_cell != CELL_NONE, "Separate clear lanes exist for the demands");
+	TEST_CHECK(Test_Moving_Chain_Wave(units, origin, anchor_cell), "Moving-chain outcome, mutation and wave parity");
 	Cell const anchor_goal = anchor_cell + Cell(4, 0);
 	anchor->PositionCoord = Coord(anchor_cell);
 	anchor->IsInPlayfield = true;
@@ -1377,8 +1784,10 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 				leader->Path[0] = FACING_E;
 				leader->Path[1] = static_cast<FacingType>(workers % FACING_COUNT);
 				leader->Speed += 0.25;
+#ifndef RA2_MODERN_BUILD
 				leader->NavCom = &Map[origin + Cell(workers, 2)];
 				locos[0].Moving = !locos[0].Moving;
+#endif
 			}
 		}
 		group_hits += static_cast<int>(MTPathfinder::Stat_Cache_Hit_Count());
@@ -2021,7 +2430,7 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	blocker->Path[0] = FACING_N;
 	predict();
 	blocker->Path[0] = FACING_S;
-	TEST_CHECK(query(true), "Stationary blocker's new first step still leads to an empty cell");
+	TEST_CHECK(query(false), "A traversed blocker redirecting to another empty cell invalidates the old chain");
 	SyntheticPathUnit * other = units[2];
 	other->PositionCoord = Coord(Adjacent_Cell(next, FACING_E));
 	other->Speed = 0.0;

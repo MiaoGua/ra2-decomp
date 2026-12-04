@@ -11,6 +11,8 @@
 #include "mission.hh"
 
 #include <cstdint>
+#include <memory>
+#include <optional>
 #include <vector>
 
 class AbstractClass;
@@ -19,6 +21,7 @@ class FootClass;
 class HouseClass;
 struct ILocomotion;
 class LogicClass;
+struct MTLocalMovingChains;
 class ObjectClass;
 class ObjectTypeClass;
 class TechnoClass;
@@ -62,7 +65,6 @@ struct MTObjectSnapshot {
 	Cell PositionCell{0, 0};
 	Cell CenterCell{0, 0};
 	int Rtti{0};
-	bool ClearMovingChain{false};
 	bool IsBeingWarpedOut{false};
 	bool IsIronCurtained{false};
 	bool IsAllied{false};
@@ -85,9 +87,19 @@ struct MTObjectSnapshot {
 };
 
 struct MTObjectDependency {
+	struct ChainState {
+		AbstractClass const * NavCom;
+		Coord Position;
+		FacingType Facing;
+		bool Stopped;
+		bool OnBridge;
+		bool LocomotorMoving;
+		bool operator==(ChainState const &) const = default;
+	};
 	std::uintptr_t Address{0};
 	int ID{0};
 	MTObjectSnapshot Snapshot{};
+	std::optional<ChainState> MovingChain;
 };
 
 struct MTZoneDependency {
@@ -155,6 +167,19 @@ bool MT_Drive_Reaches_Start_Of_Move(FootClass * foot);
 class MTPathfinder
 {
 public:
+	class MovingChainScope {
+		friend class MTPathfinder;
+		MovingChainScope * Previous;
+		std::unique_ptr<MTLocalMovingChains> Local;
+		bool AllowLocal;
+		void Check_Serial_Occupiers(CellClass const * cell);
+	public:
+		explicit MovingChainScope(FootClass const * mover = nullptr);
+		~MovingChainScope();
+		void Before_Enter_Cell(CellClass const * cell) { if (Local) Check_Serial_Occupiers(cell); }
+	};
+	static bool Moving_Chain_Clears(CellClass const * cell, bool bridge, AStarMTContext * context);
+
 	struct RawBatchRequest {
 		Cell From;
 		Cell To;
@@ -166,6 +191,7 @@ public:
 		PathStruct ResultPath;
 		std::vector<FacingType> Moves;
 		std::vector<unsigned int> Heights;
+		unsigned SharedChainHits{0};
 	};
 
 	static void Notify_Map_Reset(void);

@@ -229,18 +229,19 @@ double AStarClass::Get_Movement_Cost(CellClass **from, CellClass **to, bool brid
 
 	float cost = _costs[move];
 
+#ifndef RA2_MODERN_BUILD
 	FootClass *next_occupier;
 	FootClass * occupier;
 	CellClass * cellptr = to_cell;
 
 	bool on_bridge = bridge;
+#endif
 
 	if (move == MOVE_MOVING_BLOCK) {
 #ifdef RA2_MODERN_BUILD
-		ObjectClass * object = First_Cell_Occupier(cellptr, on_bridge);
+		bool const clear = Avoidance == AVOIDANCE_NONE && MTPathfinder::Moving_Chain_Clears(to_cell, bridge, MTContext);
 #else
 		ObjectClass * object = cellptr->Cell_Occupier(on_bridge);
-#endif
 		occupier = (FootClass *)object;
 		int depth = 0;
 		bool clear = false;
@@ -269,21 +270,12 @@ double AStarClass::Get_Movement_Cost(CellClass **from, CellClass **to, bool brid
 				}
 
 				cellptr = &Map[::Adjacent_Cell(occupier->Get_Cell(), facing)];
-#ifdef RA2_MODERN_BUILD
-				if (MTContext != NULL) {
-					MTContext->Record_Cell(cellptr);
-				}
-#endif
 				on_bridge = cellptr->IsUnderBridge && (occupier->IsOnBridge || occupier->Get_Cell_Ptr()->Height - cellptr->Height > 2);
-#ifdef RA2_MODERN_BUILD
-				next_occupier = (FootClass *)First_Cell_Occupier(cellptr, on_bridge);
-#else
 				next_occupier = (FootClass *)cellptr->Cell_Occupier(on_bridge);
-#endif
 				occupier = (FootClass *)next_occupier;
 			}
 		}
-
+#endif
 		if (!clear || Avoidance != AVOIDANCE_NONE) {
 			cost = 4.0f;
 		}
@@ -347,6 +339,9 @@ double AStarClass::Get_Movement_Cost(CellClass **from, CellClass **to, bool brid
 // FUNCTION: GAMEMD 0x00429A90
 PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, FootClass *foot, FacingType *moves, int max_loops, bool with_hs)
 {
+#ifdef RA2_MODERN_BUILD
+	MTPathfinder::MovingChainScope chain_scope(foot);
+#endif
 	FacingType face;
 
 	static float _facing_costs[FACING_COUNT] = {
@@ -528,6 +523,9 @@ PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, F
 			if (!base_level && Is_Visited(0, false, node_index) && (working_node->MovementCost + 1.009) > RegularBridgeMovementCosts[node_index]) {
 				continue;
 			}
+#endif
+#ifdef RA2_MODERN_BUILD
+			chain_scope.Before_Enter_Cell(neighbor_cell);
 #endif
 			MoveType move = foot->Can_Enter_Cell(neighbor_cell, face, CurrentCellHeight, *working_from, UseLocomotorEnterCheck);
 			if (is_train && move < MOVE_NO) {
