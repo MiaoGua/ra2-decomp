@@ -38,6 +38,9 @@
 #include "dbgprint.h"
 #include "dialog.h"
 #include "draw.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#endif
 #include "dsurface.h"
 #include "ebolt.h"
 #include "event.h"
@@ -3979,6 +3982,24 @@ void TechnoClass::Draw_Target_Laser(void) const
 		point.Y += DSurface::ViewBounds.Y;
 		point2.Y += DSurface::ViewBounds.Y;
 
+#ifdef RA2_MODERN_BUILD
+		unsigned short const red_pixel = (unsigned short)NormalDrawer->Convert_Pixel(RED);
+		Rect const rect1 = Intersect(DSurface::ViewBounds, Rect(point, 3, 3) - Point2D(2, 2));
+		if (!MTRenderQueue::Try_Enqueue_Fill_Rect(*DSurface::Temp, rect1, red_pixel)) {
+			DSurface::Temp->Fill_Rect(rect1, red_pixel);
+		}
+		Rect const rect2 = Intersect(DSurface::ViewBounds, Target_Laser_Rect(point2));
+		if (!MTRenderQueue::Try_Enqueue_Fill_Rect(*DSurface::Temp, rect2, red_pixel)) {
+			DSurface::Temp->Fill_Rect(rect2, red_pixel);
+		}
+
+		Rect tacticalr = DSurface::ViewBounds;
+		if (Clip_Line_To_Rect(point, point2, tacticalr)) {
+			if (!MTRenderQueue::Try_Enqueue_Dashed_Line(*DSurface::Temp, point, point2, red_pixel, _pattern, 7 * Frame % 16)) {
+				DSurface::Temp->Draw_Dashed_Line(point, point2, red_pixel, _pattern, 7 * Frame % 16);
+			}
+		}
+#else
 		DSurface::Temp->Fill_Rect(Intersect(DSurface::ViewBounds, Rect(point, 3, 3) - Point2D(2, 2)), NormalDrawer->Convert_Pixel(RED));
 		DSurface::Temp->Fill_Rect(Intersect(DSurface::ViewBounds, Target_Laser_Rect(point2)), NormalDrawer->Convert_Pixel(RED));
 
@@ -3986,6 +4007,7 @@ void TechnoClass::Draw_Target_Laser(void) const
 		if (Clip_Line_To_Rect(point, point2, tacticalr)) {
 			DSurface::Temp->Draw_Dashed_Line(point, point2, NormalDrawer->Convert_Pixel(RED), _pattern, 7 * Frame % 16);
 		}
+#endif
 	}
 }
 
@@ -6239,6 +6261,9 @@ void TechnoClass::Draw_Voxel(VoxelDataStruct const & voxeldata, int frame, int k
 		if (key != -1) {
 			StaticBufferClass::Entry * data = VoxelStaticBuffer.Add(*VoxelDrawSystem::Get_Surface(), region);
 			if (data == NULL || !cache->Add_Index(key, data)) {
+#ifdef RA2_MODERN_BUILD
+				MTRenderQueue::Flush_For_Voxel_Cache_Reset();
+#endif
 				Class_Of()->Clear_Voxel_Indexes();
 				if (data == NULL) {
 					data = VoxelStaticBuffer.Add(*VoxelDrawSystem::Get_Surface(), region);
@@ -6276,6 +6301,9 @@ void TechnoClass::Techno_Draw_Voxel_Shadow(VoxelDataStruct const & voxeldata, in
 		StaticBufferClass::Entry * data = VoxelStaticBuffer.Add(*VoxelDrawSystem::Get_Surface(), region);
 		if (data == NULL || !cache->Add_Index(key, data)) {
 			Class_Of();
+#ifdef RA2_MODERN_BUILD
+			MTRenderQueue::Flush_For_Voxel_Cache_Reset();
+#endif
 			ObjectTypeClass::Clear_Voxel_Indexes();
 			if (data == NULL) {
 				data = VoxelStaticBuffer.Add(*VoxelDrawSystem::Get_Surface(), region);
@@ -6382,7 +6410,11 @@ SurfaceRegion TechnoClass::Techno_Render_Voxel_Shadow(VoxelDataStruct const & vo
 	}
 
 	if (Techno_Type_Class()->UseBuffer) {
+#ifdef RA2_MODERN_BUILD
+		VoxelDrawSystem::EnableZBuffer = 0;
+#else
 		VoxelDrawSystem::EnableZBuffer = 1;
+#endif
 	}
 
 	return(region);
@@ -6413,7 +6445,15 @@ void TechnoClass::Techno_Blit_Voxel(StaticBufferClass::Entry const & entry, Poin
 	}
 
 	if (blitter != NULL) {
+#ifdef RA2_MODERN_BUILD
+		Rect const dest_rect(entry.X + point.X, entry.Y + point.Y, entry.Width, entry.Height);
+		Rect const src_rect(0, 0, entry.Width, entry.Height);
+		if (!MTRenderQueue::Try_Enqueue_Rle_Blit(*LogicalSurface, cliprect, dest_rect, entry.Data, src_rect, src_rect, *blitter, Get_Z_Adjust(), Get_Z_Gradient(), brightness, tint, (flags & SHAPE_PREDATOR) != 0, true)) {
+			RLE_Blit(*LogicalSurface, cliprect, dest_rect, bsurface, bsurface.Get_Rect(), bsurface.Get_Rect(), *blitter, Get_Z_Adjust(), Get_Z_Gradient(), brightness, predoffset, NULL, Point2D(0, 0), tint);
+		}
+#else
 		RLE_Blit(*LogicalSurface, cliprect, Rect(entry.X + point.X, entry.Y + point.Y, entry.Width, entry.Height), bsurface, bsurface.Get_Rect(), bsurface.Get_Rect(), *blitter, Get_Z_Adjust(), Get_Z_Gradient(), brightness, predoffset, NULL, Point2D(0, 0), tint);
+#endif
 	}
 }
 

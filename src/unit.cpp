@@ -32,6 +32,9 @@
 #include "combat.h"
 #include "conquer.h"
 #include "draw.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#endif
 #include "fog.h"
 #include "house.h"
 #include "houstype.h"
@@ -1993,14 +1996,33 @@ void UnitClass::Unit_Blit_Voxel(Surface * surface, Point2D drawpoint, Rect clipr
 		Rect source_rect = UnitCompositeDirtyRect;
 		rect.Height = UnitCompositeDirtyRect.Height - 16;
 		source_rect.Height = rect.Height;
+#ifdef RA2_MODERN_BUILD
+		bool const is_predator = (flags & SHAPE_PREDATOR) != 0;
+		if (!MTRenderQueue::Try_Enqueue_Bit_Blit(*surface, cliprect, rect, *LogicalSurface, LogicalSurface->Get_Rect(), source_rect, *blitter, Get_Z_Adjust() - 5, ZGRAD_GROUND, brightness, tint, is_predator)) {
+			Bit_Blit(*surface, cliprect, rect, *LogicalSurface, LogicalSurface->Get_Rect(), source_rect, *blitter, Get_Z_Adjust() - 5, ZGRAD_GROUND, brightness, tint, predoffset);
+		}
+#else
 		Bit_Blit(*surface, cliprect, rect, *LogicalSurface, LogicalSurface->Get_Rect(), source_rect, *blitter, Get_Z_Adjust() - 5, ZGRAD_GROUND, brightness, tint, predoffset);
+#endif
 		rect.Y += rect.Height;
 		source_rect.Y += rect.Height;
 		rect.Height = 16;
 		source_rect.Height = 16;
+#ifdef RA2_MODERN_BUILD
+		if (!MTRenderQueue::Try_Enqueue_Bit_Blit(*surface, cliprect, rect, *LogicalSurface, LogicalSurface->Get_Rect(), source_rect, *blitter, Get_Z_Adjust(), ZGRAD_90DEG, brightness, tint, is_predator)) {
+			Bit_Blit(*surface, cliprect, rect, *LogicalSurface, LogicalSurface->Get_Rect(), source_rect, *blitter, Get_Z_Adjust(), ZGRAD_90DEG, brightness, tint, predoffset);
+		}
+#else
 		Bit_Blit(*surface, cliprect, rect, *LogicalSurface, LogicalSurface->Get_Rect(), source_rect, *blitter, Get_Z_Adjust(), ZGRAD_90DEG, brightness, tint, predoffset);
+#endif
 	} else {
+#ifdef RA2_MODERN_BUILD
+		if (!MTRenderQueue::Try_Enqueue_Bit_Blit(*surface, cliprect, rect, *LogicalSurface, LogicalSurface->Get_Rect(), UnitCompositeDirtyRect, *blitter, Get_Z_Adjust(), Get_Z_Gradient(), brightness, tint, (flags & SHAPE_PREDATOR) != 0)) {
+			Bit_Blit(*surface, cliprect, rect, *LogicalSurface, LogicalSurface->Get_Rect(), UnitCompositeDirtyRect, *blitter, Get_Z_Adjust(), Get_Z_Gradient(), brightness, tint, predoffset);
+		}
+#else
 		Bit_Blit(*surface, cliprect, rect, *LogicalSurface, LogicalSurface->Get_Rect(), UnitCompositeDirtyRect, *blitter, Get_Z_Adjust(), Get_Z_Gradient(), brightness, tint, predoffset);
+#endif
 	}
 }
 

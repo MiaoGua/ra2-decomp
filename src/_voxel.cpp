@@ -16,7 +16,11 @@ float VoxelLightAngle;
 Vector3 VoxelLightSource;
 float VoxelCameraAngle;
 Matrix3D VoxelCameraMatrix;
+#ifdef RA2_MODERN_BUILD
+StaticBufferClass VoxelStaticBuffer(16000000);
+#else
 StaticBufferClass VoxelStaticBuffer(4000000);
+#endif
 
 // SYNTHETIC: GAMEMD 0x0040F220 SYMBOL
 // _$E2

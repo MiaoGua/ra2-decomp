@@ -20,6 +20,9 @@
 #include "cell.h"
 #include "combat.h"
 #include "dsurface.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#endif
 #include "fastmath.h"
 #include "globals.h"
 #include "goptions.h"
@@ -512,6 +515,29 @@ void WaveClass::Draw_Sonic(Point2D const & point, Rect const & cliprect)
 	unsigned short zval;
 	int zpix = Tactical::Z_Lepton_To_Pixel(StartCoord.Z);
 
+#ifdef RA2_MODERN_BUILD
+	if (MTRenderQueue::Is_Recording(LogicalSurface)) {
+		int xoff = point.X - WaveStartMiddle.X;
+		int yoff = point.Y - WaveStartMiddle.Y;
+		Rasterize_Polygon(WaveShape, DrawData);
+		if (DrawData.Points != NULL) {
+			int starty = yoff + TacticalRect.Y + DrawData.BaseY;
+			int endy = MIN(DrawData.Count + starty - 1, cliprect.Height + cliprect.Y);
+			Init_Offset_Tables();
+			bool queued = MTRenderQueue::Try_Enqueue_Wave_Distort(
+				*LogicalSurface, cliprect, DrawData.Points, DrawData.Count,
+				starty, endy, xoff, yoff, zpix, Direction, WaveEC,
+				WaveStartMiddle, WaveIntensityTable, false, TacticalRect.Y);
+			delete [] DrawData.Points;
+			DrawData.Points = NULL;
+			if (queued) {
+				return;
+			}
+		} else {
+			return;
+		}
+	}
+#endif
 	unsigned short * surfptr = (unsigned short *)LogicalSurface->Lock();
 	if (surfptr != NULL) {
 
@@ -708,6 +734,29 @@ void WaveClass::Draw_Magnetic_Wave(Point2D const & point, Rect const & cliprect)
 	unsigned short zval;
 	int zpix = Tactical::Z_Lepton_To_Pixel(StartCoord.Z);
 
+#ifdef RA2_MODERN_BUILD
+	if (MTRenderQueue::Is_Recording(LogicalSurface)) {
+		int xoff = point.X - WaveStartMiddle.X;
+		int yoff = point.Y - WaveStartMiddle.Y;
+		Rasterize_Polygon(WaveShape, DrawData);
+		if (DrawData.Points != NULL) {
+			int starty = yoff + TacticalRect.Y + DrawData.BaseY;
+			int endy = MIN(DrawData.Count + starty - 1, cliprect.Height + cliprect.Y);
+			Init_Offset_Tables();
+			bool queued = MTRenderQueue::Try_Enqueue_Wave_Distort(
+				*LogicalSurface, cliprect, DrawData.Points, DrawData.Count,
+				starty, endy, xoff, yoff, zpix, Direction, WaveEC,
+				WaveStartMiddle, WaveIntensityTable, true, TacticalRect.Y);
+			delete [] DrawData.Points;
+			DrawData.Points = NULL;
+			if (queued) {
+				return;
+			}
+		} else {
+			return;
+		}
+	}
+#endif
 	unsigned short * surfptr = (unsigned short *)LogicalSurface->Lock();
 	if (surfptr != NULL) {
 
@@ -884,6 +933,27 @@ void WaveClass::Draw_Laser(Point2D const & point, Rect const & cliprect)
 	if (Options.DetailLevel == 2) {
 		int zpix = Tactical::Z_Lepton_To_Pixel(StartCoord.Z);
 
+#ifdef RA2_MODERN_BUILD
+		if (MTRenderQueue::Is_Recording(LogicalSurface)) {
+			int xoff = point.X - WaveStartMiddle.X;
+			int yoff = point.Y - WaveStartMiddle.Y + TacticalRect.Y;
+			Rasterize_Polygon(WaveShape, DrawData);
+			if (DrawData.Points != NULL) {
+				int ystart = yoff + DrawData.BaseY;
+				int yend = MIN(DrawData.Count + ystart - 1, cliprect.Y + cliprect.Height);
+				bool queued = MTRenderQueue::Try_Enqueue_Wave_Laser(
+					*LogicalSurface, cliprect, DrawData.Points, DrawData.Count,
+					ystart, yend, xoff, zpix, LaserEC, TacticalRect.Y);
+				delete [] DrawData.Points;
+				DrawData.Points = NULL;
+				if (queued) {
+					return;
+				}
+			} else {
+				return;
+			}
+		}
+#endif
 		unsigned short * buffer = (unsigned short *)LogicalSurface->Lock();
 		if (buffer != NULL) {
 			int top = cliprect.Y;

@@ -15,6 +15,7 @@ class Blitter;
 class ConvertClass;
 class LightConvertClass;
 class RLEBlitter;
+class RGBClass;
 class Surface;
 struct IsoTileRecord;
 
@@ -87,6 +88,121 @@ public:
 		int intensity,
 		unsigned short tint);
 
+	static bool Try_Enqueue_Bit_Blit(
+		Surface & dest,
+		Rect const & dcliprect,
+		Rect const & ddrect,
+		Surface const & source,
+		Rect const & scliprect,
+		Rect const & ssrect,
+		Blitter const & blitter,
+		int zdepth,
+		ZGradientType zgrad,
+		int alpha,
+		unsigned short tint,
+		bool is_predator,
+		unsigned char const * remap = nullptr);
+
+	static bool Try_Enqueue_Rle_Blit(
+		Surface & dest,
+		Rect const & dcliprect,
+		Rect const & ddrect,
+		void const * rle_pixels,
+		Rect const & scliprect,
+		Rect const & ssrect,
+		RLEBlitter const & blitter,
+		int zdepth,
+		ZGradientType zgrad,
+		int alpha,
+		unsigned short tint,
+		bool is_predator,
+		bool from_voxel_cache);
+
+	static void Flush_For_Voxel_Cache_Reset(void);
+
+	static bool Try_Enqueue_Depth_Alpha_Pixel(
+		Surface & surface,
+		Rect const & cliprect,
+		Point2D const & pixel,
+		int zdepth,
+		int red,
+		int green,
+		int blue);
+
+	static bool Try_Enqueue_Depth_Shaded_Line(
+		Surface & surface,
+		Rect const & cliprect,
+		Point2D const & startpoint,
+		Point2D const & endpoint,
+		unsigned color,
+		int start_depth,
+		int end_depth,
+		bool write_depth);
+
+	static bool Try_Enqueue_Depth_Antialiased_Line(
+		Surface & surface,
+		Rect const & cliprect,
+		Point2D const & startpoint,
+		Point2D const & endpoint,
+		RGBClass const & color,
+		int start_depth,
+		int end_depth,
+		bool write_depth,
+		bool blend_red,
+		bool blend_green,
+		bool blend_blue,
+		float intensity);
+
+	static bool Try_Enqueue_Fill_Rect(
+		Surface & surface,
+		Rect const & rect,
+		unsigned short color);
+
+	static bool Try_Enqueue_Dashed_Line(
+		Surface & surface,
+		Point2D const & startpoint,
+		Point2D const & endpoint,
+		unsigned short color,
+		bool const pattern[16],
+		int offset);
+
+	static bool Try_Enqueue_Ellipse(
+		Surface & surface,
+		Point2D point,
+		int radx,
+		int rady,
+		Rect const & cliprect,
+		unsigned short color);
+
+	static bool Try_Enqueue_Wave_Laser(
+		Surface & surface,
+		Rect const & cliprect,
+		Point2D const * spans,
+		int span_count,
+		int start_y,
+		int end_y,
+		int xoff,
+		int zpix,
+		int laser_ec,
+		int tactical_y);
+
+	static bool Try_Enqueue_Wave_Distort(
+		Surface & surface,
+		Rect const & cliprect,
+		Point2D const * spans,
+		int span_count,
+		int start_y,
+		int end_y,
+		int xoff,
+		int yoff,
+		int zpix,
+		int direction,
+		int wave_ec,
+		Point2D const & wave_start_middle,
+		int const intensity_offsets[13],
+		bool is_magnetic,
+		int tactical_y);
+
 	static bool Try_Parallel_Fill_Rect(
 		Surface & surface,
 		void * locked_top_left,
@@ -106,6 +222,9 @@ public:
 
 	static std::uint64_t Stat_Enqueued_Commands(void);
 	static std::uint64_t Stat_Flush_Count(void);
+	static std::uint64_t Stat_Mid_Pass_Flush_Count(void);
+	static std::uint64_t Stat_Voxel_Cache_Reset_Flushes(void);
+	static std::uint64_t Stat_Cross_Band_Commands(void);
 	static void Reset_Stats(void);
 };
 

@@ -33,6 +33,9 @@
 #include "conquer.h"
 #include "dbgprint.h"
 #include "draw.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#endif
 #include "drive.h"
 #include "dsurface.h"
 #include "event.h"
@@ -8426,8 +8429,18 @@ void __fastcall DrawRadialIndicator(Coord center, RGBClass color, float radius_i
 		if (adjust_color) {
 			ring.Adjust(50, black);
 		}
+#ifdef RA2_MODERN_BUILD
+		unsigned short const ring_pixel = (unsigned short)DSurface::Build_Hicolor_Pixel(ring);
+		if (!MTRenderQueue::Try_Enqueue_Ellipse(*DSurface::Temp, point, radius, radius / 2, DSurface::ViewBounds, ring_pixel)) {
+			DSurface::Temp->Draw_Ellipse(point, radius, radius / 2, DSurface::ViewBounds, ring_pixel);
+		}
+		if (!MTRenderQueue::Try_Enqueue_Ellipse(*DSurface::Temp, point, radius - 1, radius / 2 - 1, DSurface::ViewBounds, ring_pixel)) {
+			DSurface::Temp->Draw_Ellipse(point, radius - 1, radius / 2 - 1, DSurface::ViewBounds, ring_pixel);
+		}
+#else
 		DSurface::Temp->Draw_Ellipse(point, radius, radius / 2, DSurface::ViewBounds, DSurface::Build_Hicolor_Pixel(ring));
 		DSurface::Temp->Draw_Ellipse(point, radius - 1, radius / 2 - 1, DSurface::ViewBounds, DSurface::Build_Hicolor_Pixel(ring));
+#endif
 
 		if (draw_line) {
 			static double intensities[4] = {0.05, 0.2, 0.4, 1.0};
@@ -8457,7 +8470,13 @@ void __fastcall DrawRadialIndicator(Coord center, RGBClass color, float radius_i
 					end = point + Point2D(xoffset, ydist);
 				}
 
+#ifdef RA2_MODERN_BUILD
+				if (!MTRenderQueue::Try_Enqueue_Depth_Antialiased_Line(*DSurface::Temp, DSurface::ViewBounds, point - DSurface::ViewBounds.TopLeft, end - DSurface::ViewBounds.TopLeft, color, -500, -500, 0, 1, 1, 1, (float)intensities[i])) {
+					DSurface::Temp->Draw_Depth_Antialiased_Line(DSurface::ViewBounds, point - DSurface::ViewBounds.TopLeft, end - DSurface::ViewBounds.TopLeft, color, -500, -500, 0, 1, 1, 1, (float)intensities[i]);
+				}
+#else
 				DSurface::Temp->Draw_Depth_Antialiased_Line(DSurface::ViewBounds, point - DSurface::ViewBounds.TopLeft, end - DSurface::ViewBounds.TopLeft, color, -500, -500, 0, 1, 1, 1, (float)intensities[i]);
+#endif
 			}
 		}
 	}

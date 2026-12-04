@@ -2332,9 +2332,6 @@ void Tactical::Draw_Objects(bool forced)
 		}
 
 		if (layer == LAYER_GROUND) {
-#ifdef RA2_MODERN_BUILD
-			MTRenderQueue::Flush();
-#endif
 			for (int bindex = 0; bindex < Buildings.Count(); bindex++) {
 				BuildingClass * bptr = Buildings[bindex];
 				if (bptr->IsDown && bptr->IsVisible) {
@@ -3037,8 +3034,16 @@ bool Tactical::Draw_3D_Line(Coord const & coord1, Coord const & coord2, int colo
 	Point2D end;
 	Coord_To_Pixel(coord2, end);
 
+#ifdef RA2_MODERN_BUILD
+	if (!MTRenderQueue::Try_Enqueue_Depth_Shaded_Line(*DSurface::Temp, DSurface::ViewBounds, start, end, color,
+			14 - Z_Lepton_To_Pixel(coord1.Z), 14 - Z_Lepton_To_Pixel(coord2.Z), write_depth)) {
+		DSurface::Temp->Draw_Depth_Shaded_Line(DSurface::ViewBounds, start, end, color,
+			14 - Z_Lepton_To_Pixel(coord1.Z), 14 - Z_Lepton_To_Pixel(coord2.Z), write_depth);
+	}
+#else
 	DSurface::Temp->Draw_Depth_Shaded_Line(DSurface::ViewBounds, start, end, color,
 		14 - Z_Lepton_To_Pixel(coord1.Z), 14 - Z_Lepton_To_Pixel(coord2.Z), write_depth);
+#endif
 	return(true);
 }
 

@@ -21,6 +21,9 @@
 #include "cell.h"
 #include "convert.h"
 #include "draw.h"
+#ifdef RA2_MODERN_BUILD
+#include "mt_render.h"
+#endif
 #include "dsurface.h"
 #include "globals.h"
 #include "goptions.h"
@@ -388,6 +391,19 @@ void ParticleClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 				TacticalMap->Coord_To_Pixel(PositionCoord, pixel);
 				pixel.Y += TacticalRect.Y;
 				if (cliprect.Is_Point_Within(pixel)) {
+#ifdef RA2_MODERN_BUILD
+					if (MTRenderQueue::Is_Recording(LogicalSurface)) {
+						int zdepth = (unsigned short)(DepthBuffer->Get_Bounds().Y + DepthBuffer->Get_Scroll_Delta(pixel.Y)) - TacticalMap->Z_Lepton_To_Pixel(PositionCoord.Z) - 50;
+						RGBClass color1 = ColorIndex == 0 ? Color : Class->ColorList[ColorIndex];
+						RGBClass color2 = Class->ColorList[ColorIndex + 1];
+						int red = color1.Get_Red() * (1.0 - ColorAccum) + color2.Get_Red() * ColorAccum;
+						int green = color1.Get_Green() * (1.0 - ColorAccum) + color2.Get_Green() * ColorAccum;
+						int blue = color1.Get_Blue() * (1.0 - ColorAccum) + color2.Get_Blue() * ColorAccum;
+						if (MTRenderQueue::Try_Enqueue_Depth_Alpha_Pixel(*LogicalSurface, cliprect, pixel, zdepth, red, green, blue)) {
+							return;
+						}
+					}
+#endif
 					Point2D alpha_point = pixel - Point2D(0, AlphaBuffer->Get_Bounds().Y);
 					unsigned short * aptr = (unsigned short*)AlphaBuffer->Get_Buffer_Offset(alpha_point);
 					int alpha = *aptr;
