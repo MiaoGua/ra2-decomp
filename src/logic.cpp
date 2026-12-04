@@ -43,6 +43,7 @@
 #include "wave.h"
 #include "bench.hh"
 #ifdef RA2_MODERN_BUILD
+#include "mt_combat.h"
 #include "mt_pathfind.h"
 #endif
 
@@ -236,9 +237,13 @@ void LogicClass::AI(void)
 	MTPathfinder::Precompute_Tick_Paths(*this);
 #endif
 	for (index = 0; index < Count(); index++) {
+#ifdef RA2_MODERN_BUILD
+		if (index % MTCombat::WaveSize == 0) MTCombat::Begin_Wave(*this, index);
+#endif
 		(*this)[index]->AI();
 	}
 #ifdef RA2_MODERN_BUILD
+	MTCombat::End_Wave();
 	MTPathfinder::End_Tick();
 #endif
 

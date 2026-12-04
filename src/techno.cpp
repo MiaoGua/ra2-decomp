@@ -39,7 +39,10 @@
 #include "dialog.h"
 #include "draw.h"
 #ifdef RA2_MODERN_BUILD
+#include "mt_combat.h"
+#include "mt_pathfind.h"
 #include "mt_render.h"
+#include <typeinfo>
 #endif
 #include "dsurface.h"
 #include "ebolt.h"
@@ -4958,6 +4961,12 @@ bool TechnoClass::TryAutoTargetObject(ThreatType method, int mask, Cell const & 
 
 	CellClass * cellptr = &Map[cell];
 
+#ifdef RA2_MODERN_BUILD
+	if (MTCombat::Enabled() && cellptr != &InvalidCell && !cellptr->IsUnderBridge &&
+		!cellptr->BridgeOccupierPtr && !cellptr->OccupierPtr && !AStarMTContext::Current() &&
+		(zone == -1 || MTCombat::Native_Kind(*this) != RTTI_NONE) &&
+		(!Transporter || MTCombat::Native_Kind(*Transporter) != RTTI_NONE)) return false;
+#endif
 	if (zone != -1 && Map.Get_Cell_Zone(&cell, TClass->MZone, true) != zone) {
 		return(false);
 	}
@@ -5321,12 +5330,39 @@ AbstractClass * TechnoClass::Greatest_Threat(ThreatType method, Coord const & co
 			mask |= (1 << RTTI_AIRCRAFT);
 		}
 
+#ifdef RA2_MODERN_BUILD
+		if (MTCombat::Scan_Ground(*this, method, mask, zone, coord, onlyenemy, controlled, bestobject, bestval)) {
+			return (ObjectClass *)bestobject;
+		}
+		bool const cache_allies = MTCombat::Enabled() && MTCombat::Native_Kind(*this) != RTTI_NONE;
+		auto const * building = &typeid(*this) == &typeid(BuildingClass) ? static_cast<BuildingClass const *>(this) : nullptr;
+		std::type_info const * rejected_allied_type = nullptr;
+		auto consider = [&](TechnoClass const * object) {
+			if (!House->Is_Ally(object)) {
+				rejected_allied_type = nullptr;
+				return true;
+			}
+			auto const * table = cache_allies && object ? &typeid(*object) : nullptr;
+			if (table && table == rejected_allied_type) return false;
+			bool const reusable = table && (!building || !building->CanOccupyFire()) && MTCombat::Native_Kind(*object) != RTTI_NONE;
+			bool const allowed = Combat_Damage(-1) < 0 ||
+				(!House->Is_Human_Player() && RTTI == RTTI_INFANTRY && static_cast<InfantryClass const *>(this)->Class->IsEngineer) ||
+				Techno_Type_Class()->AttackFriendlies || Berzerk || controlled;
+			// Only consecutive native allied rejections can reuse the attacker's answer.
+			rejected_allied_type = !allowed && reusable ? table : nullptr;
+			return allowed;
+		};
+#endif
 		for (index = 0; index < Technos.Count(); index++) {
 			TechnoClass * object = Technos[index];
 			int value = 0;
+#ifdef RA2_MODERN_BUILD
+			if (consider(object) &&
+#else
 			if ((!House->Is_Ally(object) || Combat_Damage(-1) < 0 ||
 				(!House->Is_Human_Player() && this != NULL && RTTI == RTTI_INFANTRY && ((InfantryClass const *)((RTTI == RTTI_INFANTRY) ? this : NULL))->Class->IsEngineer) ||
 				Techno_Type_Class()->AttackFriendlies || Berzerk || controlled) &&
+#endif
 				object->Layer == LAYER_GROUND &&
 				(!onlyenemy || object->House->HeapID == House->Enemy) &&
 				(!(method & THREAT_ALLIES) || House->Is_Ally(object->House)) &&

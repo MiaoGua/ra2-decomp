@@ -7,7 +7,9 @@
 #include "geometry.h"
 #include "foot.h"
 #ifdef RA2_MODERN_BUILD
+#include "mt_combat.h"
 #include "mt_pathfind.h"
+#include <typeinfo>
 #endif
 #include "_astar.h"
 #include "_bench.h"
@@ -901,6 +903,150 @@ static inline int Point_Distance(Point2D const & a, Point2D const & b)
 	return((int)fastmath::sqrt(x*x + y*y));
 }
 
+#ifdef RA2_MODERN_BUILD
+namespace {
+
+constexpr int ApproachAngles[] = {
+	DIR_MIN,
+	DIR_STEP_256, -DIR_STEP_256,
+	DIR_STEP_128, -DIR_STEP_128,
+	DIR_STEP_128 + DIR_STEP_256, -(DIR_STEP_128 + DIR_STEP_256),
+	DIR_STEP_64, -DIR_STEP_64,
+	DIR_STEP_64 + DIR_STEP_256, -(DIR_STEP_64 + DIR_STEP_256),
+	DIR_STEP_64 + DIR_STEP_128, -(DIR_STEP_64 + DIR_STEP_128),
+	DIR_STEP_32, -DIR_STEP_32,
+	DIR_STEP_16, -DIR_STEP_16,
+	DIR_STEP_16 + DIR_STEP_32, -(DIR_STEP_16 + DIR_STEP_32),
+	DIR_STEP_8, -DIR_STEP_8,
+	DIR_STEP_8 + DIR_STEP_16, -(DIR_STEP_8 + DIR_STEP_16),
+	DIR_STEP_4, -DIR_STEP_4
+};
+static_assert(ARRAY_SIZE(ApproachAngles) == MTApproachPrediction::Angles);
+unsigned long long ApproachHits;
+
+unsigned Approach_FP_Mode()
+{
+	return _controlfp(0, 0) & (MTCombat::PredictionFPMask | _EM_AMBIGUOUS);
+}
+
+bool Can_Cache_Approach(FootClass const & foot, Cell const & target, int range)
+{
+	if (!MTCombat::Enabled() || typeid(foot) != typeid(UnitClass) || typeid(*foot.TarCom) != typeid(UnitClass)
+		|| foot.TClass->CloseRange || foot.IsOnBridge || foot.CurrentTube >= 0 || foot.TClass->Speed == SPEED_WINGED
+		|| range < CELL_LEPTON || range > 12 * CELL_LEPTON || AStarMTContext::Current() != nullptr
+		|| !MTCombat::Has_Drive_Locomotor(foot.Locomotion)) return false;
+
+	Cell const source = foot.PositionCoord.As_Cell();
+	Cell const dest = foot.Destination_Coord().As_Cell();
+	for (Cell const cell : {source, dest}) {
+		if (cell.X < 0 || cell.X >= MAP_CELL_W || cell.Y < 0 || cell.Y >= MAP_CELL_H) return false;
+		int const index = cell.Y * MAP_CELL_W + cell.X;
+		if (index >= Map.Array.Length() || !Map.Array[index] || Map.Array[index]->IsUnderBridge) return false;
+	}
+
+	// Include all eight cumulative neighbor steps and every projectile trajectory between their cells and the target.
+	int const radius = (range + CELL_LEPTON - 1) / CELL_LEPTON + 4;
+	if (target.X < radius || target.Y < radius || target.X + radius >= MAP_CELL_W || target.Y + radius >= MAP_CELL_H
+		|| (target.Y + radius) * MAP_CELL_W + target.X + radius >= Map.Array.Length()) return false;
+	for (int y = target.Y - radius; y <= target.Y + radius; ++y) {
+		for (int x = target.X - radius; x <= target.X + radius; ++x) {
+			auto cell = Map.Array[y * MAP_CELL_W + x];
+			if (cell == nullptr || cell->IsUnderBridge || cell->CellID != Cell(x, y)) return false;
+		}
+	}
+	return true;
+}
+
+// Each slot describes an exact candidate coordinate for this single synchronous ring search.
+struct ApproachRangeSlot {
+	Coord Position;
+	bool Value;
+	bool Used{};
+};
+
+CellClass const * Approach_Map_Cell(Cell const & cell)
+{
+	if (cell.X < 0 || cell.X >= MAP_CELL_W || cell.Y < 0 || cell.Y >= MAP_CELL_H) return nullptr;
+	int const index = cell.Y * MAP_CELL_W + cell.X;
+	if (index >= Map.Array.Length()) return nullptr;
+	auto result = Map.Array[index];
+	return result != nullptr && result->CellID == cell ? result : nullptr;
+}
+
+bool Plain_Nearby_Approach(Cell & position, SpeedType speed, int zone, MZoneType mzone)
+{
+	Cell const center = position;
+	int const height = Map[center].Height;
+	if (zone == 0xffff) zone = -1;
+	Cell candidates[24];
+	int count = 0;
+	auto visit = [&](int x, int y) {
+		if (count == ARRAY_SIZE(candidates)) return true;
+		Cell const pos(x, y);
+		auto cell = Approach_Map_Cell(pos);
+		if (cell == nullptr || cell->IsUnderBridge) return false;
+		if (cell->Flag.Composite || abs(cell->Height - height) >= 2 || !Map.In_Local_Radar(cell)
+			|| !cell->Is_Clear_To_Move(speed, false, false, zone, mzone, -1, false)) return true;
+		if (cell->IsBridgeSurface) return false;
+		// Coord_To_Cell walks back from six cells ahead. Equal or lower ground cannot project ahead of pos.
+		for (int step = 1; step <= 6; ++step) {
+			auto next = Approach_Map_Cell(Cell(x + step, y + step));
+			if (next == nullptr || next->Height > cell->Height) return false;
+		}
+		candidates[count++] = pos;
+		return true;
+	};
+	int const limit = MIN(32, Map.PlayRect.Width + Map.PlayRect.Height);
+	for (int r = 0; r < limit; ++r) {
+		for (int x = -r; x <= r && count < ARRAY_SIZE(candidates); ++x) {
+			if (!visit(center.X + x, center.Y - r) || !visit(center.X + x, center.Y + r)) return false;
+		}
+		for (int y = 1-r; y < r && count < ARRAY_SIZE(candidates); ++y) {
+			if (!visit(center.X - r, center.Y + y) || !visit(center.X + r, center.Y + y)) return false;
+		}
+		if (count) {
+			position = candidates[Frame % count];
+			return true;
+		}
+	}
+	position = CELL_NONE;
+	return true;
+}
+
+} // namespace
+
+unsigned long long MTCombat::Approach_Hits_For_Test()
+{
+	return ApproachHits;
+}
+
+void MTCombat::Predict_Approach(MTApproachPrediction & out, Coord const & source, Coord const & target, int weapon_range)
+{
+	out.Range = 0;
+	if (weapon_range <= 0 || weapon_range > (MTApproachPrediction::Rings + 2) * CELL_LEPTON) return;
+	int range = weapon_range >= 0x200 ? weapon_range - 0x80 : weapon_range;
+	range = static_cast<int>(double(range) - 179.2);
+	if (range > 0 && range < CELL_LEPTON) range = CELL_LEPTON;
+	if (range < CELL_LEPTON || range > MTApproachPrediction::Rings * CELL_LEPTON) return;
+	out.FPControl = Approach_FP_Mode();
+	if (out.FPControl & _EM_AMBIGUOUS) return;
+	out.TargetX = target.X;
+	out.TargetY = target.Y;
+	auto const facing_bits = static_cast<unsigned short>(DirType().Direction(target, source).Facing);
+	out.Direction = (((facing_bits >> 7) + 1) >> 1) & 255;
+	out.Range = range;
+	for (int i = 0; i < MTApproachPrediction::Angles; ++i) {
+		auto facing = DirType(static_cast<Dir256>((out.Direction + ApproachAngles[i]) & 255));
+		double const radians = facing.Snap_To_256().As_Radian();
+		double const dx = fastmath::cos(radians);
+		double const dy = fastmath::sin(radians);
+		int row = 0;
+		for (int r = range; double(r) > CELL_LEPTON / 1.25; r -= CELL_LEPTON) {
+			out.Positions[row++][i] = Coord(target.X + dx * r, target.Y - dy * r).As_Cell();
+		}
+	}
+}
+#endif
 #ifndef RA2_MODERN_BUILD
 template<class T>
 bool TPoint2D<T>::operator == (TPoint2D<T> const & rvalue) const
@@ -1089,7 +1235,50 @@ AbstractClass * FootClass::Approach_Target(bool force)
 
 			MZoneType mzone = Techno_Type_Class()->MZone;
 
+#ifdef RA2_MODERN_BUILD
+			bool const cache_probes = !found && !checkbuild && Can_Cache_Approach(*this, tcell, maxrange);
+			auto const * geometry = cache_probes ? MTCombat::Approach_For(*this) : nullptr;
+			if (geometry && (geometry->Range != maxrange || geometry->TargetX != tcoord.X || geometry->TargetY != tcoord.Y
+				|| geometry->Direction != dir || geometry->FPControl != Approach_FP_Mode())) geometry = nullptr;
+			if (geometry) ++ApproachHits;
+			ApproachRangeSlot range_slots[64];
+			bool have_zone = false;
+			int destination_zone = -1;
+			auto can_hit = [&](Coord const & pos) {
+				if (!cache_probes) {
+					int const distance = Point_Distance((Point2D)pos, (Point2D)TarCom->Center_Coord());
+					return In_Weapon_Range(pos, TarCom, Get_Class_Weapon_Data(primary)->Weapon)
+						|| (Techno_Type_Class()->CloseRange && (double)distance < 307.2);
+				}
+				Cell const cell = pos.As_Cell();
+				auto & slot = range_slots[(cell.X + 13u * cell.Y) % ARRAY_SIZE(range_slots)];
+				if (!slot.Used || slot.Position != pos) {
+					slot.Position = pos;
+					slot.Value = In_Weapon_Range(pos, TarCom, Get_Class_Weapon_Data(primary)->Weapon);
+					slot.Used = true;
+				}
+				return slot.Value;
+			};
+			auto cell_clear = [&](Cell const & cell) {
+				if (!cache_probes) {
+					auto dest = Destination_Coord().As_Cell();
+					return Map[cell].Is_Clear_To_Move(Techno_Type_Class()->Speed, false, false, Map.Get_Cell_Zone(&dest, mzone, IsOnBridge), mzone);
+				}
+				if (Map.Array[cell.Y * MAP_CELL_W + cell.X]->Flag.Composite != 0) return false;
+				if (!have_zone) {
+					auto dest = Destination_Coord().As_Cell();
+					destination_zone = Map.Get_Cell_Zone(&dest, mzone, IsOnBridge);
+					have_zone = true;
+				}
+				return Map[cell].Is_Clear_To_Move(Techno_Type_Class()->Speed, false, false, destination_zone, mzone);
+			};
+#endif
 			for (int range = maxrange; (double)range > CELL_LEPTON / 1.25 && found != true; range -= CELL_LEPTON) {
+#ifdef RA2_MODERN_BUILD
+				auto const & _angles = ApproachAngles;
+				auto const * ring = geometry ? geometry->Positions[(maxrange - range) / CELL_LEPTON] : nullptr;
+				bool walked = false;
+#else
 				static int _angles[] = {
 					DIR_MIN,
 					DIR_STEP_256, -DIR_STEP_256,
@@ -1105,8 +1294,16 @@ AbstractClass * FootClass::Approach_Target(bool force)
 					DIR_STEP_8 + DIR_STEP_16, -(DIR_STEP_8 + DIR_STEP_16),
 					DIR_STEP_4, -DIR_STEP_4
 				};
+#endif
 
 				for (int index = 0; index < ARRAY_SIZE(_angles); index++) {
+#ifdef RA2_MODERN_BUILD
+					if (ring) {
+						if (index && !walked && ring[index] == ring[index - 1]) continue;
+						trycoord = Coord(ring[index]);
+						walked = false;
+					} else
+#endif
 					trycoord = Move_Coord(tcoord, DirType((Dir256)(dir + _angles[index])).Snap_To_256(), range);
 
 					if (RTTI == RTTI_INFANTRY && Techno_Type_Class()->CloseRange) {
@@ -1123,8 +1320,12 @@ AbstractClass * FootClass::Approach_Target(bool force)
 						trycoord.Z += BRIDGE_LEPTON_HEIGHT;
 					}
 
+#ifdef RA2_MODERN_BUILD
+					if (can_hit(trycoord)) {
+#else
 					maxrange = Point_Distance((Point2D)trycoord, (Point2D)TarCom->Center_Coord());
 					if (In_Weapon_Range(trycoord, TarCom, Get_Class_Weapon_Data(primary)->Weapon) || (Techno_Type_Class()->CloseRange && (double)maxrange < 307.2)) {
+#endif
 						trycell = trycoord.As_Cell();
 						if (Map.In_Local_Radar(trycell)) {
 							bool clear;
@@ -1139,8 +1340,7 @@ AbstractClass * FootClass::Approach_Target(bool force)
 								Mark(MARK_DOWN);
 							} else {
 #ifdef RA2_MODERN_BUILD
-								auto destination_cell = Destination_Coord().As_Cell();
-								clear = Map[trycell].Is_Clear_To_Move(Techno_Type_Class()->Speed, false, false, Map.Get_Cell_Zone(&destination_cell, mzone, IsOnBridge), mzone);
+								clear = cell_clear(trycell);
 #else
 								clear = Map[trycell].Is_Clear_To_Move(Techno_Type_Class()->Speed, false, false, Map.Get_Cell_Zone(&Destination_Coord().As_Cell(), mzone, IsOnBridge), mzone);
 #endif
@@ -1155,8 +1355,13 @@ AbstractClass * FootClass::Approach_Target(bool force)
 									trycell = ::Adjacent_Cell(trycell, face);
 									trycoord = Coord(trycell);
 
+#ifdef RA2_MODERN_BUILD
+									if (cache_probes && Map.Array[trycell.Y * MAP_CELL_W + trycell.X]->Flag.Composite != 0) continue;
+									if (can_hit(trycoord)) {
+#else
 									maxrange = Point_Distance((Point2D)trycoord, (Point2D)TarCom->Center_Coord());
 									if (In_Weapon_Range(trycoord, TarCom, Get_Class_Weapon_Data(primary)->Weapon) || (Techno_Type_Class()->CloseRange && (double)maxrange < 307.2)) {
+#endif
 										if (Techno_Type_Class()->CloseRange) {
 											Mark(MARK_UP);
 #ifdef RA2_MODERN_BUILD
@@ -1168,8 +1373,7 @@ AbstractClass * FootClass::Approach_Target(bool force)
 											Mark(MARK_DOWN);
 										} else {
 #ifdef RA2_MODERN_BUILD
-											auto destination_cell = Destination_Coord().As_Cell();
-											clear = Map[trycell].Is_Clear_To_Move(Techno_Type_Class()->Speed, false, false, Map.Get_Cell_Zone(&destination_cell, mzone, IsOnBridge), mzone);
+											clear = cell_clear(trycell);
 #else
 											clear = Map[trycell].Is_Clear_To_Move(Techno_Type_Class()->Speed, false, false, Map.Get_Cell_Zone(&Destination_Coord().As_Cell(), mzone, IsOnBridge), mzone);
 #endif
@@ -1183,6 +1387,9 @@ AbstractClass * FootClass::Approach_Target(bool force)
 							}
 
 passable:
+#ifdef RA2_MODERN_BUILD
+							walked = true;
+#endif
 
 							int maxdist = MAX(abs(trycell.X - tcell.X), abs(trycell.Y - tcell.Y));
 							CellClass * cellptr = &Map[trycell];
@@ -1222,14 +1429,21 @@ passable:
 			} else {
 #ifdef RA2_MODERN_BUILD
 				auto destination_cell = Destination_Coord().As_Cell();
-				trycell = Map.Nearby_Location(trycell,
-					Techno_Type_Class()->Speed,
-					Map.Get_Cell_Zone(&destination_cell, mzone, Is_Moving_Onto_Bridge()),
+				if (cache_probes) {
+					int const zone = Map.Get_Cell_Zone(&destination_cell, mzone, Is_Moving_Onto_Bridge());
+					if (!Plain_Nearby_Approach(trycell, Techno_Type_Class()->Speed, zone, mzone)) {
+						trycell = Map.Nearby_Location(trycell, Techno_Type_Class()->Speed, zone, mzone, false,
+							Point2D(1, 1), false, true, false, false);
+					}
+				} else {
+					trycell = Map.Nearby_Location(trycell, Techno_Type_Class()->Speed,
+						Map.Get_Cell_Zone(&destination_cell, mzone, Is_Moving_Onto_Bridge()), mzone,
+						Map[trycell].IsUnderBridge, Point2D(1, 1), false, true, false, false);
+				}
 #else
 				trycell = Map.Nearby_Location(trycell,
 					Techno_Type_Class()->Speed,
 					Map.Get_Cell_Zone(&Destination_Coord().As_Cell(), mzone, Is_Moving_Onto_Bridge()),
-#endif
 					mzone,
 					Map[trycell].IsUnderBridge,
 					Point2D(1, 1),
@@ -1237,6 +1451,7 @@ passable:
 					true,
 					false,
 					false);
+#endif
 				if (!force) {
 					Assign_Target(NULL);
 					if (trycell != CELL_NONE) {
