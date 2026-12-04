@@ -1072,40 +1072,93 @@ void Multiplayer_Debug_Print(bool)
 
 	if (Queue_LastEventLatencyMs != -1) {
 		double seconds = (double)Queue_LastEventLatencyMs * 0.001;
+#ifdef RA2_MODERN_BUILD
+		auto bounds = Rect(0, 0, 500, 15);
+		auto text_pos = Point2D(100, 0);
+		Fancy_Text_Print_Wide(L"%.2f", DSurface::Composite, &bounds, &text_pos, ColorSchemes[GadgetClass::Get_Color_Scheme()], 0x1F, TextPrintType(6), seconds, Scen->ScenarioName);
+#else
 		Fancy_Text_Print_Wide(L"%.2f", DSurface::Composite, &Rect(0, 0, 500, 15), &Point2D(100, 0), ColorSchemes[GadgetClass::Get_Color_Scheme()], 0x1F, TextPrintType(6), seconds, Scen->ScenarioName);
+#endif
 	}
 
 	if (Session.DrawMPDebugStats && Session.Type != GAME_NORMAL && Session.Type != GAME_MODEM && Session.Type != GAME_NULL_MODEM) {
 		Surface * surface = DSurface::Composite;
 		MouseCursor->Hide_Mouse();
 		surface->Fill_Rect(Rect(0, 300, 639, 230), 0);
+#ifdef RA2_MODERN_BUILD
+		auto draw_stat = [&](int y) {
+			auto bounds = surface->Get_Rect();
+			auto text_pos = Point2D(0, y);
+			Fancy_Text_Print_Wide(buffer, surface, &bounds, &text_pos, Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+		};
+#endif
 
 		swprintf(buffer, L"Frame : %d", Frame);
+#ifdef RA2_MODERN_BUILD
+		draw_stat(302);
+#else
 		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 302), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 
 		swprintf(buffer, L"FPS : %d", FPSCounter::CurrentFrameRate);
+#ifdef RA2_MODERN_BUILD
+		draw_stat(312);
+#else
 		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 312), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 
 		swprintf(buffer, L"MaxAhead : %d", Session.MaxAhead);
+#ifdef RA2_MODERN_BUILD
+		draw_stat(322);
+#else
 		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 322), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 
 		swprintf(buffer, L"Resp Time : %d ms", (int)(Ipx.Response_Time() * 1000) / TIMER_SECOND);
+#ifdef RA2_MODERN_BUILD
+		draw_stat(332);
+#else
 		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 332), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 
 		swprintf(buffer, L"Req fps : %d", Session.DesiredFrameRate);
+#ifdef RA2_MODERN_BUILD
+		draw_stat(342);
+#else
 		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 342), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 
 		swprintf(buffer, L"Process : %d", Session.Players[0]->Player.ProcessTime);
+#ifdef RA2_MODERN_BUILD
+		draw_stat(352);
+#else
 		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 352), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 
 		swprintf(buffer, L"Rout resp: %d", (unsigned)(Session.RouterResponseTime * 1000) / TIMER_SECOND);
+#ifdef RA2_MODERN_BUILD
+		draw_stat(362);
+#else
 		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 362), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 
+#ifdef RA2_MODERN_BUILD
+		swprintf(buffer, L"NFT : %d", NetFrameTimer.Value());
+#else
 		swprintf(buffer, L"NFT : %d", NetFrameTimer);
+#endif
+#ifdef RA2_MODERN_BUILD
+		draw_stat(372);
+#else
 		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 372), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 
 		swprintf(buffer, L"LNFT : %d", MainLoop_LastNetFrameTimer);
+#ifdef RA2_MODERN_BUILD
+		draw_stat(382);
+#else
 		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 382), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 
 		Ipx.Multiplayer_Debug_Print();
 		MouseCursor->Show_Mouse();

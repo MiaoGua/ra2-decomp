@@ -1178,12 +1178,20 @@ void MPCooperative::OnGameEnd(bool playerWon)
 	void * file;
 	Current->Get_Map(&file, -1);
 	char mapname[_MAX_PATH];
+#ifdef RA2_MODERN_BUILD
+	snprintf(mapname, sizeof(mapname), "%s.MAP", static_cast<char const *>(file));
+#else
 	sprintf(mapname, "%s.MAP", file);
+#endif
 	strcpy(Scen->NextScenarioName, mapname);
 	Scen->Campaign = (CampaignType)-1;
 	Scen->IsSkipScore = true;
 	int total = Session.Scenarios.Count();
+#ifdef RA2_MODERN_BUILD
+	snprintf(mapname, sizeof(mapname), "%s.MAP", static_cast<char const *>(file));
+#else
 	sprintf(mapname, "%s.MAP", file);
+#endif
 	int index = 0;
 	for (; index < total; index++) {
 		if (strncmp(mapname, Scenario_Filename(Session.Scenarios[index]), _MAX_PATH) == 0) {
@@ -1276,7 +1284,11 @@ void MPCooperative::PopulateScenarioList(HWND list, DynamicVectorClass<MultiMiss
 			int map_count = maps->Count();
 			char name[260];
 			MultiMission const *found = 0;
+#ifdef RA2_MODERN_BUILD
+			snprintf(name, sizeof(name), "%s.MAP", static_cast<char const *>(map));
+#else
 			sprintf(name, "%s.MAP", map);
+#endif
 			for (int k = 0; k < map_count; k++) {
 				if (found != 0) {
 					break;
@@ -1384,7 +1396,11 @@ void MPCooperative::OnLobbyPlayerLeft(void)
 			char buffer[_MAX_PATH];
 			Current->Get_Map(&name, -1);
 			int n = Session.Scenarios.Count();
+#ifdef RA2_MODERN_BUILD
+			snprintf(buffer, sizeof(buffer), "%s.MAP", static_cast<char const *>(name));
+#else
 			sprintf(buffer, "%s.MAP", name);
+#endif
 			int i;
 			for (i = 0; i < n; i++) {
 				char const * file = Scenario_Filename(Session.Scenarios[i]);

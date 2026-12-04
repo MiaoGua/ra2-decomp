@@ -1570,11 +1570,13 @@ Dir256 AircraftClass::Pose_Dir(void) const
 	return(Rule->PoseDir);
 }
 
+#ifndef RA2_MODERN_BUILD
 template<class T>
 bool TPoint2D<T>::operator == (TPoint2D<T> const & rvalue) const
 {
 	return(X==rvalue.X && Y==rvalue.Y);
 }
+#endif
 
 // FUNCTION: GAMEMD 0x00417FE0
 int AircraftClass::Do_MISSION_ATTACK(void)
@@ -3069,7 +3071,12 @@ AbstractClass * AircraftClass::Good_LZ(void) const
 
 	if (bestdist != -1) {
 		if (bestdist < CELL_LEPTON) {
+#ifdef RA2_MODERN_BUILD
+			auto current_cell = Get_Cell();
+			Cell cell = Map.Nearby_Location(current_cell, SPEED_FOOT, Map.Get_Cell_Zone(&current_cell));
+#else
 			Cell cell = Map.Nearby_Location(Get_Cell(), SPEED_FOOT, Map.Get_Cell_Zone(&Get_Cell()));
+#endif
 			return(&Map[cell]);
 		}
 		return(&Map[bestcell]);

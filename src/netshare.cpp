@@ -597,7 +597,11 @@ void __fastcall DisplayGameopts(HWND window, BOOL initialize)
 // FUNCTION: GAMEMD 0x005E32D0
 void PumpGameopts(bool force, bool now)
 {
+#ifdef RA2_MODERN_BUILD
+	static time_t _last_pump_time;
+#else
 	static int _last_pump_time;
+#endif
 	static bool _need_to_pump;
 	static bool _last_short_game;
 	static bool _last_sw_allowed;
@@ -816,11 +820,19 @@ void Set_Player_Map_State(char * name, int status)
 			if (i != -1) {
 				Session.Players[i]->Slot.Unknown7F = status;
 				if (status == 0) {
+#ifdef RA2_MODERN_BUILD
+					PMessagePrintf(-1, StringTable::LoadString("GUI:HostNoMap", NULL, __FILE__, __LINE__), Session.Players[i], Session.Options.ScenarioDescription);
+#else
 #line 1169 "D:\\ra2mdpost\\netshare.cpp"
 					PMessagePrintf(-1, StringTable::LoadString("GUI:HostNoMap", NULL, __FILE__, __LINE__), Session.Players[i], Session.Options.ScenarioDescription);
+#endif
 				} else if (status == 2) {
+#ifdef RA2_MODERN_BUILD
+					PMessagePrintf(-1, StringTable::LoadString("GUI:HostMapTransfer", NULL, __FILE__, __LINE__), Session.Players[i], Session.Options.ScenarioDescription);
+#else
 #line 1173 "D:\\ra2mdpost\\netshare.cpp"
 					PMessagePrintf(-1, StringTable::LoadString("GUI:HostMapTransfer", NULL, __FILE__, __LINE__), Session.Players[i], Session.Options.ScenarioDescription);
+#endif
 				}
 			}
 			return;
@@ -985,8 +997,12 @@ bool DecodePubGameopt(char * options, char * name)
 					if (item) {
 						ShowWindow(item, SW_SHOWNORMAL);
 						ShowWindow(GetDlgItem(dialog, 0x468), SW_HIDE);
+#ifdef RA2_MODERN_BUILD
+						SendMessage(item, 0x4b2, 0, (LPARAM)StringTable::LoadString("TXT_NAT_NO_PREVIEW", NULL, __FILE__, __LINE__));
+#else
 #line 1326 "D:\\ra2mdpost\\netshare.cpp"
 						SendMessage(item, 0x4b2, 0, (LPARAM)StringTable::LoadString("TXT_NAT_NO_PREVIEW", NULL, __FILE__, __LINE__));
+#endif
 					}
 				}
 				break;
@@ -1428,8 +1444,12 @@ bool DecodePubGameopt(char * options, char * name)
 			DebugString("Not same scenario...\n");
 			if (Session.ScenarioIsOfficial && !found && stricmp(Session.ScenarioFileName, "RandMap.Sed") != 0) {
 				if (GameoptWindow()) {
+#ifdef RA2_MODERN_BUILD
+					PMessagePrintf(-1, StringTable::LoadString("GUI:JoinerNoMap", NULL, __FILE__, __LINE__), Session.Options.ScenarioDescription);
+#else
 #line 2068 "D:\\ra2mdpost\\netshare.cpp"
 					PMessagePrintf(-1, StringTable::LoadString("GUI:JoinerNoMap", NULL, __FILE__, __LINE__), Session.Options.ScenarioDescription);
+#endif
 				}
 				MP_LobbyCanAcceptMap = false;
 				EnableWindow(GetDlgItem(GameoptWindow(), 0x59f), FALSE);
@@ -1441,8 +1461,12 @@ bool DecodePubGameopt(char * options, char * name)
 				InvalidateRect(GetDlgItem(GameoptWindow(), 0x59f), NULL, FALSE);
 				if (!Session.ScenarioIsOfficial && !found && stricmp(Session.ScenarioFileName, "RandMap.Sed") != 0) {
 					if (GameoptWindow()) {
+#ifdef RA2_MODERN_BUILD
+						PMessagePrintf(-1, StringTable::LoadString("GUI:JoinerMapTransfer", NULL, __FILE__, __LINE__), Session.Options.ScenarioDescription);
+#else
 #line 2084 "D:\\ra2mdpost\\netshare.cpp"
 						PMessagePrintf(-1, StringTable::LoadString("GUI:JoinerMapTransfer", NULL, __FILE__, __LINE__), Session.Options.ScenarioDescription);
+#endif
 					}
 					SendPublicGameopts("K2");
 				} else {
@@ -1525,8 +1549,12 @@ bool DecodePubGameopt(char * options, char * name)
 			IsColorChangePending = true;
 			if (stricmp(handle, Session.Handle) == 0 && color != Session.Color) {
 				if (!IsColorChangePending) {
+#ifdef RA2_MODERN_BUILD
+					PMessagePrintf(-1, StringTable::LoadString("TXT_COLOR_IN_USE", NULL, __FILE__, __LINE__));
+#else
 #line 2230 "D:\\ra2mdpost\\netshare.cpp"
 					PMessagePrintf(-1, StringTable::LoadString("TXT_COLOR_IN_USE", NULL, __FILE__, __LINE__));
+#endif
 				}
 				Session.Color = color;
 			}
@@ -2146,10 +2174,16 @@ bool Apply_Selected_Lobby_Map(HWND dialog)
 			goto apply;
 	}
 	if (eject) {
+#ifdef RA2_MODERN_BUILD
+		wchar_t const * message = StringTable::LoadString(!ai ? "GUI:EjectPlayers" : "GUI:EjectAIPlayers", NULL, __FILE__, __LINE__);
+		wchar_t const * ok = StringTable::LoadString("GUI:Ok", NULL, __FILE__, __LINE__);
+		wchar_t const * cancel = StringTable::LoadString("GUI:Cancel", NULL, __FILE__, __LINE__);
+#else
 #line 2963 "D:\\ra2mdpost\\netshare.cpp"
 		wchar_t const * message = StringTable::LoadString(!ai ? "GUI:EjectPlayers" : "GUI:EjectAIPlayers", NULL, __FILE__, __LINE__);
 		wchar_t const * ok = StringTable::LoadString("GUI:Ok", NULL, __FILE__, __LINE__);
 		wchar_t const * cancel = StringTable::LoadString("GUI:Cancel", NULL, __FILE__, __LINE__);
+#endif
 		if (WWMessageBox().Process(message, ok, cancel, NULL) != 0) {
 			return(false);
 		}
@@ -2409,8 +2443,12 @@ bool Set_Scenario_Info_From_Index(int index)
 				return(false);
 			}
 		} else {
+#ifdef RA2_MODERN_BUILD
+			WWMessageBox().Process(StringTable::LoadString("TXT_UNABLE_READ_SCENARIO", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_OK", NULL, __FILE__, __LINE__), NULL, NULL);
+#else
 #line 3627 "D:\\ra2mdpost\\netshare.cpp"
 			WWMessageBox().Process(StringTable::LoadString("TXT_UNABLE_READ_SCENARIO", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_OK", NULL, __FILE__, __LINE__), NULL, NULL);
+#endif
 			return(false);
 		}
 	}
@@ -2688,6 +2726,15 @@ extern NodeNameType * LobbyObserverEntry;
 void Init_Lobby_Entries(void)
 {
 	if (MP_GameOpenSeatCaption == NULL) {
+#ifdef RA2_MODERN_BUILD
+		MP_GameOpenSeatCaption = StringTable::LoadString("GUI:Open", NULL, __FILE__, __LINE__);
+		MP_GameClosedLobbySlotName = StringTable::LoadString("GUI:Closed", NULL, __FILE__, __LINE__);
+		MP_LobbyEasyAIPlayerSlotDisplayName = StringTable::LoadString("GUI:AIEasy", NULL, __FILE__, __LINE__);
+		MP_GameMediumAISeatLabel = StringTable::LoadString("GUI:AINormal", NULL, __FILE__, __LINE__);
+		MP_HardComputerPlayerLobbySlotText = StringTable::LoadString("GUI:AIHard", NULL, __FILE__, __LINE__);
+		MP_AwaitingPlayerSlotLabel = StringTable::LoadString("GUI:Waiting", NULL, __FILE__, __LINE__);
+		MP_OpenSpectatorPlayerSlotLabel = StringTable::LoadString("GUI:OpenObserver", NULL, __FILE__, __LINE__);
+#else
 #line 4078 "D:\\ra2mdpost\\netshare.cpp"
 		MP_GameOpenSeatCaption = StringTable::LoadString("GUI:Open", NULL, __FILE__, __LINE__);
 #line 4079 "D:\\ra2mdpost\\netshare.cpp"
@@ -2702,6 +2749,7 @@ void Init_Lobby_Entries(void)
 		MP_AwaitingPlayerSlotLabel = StringTable::LoadString("GUI:Waiting", NULL, __FILE__, __LINE__);
 #line 4084 "D:\\ra2mdpost\\netshare.cpp"
 		MP_OpenSpectatorPlayerSlotLabel = StringTable::LoadString("GUI:OpenObserver", NULL, __FILE__, __LINE__);
+#endif
 	}
 	if (LobbyOpenEntry == NULL) {
 		LobbyOpenEntry = new NodeNameType;
@@ -3336,31 +3384,59 @@ int __fastcall Control_Slot(int id)
 wchar_t const * __fastcall Entry_Type_Name(NodeNameType * slot)
 {
 	if (slot == LobbyOpenEntry) {
+#ifdef RA2_MODERN_BUILD
+		return(StringTable::LoadString("STT:PlayerOpen", NULL, __FILE__, __LINE__));
+#else
 #line 4948 "D:\\ra2mdpost\\netshare.cpp"
 		return(StringTable::LoadString("STT:PlayerOpen", NULL, __FILE__, __LINE__));
+#endif
 	}
 	if (slot == LobbyClosedEntry) {
+#ifdef RA2_MODERN_BUILD
+		return(StringTable::LoadString("STT:PlayerClosed", NULL, __FILE__, __LINE__));
+#else
 #line 4950 "D:\\ra2mdpost\\netshare.cpp"
 		return(StringTable::LoadString("STT:PlayerClosed", NULL, __FILE__, __LINE__));
+#endif
 	}
 	if (slot == LobbyEasyAIEntry) {
+#ifdef RA2_MODERN_BUILD
+		return(StringTable::LoadString("STT:PlayerDumbAI", NULL, __FILE__, __LINE__));
+#else
 #line 4952 "D:\\ra2mdpost\\netshare.cpp"
 		return(StringTable::LoadString("STT:PlayerDumbAI", NULL, __FILE__, __LINE__));
+#endif
 	}
 	if (slot == LobbyNormalAIEntry) {
+#ifdef RA2_MODERN_BUILD
+		return(StringTable::LoadString("STT:PlayerSmartAI", NULL, __FILE__, __LINE__));
+#else
 #line 4954 "D:\\ra2mdpost\\netshare.cpp"
 		return(StringTable::LoadString("STT:PlayerSmartAI", NULL, __FILE__, __LINE__));
+#endif
 	}
 	if (slot == LobbyHardAIEntry) {
+#ifdef RA2_MODERN_BUILD
+		return(StringTable::LoadString("STT:PlayerGeniusAI", NULL, __FILE__, __LINE__));
+#else
 #line 4956 "D:\\ra2mdpost\\netshare.cpp"
 		return(StringTable::LoadString("STT:PlayerGeniusAI", NULL, __FILE__, __LINE__));
+#endif
 	}
 	if (slot == LobbyObserverEntry) {
+#ifdef RA2_MODERN_BUILD
+		return(StringTable::LoadString("STT:PlayerOpenObserver", NULL, __FILE__, __LINE__));
+#else
 #line 4958 "D:\\ra2mdpost\\netshare.cpp"
 		return(StringTable::LoadString("STT:PlayerOpenObserver", NULL, __FILE__, __LINE__));
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	return(StringTable::LoadString("STT:PlayerHuman", NULL, __FILE__, __LINE__));
+#else
 #line 4960 "D:\\ra2mdpost\\netshare.cpp"
 	return(StringTable::LoadString("STT:PlayerHuman", NULL, __FILE__, __LINE__));
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005E9AA0
@@ -3602,8 +3678,13 @@ void __fastcall Lock_Slots(HWND dialog, int arg)
 }
 
 #include "srfcache.h"
+#ifdef RA2_MODERN_BUILD
+char const * MP_HostIconFilename = "wolhost.pcx";
+char const * MP_ReadyIconFilename = "wolacpt.pcx";
+#else
 char * MP_HostIconFilename = "wolhost.pcx";
 char * MP_ReadyIconFilename = "wolacpt.pcx";
+#endif
 void __fastcall SetStaticControlImage(HWND item, Surface * surface);
 int __fastcall Slot_Color_Control_Id(int index);
 int __fastcall Is_Lobby_Slot_Ready(int index);
@@ -3926,30 +4007,62 @@ void __fastcall Refill_Slot_Combos(HWND dialog)
 		NodeNameType * node = Session.Slots[i];
 		wchar_t const * text = node->Name;
 		if (node == LobbyOpenEntry) {
+#ifdef RA2_MODERN_BUILD
+			text = StringTable::LoadString("GUI:Open", NULL, __FILE__, __LINE__);
+#else
 #line 5436 "D:\\ra2mdpost\\netshare.cpp"
 			text = StringTable::LoadString("GUI:Open", NULL, __FILE__, __LINE__);
+#endif
 		} else if (node == LobbyClosedEntry) {
+#ifdef RA2_MODERN_BUILD
+			text = StringTable::LoadString("GUI:Closed", NULL, __FILE__, __LINE__);
+#else
 #line 5438 "D:\\ra2mdpost\\netshare.cpp"
 			text = StringTable::LoadString("GUI:Closed", NULL, __FILE__, __LINE__);
+#endif
 		} else if (node == LobbyEasyAIEntry) {
+#ifdef RA2_MODERN_BUILD
+			text = StringTable::LoadString("GUI:AIEasy", NULL, __FILE__, __LINE__);
+#else
 #line 5440 "D:\\ra2mdpost\\netshare.cpp"
 			text = StringTable::LoadString("GUI:AIEasy", NULL, __FILE__, __LINE__);
+#endif
 		} else if (node == LobbyNormalAIEntry) {
+#ifdef RA2_MODERN_BUILD
+			text = StringTable::LoadString("GUI:AINormal", NULL, __FILE__, __LINE__);
+#else
 #line 5442 "D:\\ra2mdpost\\netshare.cpp"
 			text = StringTable::LoadString("GUI:AINormal", NULL, __FILE__, __LINE__);
+#endif
 		} else if (node == LobbyHardAIEntry) {
+#ifdef RA2_MODERN_BUILD
+			text = StringTable::LoadString("GUI:AIHard", NULL, __FILE__, __LINE__);
+#else
 #line 5444 "D:\\ra2mdpost\\netshare.cpp"
 			text = StringTable::LoadString("GUI:AIHard", NULL, __FILE__, __LINE__);
+#endif
 		} else if (node == LobbyWaitingEntry) {
+#ifdef RA2_MODERN_BUILD
+			text = StringTable::LoadString("GUI:Waiting", NULL, __FILE__, __LINE__);
+#else
 #line 5446 "D:\\ra2mdpost\\netshare.cpp"
 			text = StringTable::LoadString("GUI:Waiting", NULL, __FILE__, __LINE__);
+#endif
 		} else if (node == LobbyObserverEntry) {
+#ifdef RA2_MODERN_BUILD
+			text = StringTable::LoadString("GUI:OpenObserver", NULL, __FILE__, __LINE__);
+#else
 #line 5448 "D:\\ra2mdpost\\netshare.cpp"
 			text = StringTable::LoadString("GUI:OpenObserver", NULL, __FILE__, __LINE__);
+#endif
 		}
 		if (node && (node == LobbyEasyAIEntry || node == LobbyNormalAIEntry || node == LobbyHardAIEntry) && !aiAllowed) {
+#ifdef RA2_MODERN_BUILD
+			text = StringTable::LoadString("GUI:Open", NULL, __FILE__, __LINE__);
+#else
 #line 5455 "D:\\ra2mdpost\\netshare.cpp"
 			text = StringTable::LoadString("GUI:Open", NULL, __FILE__, __LINE__);
+#endif
 		}
 		WideWstring shown(text);
 		wchar_t * localName = Narrow_To_Wide(Session.Handle);
@@ -3965,23 +4078,41 @@ void __fastcall Refill_Slot_Combos(HWND dialog)
 							goto openDone;
 						}
 					}
+#ifdef RA2_MODERN_BUILD
+					AddEntry(combo, StringTable::LoadString("GUI:Open", NULL, __FILE__, __LINE__), LobbyOpenEntry);
+#else
 #line 5479 "D:\\ra2mdpost\\netshare.cpp"
 					AddEntry(combo, StringTable::LoadString("GUI:Open", NULL, __FILE__, __LINE__), LobbyOpenEntry);
+#endif
 				}
 openDone:
 				if (i == MP_ObserverSlotIndex) {
+#ifdef RA2_MODERN_BUILD
+					AddEntry(combo, StringTable::LoadString("GUI:OpenObserver", NULL, __FILE__, __LINE__), LobbyObserverEntry);
+#else
 #line 5489 "D:\\ra2mdpost\\netshare.cpp"
 					AddEntry(combo, StringTable::LoadString("GUI:OpenObserver", NULL, __FILE__, __LINE__), LobbyObserverEntry);
+#endif
 				}
+#ifdef RA2_MODERN_BUILD
+				AddEntry(combo, StringTable::LoadString("GUI:Closed", NULL, __FILE__, __LINE__), LobbyClosedEntry);
+#else
 #line 5496 "D:\\ra2mdpost\\netshare.cpp"
 				AddEntry(combo, StringTable::LoadString("GUI:Closed", NULL, __FILE__, __LINE__), LobbyClosedEntry);
+#endif
 				if (aiAllowed && !capped) {
+#ifdef RA2_MODERN_BUILD
+					AddEntry(combo, StringTable::LoadString("GUI:AIEasy", NULL, __FILE__, __LINE__), LobbyEasyAIEntry);
+					AddEntry(combo, StringTable::LoadString("GUI:AINormal", NULL, __FILE__, __LINE__), LobbyNormalAIEntry);
+					AddEntry(combo, StringTable::LoadString("GUI:AIHard", NULL, __FILE__, __LINE__), LobbyHardAIEntry);
+#else
 #line 5504 "D:\\ra2mdpost\\netshare.cpp"
 					AddEntry(combo, StringTable::LoadString("GUI:AIEasy", NULL, __FILE__, __LINE__), LobbyEasyAIEntry);
 #line 5510 "D:\\ra2mdpost\\netshare.cpp"
 					AddEntry(combo, StringTable::LoadString("GUI:AINormal", NULL, __FILE__, __LINE__), LobbyNormalAIEntry);
 #line 5516 "D:\\ra2mdpost\\netshare.cpp"
 					AddEntry(combo, StringTable::LoadString("GUI:AIHard", NULL, __FILE__, __LINE__), LobbyHardAIEntry);
+#endif
 				}
 			}
 		} else {
@@ -4391,7 +4522,11 @@ void __fastcall Change_Scenario_Slots(HWND dialog, int sel, int scenario)
 			name = Wstring_To_Wide(raw);
 		}
 		char buffer[0x100];
+#ifdef RA2_MODERN_BUILD
+		snprintf(buffer, sizeof(buffer), "O%d%s", MP_ObserverSlotIndex, Wstring_Narrow(name).get());
+#else
 		sprintf(buffer, "O%d%s", MP_ObserverSlotIndex, Wstring_Narrow(name.get()));
+#endif
 		SendPublicGameopts(buffer);
 	}
 	MP_PreviousScenarioSlotLimit = maxslots;
@@ -4467,8 +4602,12 @@ void __fastcall Change_Lobby_Slot_Entry(HWND dialog, int id, NodeNameType * node
 
 	if (Is_AI_Entry(wanted) && slot != MP_ObserverSlotIndex) {
 		if (Game::ObserverMode || (MP_ObserverSlotIndex > 0 && (Session.Slots[MP_ObserverSlotIndex]->Slot.SpectatorFlag == -1 || Session.Slots[MP_ObserverSlotIndex] == LobbyObserverEntry))) {
+#ifdef RA2_MODERN_BUILD
+			PMessagePrintf(-1, StringTable::LoadString("TXT_NO_AI_WITH_OBSERVER", NULL, __FILE__, __LINE__));
+#else
 #line 6150 "D:\\ra2mdpost\\netshare.cpp"
 			PMessagePrintf(-1, StringTable::LoadString("TXT_NO_AI_WITH_OBSERVER", NULL, __FILE__, __LINE__));
+#endif
 			swap(node, old);
 			if (Is_AI_Entry(node)) {
 				node = LobbyClosedEntry;
@@ -4486,8 +4625,12 @@ void __fastcall Change_Lobby_Slot_Entry(HWND dialog, int id, NodeNameType * node
 			}
 		}
 		if (booted) {
+#ifdef RA2_MODERN_BUILD
+			PMessagePrintf(-1, StringTable::LoadString("TXT_OBSERVER_BOOTED_AI", NULL, __FILE__, __LINE__));
+#else
 #line 6179 "D:\\ra2mdpost\\netshare.cpp"
 			PMessagePrintf(-1, StringTable::LoadString("TXT_OBSERVER_BOOTED_AI", NULL, __FILE__, __LINE__));
+#endif
 		}
 	}
 
@@ -5005,11 +5148,19 @@ void __fastcall Update_Observer_Controls(HWND dialog)
 		if (item) {
 			wchar_t const * text;
 			if (Game::ObserverMode) {
+#ifdef RA2_MODERN_BUILD
+				text = StringTable::LoadString("GUI:Observe", NULL, __FILE__, __LINE__);
+#else
 #line 6751 "D:\\ra2mdpost\\netshare.cpp"
 				text = StringTable::LoadString("GUI:Observe", NULL, __FILE__, __LINE__);
+#endif
 			} else {
+#ifdef RA2_MODERN_BUILD
+				text = StringTable::LoadString("GUI:Join", NULL, __FILE__, __LINE__);
+#else
 #line 6753 "D:\\ra2mdpost\\netshare.cpp"
 				text = StringTable::LoadString("GUI:Join", NULL, __FILE__, __LINE__);
+#endif
 			}
 			SendMessage(item, 0x4b2, 0, (LPARAM)text);
 			InvalidateRect(item, 0, 0);
@@ -5018,14 +5169,26 @@ void __fastcall Update_Observer_Controls(HWND dialog)
 		if (item) {
 			wchar_t const * text;
 			if (Game::ObserverMode) {
+#ifdef RA2_MODERN_BUILD
+				text = StringTable::LoadString("GUI:Observe", NULL, __FILE__, __LINE__);
+#else
 #line 6762 "D:\\ra2mdpost\\netshare.cpp"
 				text = StringTable::LoadString("GUI:Observe", NULL, __FILE__, __LINE__);
+#endif
 			} else if (WS_Find_Dialog(0x113) == dialog) {
+#ifdef RA2_MODERN_BUILD
+				text = StringTable::LoadString("GUI:JoinGame", NULL, __FILE__, __LINE__);
+#else
 #line 6766 "D:\\ra2mdpost\\netshare.cpp"
 				text = StringTable::LoadString("GUI:JoinGame", NULL, __FILE__, __LINE__);
+#endif
 			} else {
+#ifdef RA2_MODERN_BUILD
+				text = StringTable::LoadString("GUI:Join", NULL, __FILE__, __LINE__);
+#else
 #line 6768 "D:\\ra2mdpost\\netshare.cpp"
 				text = StringTable::LoadString("GUI:Join", NULL, __FILE__, __LINE__);
+#endif
 			}
 			SendMessage(item, 0x4b2, 0, (LPARAM)text);
 			InvalidateRect(item, 0, 0);

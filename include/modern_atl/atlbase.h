@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2026 ra2-decomp contributors
-// Minimal cleanroom COM smart-pointer and module shim when optional ATL is absent.
+// Minimal cleanroom COM smart-pointer and module shim.
 #pragma once
 
 #include <windows.h>

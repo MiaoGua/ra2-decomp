@@ -765,6 +765,9 @@ int Aux_Stream_Hold(void)
 	if (Vox_TauntStreamer) {
 		return ++Vox_TauntHoldCount;
 	}
+#ifdef RA2_MODERN_BUILD
+	return 0;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00753540

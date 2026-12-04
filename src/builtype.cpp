@@ -967,7 +967,12 @@ void BuildingTypeClass::Fetch_Building_Voxel_Image(void)
 		strcpy(buffer, AnimData[BANIM_TURRET].Anim);
 		_makepath(fullname, NULL, NULL, buffer, ".VXL");
 
+#ifdef RA2_MODERN_BUILD
+		char turret_marker[] = "TUR";
+		if (strstr(strupr(&fullname[4]), strupr(turret_marker))) {
+#else
 		if (strstr(strupr(&fullname[4]), strupr("TUR"))) {
+#endif
 			CCFileClass vxl(fullname);
 			if (vxl.Is_Available()) {
 				delete AuxVoxel.VoxLib;
@@ -983,7 +988,11 @@ void BuildingTypeClass::Fetch_Building_Voxel_Image(void)
 				}
 			}
 
+#ifdef RA2_MODERN_BUILD
+			if (char * nameroot = strstr(strupr(&buffer[4]), strupr(turret_marker))) {
+#else
 			if (char * nameroot = strstr(strupr(&buffer[4]), strupr("TUR"))) {
+#endif
 				*nameroot++ = 'B';
 				*nameroot++ = 'A';
 				*nameroot++ = 'R';

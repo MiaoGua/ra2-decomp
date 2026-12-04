@@ -70,9 +70,20 @@ void ColorListClass::Set_Selected_Style(SelectStyleType style, int color)
 void ColorListClass::Draw_Entry(int index, int x, int y, int width, int selected)
 {
 	int color;
+#ifdef RA2_MODERN_BUILD
+	auto draw_text = [&](int scheme, TextPrintType flags) {
+		auto bounds = DSurface::Temp->Get_Rect();
+		auto text_pos = Point2D(x, y);
+		Conquer_Clip_Text_Print_Wide(List[index], DSurface::Temp, &bounds, &text_pos, ColorSchemes[scheme], TBLACK, flags, width, Tabs);
+	};
+#endif
 
 	if (!selected) {
+#ifdef RA2_MODERN_BUILD
+		draw_text(Colors[index], TextFlags);
+#else
 		Conquer_Clip_Text_Print_Wide(List[index], DSurface::Temp, &DSurface::Temp->Get_Rect(), &Point2D(x, y), ColorSchemes[Colors[index]], TBLACK, TextFlags, width, Tabs);
+#endif
 		return;
 	}
 
@@ -84,30 +95,54 @@ void ColorListClass::Draw_Entry(int index, int x, int y, int width, int selected
 
 	switch (Style) {
 		case SELECT_NORMAL:
+#ifdef RA2_MODERN_BUILD
+			draw_text(Colors[index], TextFlags);
+#else
 			Conquer_Clip_Text_Print_Wide(List[index], DSurface::Temp, &DSurface::Temp->Get_Rect(), &Point2D(x, y), ColorSchemes[Colors[index]], TBLACK,
 				TextFlags, width, Tabs);
+#endif
 			break;
 
 		case SELECT_HIGHLIGHT:
 			if (TextFlags & TPF_6PT_GRAD) {
+#ifdef RA2_MODERN_BUILD
+				draw_text(color, TextPrintType(TextFlags | TPF_BRIGHT_COLOR));
+#else
 				Conquer_Clip_Text_Print_Wide(List[index], DSurface::Temp, &DSurface::Temp->Get_Rect(), &Point2D(x, y), ColorSchemes[color], TBLACK, TextPrintType(TextFlags | TPF_BRIGHT_COLOR), width, Tabs);
+#endif
 			} else {
+#ifdef RA2_MODERN_BUILD
+				draw_text(color, TextFlags);
+#else
 				Conquer_Clip_Text_Print_Wide(List[index], DSurface::Temp, &DSurface::Temp->Get_Rect(), &Point2D(x, y), ColorSchemes[color], TBLACK, TextFlags, width, Tabs);
+#endif
 			}
 			break;
 
 		case SELECT_BOX:
 			DSurface::Temp->Draw_Rect(Rect(x, y, x + width - 2, y + LineHeight - 2), NormalDrawer->Convert_Pixel(ColorSchemes[color]->Color));
+#ifdef RA2_MODERN_BUILD
+			draw_text(Colors[index], TextFlags);
+#else
 			Conquer_Clip_Text_Print_Wide(List[index], DSurface::Temp, &DSurface::Temp->Get_Rect(), &Point2D(x, y), ColorSchemes[Colors[index]], TBLACK, TextFlags, width, Tabs);
+#endif
 			break;
 
 		case SELECT_BAR:
 			if (TextFlags & TPF_6PT_GRAD) {
 				DSurface::Temp->Fill_Rect(Rect(x, y, width, LineHeight), NormalDrawer->Convert_Pixel(ColorSchemes[color]->Color));
+#ifdef RA2_MODERN_BUILD
+				draw_text(Colors[index], TextPrintType(TextFlags | TPF_BRIGHT_COLOR));
+#else
 				Conquer_Clip_Text_Print_Wide(List[index], DSurface::Temp, &DSurface::Temp->Get_Rect(), &Point2D(x, y), ColorSchemes[Colors[index]], TBLACK, TextPrintType(TextFlags | TPF_BRIGHT_COLOR), width, Tabs);
+#endif
 			} else {
 				DSurface::Temp->Fill_Rect(Rect(x, y, width - 1, LineHeight - 1), NormalDrawer->Convert_Pixel(ColorSchemes[color]->Color));
+#ifdef RA2_MODERN_BUILD
+				draw_text(Colors[index], TextFlags);
+#else
 				Conquer_Clip_Text_Print_Wide(List[index], DSurface::Temp, &DSurface::Temp->Get_Rect(), &Point2D(x, y), ColorSchemes[Colors[index]], TBLACK, TextFlags, width, Tabs);
+#endif
 			}
 			break;
 

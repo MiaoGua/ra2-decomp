@@ -343,7 +343,13 @@ void ListClass::Draw_Entry(int index, int x, int y, int width, int selected)
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	auto bounds = DSurface::Temp->Get_Rect();
+	auto text_pos = Point2D(x, y);
+	Conquer_Clip_Text_Print_Wide(List[index], DSurface::Temp, &bounds, &text_pos, ColorSchemes[scheme], TBLACK, flags, width, Tabs);
+#else
 	Conquer_Clip_Text_Print_Wide(List[index], DSurface::Temp, &DSurface::Temp->Get_Rect(), &Point2D(x, y), ColorSchemes[scheme], TBLACK, flags, width, Tabs);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00557E10

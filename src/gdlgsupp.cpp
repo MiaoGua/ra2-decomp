@@ -46,6 +46,23 @@
 
 #include "srfcache.h"
 
+#ifdef RA2_MODERN_BUILD
+extern char const *GDlg_RandomFlagFilename;
+extern char const *GDlg_ObserverFlagFilename;
+extern char const *GDlg_AmericaFlagFilename;
+extern char const *GDlg_KoreaFlagFilename;
+extern char const *GDlg_FranceFlagFilename;
+extern char const *GDlg_GermanyFlagFilename;
+extern char const *GDlg_BritainFlagFilename;
+extern char const *GDlg_LibyaFlagFilename;
+extern char const *GDlg_IraqFlagFilename;
+extern char const *GDlg_CubaFlagFilename;
+extern char const *GDlg_RussiaFlagFilename;
+extern char const *GDlg_YuriFlagFilename;
+extern char const *GDlg_GreenPingFilename;
+extern char const *GDlg_YellowPingFilename;
+extern char const *GDlg_RedPingFilename;
+#else
 extern char *GDlg_RandomFlagFilename;
 extern char *GDlg_ObserverFlagFilename;
 extern char *GDlg_AmericaFlagFilename;
@@ -61,6 +78,7 @@ extern char *GDlg_YuriFlagFilename;
 extern char *GDlg_GreenPingFilename;
 extern char *GDlg_YellowPingFilename;
 extern char *GDlg_RedPingFilename;
+#endif
 
 void __fastcall SetStaticControlImage(HWND dialog, Surface * surface);
 int __fastcall PlayerSideComboID(int side);

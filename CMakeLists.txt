@@ -37,7 +37,6 @@ endif()
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
 set(RA2_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
-set(RA2_STAGED_INCLUDE_DIR "${RA2_GEN_DIR}/include")
 set(RA2_GEN_RES_DIR "${RA2_GEN_DIR}/resources")
 set(RA2_GEN_ASM_DIR "${RA2_GEN_DIR}/asm")
 
@@ -46,8 +45,7 @@ if(RA2_BUILD_ASM_DIFF_TESTS)
     list(APPEND RA2_PREP_FLAGS --with-asm)
 endif()
 
-# Stage headers & generate resources (plus optional de-duplicated ASM) at configure time
-# so source files and include directories exist immediately for IDE indexing and Ninja.
+# Generate resources and optional ASM sources before CMake resolves their paths.
 execute_process(
     COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/cmake/prepare_build_inputs.py"
@@ -59,17 +57,6 @@ execute_process(
 if(NOT _prep_rc EQUAL 0)
     message(FATAL_ERROR "Failed to prepare generated build inputs.")
 endif()
-
-# Keep staged headers synchronized before every build (only modified files are rewritten).
-add_custom_target(ra2_sync_headers
-    COMMAND "${Python3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/prepare_build_inputs.py"
-        --repo-root "${CMAKE_CURRENT_SOURCE_DIR}"
-        --gen-dir "${RA2_GEN_DIR}"
-        --headers-only
-    COMMENT "Synchronizing staged headers"
-    VERBATIM
-)
 
 set(RA2_GEN_RES_FILES
     "${RA2_GEN_RES_DIR}/sun.ico"
@@ -124,27 +111,19 @@ set_source_files_properties("${RA2_RC_SOURCE}" PROPERTIES
     OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/resources/resource_ids.h;${RA2_GEN_RES_DIR}/sun.ico;${RA2_GEN_RES_DIR}/checked.ico;${RA2_GEN_RES_DIR}/unchecked.ico;${RA2_GEN_RES_DIR}/greyed.ico;${RA2_GEN_RES_DIR}/pointer.cur"
 )
 
-# Fall back to lightweight cleanroom ATL COM shim if the host VS install lacks ATL.
-include(CheckIncludeFileCXX)
-check_include_file_cxx("atlbase.h" RA2_HAVE_SYSTEM_ATLBASE)
-
 # Shared compile options for engine objects and tests.
 add_library(ra2_common_opts INTERFACE)
 target_include_directories(ra2_common_opts INTERFACE
-    "${RA2_STAGED_INCLUDE_DIR}"
-    "${RA2_STAGED_INCLUDE_DIR}/vqalib"
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/vqalib"
     "${RA2_GEN_RES_DIR}"
 )
-if(NOT RA2_HAVE_SYSTEM_ATLBASE)
-    target_include_directories(ra2_common_opts SYSTEM INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/cmake/atl_fallback")
-endif()
 target_compile_definitions(ra2_common_opts INTERFACE
     RA2_MODERN_BUILD=1
     $<$<NOT:$<BOOL:${RA2_BUILD_ASM_DIFF_TESTS}>>:RA2_MODERN_NO_ASM=1>
     WIN32
     _WINDOWS
     NOMINMAX
-    _USE_32BIT_TIME_T
     _CRT_SECURE_NO_WARNINGS
     _CRT_NONSTDC_NO_DEPRECATE
     _WINSOCK_DEPRECATED_NO_WARNINGS
@@ -156,15 +135,12 @@ target_compile_options(ra2_common_opts INTERFACE
     # /Gr  - default __fastcall for free functions (matches retail engine ABI)
     # /GR  - enable RTTI
     # /EHsc - standard C++ exception handling for modern STL / threading
-    # /permissive - allow Westwood's '&ClassRvalue()' idiom alongside /std:c++20
-    # /Zc:strictStrings- - allow legacy string literal -> char* conversions
     # /MP  - parallel TUs under MSBuild
     $<$<COMPILE_LANGUAGE:CXX>:/Gr>
     $<$<COMPILE_LANGUAGE:CXX>:/GR>
     $<$<COMPILE_LANGUAGE:CXX>:/EHsc>
-    $<$<COMPILE_LANGUAGE:CXX>:/permissive>
-    $<$<COMPILE_LANGUAGE:CXX>:/wd4238>
-    $<$<COMPILE_LANGUAGE:CXX>:/Zc:strictStrings->
+    $<$<COMPILE_LANGUAGE:CXX>:/permissive->
+    $<$<COMPILE_LANGUAGE:CXX>:/Zc:strictStrings>
     $<$<COMPILE_LANGUAGE:CXX>:/MP>
     $<$<COMPILE_LANGUAGE:CXX>:/FS>
     $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CONFIG:Release,RelWithDebInfo>>:/O2>
@@ -203,16 +179,26 @@ target_link_libraries(ra2_common_link INTERFACE
 )
 
 if(RA2_BUILD_ASM_DIFF_TESTS)
+    set(RA2_ADPCM_TABLE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/asm_tables")
+    set(RA2_ADPCM_TABLES
+        "${RA2_ADPCM_TABLE_DIR}/difftb.inc"
+        "${RA2_ADPCM_TABLE_DIR}/indextb.inc"
+        "${RA2_ADPCM_TABLE_DIR}/nybbtb.inc"
+    )
+    set_source_files_properties(src/soscodec.asm src/vqa_sos.asm PROPERTIES
+        INCLUDE_DIRECTORIES "${RA2_ADPCM_TABLE_DIR}"
+        OBJECT_DEPENDS "${RA2_ADPCM_TABLES}"
+    )
     file(GLOB_RECURSE RA2_ALL_ASM_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.asm")
     list(REMOVE_ITEM RA2_ALL_ASM_SOURCES ${RA2_EXCLUDED_ASM})
     add_library(gamemd_asm OBJECT
         ${RA2_ALL_ASM_SOURCES}
         ${RA2_GEN_ASM_SOURCES}
     )
-    add_dependencies(gamemd_asm ra2_sync_headers ra2_build_inputs)
+    add_dependencies(gamemd_asm ra2_build_inputs)
     target_include_directories(gamemd_asm PRIVATE
-        "${RA2_STAGED_INCLUDE_DIR}"
-        "${RA2_STAGED_INCLUDE_DIR}/vqalib"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/vqalib"
     )
     target_compile_options(gamemd_asm PRIVATE
         # /Cx - preserve symbol case on public/extern symbols (required for C++ mangled ASM procs)
@@ -225,7 +211,7 @@ endif()
 add_library(gamemd_objs OBJECT
     ${RA2_CPP_SOURCES}
 )
-add_dependencies(gamemd_objs ra2_sync_headers ra2_build_inputs)
+add_dependencies(gamemd_objs ra2_build_inputs)
 set_target_properties(gamemd_objs PROPERTIES
     CXX_STANDARD ${RA2_CXX_STANDARD}
     CXX_STANDARD_REQUIRED ON
@@ -294,7 +280,7 @@ function(ra2_add_console_test target_name source_file)
         $<TARGET_OBJECTS:gamemd_objs>
         ${RA2_ASM_OBJECTS}
     )
-    add_dependencies(${target_name} ra2_sync_headers ra2_build_inputs gamemd_objs ${RA2_ASM_DEPS} ra2_symbol_aliases)
+    add_dependencies(${target_name} ra2_build_inputs gamemd_objs ${RA2_ASM_DEPS} ra2_symbol_aliases)
     set_target_properties(${target_name} PROPERTIES
         CXX_STANDARD ${RA2_CXX_STANDARD}
         CXX_STANDARD_REQUIRED ON
@@ -330,7 +316,7 @@ if(RA2_BUILD_ASM_DIFF_TESTS)
         "${CMAKE_CURRENT_SOURCE_DIR}/src/vqa_sos.asm"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/vqa_uncomp.asm"
     )
-    add_dependencies(asm_vqa_test ra2_sync_headers ra2_build_inputs)
+    add_dependencies(asm_vqa_test ra2_build_inputs)
     set_target_properties(asm_vqa_test PROPERTIES
         CXX_STANDARD ${RA2_CXX_STANDARD}
         CXX_STANDARD_REQUIRED ON

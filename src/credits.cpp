@@ -106,7 +106,13 @@ void CreditClass::Graphic_Logic(bool forced)
 				flags = 0x4108;
 			}
 			int color = DSurface::Build_Hicolor_Pixel(Drawing::TooltipColor);
+#ifdef RA2_MODERN_BUILD
+			auto bounds = SidebarSurface->Get_Rect();
+			auto text_pos = Point2D(xx, 2);
+			Fancy_Text_Print_Wide(Format_Time(Current), SidebarSurface, &bounds, &text_pos, color, TBLACK, TextPrintType(flags));
+#else
 			Fancy_Text_Print_Wide(Format_Time(Current), SidebarSurface, &SidebarSurface->Get_Rect(), &Point2D(xx, 2), color, TBLACK, TextPrintType(flags));
+#endif
 		} else {
 			if (IsAudible && Rule->CreditTicks.Count() >= 2) {
 				if (IsUp) {
@@ -128,7 +134,13 @@ void CreditClass::Graphic_Logic(bool forced)
 				flags = 0x4108;
 			}
 			int color = DSurface::Build_Hicolor_Pixel(Drawing::TooltipColor);
+#ifdef RA2_MODERN_BUILD
+			auto bounds = SidebarSurface->Get_Rect();
+			auto text_pos = Point2D(xx, 2);
+			Fancy_Text_Print_Wide(L"%ld", SidebarSurface, &bounds, &text_pos, color, TBLACK, TextPrintType(flags), Current);
+#else
 			Fancy_Text_Print_Wide(L"%ld", SidebarSurface, &SidebarSurface->Get_Rect(), &Point2D(xx, 2), color, TBLACK, TextPrintType(flags), Current);
+#endif
 		}
 
 		IsToRedraw = false;

@@ -128,7 +128,11 @@ class SuperClass : public AbstractClass
 
 		ChargeDrainType ChargeDrainState;
 
+#ifdef RA2_MODERN_BUILD
+		static constexpr int ANIMATION_STAGES = 54;
+#else
 		enum {
 			ANIMATION_STAGES=54
 		};
+#endif
 };

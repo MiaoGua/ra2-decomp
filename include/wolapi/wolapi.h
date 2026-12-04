@@ -348,7 +348,11 @@ void __RPC_STUB IRTPatcherEvent_OnTermination_Stub(
 #ifndef __IChat_INTERFACE_DEFINED__
 #define __IChat_INTERFACE_DEFINED__
 
+#ifdef RA2_MODERN_BUILD
+typedef long wol_time_t;
+#else
 typedef long time_t;
+#endif
 
 typedef
 enum Locale
@@ -2114,7 +2118,11 @@ EXTERN_C const IID IID_IChatEvent;
 
         virtual  HRESULT STDMETHODCALLTYPE OnServerBannedYou(
             HRESULT res,
+#ifdef RA2_MODERN_BUILD
+            wol_time_t bannedTill) = 0;
+#else
             time_t bannedTill) = 0;
+#endif
 
         virtual  HRESULT STDMETHODCALLTYPE OnUserFlags(
             HRESULT res,
@@ -2189,7 +2197,11 @@ EXTERN_C const IID IID_IChatEvent;
 
         virtual  HRESULT STDMETHODCALLTYPE OnServerTime(
             HRESULT res,
+#ifdef RA2_MODERN_BUILD
+            wol_time_t stime) = 0;
+#else
             time_t stime) = 0;
+#endif
 
         virtual  HRESULT STDMETHODCALLTYPE OnInsiderStatus(
             HRESULT res,
@@ -2377,7 +2389,11 @@ EXTERN_C const IID IID_IChatEvent;
          HRESULT ( STDMETHODCALLTYPE __RPC_FAR *OnServerBannedYou )(
             IChatEvent __RPC_FAR * This,
             HRESULT res,
+#ifdef RA2_MODERN_BUILD
+            wol_time_t bannedTill);
+#else
             time_t bannedTill);
+#endif
 
          HRESULT ( STDMETHODCALLTYPE __RPC_FAR *OnUserFlags )(
             IChatEvent __RPC_FAR * This,
@@ -2468,7 +2484,11 @@ EXTERN_C const IID IID_IChatEvent;
          HRESULT ( STDMETHODCALLTYPE __RPC_FAR *OnServerTime )(
             IChatEvent __RPC_FAR * This,
             HRESULT res,
+#ifdef RA2_MODERN_BUILD
+            wol_time_t stime);
+#else
             time_t stime);
+#endif
 
          HRESULT ( STDMETHODCALLTYPE __RPC_FAR *OnInsiderStatus )(
             IChatEvent __RPC_FAR * This,
@@ -2965,7 +2985,11 @@ void __RPC_STUB IChatEvent_OnPaged_Stub(
  HRESULT STDMETHODCALLTYPE IChatEvent_OnServerBannedYou_Proxy(
     IChatEvent __RPC_FAR * This,
     HRESULT res,
+#ifdef RA2_MODERN_BUILD
+    wol_time_t bannedTill);
+#else
     time_t bannedTill);
+#endif
 
 void __RPC_STUB IChatEvent_OnServerBannedYou_Stub(
     IRpcStubBuffer *This,
@@ -3152,7 +3176,11 @@ void __RPC_STUB IChatEvent_OnPagedUnicode_Stub(
  HRESULT STDMETHODCALLTYPE IChatEvent_OnServerTime_Proxy(
     IChatEvent __RPC_FAR * This,
     HRESULT res,
+#ifdef RA2_MODERN_BUILD
+    wol_time_t stime);
+#else
     time_t stime);
+#endif
 
 void __RPC_STUB IChatEvent_OnServerTime_Stub(
     IRpcStubBuffer *This,

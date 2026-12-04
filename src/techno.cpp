@@ -1787,10 +1787,17 @@ bool TechnoClass::CanAutoTargetObject(
 	if (object->HeightAGL < -20) return(false);
 
 	Coord objectcoord = object->Center_Coord();
+#ifdef RA2_MODERN_BUILD
+	if (zone != -1) {
+		auto object_cell = objectcoord.As_Cell();
+		if (Map.Get_Cell_Zone(&object_cell, TClass->MZone, object->IsOnBridge) != zone) return(false);
+	}
+#else
 	if (zone != -1
 		&& Map.Get_Cell_Zone(
 			&objectcoord.As_Cell(), TClass->MZone, object->IsOnBridge)
 			!= zone) return(false);
+#endif
 
 	bool controlled_transport = false;
 	HouseClass * controlling_house = NULL;
@@ -3558,7 +3565,12 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 			if (object != NULL) {
 				HouseClass * owner = object->Owner_HouseClass();
 				if (owner != NULL && owner->Is_Player_Control() && weapon->RevealOnFire) {
+#ifdef RA2_MODERN_BUILD
+					auto reveal_coord = Center_Coord();
+					Map.RevealArea1(&reveal_coord, 3, owner, false, false, false, true, false);
+#else
 					Map.RevealArea1(&Center_Coord(), 3, owner, false, false, false, true, false);
+#endif
 				}
 				Map.RevealArea3(Center_Coord(), 0, 4, 0);
 				return(NULL);
@@ -3898,7 +3910,12 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 					if (obj != NULL) {
 						HouseClass * tgt_owner = obj->Owner_HouseClass();
 						if (tgt_owner != NULL && tgt_owner->Is_Player_Control() && weapon->RevealOnFire) {
+#ifdef RA2_MODERN_BUILD
+							auto reveal_coord = Center_Coord();
+							Map.RevealArea1(&reveal_coord, 3, tgt_owner, false, false, false, true, false);
+#else
 							Map.RevealArea1(&Center_Coord(), 3, tgt_owner, false, false, false, true, false);
+#endif
 							Map.RevealArea3(Center_Coord(), 0, 4, 0);
 						}
 					}
@@ -4897,7 +4914,12 @@ AbstractClass * TechnoClass::Greatest_Threat(ThreatType method, Coord const & co
 	}
 
 	if (!(method & THREAT_RANGE) && RTTI != RTTI_BUILDING && RTTI != RTTI_AIRCRAFT) {
+#ifdef RA2_MODERN_BUILD
+		auto current_cell = Center_Coord().As_Cell();
+		zone = Map.Get_Cell_Zone(&current_cell, Techno_Type_Class()->MZone, true);
+#else
 		zone = Map.Get_Cell_Zone(&Center_Coord().As_Cell(), Techno_Type_Class()->MZone, true);
+#endif
 	}
 
 	if (RTTI == RTTI_INFANTRY) {
@@ -7162,6 +7184,9 @@ int TechnoClass::VoiceDeploy(void)
 		}
 	}
 	unknown_bool_4F8 = false;
+#ifdef RA2_MODERN_BUILD
+	return static_cast<int>(QueuedVoiceIndex);
+#endif
 }
 #pragma warning(pop)
 
@@ -8977,6 +9002,9 @@ unsigned TechnoClass::DisguiseAs(AbstractClass * target)
 		DisguiseCreationFrame = Unsorted::CurrentFrame;
 	}
 	Plot_On_Radar();
+#ifdef RA2_MODERN_BUILD
+	return target != nullptr;
+#endif
 }
 #pragma warning(pop)
 
@@ -9475,7 +9503,12 @@ void TechnoClass::Set_Talker(TechnoClass * techno, TalkType bubble)
 		TalkBubbleType = bubble;
 		TalkBubbleOwner = techno;
 		TalkBubbleTimer = Rule->TalkBubbleTime;
+#ifdef RA2_MODERN_BUILD
+		auto reveal_coord = techno->Center_Coord();
+		Map.RevealArea1(&reveal_coord, 2, PlayerPtr, false, false, false, true, true);
+#else
 		Map.RevealArea1(&techno->Center_Coord(), 2, PlayerPtr, false, false, false, true, true);
+#endif
 	} else {
 		TalkBubbleType = TALK_NONE;
 		TalkBubbleOwner = NULL;

@@ -1059,8 +1059,13 @@ int __fastcall Campaign_Slot_Start(int index)
 }
 
 #include "srfcache.h"
+#ifdef RA2_MODERN_BUILD
+char const * CampScore_HostReadyIconFilename = "wolhost.pcx";
+char const * CampScore_GuestReadyIconFilename = "wolacpt.pcx";
+#else
 char * CampScore_HostReadyIconFilename = "wolhost.pcx";
 char * CampScore_GuestReadyIconFilename = "wolacpt.pcx";
+#endif
 void __fastcall SetPlayerColorCombo(HWND dialog, int combo, int value);
 void __fastcall Select_Color_Combo(HWND dialog, int combo, int value);
 void __fastcall SetStaticControlImage(HWND item, Surface * surface);

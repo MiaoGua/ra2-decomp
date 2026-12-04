@@ -1073,7 +1073,11 @@ long VQA_SetStop(VQAHandle *vqa, long stop)
 }
 
 // FUNCTION: GAMEMD 0x007C36C0
+#ifdef RA2_MODERN_BUILD
+char const *VQA_Version(void)
+#else
 char *VQA_Version(void)
+#endif
 {
 	return(VQA_VERSION);
 }
@@ -1106,7 +1110,11 @@ long VQA_GetBlockInfo(VQAHandle *vqa, long & blockw, long & blockh, long & clrmo
 }
 
 // FUNCTION: GAMEMD 0x007C3740
+#ifdef RA2_MODERN_BUILD
+char const *VQA_IDString(void)
+#else
 char *VQA_IDString(void)
+#endif
 {
 	return("VQA playback 5.0 (Oct 30 2001 17:30:47)");
 }

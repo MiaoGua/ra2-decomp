@@ -245,7 +245,11 @@ boolean STDMETHODCALLTYPE RocketLocomotionClass::Process(void)
 				LinkedTo->Mark(MARK_DOWN);
 			}
 			CurrentSpeed += data->Acceleration;
+#ifdef RA2_MODERN_BUILD
+			if (CurrentSpeed > static_cast<double>(LinkedTo->TClass->MaxSpeed)) {
+#else
 			if (CurrentSpeed > LinkedTo->TClass->MaxSpeed) {
+#endif
 				CurrentSpeed = LinkedTo->TClass->MaxSpeed;
 			}
 			int altitude = LinkedTo->Get_Height_AGL();
@@ -265,7 +269,11 @@ boolean STDMETHODCALLTYPE RocketLocomotionClass::Process(void)
 				break;
 			}
 			CurrentSpeed += data->Acceleration;
+#ifdef RA2_MODERN_BUILD
+			if (CurrentSpeed > static_cast<double>(LinkedTo->TClass->MaxSpeed)) {
+#else
 			if (CurrentSpeed > LinkedTo->TClass->MaxSpeed) {
+#endif
 				CurrentSpeed = LinkedTo->TClass->MaxSpeed;
 			}
 			if (data->LazyCurve && Unknown58 != 0) {

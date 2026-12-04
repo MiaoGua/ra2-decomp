@@ -232,7 +232,7 @@ Int<64> __fastcall Generate_Prime(Straw & rng, int pbits, Int<64> const *)
 
 #ifdef _DEBUG
 // Debug-only diagnostic hooks omitted from the NDEBUG retail binary.
-void __fastcall Assert_Failure(char * expression, int line, char * file)
+void __fastcall Assert_Failure(char const * expression, int line, char const * file)
 {
 	DebugString("Assertion failed: %s (%s:%d)\n", expression ? expression : "", file ? file : "", line);
 }

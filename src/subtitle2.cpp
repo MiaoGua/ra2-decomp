@@ -152,7 +152,11 @@ bool SubTitleParserClass::Parse_Sub_Title(wchar_t * string, SubTitle * subtitle)
 				*separator++ = 0;
 				string = separator;
 			} else {
+#ifdef RA2_MODERN_BUILD
+				string = param + wcslen(param);
+#else
 				string = L"";
+#endif
 			}
 		}
 

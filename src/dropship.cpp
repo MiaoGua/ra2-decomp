@@ -1019,7 +1019,12 @@ void Draw_Cost(int cost, int maxcost, Surface & surface, Point2D const & drawpoi
 	clip.Y -= (HiddenSurface->Get_Height() - surface.Get_Height()) / 2;
 	Blit_Block(*HiddenSurface, drawer, surface, clip, Point2D(0, 0), source, NULL, blitter);
 
+#ifdef RA2_MODERN_BUILD
+	auto bounds = HiddenSurface->Get_Rect();
+	Fancy_Text_Print_Wide(cost_text, HiddenSurface, &bounds, &drawpoint, Fetch_Scheme_By_Name("Yellow"), TBLACK, type);
+#else
 	Fancy_Text_Print_Wide(cost_text, HiddenSurface, &HiddenSurface->Get_Rect(), &drawpoint, Fetch_Scheme_By_Name("Yellow"), TBLACK, type);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004B9890
@@ -1038,7 +1043,11 @@ void Draw_Unit_Info(Surface * surface, ConvertClass * drawer, TechnoTypeClass * 
 		wchar_t armament[40];
 		wchar_t armor[30];
 
+#ifdef RA2_MODERN_BUILD
+		_snwprintf_s(name, _countof(name), _TRUNCATE, L"Name: %hs", techtype->Full_Name());
+#else
 		swprintf(name, L"Name: %s", (char *)techtype->GivenName);
+#endif
 
 		if (allowed) {
 			swprintf(cost, L"Cost: %d", techtype->Raw_Cost());
@@ -1047,12 +1056,20 @@ void Draw_Unit_Info(Surface * surface, ConvertClass * drawer, TechnoTypeClass * 
 		}
 
 		if (techtype->GetWeapon(0)->Weapon != NULL) {
+#ifdef RA2_MODERN_BUILD
+			_snwprintf_s(armament, _countof(armament), _TRUNCATE, L"Armament: %hs", techtype->GetWeapon(0)->Weapon->Full_Name());
+#else
 			swprintf(armament, L"Armament: %s", (char *)techtype->GetWeapon(0)->Weapon->GivenName);
+#endif
 		} else {
 			swprintf(armament, L"Armament: NONE");
 		}
 
+#ifdef RA2_MODERN_BUILD
+		_snwprintf_s(armor, _countof(armor), _TRUNCATE, L"Armor: %hs", ArmorName[techtype->Armor]);
+#else
 		swprintf(armor, L"Armor: %s", ArmorName[techtype->Armor]);
+#endif
 
 		ColorScheme * scheme;
 		if (allowed) {
@@ -1061,10 +1078,22 @@ void Draw_Unit_Info(Surface * surface, ConvertClass * drawer, TechnoTypeClass * 
 			scheme = Fetch_Scheme_By_Name("Red");
 		}
 
+#ifdef RA2_MODERN_BUILD
+		auto draw_line = [&](wchar_t const * text, int y) {
+			auto bounds = HiddenSurface->Get_Rect();
+			auto text_pos = Point2D(_xpos, y) + point;
+			Fancy_Text_Print_Wide(text, HiddenSurface, &bounds, &text_pos, scheme, TBLACK, TextPrintType(TPF_6PT_GRAD|TPF_FULLSHADOW));
+		};
+		draw_line(name, _ypos);
+		draw_line(armament, _ypos + _offset);
+		draw_line(armor, _ypos + _offset * 2);
+		draw_line(cost, _ypos + _offset * 3);
+#else
 		Fancy_Text_Print_Wide(name, HiddenSurface, &HiddenSurface->Get_Rect(), &(Point2D(_xpos, _ypos) + point), scheme, TBLACK, TextPrintType(TPF_6PT_GRAD|TPF_FULLSHADOW));
 		Fancy_Text_Print_Wide(armament, HiddenSurface, &HiddenSurface->Get_Rect(), &(Point2D(_xpos, _ypos + _offset) + point), scheme, TBLACK, TextPrintType(TPF_6PT_GRAD|TPF_FULLSHADOW));
 		Fancy_Text_Print_Wide(armor, HiddenSurface, &HiddenSurface->Get_Rect(), &(Point2D(_xpos, _ypos + _offset * 2) + point), scheme, TBLACK, TextPrintType(TPF_6PT_GRAD|TPF_FULLSHADOW));
 		Fancy_Text_Print_Wide(cost, HiddenSurface, &HiddenSurface->Get_Rect(), &(Point2D(_xpos, _ypos + _offset * 3) + point), scheme, TBLACK, TextPrintType(TPF_6PT_GRAD|TPF_FULLSHADOW));
+#endif
 	}
 }
 

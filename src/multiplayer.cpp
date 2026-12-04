@@ -776,16 +776,24 @@ void __fastcall Read_Game_Modes(Wstring const & section, MultiplayerGameMode::In
 				if (!name.length()) continue;
 				name.trimLeading(" ");
 				Trim_Trailing(name);
+#ifdef RA2_MODERN_BUILD
+				WideWstring title(StringTable::LoadString(name.get(), NULL, __FILE__, __LINE__));
+#else
 #line 1030 "D:\\ra2mdpost\\Multiplayer.cpp"
 				WideWstring title(StringTable::LoadString(name.get(), NULL, __FILE__, __LINE__));
+#endif
 
 				Wstring tip;
 				pos = value.getToken(pos, ",", tip);
 				if (!tip.length()) continue;
 				tip.trimLeading(" ");
 				Trim_Trailing(tip);
+#ifdef RA2_MODERN_BUILD
+				WideWstring tooltip(StringTable::LoadString(tip.get(), NULL, __FILE__, __LINE__));
+#else
 #line 1041 "D:\\ra2mdpost\\Multiplayer.cpp"
 				WideWstring tooltip(StringTable::LoadString(tip.get(), NULL, __FILE__, __LINE__));
+#endif
 
 				Wstring inifile;
 				pos = value.getToken(pos, ",", inifile);

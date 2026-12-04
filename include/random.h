@@ -62,8 +62,13 @@ class Random3Class {
 		};
 
 	protected:
+#ifdef RA2_MODERN_BUILD
+		static unsigned Mix1[TABLE_SIZE];
+		static unsigned Mix2[TABLE_SIZE];
+#else
 		static int Mix1[TABLE_SIZE];
 		static int Mix2[TABLE_SIZE];
+#endif
 		int Seed;
 		int Index;
 };

@@ -48,8 +48,13 @@
 
 namespace Unsorted { extern bool ScenarioStarted; }
 extern bool UserInputLocked;
+#ifdef RA2_MODERN_BUILD
+char const * MissionININame = "MISSIONMD.INI";
+char const * BriefingKey = "Briefing";
+#else
 char * MissionININame = "MISSIONMD.INI";
 char * BriefingKey = "Briefing";
+#endif
 extern char Global_EmptyString[];
 wchar_t const * RestateText;
 

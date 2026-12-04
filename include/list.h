@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 #pragma once
 
+#ifdef RA2_MODERN_BUILD
+#include "bitfont.h"
+#endif
 #include "control.h"
 #include "dialog.h"
 #include "shapebtn.h"

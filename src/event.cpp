@@ -515,7 +515,11 @@ void EventClass::Execute(void)
 		case MEGAMISSION_F:
 		case MEGAMISSION:
 			techno = Data.MegaMission.Whom.As_Techno();
+#ifdef RA2_MODERN_BUILD
+			if (Data.MegaMission.IsPlanningEvent == 1) {
+#else
 			if (Data.MegaMission.IsPlanningEvent == true) {
+#endif
 				Planning_Execute(this);
 				break;
 			}

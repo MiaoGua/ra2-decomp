@@ -544,7 +544,11 @@ bool SessionClass::Log_To_File(FILE * out)
 		Session.Options.ScenarioIndex = 0;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	fprintf(out, "Scenario = %ls\n", Session.Scenarios[Session.Options.ScenarioIndex]->Description());
+#else
 	fprintf(out, "Scenario = %s\n", Session.Scenarios[Session.Options.ScenarioIndex]->Description());
+#endif
 	fprintf(out, "Handle = %s\n", Handle);
 
 	for (i = 0; i < NumPlayers; i++) {
@@ -1155,8 +1159,12 @@ void MultiMission::Set_Description(wchar_t const * description)
 		wcsncpy(ScenarioDescription, description, ARRAY_SIZE(ScenarioDescription));
 		ScenarioDescription[ARRAY_SIZE(ScenarioDescription) - 1] = L'\0';
 	} else {
+#ifdef RA2_MODERN_BUILD
+		wcscpy(ScenarioDescription, StringTable::LoadString("MSG:NoDescription", NULL, __FILE__, __LINE__));
+#else
 #line 2845 "D:\\ra2mdpost\\Session.CPP"
 		wcscpy(ScenarioDescription, StringTable::LoadString("MSG:NoDescription", NULL, __FILE__, __LINE__));
+#endif
 	}
 }
 

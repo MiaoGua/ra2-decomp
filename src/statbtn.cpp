@@ -123,7 +123,13 @@ void StaticButtonClass::Draw_Text(wchar_t const * text)
 			x += Width-1;
 		}
 
+#ifdef RA2_MODERN_BUILD
+		auto bounds = DSurface::Temp->Get_Rect();
+		auto text_pos = Point2D(x, Y);
+		Fancy_Text_Print_Wide(text, DSurface::Temp, &bounds, &text_pos, ColorSchemes[BASECLASS::Get_Color_Scheme()], TBLACK, PrintFlags);
+#else
 		Fancy_Text_Print_Wide(text, DSurface::Temp, &DSurface::Temp->Get_Rect(), &Point2D(x, Y), ColorSchemes[BASECLASS::Get_Color_Scheme()], TBLACK, PrintFlags);
+#endif
 	}
 }
 

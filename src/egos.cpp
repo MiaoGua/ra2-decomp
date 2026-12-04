@@ -185,8 +185,15 @@ void Show_Who_Was_Responsible (void)
 	creditsfile.Read (credits, creditsfile.Size());
 
 	GadgetClass::Set_Color_Scheme("Green");
+#ifdef RA2_MODERN_BUILD
+	auto bounds = LogicalSurface->Get_Rect();
+	auto text_pos = Point2D(0, 0);
+	Fancy_Text_Print_Wide(L" ", LogicalSurface, &bounds, &text_pos, Fetch_Scheme_By_Name("LightGold"),
+		0, TextPrintType(TPF_CENTER|TPF_METAL12|TPF_FULLSHADOW));
+#else
 	Fancy_Text_Print_Wide(L" ", LogicalSurface, &LogicalSurface->Get_Rect(), &Point2D(0, 0), Fetch_Scheme_By_Name("LightGold"),
 		0, TextPrintType(TPF_CENTER|TPF_METAL12|TPF_FULLSHADOW));
+#endif
 
 	int 				length = creditsfile.Size();
 	int 				line   = 0;

@@ -1590,13 +1590,21 @@ void SetStaticControlImage(HWND dialog, Surface *surface)
 // FUNCTION: GAMEMD 0x00603DB0
 LRESULT EnableCheckBoxExtendedArt(HWND window, bool value)
 {
+#ifdef RA2_MODERN_BUILD
+	return SendMessage(window, 0x4e5, 0, value);
+#else
 	return SendMessage(window, 0x4e5, 0, value & 0xff);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00603DD0
 LRESULT SetCheckBoxArtVariant(HWND window, bool value)
 {
+#ifdef RA2_MODERN_BUILD
+	return SendMessage(window, 0x4e6, 0, value);
+#else
 	return SendMessage(window, 0x4e6, 0, value & 0xff);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00603DF0
@@ -5383,7 +5391,11 @@ BOOL CALLBACK InitializeCtrl(HWND window, LPARAM lparam)
 }
 }
 
+#ifdef RA2_MODERN_BUILD
+extern time_t ODLastTooltipTime;
+#else
 extern int ODLastTooltipTime;
+#endif
 void __fastcall ODDrawBevelDarken(Rect const & rect, Surface & surface, int xpos, int ypos);
 namespace OwnerDraw {
 int __fastcall PrintTextFixedLength(unsigned color, BitFont * font, Rect const & rect, wchar_t const * text, int length, int x_alignment, int y_alignment, Surface * surface, int unknown);
@@ -10585,9 +10597,16 @@ void __fastcall DrawEditTextAndCaret(
 	int caret_x = -1;
 	int composition_length = 0;
 	int composing = 0;
+#ifdef RA2_MODERN_BUILD
+	wchar_t empty_text[] = L"";
+	if (text == 0) {
+		text = empty_text;
+	}
+#else
 	if (text == 0) {
 		text = L"";
 	}
+#endif
 	int text_length = wcslen(text);
 	if (caret < 0 || caret > text_length) {
 		caret = 0;
@@ -12886,7 +12905,11 @@ namespace OwnerDraw {
 	HWND ComboDropActiveParentHwnd;
 }
 int OwnerDraw_ControlClassesRegistered;
+#ifdef RA2_MODERN_BUILD
+time_t ODLastTooltipTime;
+#else
 int ODLastTooltipTime;
+#endif
 int OwnerDraw_EditCaretBlink;
 HWND OwnerDraw_OwnerComboHandle;
 int Game::PCXInitialized;

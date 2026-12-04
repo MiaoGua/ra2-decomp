@@ -283,7 +283,11 @@ long VQA_LoadFrame_Internal(VQAHandleP *vqap, long flags)
 		return(VQAERR_EOF);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	bool skip;
+#else
 	int skip;
+#endif
 
 	if ((curframe->Flags & VQAFRMF_LOADED) && !(curframe->Flags & VQAFRMF_11)) {
 		loader->WaitsOnDrawer++;
@@ -859,7 +863,11 @@ long Load_VQF(VQAHandleP *vqap, unsigned long frame_iffsize, char flags)
 	unsigned long bytes_loaded = 0;
 	VQADrawer     *drawer;
 	VQAConfig     *config;
+#ifdef RA2_MODERN_BUILD
+	bool skip;
+#else
 	int skip;
+#endif
 
 	curframe = vqap->Loader.CurFrame;
 	drawer = &(vqap->Drawer);

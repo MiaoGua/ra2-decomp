@@ -279,7 +279,11 @@ int __fastcall WDT_Theater_Choice_Menu(int side)
 {
 	char buffer[128];
 
+#ifdef RA2_MODERN_BUILD
+	snprintf(buffer, sizeof(buffer), "TheaterChoice%sMenu", WorldDominationTour::WDT_Faction_Name_Out_Of_Line(side)->get());
+#else
 	sprintf(buffer, "TheaterChoice%sMenu", *WorldDominationTour::WDT_Faction_Name_Out_Of_Line(side));
+#endif
 	GraphicMenu * gmenu = Do_Graphic_Menu("WDTChoiceMD.ini", buffer);
 	if (gmenu == NULL) {
 		return 0;

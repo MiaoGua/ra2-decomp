@@ -776,9 +776,24 @@ void RadarClass::Draw_Names(void)
 	ConvertClass * drawer = Get_Radar_Animation_Convert();
 	Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)Radar_AnimationShape, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
 
+#ifdef RA2_MODERN_BUILD
+	auto draw_label = [&](wchar_t const * text, int x, ColorScheme * scheme, TextPrintType flags) {
+		auto bounds = SidebarSurface->Get_Rect();
+		auto text_pos = Point2D(x, y);
+		Fancy_Text_Print_Wide(text, SidebarSurface, &bounds, &text_pos, scheme, 0, flags);
+	};
+#endif
 	y = RadOffX + 2;
+#ifdef RA2_MODERN_BUILD
+	draw_label(StringTable::LoadString("TXT_NAME_COLON", NULL, "D:\\ra2mdpost\\Radar.CPP", 1268), RadHeight, Fetch_Scheme_By_Name("Grey", 1), TextPrintType(0x19));
+#else
 	Fancy_Text_Print_Wide(StringTable::LoadString("TXT_NAME_COLON", NULL, "D:\\ra2mdpost\\Radar.CPP", 1268), SidebarSurface, &SidebarSurface->Get_Rect(), &(Point2D const &)Point2D(RadHeight, y), Fetch_Scheme_By_Name("Grey", 1), 0, TextPrintType(0x19));
+#endif
+#ifdef RA2_MODERN_BUILD
+	draw_label(StringTable::LoadString("TXT_KILLS_COLON", NULL, "D:\\ra2mdpost\\Radar.CPP", 1270), RadOffY + RadHeight - 2, Fetch_Scheme_By_Name("Grey", 1), TextPrintType(0x219));
+#else
 	Fancy_Text_Print_Wide(StringTable::LoadString("TXT_KILLS_COLON", NULL, "D:\\ra2mdpost\\Radar.CPP", 1270), SidebarSurface, &SidebarSurface->Get_Rect(), &(Point2D const &)Point2D(RadOffY + RadHeight - 2, y), Fetch_Scheme_By_Name("Grey", 1), 0, TextPrintType(0x219));
+#endif
 
 	y += 7;
 	SidebarSurface->Draw_Line(Point2D(RadHeight, y), Point2D(RadOffY + RadHeight - 1, y), SidebarDrawer->Convert_Pixel(14));
@@ -810,7 +825,11 @@ void RadarClass::Draw_Names(void)
 			txt[18] = '.';
 			txt[19] = 0;
 		}
+#ifdef RA2_MODERN_BUILD
+		draw_label(txt, RadHeight, color, TextPrintType(style));
+#else
 		Fancy_Text_Print_Wide(txt, SidebarSurface, &SidebarSurface->Get_Rect(), &(Point2D const &)Point2D(RadHeight, y), color, 0, TextPrintType(style));
+#endif
 
 		kills = 0;
 		for (h = 0; h < 20; h++) {
@@ -818,7 +837,11 @@ void RadarClass::Draw_Names(void)
 			kills += ptr->BuildingsKilled[h];
 		}
 		swprintf(txt, L"%2d", kills);
+#ifdef RA2_MODERN_BUILD
+		draw_label(txt, RadOffY + RadHeight - 2, color, TextPrintType(style | 0x200));
+#else
 		Fancy_Text_Print_Wide(txt, SidebarSurface, &SidebarSurface->Get_Rect(), &(Point2D const &)Point2D(RadOffY + RadHeight - 2, y), color, 0, TextPrintType(style | 0x200));
+#endif
 
 		y += 9;
 	}

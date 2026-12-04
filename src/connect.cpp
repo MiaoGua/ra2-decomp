@@ -181,8 +181,12 @@ int ConnectionClass::Receive_Packet (void * buf, int buflen)
 		}
 
 		if (!Queue->Queue_Receive (buf, buflen, NULL, 0)) {
+#ifdef RA2_MODERN_BUILD
+			DebugString("Error - unable to queue incoming packet. %s %s\n", __FILE__, __LINE__);
+#else
 #line 332 "D:\\ra2mdpost\\Connect.CPP"
 			DebugString("Error - unable to queue incoming packet. %s %s\n", __FILE__, __LINE__);
+#endif
 			MissedOverall++;
 			return(0);
 		}

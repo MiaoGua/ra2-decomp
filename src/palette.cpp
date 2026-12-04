@@ -98,7 +98,11 @@ int PaletteClass::Closest_Color(RGBClass const & rgb) const
 
 #include "filesystem.h"
 
+#ifdef RA2_MODERN_BUILD
+extern char const * Data_PaletteFileExtension;
+#else
 extern char * Data_PaletteFileExtension;
+#endif
 
 class SchemeNode
 {
@@ -609,7 +613,12 @@ template class DynamicVectorClass<HashObject<HashString, SchemeNode *> >;
 // ??0?$VectorClass@U?$HashObject@VHashString@@PAVSchemeNode@@@@@@QAE@HPBU?$HashObject@VHashString@@PAVSchemeNode@@@@@Z
 template class VectorClass<HashObject<HashString, SchemeNode *> >;
 
+#ifdef RA2_MODERN_BUILD
+char const * Palette_TheaterFileExtensions[] = { "SNO", "TEM" };
+char const * Data_PaletteFileExtension = "PAL";
+#else
 char * Palette_TheaterFileExtensions[] = { "SNO", "TEM" };
 char * Data_PaletteFileExtension = "PAL";
+#endif
 
 SchemeLibrary * Data_PaletteSchemeLibrary;

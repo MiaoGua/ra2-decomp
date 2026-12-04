@@ -642,8 +642,12 @@ bool NullModemClass::Detect_Modem( SerialSettingsType *settings, bool reconnect 
 
 	if (SerialPort->Enter_Failsafe_Mode()) {
 
+#ifdef RA2_MODERN_BUILD
+		HWND dialog = OwnerDraw::Custom_Message_Box( StringTable::LoadString("TXT_INITIALIZING_MODEM", NULL, __FILE__, __LINE__) );
+#else
 #line 1134 "D:\\ra2mdpost\\NullMgr.CPP"
 		HWND dialog = OwnerDraw::Custom_Message_Box( StringTable::LoadString("TXT_INITIALIZING_MODEM", NULL, __FILE__, __LINE__) );
+#endif
 
 		if (dialog != NULL) {
 
@@ -689,8 +693,12 @@ bool NullModemClass::Detect_Modem( SerialSettingsType *settings, bool reconnect 
 					DebugString("Command response was %s\n", _send_resp[status]);
 
 					if (status < MODEM_CMD_OK) {
+#ifdef RA2_MODERN_BUILD
+						if (WWMessageBox().Process(StringTable::LoadString("TXT_ERROR_NO_INIT", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#else
 #line 1215 "D:\\ra2mdpost\\NullMgr.CPP"
 						if (WWMessageBox().Process(StringTable::LoadString("TXT_ERROR_NO_INIT", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#endif
 							delete istr;
 							UI::EndDialog(dialog);
 							SerialPort->Leave_Failsafe_Mode();
@@ -716,8 +724,12 @@ bool NullModemClass::Detect_Modem( SerialSettingsType *settings, bool reconnect 
 					DebugString("Command response was %s\n", _send_resp[status]);
 
 					if (status != MODEM_CMD_OK && status != MODEM_CMD_0) {
+#ifdef RA2_MODERN_BUILD
+						if (WWMessageBox().Process(StringTable::LoadString("TXT_NO_FLOW_CONTROL_RESPONSE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#else
 #line 1247 "D:\\ra2mdpost\\NullMgr.CPP"
 						if (WWMessageBox().Process(StringTable::LoadString("TXT_NO_FLOW_CONTROL_RESPONSE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#endif
 							UI::EndDialog(dialog);
 							SerialPort->Leave_Failsafe_Mode();
 							return( false );
@@ -734,8 +746,12 @@ bool NullModemClass::Detect_Modem( SerialSettingsType *settings, bool reconnect 
 						DebugString("Command response was %s\n", _send_resp[status]);
 
 						if (status != MODEM_CMD_OK && status != MODEM_CMD_0) {
+#ifdef RA2_MODERN_BUILD
+							if (WWMessageBox().Process(StringTable::LoadString("TXT_NO_COMP_ENABLE_RESPONSE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#else
 #line 1266 "D:\\ra2mdpost\\NullMgr.CPP"
 							if (WWMessageBox().Process(StringTable::LoadString("TXT_NO_COMP_ENABLE_RESPONSE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#endif
 								UI::EndDialog(dialog);
 								SerialPort->Leave_Failsafe_Mode();
 								return( false );
@@ -751,8 +767,12 @@ bool NullModemClass::Detect_Modem( SerialSettingsType *settings, bool reconnect 
 						DebugString("Command response was %s\n", _send_resp[status]);
 
 						if (status != MODEM_CMD_OK && status != MODEM_CMD_0) {
+#ifdef RA2_MODERN_BUILD
+							if (WWMessageBox().Process(StringTable::LoadString("TXT_NO_COMP_DISABLE_RESPONSE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#else
 #line 1281 "D:\\ra2mdpost\\NullMgr.CPP"
 							if (WWMessageBox().Process(StringTable::LoadString("TXT_NO_COMP_DISABLE_RESPONSE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#endif
 								UI::EndDialog(dialog);
 								SerialPort->Leave_Failsafe_Mode();
 								return( false );
@@ -770,8 +790,12 @@ bool NullModemClass::Detect_Modem( SerialSettingsType *settings, bool reconnect 
 						DebugString("Command response was %s\n", _send_resp[status]);
 
 						if (status != MODEM_CMD_OK && status != MODEM_CMD_0) {
+#ifdef RA2_MODERN_BUILD
+							if (WWMessageBox().Process(StringTable::LoadString("TXT_NO_EC_ENABLE_RESPONSE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#else
 #line 1301 "D:\\ra2mdpost\\NullMgr.CPP"
 							if (WWMessageBox().Process(StringTable::LoadString("TXT_NO_EC_ENABLE_RESPONSE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#endif
 								UI::EndDialog(dialog);
 								SerialPort->Leave_Failsafe_Mode();
 								return( false );
@@ -786,8 +810,12 @@ bool NullModemClass::Detect_Modem( SerialSettingsType *settings, bool reconnect 
 						DebugString("Command response was %s\n", _send_resp[status]);
 
 						if (status != MODEM_CMD_OK && status != MODEM_CMD_0) {
+#ifdef RA2_MODERN_BUILD
+							if (WWMessageBox().Process(StringTable::LoadString("TXT_NO_EC_DISABLE_RESPONSE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#else
 #line 1316 "D:\\ra2mdpost\\NullMgr.CPP"
 							if (WWMessageBox().Process(StringTable::LoadString("TXT_NO_EC_DISABLE_RESPONSE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#endif
 								UI::EndDialog(dialog);
 								SerialPort->Leave_Failsafe_Mode();
 								return( false );
@@ -802,8 +830,12 @@ bool NullModemClass::Detect_Modem( SerialSettingsType *settings, bool reconnect 
 			DebugString("Command response was %s\n", _send_resp[status]);
 
 			if (status != MODEM_CMD_OK) {
+#ifdef RA2_MODERN_BUILD
+				if (WWMessageBox().Process(StringTable::LoadString("TXT_ERROR_NO_DISABLE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#else
 #line 1334 "D:\\ra2mdpost\\NullMgr.CPP"
 				if (WWMessageBox().Process(StringTable::LoadString("TXT_ERROR_NO_DISABLE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_IGNORE", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), NULL)) {
+#endif
 					UI::EndDialog(dialog);
 					SerialPort->Leave_Failsafe_Mode();
 					return( false );
@@ -812,8 +844,12 @@ bool NullModemClass::Detect_Modem( SerialSettingsType *settings, bool reconnect 
 			}
 
 			if (error_count >= 3) {
+#ifdef RA2_MODERN_BUILD
+				WWMessageBox().Process(StringTable::LoadString("TXT_ERROR_TOO_MANY", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_OK", NULL, __FILE__, __LINE__), NULL, NULL);
+#else
 #line 1347 "D:\\ra2mdpost\\NullMgr.CPP"
 				WWMessageBox().Process(StringTable::LoadString("TXT_ERROR_TOO_MANY", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_OK", NULL, __FILE__, __LINE__), NULL, NULL);
+#endif
 				UI::EndDialog(dialog);
 				SerialPort->Leave_Failsafe_Mode();
 				return(false);
@@ -849,15 +885,27 @@ DialStatusType NullModemClass::Dial_Modem(char * string, DialMethodType method, 
 	DebugString("Dial_Modem\n");
 
 	if (reconnect == true) {
+#ifdef RA2_MODERN_BUILD
+		text_buffer = StringTable::LoadString("TXT_MODEM_CONNERR_REDIALING", NULL, __FILE__, __LINE__);
+#else
 #line 1409 "D:\\ra2mdpost\\NullMgr.CPP"
 		text_buffer = StringTable::LoadString("TXT_MODEM_CONNERR_REDIALING", NULL, __FILE__, __LINE__);
+#endif
 	} else {
+#ifdef RA2_MODERN_BUILD
+		text_buffer = StringTable::LoadString("TXT_DIALING", NULL, __FILE__, __LINE__);
+#else
 #line 1411 "D:\\ra2mdpost\\NullMgr.CPP"
 		text_buffer = StringTable::LoadString("TXT_DIALING", NULL, __FILE__, __LINE__);
+#endif
 	}
 	ModemDialogIsOpen = false;
+#ifdef RA2_MODERN_BUILD
+	HWND dialog = OwnerDraw::Custom_Message_Box(text_buffer, StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), &ModemDialogIsOpen);
+#else
 #line 1415 "D:\\ra2mdpost\\NullMgr.CPP"
 	HWND dialog = OwnerDraw::Custom_Message_Box(text_buffer, StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), &ModemDialogIsOpen);
+#endif
 
 	if (dialog) {
 		OwnerDraw::Display_Dialog(dialog);
@@ -968,19 +1016,31 @@ DialStatusType NullModemClass::Answer_Modem( bool reconnect )
 	dialstatus = DIAL_ERROR;
 
 	if (reconnect == true) {
+#ifdef RA2_MODERN_BUILD
+		text_buffer = StringTable::LoadString("TXT_MODEM_CONNERR_WAITING", NULL, __FILE__, __LINE__);
+#else
 #line 1580 "D:\\ra2mdpost\\NullMgr.CPP"
 		text_buffer = StringTable::LoadString("TXT_MODEM_CONNERR_WAITING", NULL, __FILE__, __LINE__);
+#endif
 	} else {
+#ifdef RA2_MODERN_BUILD
+		text_buffer = StringTable::LoadString("TXT_WAITING_FOR_CALL", NULL, __FILE__, __LINE__);
+#else
 #line 1582 "D:\\ra2mdpost\\NullMgr.CPP"
 		text_buffer = StringTable::LoadString("TXT_WAITING_FOR_CALL", NULL, __FILE__, __LINE__);
+#endif
 	}
 
 	DebugString("Waiting for ring\n");
 
 	process = true;
 	ModemDialogIsOpen = false;
+#ifdef RA2_MODERN_BUILD
+	HWND dialog = OwnerDraw::Custom_Message_Box(text_buffer, StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), &ModemDialogIsOpen);
+#else
 #line 1589 "D:\\ra2mdpost\\NullMgr.CPP"
 	HWND dialog = OwnerDraw::Custom_Message_Box(text_buffer, StringTable::LoadString("TXT_CANCEL", NULL, __FILE__, __LINE__), &ModemDialogIsOpen);
+#endif
 	if (dialog) {
 
 		OwnerDraw::Display_Dialog(dialog);
@@ -1025,8 +1085,12 @@ DialStatusType NullModemClass::Answer_Modem( bool reconnect )
 			if (process) {
 				if ( strncmp( comm_buffer, "RING", 4 ) == 0 ) {
 					DebugString("RING\n");
+#ifdef RA2_MODERN_BUILD
+					OwnerDraw::Set_Custom_Message_Box_Text(dialog, StringTable::LoadString("TXT_ANSWERING", NULL, __FILE__, __LINE__));
+#else
 #line 1647 "D:\\ra2mdpost\\NullMgr.CPP"
 					OwnerDraw::Set_Custom_Message_Box_Text(dialog, StringTable::LoadString("TXT_ANSWERING", NULL, __FILE__, __LINE__));
+#endif
 					DebugString("Answering with ATA\n");
 					SerialPort->Write_To_Serial_Port ((unsigned char*)"ATA\r", strlen("ATA\r"));
 
@@ -1049,8 +1113,12 @@ DialStatusType NullModemClass::Answer_Modem( bool reconnect )
 				} else if ( strncmp( comm_buffer, "ERRO", 4 ) == 0 ) {
 					dialstatus = DIAL_ERROR;
 					DebugString("Result is %s\n", comm_buffer);
+#ifdef RA2_MODERN_BUILD
+					WWMessageBox().Process(StringTable::LoadString("TXT_ERROR_ERROR", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_OK", NULL, __FILE__, __LINE__), NULL, NULL);
+#else
 #line 1671 "D:\\ra2mdpost\\NullMgr.CPP"
 					WWMessageBox().Process(StringTable::LoadString("TXT_ERROR_ERROR", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_OK", NULL, __FILE__, __LINE__), NULL, NULL);
+#endif
 					process = false;
 				}
 			}
@@ -1066,8 +1134,12 @@ DialStatusType NullModemClass::Answer_Modem( bool reconnect )
 						if (strlen(comm_buffer)) {
 							DebugString("Answer result is %s\n", comm_buffer);
 						}
+#ifdef RA2_MODERN_BUILD
+						WWMessageBox().Process(StringTable::LoadString("TXT_ERROR_TIMEOUT", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_OK", NULL, __FILE__, __LINE__), NULL, NULL);
+#else
 #line 1687 "D:\\ra2mdpost\\NullMgr.CPP"
 						WWMessageBox().Process(StringTable::LoadString("TXT_ERROR_TIMEOUT", NULL, __FILE__, __LINE__), StringTable::LoadString("TXT_OK", NULL, __FILE__, __LINE__), NULL, NULL);
+#endif
 						DebugString("Not connected\n");
 						dialstatus = DIAL_TIMEOUT;
 					}

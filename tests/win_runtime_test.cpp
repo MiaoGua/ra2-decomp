@@ -13,6 +13,7 @@
 #include "globals.h"
 #include "milsectmr.h"
 #include "movies.h"
+#include "modern_atl/atlcom.h"
 #include "mstimer.h"
 #include "swizzle.h"
 #include "volinfo.h"
@@ -448,6 +449,55 @@ bool Test_Audio_Streamer_Lifecycle(void)
 	return true;
 }
 
+class ComMapProbe : public ATL::CComObjectRoot, public ISupportErrorInfo, public IPersist {
+public:
+	BEGIN_COM_MAP(ComMapProbe)
+		COM_INTERFACE_ENTRY(IPersist)
+		COM_INTERFACE_ENTRY(ISupportErrorInfo)
+	END_COM_MAP()
+
+	STDMETHOD(GetClassID)(CLSID *) override { return E_NOTIMPL; }
+	STDMETHOD(InterfaceSupportsErrorInfo)(REFIID) override { return S_FALSE; }
+
+	inline static int destructions = 0;
+	~ComMapProbe() { ++destructions; }
+};
+
+bool Test_Com_Map_Identity_And_Lifetime(void)
+{
+	std::printf("[TEST 8] COM map identity and reference ownership...\n");
+	using Object = ATL::CComObject<ComMapProbe>;
+	LONG initial_locks = _Module.m_nLockCnt;
+	int initial_destructions = ComMapProbe::destructions;
+	Object * object = nullptr;
+	TEST_CHECK(Object::CreateInstance(&object) == S_OK && object, "CreateInstance failed");
+	TEST_CHECK(_Module.m_nLockCnt == initial_locks + 1, "New object must lock the module");
+
+	IPersist * first = object;
+	ISupportErrorInfo * second = object;
+	IUnknown * identity = object->GetUnknown();
+	TEST_CHECK(ComMapProbe::destructions == initial_destructions && identity == first,
+		"GetUnknown must borrow the first mapped interface");
+	TEST_CHECK(identity->AddRef() == 1, "GetUnknown must leave the initial reference count at zero");
+
+	void * result = nullptr;
+	TEST_CHECK(identity->QueryInterface(IID_ISupportErrorInfo, &result) == S_OK && result == second,
+		"QueryInterface must adjust the pointer to the second interface");
+	TEST_CHECK(second->QueryInterface(IID_IUnknown, &result) == S_OK && result == identity,
+		"IUnknown identity must match through both interfaces");
+	TEST_CHECK(identity->QueryInterface(IID_IStream, &result) == E_NOINTERFACE && result == nullptr,
+		"Unsupported interface must clear the output");
+	TEST_CHECK(second->QueryInterface(IID_IPersist, nullptr) == E_POINTER, "Null output must return E_POINTER");
+
+	TEST_CHECK(identity->Release() == 2, "IUnknown query must own one reference");
+	TEST_CHECK(second->Release() == 1, "Second interface must share the reference count");
+	TEST_CHECK(identity->Release() == 0 && ComMapProbe::destructions == initial_destructions + 1,
+		"Final release must destroy the object");
+	TEST_CHECK(_Module.m_nLockCnt == initial_locks, "Destroying the object must release its module lock");
+	std::printf("  PASS\n");
+	return true;
+}
+
 }
 
 int main(void)
@@ -460,6 +510,7 @@ int main(void)
 	ok = Test_CopyProtection_And_FPU() && ok;
 	ok = Test_LAA_HighBit_Pointer_Safety() && ok;
 	ok = Test_Audio_Streamer_Lifecycle() && ok;
+	ok = Test_Com_Map_Identity_And_Lifetime() && ok;
 
 	if (!ok) {
 		std::fprintf(stderr, "\nWIN RUNTIME TEST SUITE FAILED.\n");

@@ -150,11 +150,23 @@ void EditClass::Draw_Text(wchar_t const * text)
 		flags = (TextPrintType)0;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	auto bounds = DSurface::Temp->Get_Rect();
+	auto text_pos = Point2D(X+1, Y+1);
+	Conquer_Clip_Text_Print_Wide(text, DSurface::Temp, &bounds, &text_pos, ColorSchemes[Color], TBLACK, (TextPrintType)(TextFlags | flags), Width-2, 0);
+#else
 	Conquer_Clip_Text_Print_Wide(text, DSurface::Temp, &DSurface::Temp->Get_Rect(), &Point2D(X+1, Y+1), ColorSchemes[Color], TBLACK, (TextPrintType)(TextFlags | flags), Width-2, 0);
+#endif
 	BitFont * font = Font_From_TPF(TextFlags);
 	if (Has_Focus() && wcslen(text) < (unsigned)MaxLength &&
 		(font->String_Pixel_Width(text, 0) + font->String_Pixel_Width(L"_", 0) < Width-2)) {
+#ifdef RA2_MODERN_BUILD
+		auto cursor_bounds = DSurface::Temp->Get_Rect();
+		auto cursor_pos = Point2D(X+1+font->String_Pixel_Width(text, 0), Y+1);
+		Conquer_Clip_Text_Print_Wide(L"_", DSurface::Temp, &cursor_bounds, &cursor_pos, ColorSchemes[Color], TBLACK, (TextPrintType)(TextFlags | flags), -1, 0);
+#else
 		Conquer_Clip_Text_Print_Wide(L"_", DSurface::Temp, &DSurface::Temp->Get_Rect(), &Point2D(X+1+font->String_Pixel_Width(text, 0), Y+1), ColorSchemes[Color], TBLACK, (TextPrintType)(TextFlags | flags), -1, 0);
+#endif
 	}
 }
 

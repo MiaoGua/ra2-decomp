@@ -1452,7 +1452,11 @@ BOOL CALLBACK Reconnect_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LP
 // FUNCTION: GAMEMD 0x0064B240
 void __fastcall Kick_Player_Now(ConnManClass *net, int kickee, FrameSyncStruct * their, bool error)
 {
+#ifdef RA2_MODERN_BUILD
+	static time_t last_kick_time;
+#else
 	static int last_kick_time;
+#endif
 	bool spamkick = false;
 	if (time(NULL) - last_kick_time >= 60) {
 		last_kick_time = time(NULL);
@@ -1726,10 +1730,16 @@ int __fastcall Execute_DoList(int max_houses, HousesType base_house, ConnManClas
 							hptr->IQ = Rule->MaxIQ;
 							HouseClass::Computer_Paranoid();
 							hptr->IniName = TStringID<HOUSE_NAME_MAX>("Computer");
+#ifdef RA2_MODERN_BUILD
+							wcsncpy(hptr->UIName, StringTable::LoadString("TXT_COMPUTER", NULL, __FILE__, __LINE__), 21);
+							hptr->UIName[20] = 0;
+							DebugString("Removing a player %s:%d\n", __FILE__, __LINE__);
+#else
 #line 5672 "D:\\ra2mdpost\\Queue.CPP"
 							wcsncpy(hptr->UIName, StringTable::LoadString("TXT_COMPUTER", NULL, "D:\\ra2mdpost\\Queue.CPP", __LINE__), 21);
 							hptr->UIName[20] = 0;
 							DebugString("Removing a player %s:%d\n", __FILE__, __LINE__);
+#endif
 							Session.NumPlayers--;
 						}
 					}
@@ -2183,7 +2193,11 @@ void __fastcall Print_CRCs(EventClass *ev)
 
 				fprintf(fp, "COORD:%d,%d  Facing:%d  Mission:%d  Type:%d(%s)  TarCom:%s(%d,%d)  Speed:%d  NavCom:%s(%d,%d)\n",
 					infp->Center_Coord().X, infp->Center_Coord().Y, (int)infp->PrimaryFacing.Current().As_Dir256(), infp->Get_Mission(),
+#ifdef RA2_MODERN_BUILD
+					infp->Class->HeapID, infp->Class->Name(), tarcom_name, tarcom_x, tarcom_y, int(infp->Speed * (static_cast<int>(MPH_LIGHT_SPEED) + 1.0)), navcom_name, navcom_x, navcom_y);
+#else
 					infp->Class->HeapID, infp->Class->Name(), tarcom_name, tarcom_x, tarcom_y, int(infp->Speed * (MPH_LIGHT_SPEED + 1.0)), navcom_name, navcom_x, navcom_y);
+#endif
 			}
 		}
 		Printf(mono, "%s Infantry:%x\n", housep->Class->Name(), Queue_GameCRCResult);
@@ -2390,11 +2404,20 @@ void __fastcall Print_CRCs(EventClass *ev)
 
 	CRCEngine *crc = new CRCEngine;
 
+#ifdef RA2_MODERN_BUILD
+	auto CRC_OBJECTS = [&](auto const & objects) {
+		for (int index = 0; index < objects.Count(); index++) {
+			objects[index]->Compute_CRC(*crc);
+			fprintf(fp, "%05d      %08x\n", index, static_cast<unsigned>((*crc)()));
+		}
+	};
+#else
 	#define CRC_OBJECTS(_vector_) \
 	for (j = 0; j < _vector_.Count(); j++) { \
 		_vector_[j]->Compute_CRC(*crc); \
 		fprintf(fp, "%05d      %08x\n", j, *crc); \
 	}
+#endif
 	fprintf(fp, "\n\n*************** House Type CRCs**************\n\n");
 	fprintf(fp, "Index     CRC\n");
 	fprintf(fp, "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n");
@@ -2472,7 +2495,11 @@ void __fastcall Print_CRCs(EventClass *ev)
 		AnimClass *anim = Anims[j];
 		if (anim->Fetch_ID() != -2) {
 			anim->Compute_CRC(*crc);
+#ifdef RA2_MODERN_BUILD
+			fprintf(fp, "%05d      %08x\n", j, static_cast<unsigned>((*crc)()));
+#else
 			fprintf(fp, "%05d      %08x\n", j, *crc);
+#endif
 		}
 	}
 

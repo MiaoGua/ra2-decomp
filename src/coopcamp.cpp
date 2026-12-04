@@ -814,8 +814,12 @@ void CoopCampSource_0049E4F0::Load_Campaigns(void)
 				Ini.Get_String("Campaigns", name, NULL, section, 0x80);
 				int maps = Ini.Get_Int(section, "NumberOfCampaignMaps", 0);
 				if (Ini.Get_String(section, "CampaignName", NULL, Coop_CampaignSectionIniTextBuffer, 0x80)) {
+#ifdef RA2_MODERN_BUILD
+					wchar_t const * title = StringTable::LoadString(Coop_CampaignSectionIniTextBuffer, NULL, __FILE__, __LINE__);
+#else
 #line 1048 "D:\\ra2mdpost\\coopcamp.cpp"
 					wchar_t const * title = StringTable::LoadString(Coop_CampaignSectionIniTextBuffer, NULL, __FILE__, __LINE__);
+#endif
 					Entries[i].Title = new wchar_t[0x81];
 					if (Entries[i].Title) {
 						wcscpy(Entries[i].Title, title);

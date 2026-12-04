@@ -15,7 +15,9 @@
 extern unsigned short primeTable[3511];
 
 #define UPPER_MOST_BIT 0x80000000L
+#ifndef RA2_MODERN_BUILD
 #define ARRAY_SIZE(a)	(sizeof(a)/sizeof(a[0]))
+#endif
 #define	SEMI_UPPER_MOST_BIT 0x8000
 #define	SEMI_MASK ((unsigned short)~0)
 #define	MIN(a, b) (((a) < (b)) ? (a) : (b))

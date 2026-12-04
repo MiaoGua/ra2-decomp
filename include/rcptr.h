@@ -42,7 +42,11 @@ class rc_ptr : public rc_ptr_base
 		T * operator->(void) const
 		{
 			// Empty handles are valid; a pointee must have an owning reference.
+#ifdef RA2_MODERN_BUILD
+			if (Get() != nullptr) {
+#else
 			if (Get() != NULL) {
+#endif
 				assert(Ptr->RefCount > 0);
 			}
 			return((T *)Ptr);

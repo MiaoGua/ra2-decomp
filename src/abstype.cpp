@@ -71,8 +71,12 @@ AbstractTypeClass::AbstractTypeClass(NoInitClass const & x) :
 	GivenName(x)
 {
 	if (*UINameLabel) {
+#ifdef RA2_MODERN_BUILD
+		UIName = StringTable::LoadString(UINameLabel, NULL, __FILE__, __LINE__);
+#else
 #line 127 "D:\\ra2mdpost\\AbsType.cpp"
 		UIName = StringTable::LoadString(UINameLabel, NULL, __FILE__, __LINE__);
+#endif
 	} else {
 		UIName = NoUIName_00887734;
 	}
@@ -102,8 +106,12 @@ bool AbstractTypeClass::Read_INI(CCINIClass & ini)
 		ini.Get_String(IniName, "UIName", UINameLabel, buffer, UINameLabel.Size());
 		UINameLabel = TStringID<31>(buffer);
 		if (UINameLabel[0]) {
+#ifdef RA2_MODERN_BUILD
+			UIName = StringTable::LoadString(UINameLabel, NULL, __FILE__, __LINE__);
+#else
 #line 215 "D:\\ra2mdpost\\AbsType.cpp"
 			UIName = StringTable::LoadString(UINameLabel, NULL, __FILE__, __LINE__);
+#endif
 		} else {
 			UIName = NoUIName_00887734;
 		}

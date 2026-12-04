@@ -338,6 +338,38 @@ int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wpa
 }
 
 #include "srfcache.h"
+#ifdef RA2_MODERN_BUILD
+extern char const * MPScore_AlliedHeader1BarFilename;
+extern char const * MPScore_AlliedHeader2BarFilename;
+extern char const * MPScore_AlliedPlayerRow1BarFilename;
+extern char const * MPScore_AlliedPlayerRow2BarFilename;
+extern char const * MPScore_AlliedPlayerRow3BarFilename;
+extern char const * MPScore_AlliedPlayerRow4BarFilename;
+extern char const * MPScore_AlliedPlayerRow5BarFilename;
+extern char const * MPScore_AlliedPlayerRow6BarFilename;
+extern char const * MPScore_AlliedPlayerRow7BarFilename;
+extern char const * MPScore_AlliedPlayerRow8BarFilename;
+extern char const * MPScore_SovietHeader1BarFilename;
+extern char const * MPScore_SovietHeader2BarFilename;
+extern char const * MPScore_SovietPlayerRow1BarFilename;
+extern char const * MPScore_SovietPlayerRow2BarFilename;
+extern char const * MPScore_SovietPlayerRow3BarFilename;
+extern char const * MPScore_SovietPlayerRow4BarFilename;
+extern char const * MPScore_SovietPlayerRow5BarFilename;
+extern char const * MPScore_SovietPlayerRow6BarFilename;
+extern char const * MPScore_SovietPlayerRow7BarFilename;
+extern char const * MPScore_SovietPlayerRow8BarFilename;
+extern char const * MPScore_YuriHeader1BarFilename;
+extern char const * MPScore_YuriHeader2BarFilename;
+extern char const * MPScore_YuriPlayerRow1BarFilename;
+extern char const * MPScore_YuriPlayerRow2BarFilename;
+extern char const * MPScore_YuriPlayerRow3BarFilename;
+extern char const * MPScore_YuriPlayerRow4BarFilename;
+extern char const * MPScore_YuriPlayerRow5BarFilename;
+extern char const * MPScore_YuriPlayerRow6BarFilename;
+extern char const * MPScore_YuriPlayerRow7BarFilename;
+extern char const * MPScore_YuriPlayerRow8BarFilename;
+#else
 extern char * MPScore_AlliedHeader1BarFilename;
 extern char * MPScore_AlliedHeader2BarFilename;
 extern char * MPScore_AlliedPlayerRow1BarFilename;
@@ -368,6 +400,7 @@ extern char * MPScore_YuriPlayerRow5BarFilename;
 extern char * MPScore_YuriPlayerRow6BarFilename;
 extern char * MPScore_YuriPlayerRow7BarFilename;
 extern char * MPScore_YuriPlayerRow8BarFilename;
+#endif
 
 // FUNCTION: GAMEMD 0x005CA110
 Surface * __fastcall Get_Score_Artwork(int index)

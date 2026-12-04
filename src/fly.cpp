@@ -1161,7 +1161,11 @@ void FlyLocomotionClass::Tumble(void)
 // FUNCTION: GAMEMD 0x004CFE20
 int STDMETHODCALLTYPE FlyLocomotionClass::Apparent_Speed(void)
 {
+#ifdef RA2_MODERN_BUILD
+	return(static_cast<double>(LinkedTo->TClass->MaxSpeed) * CurrentSpeed);
+#else
 	return(LinkedTo->TClass->MaxSpeed * CurrentSpeed);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004CFE50

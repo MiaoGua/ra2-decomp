@@ -58,7 +58,7 @@ check_email() {  # $1: whose address, $2: the address
 added_lines() { grep '^+' | grep -v '^+++' | cut -c2- || true; }
 
 check_staged() {
-  local ident
+  local ident signature
   ident=$(git var GIT_AUTHOR_IDENT); ident=${ident#*<}; check_email author "${ident%%>*}"
   ident=$(git var GIT_COMMITTER_IDENT); ident=${ident#*<}; check_email committer "${ident%%>*}"
 
@@ -66,7 +66,9 @@ check_staged() {
     if grep -qiE "$blocked_name_pattern" <<<"$path"; then
       report "$path: file name looks like a secret"
     fi
-    if [ "$(git cat-file -p ":$path" | head -c 2)" = MZ ]; then
+    if ! signature=$(git cat-file -p ":$path" | { head -c 2; cat >/dev/null; }); then
+      report "$path: could not read staged content"
+    elif [ "$signature" = MZ ]; then
       report "$path: Windows executable (game files and compilers are never committed)"
     fi
   done < <(git diff --cached --name-only --diff-filter=ACMR -z)

@@ -1019,11 +1019,13 @@ boolean STDMETHODCALLTYPE HoverLocomotionClass::Is_Moving_Here(CoordStruct to)
 
 // TEMPLATE: GAMEMD 0x00517310
 // ??8?$TPoint2D@H@@QBE_NABV0@@Z
+#ifndef RA2_MODERN_BUILD
 template<class T>
 bool TPoint2D<T>::operator == (TPoint2D<T> const & rvalue) const
 {
 	return(X==rvalue.X && Y==rvalue.Y);
 }
+#endif
 
 template class TPoint2D<int>;
 

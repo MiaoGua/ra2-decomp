@@ -3,6 +3,9 @@
 // Copyright 2025 Electronic Arts Inc.; 2026 OpenTS contributors
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
+#ifdef RA2_MODERN_BUILD
+#undef DIRECTDRAW_VERSION
+#endif
 #define DIRECTDRAW_VERSION 0x0300
 #include "always.h"
 #include <d3d.h>
@@ -479,7 +482,11 @@ bool HashString::operator != (HashString const & that)
 // FUNCTION: GAMEMD 0x004F4D80
 bool operator==(HashString const & a, HashString const & b)
 {
+#ifdef RA2_MODERN_BUILD
+	return strcmp(a.Str, b.Str) == 0;
+#else
 	return a == b;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004F4D90

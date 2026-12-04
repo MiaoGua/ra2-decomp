@@ -2,17 +2,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright 2026 ra2-decomp contributors
 """Generate standalone build inputs for modern MSVC/CMake builds:
-1. Staged header overlay in include/ (include/ over reference/tibsun/code)
-2. Win32 icon/cursor art in resources/ (extracted from orig/gamemd.exe when present,
+1. Win32 icon/cursor art in resources/ (extracted from orig/gamemd.exe when present,
    or synthesized minimal valid .ico/.cur placeholders when absent)
-3. Optional de-duplicated archived MASM sources in asm/ (--with-asm)
-4. Optional binkw32.lib COFF import library (--with-bink-lib)
+2. Optional de-duplicated archived MASM sources in asm/ (--with-asm)
+3. Optional binkw32.lib COFF import library (--with-bink-lib)
 """
 
 from __future__ import annotations
 
 import argparse
-import csv
 import re
 import struct
 import sys
@@ -189,33 +187,10 @@ def prepare_asm(repo_root: Path, asm_dir: Path) -> None:
         write_if_changed(asm_dir / f"tibsun_{Path(rel).name}", stripped.encode("latin-1"))
 
 
-def sync_headers(repo_root: Path, stage_dir: Path) -> None:
-    """Overlay include/ on top of reference/tibsun/code into stage_dir in one fast Python pass."""
-    stage_dir.mkdir(parents=True, exist_ok=True)
-    exts = {".h", ".hh", ".hpp", ".inl", ".inc"}
-    sources: dict[str, Path] = {}
-    for root in (repo_root / "reference" / "tibsun" / "code", repo_root / "include"):
-        if root.is_dir():
-            for p in root.rglob("*"):
-                if p.is_file() and p.suffix.lower() in exts:
-                    sources[p.relative_to(root).as_posix()] = p
-
-    # Remove stale headers no longer in either source root.
-    for existing in list(stage_dir.rglob("*")):
-        if existing.is_file() and existing.suffix.lower() in exts:
-            rel = existing.relative_to(stage_dir).as_posix()
-            if rel not in sources:
-                existing.unlink()
-
-    for rel, src in sources.items():
-        write_if_changed(stage_dir / rel, src.read_bytes())
-
-
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo-root", type=Path, required=True)
     ap.add_argument("--gen-dir", type=Path, required=True)
-    ap.add_argument("--headers-only", action="store_true")
     ap.add_argument("--with-asm", action="store_true")
     ap.add_argument("--with-bink-lib", action="store_true")
     args = ap.parse_args()
@@ -223,10 +198,6 @@ def main() -> int:
     repo_root = args.repo_root.resolve()
     gen_dir = args.gen_dir.resolve()
     gen_dir.mkdir(parents=True, exist_ok=True)
-
-    sync_headers(repo_root, gen_dir / "include")
-    if args.headers_only:
-        return 0
 
     prepare_resources(repo_root, gen_dir / "resources")
     if args.with_bink_lib:

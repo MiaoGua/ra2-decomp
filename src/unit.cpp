@@ -228,7 +228,11 @@ void UnitClass::Tunnel_AI(void)
 		Get_Coord();
 
 		DirType direction = _Direction(this, LastTubeCoord);
+#ifdef RA2_MODERN_BUILD
+		int speed = (int)(static_cast<double>(Class->MaxSpeed) * 1.5);
+#else
 		int speed = (int)(Class->MaxSpeed * 1.5);
+#endif
 
 		int height_step;
 		{
@@ -4239,7 +4243,13 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 					&& Map[Destination_Coord()].Can_Burrow_Here()
 					&& Map[target->Center_Coord()].Can_Burrow_Here();
 				if (canburrow) {
+#ifdef RA2_MODERN_BUILD
+					auto target_cell = Get_Target_Cell();
+					auto center_cell = target->Center_Coord().As_Cell();
+					if (!AStarAttempt(&target_cell, &center_cell)) {
+#else
 					if (!AStarAttempt(&Get_Target_Cell(), &target->Center_Coord().As_Cell())) {
+#endif
 						doswap = true;
 					}
 				} else {
@@ -4318,7 +4328,12 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 			target = NULL;
 		} else {
 			if (Is_Target_Building(target) && GetNthLink(0) != target) {
+#ifdef RA2_MODERN_BUILD
+				auto building_cell = b->Get_Coord().As_Cell();
+				Cell nearby = Map.Nearby_Location(building_cell, SPEED_WHEEL, Map.Get_Cell_Zone(&building_cell, Class->MZone, false), Class->MZone, false, Point2D(1, 1), false, true, false, false);
+#else
 				Cell nearby = Map.Nearby_Location(b->Get_Coord().As_Cell(), SPEED_WHEEL, Map.Get_Cell_Zone(&b->Get_Coord().As_Cell(), Class->MZone, false), Class->MZone, false, Point2D(1, 1), false, true, false, false);
+#endif
 				if (nearby != CELL_NONE) {
 					target = &Map[nearby];
 				} else {
@@ -4541,11 +4556,13 @@ bool UnitClass::Should_Crush_It(TechnoClass const * it) const
 	return(true);
 }
 
+#ifndef RA2_MODERN_BUILD
 template<class T>
 bool TPoint2D<T>::operator == (TPoint2D<T> const & rvalue) const
 {
 	return(X==rvalue.X && Y==rvalue.Y);
 }
+#endif
 
 // FUNCTION: GAMEMD 0x00743A50
 void UnitClass::Scatter(Coord const & threat, bool forced, bool nokidding)
@@ -5317,11 +5334,18 @@ unsigned UnitClass::DisguiseAs(AbstractClass * target)
 				if (object->IsDisguised()) {
 					Disguise = object->GetDisguise(true);
 					DisguisedAsHouse = object->GetDisguiseHouse(true);
+#ifdef RA2_MODERN_BUILD
+					return TechnoClass::DisguiseAs(target);
+#else
 					TechnoClass::DisguiseAs(target);
+#endif
 				}
 				break;
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	return 0;
+#endif
 }
 #pragma warning(pop)
 

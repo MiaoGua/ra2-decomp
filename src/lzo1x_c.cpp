@@ -74,7 +74,11 @@ static int do_compress(const lzo_byte * in, lzo_uint  in_len,
 	lzo_byte *out, lzo_uint *out_len,
 	lzo_voidp wrkmem )
 {
+#ifdef RA2_MODERN_BUILD
+	const lzo_byte *ip;
+#else
 	register const lzo_byte *ip;
+#endif
 	lzo_uint dv;
 	lzo_byte *op;
 	const lzo_byte * const in_end = in + in_len;
@@ -92,7 +96,11 @@ static int do_compress(const lzo_byte * in, lzo_uint  in_len,
 	DVAL_NEXT(dv,ip);  UPDATE_D(dict,cycle,dv,ip); ip++;
 
 	for (;;) {
+#ifdef RA2_MODERN_BUILD
+		const lzo_byte *m_pos;
+#else
 		register const lzo_byte *m_pos;
+#endif
 		lzo_uint m_len;
 		lzo_ptrdiff_t m_off;
 		lzo_uint lit;
@@ -141,7 +149,11 @@ static int do_compress(const lzo_byte * in, lzo_uint  in_len,
 match:
 
 		if (lit > 0) {
+#ifdef RA2_MODERN_BUILD
+			lzo_uint t = lit;
+#else
 			register lzo_uint t = lit;
+#endif
 
 			if (t <= 3) {
 				assert(op - 2 > out);
@@ -150,7 +162,11 @@ match:
 				if (t <= 18) {
 					*op++ = LZO_BYTE(t - 3);
 				} else {
+#ifdef RA2_MODERN_BUILD
+					lzo_uint tt = t - 18;
+#else
 					register lzo_uint tt = t - 18;
+#endif
 
 					*op++ = 0;
 					while (tt > 255) {
@@ -245,7 +261,11 @@ m3_m4_offset:
 	}
 
 	if (in_end - ii > 0) {
+#ifdef RA2_MODERN_BUILD
+		lzo_uint t = in_end - ii;
+#else
 		register lzo_uint t = in_end - ii;
+#endif
 
 		if (op == out && t <= 238) {
 			*op++ = LZO_BYTE(17 + t);
@@ -256,7 +276,11 @@ m3_m4_offset:
 				if (t <= 18) {
 					*op++ = LZO_BYTE(t - 3);
 				} else {
+#ifdef RA2_MODERN_BUILD
+					lzo_uint tt = t - 18;
+#else
 					register lzo_uint tt = t - 18;
+#endif
 
 					*op++ = 0;
 					while (tt > 255) {

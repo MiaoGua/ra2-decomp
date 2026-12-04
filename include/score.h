@@ -58,7 +58,11 @@ class ScoreClass {
 		void Pulse_Bar_Graph(void);
 		void Print_Graph_Title(int,int);
 		void Print_Minutes(int time);
+#ifdef RA2_MODERN_BUILD
+		Rect Count_Up_Print(Surface * surf, wchar_t const *str, int percent, int max, int xpos, int ypos);
+#else
 		Rect Count_Up_Print(Surface * surf, wchar_t *str, int percent, int max, int xpos, int ypos);
+#endif
 		void Show_Credits(void);
 		void Do_Graph(int gdikilled, int nodkilled, int ypos);
 		void Do_Nod_Casualties_Graph(void);

@@ -2453,7 +2453,12 @@ not_engineer_building:
 				action = ACTION_CAPTURE;
 				if (object->Fetch_RTTI() == RTTI_BUILDING) {
 					Cell cell = object->Center_Coord().As_Cell();
+#ifdef RA2_MODERN_BUILD
+					auto target_cell = Get_Target_Cell();
+					int targzone = Map.Get_Cell_Zone(&target_cell, Class->MZone, IsOnBridge);
+#else
 					int targzone = Map.Get_Cell_Zone(&Get_Target_Cell(), Class->MZone, IsOnBridge);
+#endif
 					Cell const * list = ((BuildingClass const *)object)->Class->Occupy_List(false);
 					bool found = false;
 					while (*list != REFRESH_EOL && !found) {
@@ -2562,8 +2567,12 @@ deploy_fire:
 wchar_t const * InfantryClass::Full_Name(void) const
 {
 	if (IsTechnician) {
+#ifdef RA2_MODERN_BUILD
+		return(StringTable::LoadString("TXT_TECHNICIAN", NULL, __FILE__, __LINE__));
+#else
 #line 4636 "D:\\ra2mdpost\\Infantry.CPP"
 		return(StringTable::LoadString("TXT_TECHNICIAN", NULL, __FILE__, __LINE__));
+#endif
 	}
 
 	if (IsDisguised() && !House->Is_Ally(PlayerPtr)) {
@@ -3778,7 +3787,13 @@ unsigned InfantryClass::DisguiseAs(AbstractClass * target)
 			Disguise = (ObjectTypeClass *)object->Class_Of();
 			DisguisedAsHouse = object->Owner_HouseClass();
 		}
+#ifdef RA2_MODERN_BUILD
+		return 1;
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	return 0;
+#endif
 }
 
 #pragma warning(pop)

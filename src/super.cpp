@@ -522,26 +522,46 @@ wchar_t const * SuperClass::NameReadiness(void) const
 		if (Class->UseChargeDrain) {
 			switch (ChargeDrainState) {
 				case CHARGING:
+#ifdef RA2_MODERN_BUILD
+					return(StringTable::LoadString("TXT_CHARGING", NULL, __FILE__, __LINE__));
+#else
 #line 919 "D:\\ra2mdpost\\Super.CPP"
 					return(StringTable::LoadString("TXT_CHARGING", NULL, __FILE__, __LINE__));
+#endif
 				case READY:
+#ifdef RA2_MODERN_BUILD
+					return(StringTable::LoadString("TXT_READY", NULL, __FILE__, __LINE__));
+#else
 #line 922 "D:\\ra2mdpost\\Super.CPP"
 					return(StringTable::LoadString("TXT_READY", NULL, __FILE__, __LINE__));
+#endif
 				case FIRESTORM_ON:
+#ifdef RA2_MODERN_BUILD
+					return(StringTable::LoadString("TXT_FIRESTORM_ON", NULL, __FILE__, __LINE__));
+#else
 #line 925 "D:\\ra2mdpost\\Super.CPP"
 					return(StringTable::LoadString("TXT_FIRESTORM_ON", NULL, __FILE__, __LINE__));
+#endif
 				default:
 					return(NULL);
 			}
 		}
 		if (IsReady) {
+#ifdef RA2_MODERN_BUILD
+			return(StringTable::LoadString("TXT_READY", NULL, __FILE__, __LINE__));
+#else
 #line 944 "D:\\ra2mdpost\\Super.CPP"
 			return(StringTable::LoadString("TXT_READY", NULL, __FILE__, __LINE__));
+#endif
 		}
 		return(NULL);
 	}
+#ifdef RA2_MODERN_BUILD
+	return(StringTable::LoadString("TXT_HOLD", NULL, __FILE__, __LINE__));
+#else
 #line 950 "D:\\ra2mdpost\\Super.CPP"
 	return(StringTable::LoadString("TXT_HOLD", NULL, __FILE__, __LINE__));
+#endif
 }
 
 // FUNCTION: GAMEMD 0x006CC360

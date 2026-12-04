@@ -123,7 +123,13 @@ void MapPreviewClass::Blit_Preview(HWND window)
 				if (button != NULL) {
 					Draw_Shape(*AlternateSurface, *convert, button, 0, Point2D(x - 9, y - 6), AlternateSurface->Get_Rect(), (ShapeFlags_Type)0x400);
 				}
+#ifdef RA2_MODERN_BUILD
+				auto bounds = AlternateSurface->Get_Rect();
+				auto text_pos = Point2D(x - 2, y - 6);
+				Fancy_Text_Print_Wide(L"%d", AlternateSurface, &bounds, &text_pos, scheme, 8, TextPrintType(0x19), i + 1);
+#else
 				Fancy_Text_Print_Wide(L"%d", AlternateSurface, &AlternateSurface->Get_Rect(), &(Point2D const &)Point2D(x - 2, y - 6), scheme, 8, TextPrintType(0x19), i + 1);
+#endif
 			}
 		}
 	}

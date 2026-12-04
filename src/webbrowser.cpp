@@ -9,7 +9,11 @@
 #include <math.h>
 #include "dbgprint.h"
 #include "webbrowser.h"
+#ifdef RA2_MODERN_BUILD
+#include "modern_atl/atlbase.h"
+#else
 #include <atlbase.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>

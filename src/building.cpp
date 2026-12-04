@@ -1364,8 +1364,14 @@ bool BuildingClass::Mark(MarkType mark)
 										IsometricTileClass * iptr = (IsometricTileClass *)Class->ToTile->Create_One_Of(House);
 										iptr->Unlimbo(Coord(newcell));
 										if (House == PlayerPtr) {
+#ifdef RA2_MODERN_BUILD
+											auto reveal_coord = Coord(newcell);
+											Map.RevealArea2(&reveal_coord, 1, PlayerPtr, false, false, false, true, false);
+											Map.RevealArea2(&reveal_coord, 1, PlayerPtr, false, false, false, true, true);
+#else
 											Map.RevealArea2(&Coord(newcell), 1, PlayerPtr, false, false, false, true, false);
 											Map.RevealArea2(&Coord(newcell), 1, PlayerPtr, false, false, false, true, true);
+#endif
 										}
 										any_created = true;
 									}
@@ -2480,7 +2486,12 @@ void BuildingClass::Assign_Rally_Point(Cell const & cell, bool play_eva)
 	}
 
 	Coord here = Position;
+#ifdef RA2_MODERN_BUILD
+	auto current_cell = here.As_Cell();
+	int zone = Map.Get_Cell_Zone(&current_cell, mzone, underbridge);
+#else
 	int zone = Map.Get_Cell_Zone(&here.As_Cell(), mzone, underbridge);
+#endif
 
 	nearbyloc = Map.Nearby_Location(cell, speed, zone, mzone, underbridge, Point2D(1, 1), false, false, false, true, Cell(0, 0), false, false);
 
@@ -3374,10 +3385,20 @@ void BuildingClass::Grand_Opening(bool captured)
 			UnitClass * unit = new UnitClass(Class->FreeUnit, House);
 			if (unit != NULL) {
 				if (!unit->Unlimbo(Coord(cell), DIR_W)) {
+#ifdef RA2_MODERN_BUILD
+					auto building_cell = PositionCoord.As_Cell();
+					cell = Map.Nearby_Location(building_cell, SPEED_WHEEL, Map.Get_Cell_Zone(&building_cell, unit->Class->MZone), unit->Class->MZone, false, Point2D(1,1), true, true, false, false);
+#else
 					cell = Map.Nearby_Location(PositionCoord.As_Cell(), SPEED_WHEEL, Map.Get_Cell_Zone(&PositionCoord.As_Cell(), unit->Class->MZone), unit->Class->MZone, false, Point2D(1,1), true, true, false, false);
+#endif
 
 					if (cell == Bldg_CellNone || !unit->Unlimbo(Coord(cell), DIR_SW)) {
+#ifdef RA2_MODERN_BUILD
+						auto building_cell = PositionCoord.As_Cell();
+						Cell newcell = Map.Nearby_Location(building_cell, SPEED_WHEEL, Map.Get_Cell_Zone(&building_cell, unit->Class->MZone), unit->Class->MZone, false, Point2D(1,1), false, true, false, false);
+#else
 						Cell newcell = Map.Nearby_Location(PositionCoord.As_Cell(), SPEED_WHEEL, Map.Get_Cell_Zone(&PositionCoord.As_Cell(), unit->Class->MZone), unit->Class->MZone, false, Point2D(1,1), false, true, false, false);
+#endif
 
 						if (newcell == Bldg_CellNone || !unit->Unlimbo(Coord(newcell), DIR_SW)) {
 							House->Refund_Money(unit->Class->GetRefund(House, true));
@@ -9475,6 +9496,9 @@ int BuildingClass::VoiceDeploy(void)
 	if (Is_Target_Cell(ArchiveTarget)) {
 		if (As_Cell(ArchiveTarget)->Land_Type() == LAND_TIBERIUM && Class->ResourceDestination && Class->ResourceGatherer && Class->VoiceHarvest != -1) {
 			QueueVoice(Class->VoiceHarvest);
+#ifdef RA2_MODERN_BUILD
+			return static_cast<int>(QueuedVoiceIndex);
+#endif
 		} else {
 			return(TechnoClass::VoiceDeploy());
 		}

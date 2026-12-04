@@ -120,7 +120,12 @@ void TextButtonClass::Draw_Text(wchar_t const * text)
 			ColorScheme * colors = ColorSchemes[scheme];
 			if (colors) {
 				Point2D pt(X+(Width>>1)-1, Y+1);
+#ifdef RA2_MODERN_BUILD
+				auto bounds = DSurface::Temp->Get_Rect();
+				Simple_Text_Print_Wide(text, DSurface::Temp, &bounds, &pt, colors, TBLACK, TextPrintType(PrintFlags|flags|TPF_CENTER), true);
+#else
 				Simple_Text_Print_Wide(text, DSurface::Temp, &DSurface::Temp->Get_Rect(), &pt, colors, TBLACK, TextPrintType(PrintFlags|flags|TPF_CENTER), true);
+#endif
 			}
 		}
 	}

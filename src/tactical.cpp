@@ -1005,8 +1005,12 @@ void Tactical::Render(Surface * surface, bool fullredraw, int drawpass)
 		for (i = 0; i < houses; i++) {
 			int time = Houses[i]->PowerBlackoutTimer;
 			if (time > 0) {
+#ifdef RA2_MODERN_BUILD
+				DrawTimer(line, ColorSchemes[Houses[i]->Scheme], time / 15, StringTable::LoadString("MSG:BlackoutTimer", NULL, __FILE__, __LINE__), NULL, NULL);
+#else
 #line 452 "D:\\ra2mdpost\\Tactical.CPP"
 				DrawTimer(line, ColorSchemes[Houses[i]->Scheme], time / 15, StringTable::LoadString("MSG:BlackoutTimer", NULL, __FILE__, __LINE__), NULL, NULL);
+#endif
 				line++;
 			}
 		}
@@ -1059,10 +1063,20 @@ void Tactical::DrawTimer(int index, ColorScheme * scheme, int time, wchar_t cons
 	}
 
 	Point2D pt1(TacticalRect.Width - width - 3, TacticalRect.Height - (font->field_1C + 2) * (index + 1));
+#ifdef RA2_MODERN_BUILD
+	auto bounds = DSurface::Composite->Get_Rect();
+	Fancy_Text_Print_Wide(buf2, DSurface::Composite, &bounds, &pt1, scheme, 0, TextPrintType(0x4618));
+#else
 	Fancy_Text_Print_Wide(buf2, DSurface::Composite, &DSurface::Composite->Get_Rect(), &pt1, scheme, 0, TextPrintType(0x4618));
+#endif
 
 	Point2D pt2(TacticalRect.Width - 3, TacticalRect.Height - (font->field_1C + 2) * (index + 1));
+#ifdef RA2_MODERN_BUILD
+	auto time_bounds = DSurface::Composite->Get_Rect();
+	Fancy_Text_Print_Wide(buf3, DSurface::Composite, &time_bounds, &pt2, flash, 0, TextPrintType(0x4618));
+#else
 	Fancy_Text_Print_Wide(buf3, DSurface::Composite, &DSurface::Composite->Get_Rect(), &pt2, flash, 0, TextPrintType(0x4618));
+#endif
 }
 
 // FUNCTION: GAMEMD 0x006D4DB0
@@ -2898,8 +2912,14 @@ void Tactical::Draw_Waypoints(bool inshroud)
 				static wchar_t buffer[4];
 				swprintf(buffer, L"%d", index);
 				Point2D relative = pixel - offset;
+#ifdef RA2_MODERN_BUILD
+				auto text_pos = Point2D(relative.X - 1, relative.Y - 25);
+				Simple_Text_Print_Wide(buffer, DSurface::Temp, &TacticalRect, &text_pos,
+					ColorSchemes[coloridx], 0, (TextPrintType)(TPF_CENTER | TPF_EFNT), 1);
+#else
 				Simple_Text_Print_Wide(buffer, DSurface::Temp, &TacticalRect, &Point2D(relative.X - 1, relative.Y - 25),
 					ColorSchemes[coloridx], 0, (TextPrintType)(TPF_CENTER | TPF_EFNT), 1);
+#endif
 			}
 
 			WaypointClass * next = PlayerPtr->Paths[path]->Get_Next_Waypoint(waypoint);

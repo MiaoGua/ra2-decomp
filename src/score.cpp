@@ -670,7 +670,11 @@ void ScoreClass::Print_Minutes(int time)
 }
 
 // FUNCTION: GAMEMD 0x0068FB10
+#ifdef RA2_MODERN_BUILD
+Rect ScoreClass::Count_Up_Print(Surface * surf, wchar_t const *str, int percent, int maxval, int xpos, int ypos)
+#else
 Rect ScoreClass::Count_Up_Print(Surface * surf, wchar_t *str, int percent, int maxval, int xpos, int ypos)
+#endif
 {
 	wchar_t destbuf[64];
 

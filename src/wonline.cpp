@@ -55,6 +55,9 @@ const CLSID CLSID_Chat2 = {0x8B938191,0xEF3F,0x11D1,{0x98,0x08,0x00,0x60,0x97,0x
 #include <stddef.h>
 #include <string.h>
 #include <time.h>
+#ifdef RA2_MODERN_BUILD
+static_assert(sizeof(wol_time_t) == 4 && sizeof(time_t) == 8);
+#endif
 #include "srfcache.h"
 #include "stringtable.h"
 
@@ -992,7 +995,11 @@ int g_IsChannelCreator;
 int WOL_MatchStateResultForSession;
 int WOL_CurrentSessionQuickMatchPhase;
 int WOL_MatchStateTimeout;
+#ifdef RA2_MODERN_BUILD
+time_t WOL_CurrentMatchmakingStateStartedAt;
+#else
 int WOL_CurrentMatchmakingStateStartedAt;
+#endif
 
 void __fastcall Draw_Player_List(int keep_selection, bool flag);
 
@@ -1287,9 +1294,15 @@ bool __fastcall Request_Game_Channel_List(unsigned char ping, bool wait)
 	return Queue_Channel_List_Request(0x29, ping, wait);
 }
 
+#ifdef RA2_MODERN_BUILD
+time_t g_NextWDTStatePollTime;
+time_t g_LastChannelLocaleRequestTime;
+time_t g_LastWDTUserTeamRequestTime;
+#else
 int g_NextWDTStatePollTime;
 unsigned int g_LastChannelLocaleRequestTime;
 unsigned int g_LastWDTUserTeamRequestTime;
+#endif
 
 Dictionary<Wstring, Ladder> * g_ActiveLadder;
 int g_InstalledLadderSKU;
@@ -1308,7 +1321,11 @@ char g_ConnectionLost;
 char g_ShowMOTD = 1;
 int WOL_ServerType = -1;
 int g_SuspendChatPump;
+#ifdef RA2_MODERN_BUILD
+time_t WOL_LastChatListRefreshRequest;
+#else
 int WOL_LastChatListRefreshRequest;
+#endif
 int WOL_LastGameListRefreshTimeInSeconds;
 wchar_t const * g_Lobbies[8];
 DWORD g_dwChatAdvise;
@@ -1336,8 +1353,13 @@ int WS_Top_Window_ID(void);
 void Title_Screen_Restore(bool force);
 BOOL __fastcall Peek_Windows_Message(MSG * message, HWND window, UINT first, UINT last, UINT flags);
 extern int MessageLoopCount;
+#ifdef RA2_MODERN_BUILD
+time_t WOL_PreviousChannelExtraInfoUpdateStamp;
+time_t WOL_MostRecentChannelPingTimeSeconds;
+#else
 int WOL_PreviousChannelExtraInfoUpdateStamp;
 int WOL_MostRecentChannelPingTimeSeconds;
+#endif
 bool g_StartGameRunning;
 bool g_StartGameReceived;
 void __fastcall Set_Match_State(int state, int timeout, int result);
@@ -1357,7 +1379,11 @@ bool WOL_Wait_Callback(void)
 		if (counter == 100) break;
 	}
 	if (Is_WOL_Matchmaking_Session() && WOL_MatchStateTimeout != -1 && WOL_CurrentSessionQuickMatchPhase != 1 && WOL_CurrentSessionQuickMatchPhase != 0 && WOL_CurrentSessionQuickMatchPhase != 11) {
+#ifdef RA2_MODERN_BUILD
+		if (static_cast<unsigned long long>(time(NULL) - WOL_CurrentMatchmakingStateStartedAt) > (unsigned)WOL_MatchStateTimeout) {
+#else
 		if ((unsigned)(time(NULL) - WOL_CurrentMatchmakingStateStartedAt) > (unsigned)WOL_MatchStateTimeout) {
+#endif
 			if (WOL_CurrentSessionQuickMatchPhase != 5) {
 				if (WOL_CurrentSessionQuickMatchPhase >= 2 && WOL_CurrentSessionQuickMatchPhase <= 4) {
 					Set_Match_State(0, -1, 2);
@@ -1375,9 +1401,15 @@ bool WOL_Wait_Callback(void)
 	if (g_WDTTeamLookupQueue.length() > 200) {
 		g_WDTTeamLookupQueue.clear();
 	}
+#ifdef RA2_MODERN_BUILD
+	if (g_LastWDTUserTeamRequestTime < time(0) - 2 && g_WDTTeamLookupQueue.length() > 65 ||
+		g_LastWDTUserTeamRequestTime < time(0) - 3 && g_WDTTeamLookupQueue.length() > 10 ||
+		g_LastWDTUserTeamRequestTime < time(0) - 15 && g_WDTTeamLookupQueue.length() > 0) {
+#else
 	if (g_LastWDTUserTeamRequestTime < (unsigned)time(0) - 2 && g_WDTTeamLookupQueue.length() > 65 ||
 		g_LastWDTUserTeamRequestTime < (unsigned)time(0) - 3 && g_WDTTeamLookupQueue.length() > 10 ||
 		g_LastWDTUserTeamRequestTime < (unsigned)time(0) - 15 && g_WDTTeamLookupQueue.length() > 0) {
+#endif
 		User * list = NULL;
 		User * last_user = NULL;
 		for (int i = 0; i < 10; i++) {
@@ -1406,9 +1438,15 @@ bool WOL_Wait_Callback(void)
 	if (g_UserLocaleLookupQueue.length() > 200) {
 		g_UserLocaleLookupQueue.clear();
 	}
+#ifdef RA2_MODERN_BUILD
+	if (g_LastChannelLocaleRequestTime < time(0) - 2 && g_UserLocaleLookupQueue.length() > 65 ||
+		g_LastChannelLocaleRequestTime < time(0) - 3 && g_UserLocaleLookupQueue.length() > 10 ||
+		g_LastChannelLocaleRequestTime < time(0) - 15 && g_UserLocaleLookupQueue.length() > 0) {
+#else
 	if (g_LastChannelLocaleRequestTime < (unsigned)time(0) - 2 && g_UserLocaleLookupQueue.length() > 65 ||
 		g_LastChannelLocaleRequestTime < (unsigned)time(0) - 3 && g_UserLocaleLookupQueue.length() > 10 ||
 		g_LastChannelLocaleRequestTime < (unsigned)time(0) - 15 && g_UserLocaleLookupQueue.length() > 0) {
+#endif
 		User * list = NULL;
 		User * last_user = NULL;
 		for (int i = 0; i < 10; i++) {
@@ -2907,7 +2945,11 @@ void __fastcall Draw_Player_List(int keep_selection, bool flag)
 				g_UserLocales.getValue(ladder_name, locale);
 				if (locale) {
 					WideWstring locale_name = Locale_Name(locale);
+#ifdef RA2_MODERN_BUILD
+					_snwprintf_s(localestring, _countof(localestring), _TRUNCATE, L"(%ls)", locale_name.get());
+#else
 					swprintf(localestring, L"(%hs)", locale_name.get());
+#endif
 				}
 			}
 			if (g_ActiveLadder->getValue(ladder_name, ladder)) {
@@ -3251,9 +3293,13 @@ static inline BasicTimerClass<SystemTimerClass> & Public_Game_Options_Timer()
 #if defined(NDEBUG) && !defined(ATLASSERT)
 #define ATLASSERT(expr)
 #endif
+#ifdef RA2_MODERN_BUILD
+#include "modern_atl/atlcom.h"
+#else
 #include <atlbase.h>
 extern CComModule _Module;
 #include <atlcom.h>
+#endif
 #undef LoadString
 
 CComModule _Module;
@@ -3290,7 +3336,11 @@ IChatEvent : public IUnknown
 	STDMETHOD(OnFind)(HRESULT res, Channel * chan) = 0;
 	STDMETHOD(OnPageSend)(HRESULT res) = 0;
 	STDMETHOD(OnPaged)(HRESULT res, User * user, LPCSTR message) = 0;
+#ifdef RA2_MODERN_BUILD
+	STDMETHOD(OnServerBannedYou)(HRESULT res, wol_time_t bannedTill) = 0;
+#else
 	STDMETHOD(OnServerBannedYou)(HRESULT res, time_t bannedTill) = 0;
+#endif
 	STDMETHOD(OnUserFlags)(HRESULT res, LPCSTR name, unsigned int flags, unsigned int mask) = 0;
 	STDMETHOD(OnChannelBan)(HRESULT res, LPCSTR name, int banned) = 0;
 	STDMETHOD(OnSquadInfo)(HRESULT res, unsigned long id, Squad * squad) = 0;
@@ -3306,7 +3356,11 @@ IChatEvent : public IUnknown
 	STDMETHOD(OnPrivateUnicodeAction)(HRESULT res, User * user, const unsigned short * action) = 0;
 	STDMETHOD(OnPublicUnicodeAction)(HRESULT res, Channel * channel, User * user, const unsigned short * action) = 0;
 	STDMETHOD(OnPagedUnicode)(HRESULT res, User * user, const unsigned short * message) = 0;
+#ifdef RA2_MODERN_BUILD
+	STDMETHOD(OnServerTime)(HRESULT res, wol_time_t stime) = 0;
+#else
 	STDMETHOD(OnServerTime)(HRESULT res, time_t stime) = 0;
+#endif
 	STDMETHOD(OnInsiderStatus)(HRESULT res, User * users) = 0;
 	STDMETHOD(OnSetLocalIP)(HRESULT res, LPCSTR message) = 0;
 };
@@ -3550,7 +3604,11 @@ public:
 	STDMETHOD(OnFind)(HRESULT res, Channel * chan);
 	STDMETHOD(OnPageSend)(HRESULT res);
 	STDMETHOD(OnPaged)(HRESULT res, User * user, LPCSTR message);
+#ifdef RA2_MODERN_BUILD
+	STDMETHOD(OnServerBannedYou)(HRESULT res, wol_time_t bannedTill);
+#else
 	STDMETHOD(OnServerBannedYou)(HRESULT res, time_t bannedTill);
+#endif
 	STDMETHOD(OnUserFlags)(HRESULT res, LPCSTR name, unsigned int flags, unsigned int mask);
 	STDMETHOD(OnChannelBan)(HRESULT res, LPCSTR name, int banned);
 	STDMETHOD(OnSquadInfo)(HRESULT res, unsigned long id, Squad * squad);
@@ -3566,7 +3624,11 @@ public:
 	STDMETHOD(OnPrivateUnicodeAction)(HRESULT res, User * user, const unsigned short * action);
 	STDMETHOD(OnPublicUnicodeAction)(HRESULT res, Channel * channel, User * user, const unsigned short * action);
 	STDMETHOD(OnPagedUnicode)(HRESULT res, User * user, const unsigned short * message);
+#ifdef RA2_MODERN_BUILD
+	STDMETHOD(OnServerTime)(HRESULT res, wol_time_t stime);
+#else
 	STDMETHOD(OnServerTime)(HRESULT res, time_t stime);
+#endif
 	STDMETHOD(OnInsiderStatus)(HRESULT res, User * users);
 	STDMETHOD(OnSetLocalIP)(HRESULT res, LPCSTR message);
 };
@@ -3587,9 +3649,21 @@ public:
 	STDMETHOD(OnStatusUpdate)(int status);
 };
 
+#ifdef RA2_MODERN_BUILD
+template<class Sink>
+static HRESULT Advise_Sink(IUnknown * source, REFIID iid, DWORD * cookie)
+{
+	ATL::CComObject<Sink> * object = nullptr;
+	HRESULT result = ATL::CComObject<Sink>::CreateInstance(&object);
+	if (FAILED(result)) return result;
+	CComPtr<IUnknown> owner(object->GetUnknown());
+	return AtlAdvise(source, owner, iid, cookie);
+}
+#else
 ATL::CComObject<CChatEventSink> * g_pChatSink;
 ATL::CComObject<CNetUtilEventSink> * g_pNetUtilSink;
 ATL::CComObject<CDownloadEventSink> * g_pDownloadSink;
+#endif
 
 #define APP_REG_KEY "SOFTWARE\\Westwood\\Yuri's Revenge"
 
@@ -3606,8 +3680,12 @@ int __fastcall Startup_Chat(HINSTANCE instance)
 	g_dwDownloadAdvise = 0;
 	CoCreateInstance(CLSID_Chat, NULL, CLSCTX_INPROC_SERVER, IID_IChat, (void **)&g_pChat);
 	if (g_pChat) {
+#ifdef RA2_MODERN_BUILD
+		result = Advise_Sink<CChatEventSink>(g_pChat, IID_IChatEvent, &g_dwChatAdvise);
+#else
 		ATL::CComObject<CChatEventSink>::CreateInstance(&g_pChatSink);
 		result = AtlAdvise(g_pChat, g_pChatSink->GetUnknown(), IID_IChatEvent, &g_dwChatAdvise);
+#endif
 	}
 	if (g_pChat == NULL || result != S_OK) {
 		ODMessageBox(StringTable::LoadString("TXT_APIMISSING", NULL, "D:\\ra2mdpost\\wonline.cpp", 0x23DC), 0, (bool (*)(void))NULL, 0);
@@ -3615,8 +3693,12 @@ int __fastcall Startup_Chat(HINSTANCE instance)
 	}
 	CoCreateInstance(CLSID_NetUtil, NULL, CLSCTX_INPROC_SERVER, IID_INetUtil, (void **)&g_pNetUtil);
 	if (g_pNetUtil) {
+#ifdef RA2_MODERN_BUILD
+		result = Advise_Sink<CNetUtilEventSink>(g_pNetUtil, IID_INetUtilEvent, &g_dwNetUtilAdvise);
+#else
 		ATL::CComObject<CNetUtilEventSink>::CreateInstance(&g_pNetUtilSink);
 		result = AtlAdvise(g_pNetUtil, g_pNetUtilSink->GetUnknown(), IID_INetUtilEvent, &g_dwNetUtilAdvise);
+#endif
 	}
 	if (g_pNetUtil == NULL || result != S_OK) {
 		ODMessageBox(StringTable::LoadString("TXT_APIMISSING", NULL, "D:\\ra2mdpost\\wonline.cpp", 0x23EC), 0, (bool (*)(void))NULL, 0);
@@ -3624,8 +3706,12 @@ int __fastcall Startup_Chat(HINSTANCE instance)
 	}
 	CoCreateInstance(CLSID_Download, NULL, CLSCTX_INPROC_SERVER, IID_IDownload, (void **)&g_pDownload);
 	if (g_pDownload) {
+#ifdef RA2_MODERN_BUILD
+		result = Advise_Sink<CDownloadEventSink>(g_pDownload, IID_IDownloadEvent, &g_dwDownloadAdvise);
+#else
 		ATL::CComObject<CDownloadEventSink>::CreateInstance(&g_pDownloadSink);
 		result = AtlAdvise(g_pDownload, g_pDownloadSink->GetUnknown(), IID_IDownloadEvent, &g_dwDownloadAdvise);
+#endif
 	}
 	if (g_pDownload == NULL || result != S_OK) {
 		ODMessageBox(StringTable::LoadString("TXT_APIMISSING", NULL, "D:\\ra2mdpost\\wonline.cpp", 0x23FC), 0, (bool (*)(void))NULL, 0);
@@ -4631,7 +4717,11 @@ extern int WSock_AlternateLoopbackPort;
 extern int WSock_AlternateListenPort;
 extern int Net_RouterForwardPort;
 
+#ifdef RA2_MODERN_BUILD
+time_t prev_stat;
+#else
 long prev_stat;
+#endif
 void __fastcall SendPublicGameopts(char const * text);
 extern char Global_EmptyString[];
 int __fastcall StoreLogin(char const * login, char const * password, bool plain, int locale);
@@ -8483,7 +8573,11 @@ char * __fastcall WideToCharString(char * dest, wchar_t const * src, int count);
 
 bool __fastcall Find_Local_Scenario_Call(char const * name, unsigned int length, char const * digest, bool official, bool flag);
 bool __fastcall Get_File_From_Host(char * name, int type, bool flag);
+#ifdef RA2_MODERN_BUILD
+#include "sendfile.h"
+#else
 bool __fastcall Send_Remote_File_Call(char * name, int type, bool a, bool b);
+#endif
 void Clear_Map_Start_Point_Count(void);
 
 // FUNCTION: GAMEMD 0x00795CD0
@@ -8566,12 +8660,20 @@ int __fastcall Negotiate_Scenario_Transfer(bool go)
 					Session.ScenarioRequests[Session.RequestCount++] = (char)i;
 				}
 			}
+#ifdef RA2_MODERN_BUILD
+			if (!Send_Remote_File(Scen->ScenarioName, GAME_INTERNET, false, true)) {
+#else
 			if (!Send_Remote_File_Call(Scen->ScenarioName, GAME_INTERNET, false, true)) {
+#endif
 				result = 2;
 				dont_go = false;
 			}
 			if (Session.Is_Random_Map()) {
+#ifdef RA2_MODERN_BUILD
+				if (!Send_Remote_File("RandMap.img", GAME_INTERNET, false, true)) {
+#else
 				if (!Send_Remote_File_Call("RandMap.img", GAME_INTERNET, false, true)) {
+#endif
 					result = 2;
 					dont_go = false;
 				}
@@ -10803,7 +10905,11 @@ bool Is_Selected_Buddy_Known(void)
 	return true;
 }
 
+#ifdef RA2_MODERN_BUILD
+time_t g_BuddyFindTime;
+#else
 int g_BuddyFindTime;
+#endif
 
 static inline void Set_Text(HWND window, wchar_t const * text)
 {
@@ -10867,7 +10973,11 @@ void __fastcall Update_Buddy_Profile(HWND dialog)
 void Request_Next_Buddy_Find(void)
 {
 	if (g_BuddyFindName.length() > 0) {
+#ifdef RA2_MODERN_BUILD
+		if (static_cast<unsigned long long>(time(NULL) - g_BuddyFindTime) < 5) {
+#else
 		if ((unsigned int)(time(NULL) - g_BuddyFindTime) < 5) {
+#endif
 			return;
 		}
 		g_BuddyFindName.clear();
@@ -10962,7 +11072,11 @@ void __fastcall Remove_Buddy(Wstring * name)
 	}
 }
 
+#ifdef RA2_MODERN_BUILD
+time_t g_BuddyRefreshTime;
+#else
 int g_BuddyRefreshTime;
+#endif
 
 // FUNCTION: GAMEMD 0x0079CE70
 void Refresh_Buddy_Status(void)
@@ -11500,7 +11614,11 @@ BOOL CALLBACK Buddy_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM
 		case WM_TIMER:
 			switch (wparam) {
 				case 0:
+#ifdef RA2_MODERN_BUILD
+					if (static_cast<unsigned long long>(time(NULL) - g_BuddyRefreshTime) > 30) {
+#else
 					if ((unsigned int)(time(NULL) - g_BuddyRefreshTime) > 30) {
+#endif
 						Refresh_Buddy_Status();
 					}
 					return FALSE;
@@ -12987,7 +13105,11 @@ STDMETHODIMP CChatEventSink::OnServerList(HRESULT result, Server * servers)
 	char token[128];
 	char manglerdata[128];
 
+#ifdef RA2_MODERN_BUILD
+	srand(static_cast<unsigned int>(time(0)));
+#else
 	srand(time(0));
+#endif
 
 	if (result < 0) {
 		SetEvent(g_WaitEventHandles[0]);
@@ -13681,7 +13803,11 @@ STDMETHODIMP CChatEventSink::OnGameStart(HRESULT result, Channel * channel, User
 		g_UserList.getPointer(&first, 0);
 		if (first)
 			strcpy(WestwoodOnline_UserName, (char *)first->name);
+#ifdef RA2_MODERN_BUILD
+		WestwoodOnline_StartTime = static_cast<int>(time(0));
+#else
 		WestwoodOnline_StartTime = time(0);
+#endif
 		DebugString("OnGameStart\n");
 		if (channel)
 			g_CurrentLobby = channel->reserved & 0xFF;
@@ -14296,9 +14422,17 @@ HRESULT __stdcall CChatEventSink::OnFind(HRESULT result, Channel *channel)
 				int division = value / 8;
 				int remainder = value % 8;
 				if (division == 0)
+#ifdef RA2_MODERN_BUILD
+					snprintf(name, sizeof(name), "%s", Wide_To_Narrow(g_Lobbies[remainder]));
+#else
 					sprintf(name, "%s", g_Lobbies[remainder]);
+#endif
 				else
+#ifdef RA2_MODERN_BUILD
+					snprintf(name, sizeof(name), "%s %d", Wide_To_Narrow(g_Lobbies[remainder]), division + 1);
+#else
 					sprintf(name, "%s %d", g_Lobbies[remainder], division + 1);
+#endif
 			}
 		} else {
 			if (g_BuddyFindName.length() > 0) {
@@ -14322,7 +14456,11 @@ HRESULT __stdcall CChatEventSink::OnFind(HRESULT result, Channel *channel)
 			if (dialog) Refresh_Buddy_List(dialog);
 		}
 		if (g_BuddyFindName.length() > 0) {
+#ifdef RA2_MODERN_BUILD
+			if (static_cast<unsigned long long>(time(0) - g_BuddyFindTime) < 5) return 0;
+#else
 			if ((unsigned long)(time(0) - g_BuddyFindTime) < 5) return 0;
+#endif
 			g_BuddyFindName.clear();
 		}
 		if (g_BuddyRequests.length() != 0) {
@@ -14721,11 +14859,20 @@ STDMETHODIMP CChatEventSink::OnUserIP(HRESULT result, User * user)
 
 
 // FUNCTION: GAMEMD 0x007AB350
+#ifdef RA2_MODERN_BUILD
+STDMETHODIMP CChatEventSink::OnServerBannedYou(HRESULT result, wol_time_t bannedTill)
+#else
 STDMETHODIMP CChatEventSink::OnServerBannedYou(HRESULT result, time_t bannedTill)
+#endif
 {
 	if (!WOL_LobbyMultiplayerSessionRunning && result == 0) {
 		wchar_t text[200];
+#ifdef RA2_MODERN_BUILD
+		time_t ban_time = bannedTill;
+		swprintf(text, StringTable::LoadString("TXT_BANNEDTILL", NULL, "D:\\ra2mdpost\\wonline.cpp", 0x2269), ctime(&ban_time));
+#else
 		swprintf(text, StringTable::LoadString("TXT_BANNEDTILL", NULL, "D:\\ra2mdpost\\wonline.cpp", 0x2269), ctime(&bannedTill));
+#endif
 		ODMessageBox(text, 0, WOL_Dialog_Wait_Callback, 0);
 	}
 	return 0;
@@ -14784,9 +14931,17 @@ inline STDMETHODIMP CChatEventSink::OnUserKick(HRESULT result, Channel * channel
 		int copy = lobby / 8;
 		int slot = lobby % 8;
 		if (copy == 0) {
+#ifdef RA2_MODERN_BUILD
+			snprintf(_kickmessage, sizeof(_kickmessage), "%s", Wide_To_Narrow(g_Lobbies[slot]));
+#else
 			sprintf(_kickmessage, "%s", g_Lobbies[slot]);
+#endif
 		} else {
+#ifdef RA2_MODERN_BUILD
+			snprintf(_kickmessage, sizeof(_kickmessage), "%s %d", Wide_To_Narrow(g_Lobbies[slot]), copy + 1);
+#else
 			sprintf(_kickmessage, "%s %d", g_Lobbies[slot], copy + 1);
+#endif
 		}
 	} else {
 		sprintf(_kickmessage, "%s", channel->name);
@@ -14959,7 +15114,11 @@ WonlineStringDialogControl::WonlineStringDialogControl(void)
 }
 
 // FUNCTION: GAMEMD 0x007AC4C0
+#ifdef RA2_MODERN_BUILD
+STDMETHODIMP CChatEventSink::OnServerTime(HRESULT result, wol_time_t stime)
+#else
 STDMETHODIMP CChatEventSink::OnServerTime(HRESULT result, time_t stime)
+#endif
 {
 	return 0;
 }

@@ -101,7 +101,11 @@ bool HSVClass::operator!=(const HSVClass & that)
 // FUNCTION: GAMEMD 0x005175D0
 bool operator==(HSVClass const & a, HSVClass const & b)
 {
+#ifdef RA2_MODERN_BUILD
+	return a.Get_Hue() == b.Get_Hue() && a.Get_Saturation() == b.Get_Saturation() && a.Get_Value() == b.Get_Value();
+#else
 	return(a == b);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005175E0

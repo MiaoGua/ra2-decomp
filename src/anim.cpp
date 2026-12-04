@@ -1390,11 +1390,13 @@ RTTIType AnimClass::Fetch_RTTI(void) const
 
 // FUNCTION: GAMEMD 0x004265B0
 // DirType::Direction
+#ifndef RA2_MODERN_BUILD
 template<class T>
 bool TPoint2D<T>::operator == (TPoint2D<T> const & rvalue) const
 {
 	return(X==rvalue.X && Y==rvalue.Y);
 }
+#endif
 
 // TEMPLATE: GAMEMD 0x00426620
 // ??0?$CDTimerClass@VFrameTimerClass@@@@QAE@ABVNoInitClass@@@Z

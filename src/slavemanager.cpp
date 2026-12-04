@@ -373,7 +373,12 @@ Cell SlaveManagerClass::Find_Deployment_Cell(Cell cell)
 		width = 1;
 		height = width;
 	}
+#ifdef RA2_MODERN_BUILD
+	auto owner_cell = Owner->Get_Cell();
+	Cell found = Map.Nearby_Location(cell, SPEED_TRACK, Map.Get_Cell_Zone(&owner_cell, MZONE_NORMAL, false), MZONE_NORMAL, false, Point2D(width, height), true, false, false, false, cell, false, true);
+#else
 	Cell found = Map.Nearby_Location(cell, SPEED_TRACK, Map.Get_Cell_Zone(&Owner->Get_Cell(), MZONE_NORMAL, false), MZONE_NORMAL, false, Point2D(width, height), true, false, false, false, cell, false, true);
+#endif
 	if (found == CELL_NONE) {
 		return CELL_NONE;
 	}

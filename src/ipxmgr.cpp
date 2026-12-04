@@ -1153,19 +1153,42 @@ void IPXManagerClass::Multiplayer_Debug_Print(void)
 {
 	wchar_t buffer[256];
 	Surface * surface = DSurface::Composite;
+#ifdef RA2_MODERN_BUILD
+	auto draw_stat = [&](wchar_t const * text, int x, int y, ColorScheme * scheme) {
+		auto bounds = surface->Get_Rect();
+		auto text_pos = Point2D(x, y);
+		Fancy_Text_Print_Wide(text, surface, &bounds, &text_pos, scheme, 0, TextPrintType(0x19));
+	};
+#endif
 
 	swprintf(buffer, L"Rtry delta: %d", 1000 * RetryDelta / TIMER_SECOND);
+#ifdef RA2_MODERN_BUILD
+	draw_stat(buffer, 0, 402, Fetch_Scheme_By_Name("Grey"));
+#else
 	Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 402), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 
 	swprintf(buffer, L"Rtry timeout: %d", 1000 * Timeout / TIMER_SECOND);
+#ifdef RA2_MODERN_BUILD
+	draw_stat(buffer, 0, 412, Fetch_Scheme_By_Name("Grey"));
+#else
 	Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 412), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 
 	swprintf(buffer, L"Lat Fudge : %d", Session.LatencyFudge);
+#ifdef RA2_MODERN_BUILD
+	draw_stat(buffer, 0, 422, Fetch_Scheme_By_Name("Grey"));
+#else
 	Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 422), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 
 	if (SentFrameSyncTimer / TIMER_SECOND) {
 		swprintf(buffer, L"FSPS : %d", SentFrameSyncCount / (SentFrameSyncTimer / TIMER_SECOND));
+#ifdef RA2_MODERN_BUILD
+		draw_stat(buffer, 0, 432, Fetch_Scheme_By_Name("Grey"));
+#else
 		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 432), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 		if ((Frame & 0x7F) == 0x7F) {
 			SentFrameSyncTimer = 0;
 			SentFrameSyncCount = 0;
@@ -1174,7 +1197,11 @@ void IPXManagerClass::Multiplayer_Debug_Print(void)
 
 	if (Session.Type == GAME_INTERNET && Session.ViaPacketRouter) {
 		swprintf(buffer, L"MC resp: %d", 1000 * Ipx.Multicast_Response_Time() / TIMER_SECOND);
+#ifdef RA2_MODERN_BUILD
+		draw_stat(buffer, 0, 442, Fetch_Scheme_By_Name("Grey"));
+#else
 		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 442), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+#endif
 	}
 
 	for (int i = 0; i < NumConnections; i++) {
@@ -1185,27 +1212,51 @@ void IPXManagerClass::Multiplayer_Debug_Print(void)
 			wchar_t name[200];
 
 			swprintf(name, L"%s", Connection[i]->Name);
+#ifdef RA2_MODERN_BUILD
+			draw_stat(name, x, 302, ColorSchemes[scheme]);
+#else
 			Fancy_Text_Print_Wide(name, surface, &surface->Get_Rect(), &Point2D(x, 302), ColorSchemes[scheme], 0, TextPrintType(0x19));
+#endif
 
 			int avg = Connection[i]->Queue->Avg_Response_Time();
 			swprintf(buffer, L"Average  : %d", 1000 * avg / TIMER_SECOND);
+#ifdef RA2_MODERN_BUILD
+			draw_stat(buffer, x, 311, ColorSchemes[scheme]);
+#else
 			Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(x, 311), ColorSchemes[scheme], 0, TextPrintType(0x19));
+#endif
 
 			int max = Connection[i]->Queue->Max_Response_Time();
 			swprintf(buffer, L"Max      : %d", 1000 * max / TIMER_SECOND);
+#ifdef RA2_MODERN_BUILD
+			draw_stat(buffer, x, 319, ColorSchemes[scheme]);
+#else
 			Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(x, 319), ColorSchemes[scheme], 0, TextPrintType(0x19));
+#endif
 
 			int resends = Connection[i]->Num_Resends();
 			swprintf(buffer, L"Resends  : %d", resends);
+#ifdef RA2_MODERN_BUILD
+			draw_stat(buffer, x, 327, ColorSchemes[scheme]);
+#else
 			Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(x, 327), ColorSchemes[scheme], 0, TextPrintType(0x19));
+#endif
 
 			int numlost = MAX(0, Connection[i]->Num_Lost());
 			swprintf(buffer, L"Num lost : %d", numlost);
+#ifdef RA2_MODERN_BUILD
+			draw_stat(buffer, x, 335, ColorSchemes[scheme]);
+#else
 			Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(x, 335), ColorSchemes[scheme], 0, TextPrintType(0x19));
+#endif
 
 			int pcnt_lost = Connection[i]->Percent_Lost();
 			swprintf(buffer, L"Pcnt lost: %d", pcnt_lost);
+#ifdef RA2_MODERN_BUILD
+			draw_stat(buffer, x, 343, ColorSchemes[scheme]);
+#else
 			Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(x, 343), ColorSchemes[scheme], 0, TextPrintType(0x19));
+#endif
 
 			int process_time = 0;
 			for (int j = 0; j < Session.Players.Count(); ++j) {
@@ -1215,20 +1266,40 @@ void IPXManagerClass::Multiplayer_Debug_Print(void)
 				}
 			}
 			swprintf(buffer, L"Process : %d", process_time);
+#ifdef RA2_MODERN_BUILD
+			draw_stat(buffer, x, 351, ColorSchemes[scheme]);
+#else
 			Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(x, 351), ColorSchemes[scheme], 0, TextPrintType(0x19));
+#endif
 
 			swprintf(buffer, L"Frame   : %d", -Session.PlayerLatency[i]);
+#ifdef RA2_MODERN_BUILD
+			draw_stat(buffer, x, 359, ColorSchemes[scheme]);
+#else
 			Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(x, 359), ColorSchemes[scheme], 0, TextPrintType(0x19));
+#endif
 
 			swprintf(buffer, L"Queue s/r: %d/%d", Connection[i]->Queue->Num_Send(), Connection[i]->Queue->Num_Receive());
+#ifdef RA2_MODERN_BUILD
+			draw_stat(buffer, x, 367, ColorSchemes[scheme]);
+#else
 			Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(x, 367), ColorSchemes[scheme], 0, TextPrintType(0x19));
+#endif
 
 			swprintf(buffer, L"Missed o/m: %d/%d", Connection[i]->Missed_Overall(), Connection[i]->Missed_Magic());
+#ifdef RA2_MODERN_BUILD
+			draw_stat(buffer, x, 375, ColorSchemes[scheme]);
+#else
 			Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(x, 375), ColorSchemes[scheme], 0, TextPrintType(0x19));
+#endif
 
 			if (Session.Type == GAME_INTERNET && Session.ViaPacketRouter) {
 				swprintf(buffer, L"Rout resp: %d", 1000 * RouterResponseTimesByPlayer[i] / TIMER_SECOND);
+#ifdef RA2_MODERN_BUILD
+				draw_stat(buffer, x, 383, ColorSchemes[scheme]);
+#else
 				Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(x, 383), ColorSchemes[scheme], 0, TextPrintType(0x19));
+#endif
 			}
 		}
 	}

@@ -21,7 +21,11 @@ static AudioData * audioData = &audioDataStruct;
 static int audioExclusiveSystemLoaded = 0;
 int audioInitialized = 0;
 AudioAttribs * audioStdChannelAttribs = 0;
+#ifdef RA2_MODERN_BUILD
+static char const * anim = "|/-\\";
+#else
 static char * anim = "|/-\\";
+#endif
 
 static inline void AudioMemFree(void * ptr)
 {
