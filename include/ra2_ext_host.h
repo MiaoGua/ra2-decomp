@@ -5,6 +5,7 @@
 
 #include "ra2_ext_abi.h"
 #include <array>
+#include <atomic>
 #include <map>
 #include <span>
 #include <unordered_map>
@@ -31,6 +32,7 @@ public:
     RA2ExtHost(const RA2ExtHost &) = delete;
     RA2ExtHost & operator=(const RA2ExtHost &) = delete;
     static RA2ExtHost & Game();
+    static bool Has_Extended_Alliances() { return game_has_extended_alliances_.load(std::memory_order_relaxed); }
     static void Configure_From_INI(INIClass const & ini);
     static bool Is_Extended_Houses_Enabled() { return Game().Extended_Houses_Enabled(); }
     bool Extended_Houses_Enabled() const { return extended_; }
@@ -117,6 +119,7 @@ private:
     RA2ExtResult Write_Alliance(RA2ExtHandle from, RA2ExtHandle to, bool allied);
 
     std::array<AllianceRow, RA2_EXT_MAX_HOUSES> rows_{};
+    static std::atomic<bool> game_has_extended_alliances_;
     std::array<unsigned *, RA2_EXT_MAX_HOUSES> mirrors_{};
     bool extended_ = true;
     std::map<uint32_t, Entity> entities_;

@@ -4343,7 +4343,11 @@ void CellClass::Remove_Fogged_Objects(void)
 int CellClass::Occupation_Mask(HousesType house) const
 {
 #ifdef RA2_MODERN_BUILD
-	if (!RA2ExtHost::Game().Cell_Occupied(*this, house)) {
+	const unsigned bit = static_cast<unsigned>(house) < 32u ? 1u << house : 0u;
+	const auto occupied = [house, bit](CellClass const & cell) {
+		return bit ? (cell.OccupiedBy & bit) != 0 : RA2ExtHost::Game().Cell_Occupied(cell, house);
+	};
+	if (!occupied(*this)) {
 #else
 	if (!(OccupiedBy & (1 << house))) {
 #endif
@@ -4354,7 +4358,7 @@ int CellClass::Occupation_Mask(HousesType house) const
 	for (int dir = 0; dir < FACING_COUNT; dir++) {
 		CellClass const & adjacent = Adjacent_Cell(FacingType(dir));
 #ifdef RA2_MODERN_BUILD
-		if (RA2ExtHost::Game().Cell_Occupied(adjacent, house)) {
+		if (occupied(adjacent)) {
 #else
 		if (adjacent.OccupiedBy & (1 << house)) {
 #endif
@@ -4409,6 +4413,7 @@ bool CellClass::Can_Burrow_Here(void) const
 bool CellClass::Is_Cloaked(HousesType house) const
 {
 #ifdef RA2_MODERN_BUILD
+	if (static_cast<unsigned>(house) < 32u) return (CloakedBy & (1u << house)) != 0;
 	return RA2ExtHost::Game().Cell_Cloaked(*this, house);
 #else
 	return((CloakedBy & (1 << house)) != 0);
@@ -4419,6 +4424,7 @@ bool CellClass::Is_Cloaked(HousesType house) const
 bool CellClass::Is_Sensed(HousesType house) const
 {
 #ifdef RA2_MODERN_BUILD
+	if (static_cast<unsigned>(house) < 24u) return SensorsOfHouses[house] != 0;
 	return RA2ExtHost::Game().Cell_Sensed(*this, house, false);
 #else
 	return((short)SensorsOfHouses[house] > 0);
@@ -4429,6 +4435,7 @@ bool CellClass::Is_Sensed(HousesType house) const
 bool CellClass::Is_Disguise_Sensed(HousesType house) const
 {
 #ifdef RA2_MODERN_BUILD
+	if (static_cast<unsigned>(house) < 24u) return DisguiseSensorsOfHouses[house] != 0;
 	return RA2ExtHost::Game().Cell_Sensed(*this, house, true);
 #else
 	return((short)DisguiseSensorsOfHouses[house] > 0);
@@ -4439,6 +4446,10 @@ bool CellClass::Is_Disguise_Sensed(HousesType house) const
 void CellClass::Cloaked_By(HousesType house)
 {
 #ifdef RA2_MODERN_BUILD
+	if (static_cast<unsigned>(house) < 32u) {
+		CloakedBy |= 1u << house;
+		return;
+	}
 	RA2ExtHost::Game().Set_Cell_Cloaked(*this, house, true);
 #else
 	CloakedBy |= (1 << house);
@@ -4449,6 +4460,10 @@ void CellClass::Cloaked_By(HousesType house)
 void CellClass::Uncloaked_By(HousesType house)
 {
 #ifdef RA2_MODERN_BUILD
+	if (static_cast<unsigned>(house) < 32u) {
+		CloakedBy &= ~(1u << house);
+		return;
+	}
 	RA2ExtHost::Game().Set_Cell_Cloaked(*this, house, false);
 #else
 	CloakedBy &= ~(1 << house);
@@ -4459,6 +4474,10 @@ void CellClass::Uncloaked_By(HousesType house)
 void CellClass::Sensed_By(HousesType house)
 {
 #ifdef RA2_MODERN_BUILD
+	if (static_cast<unsigned>(house) < 24u) {
+		if (SensorsOfHouses[house] < UINT16_MAX) ++SensorsOfHouses[house];
+		return;
+	}
 	RA2ExtHost::Game().Set_Cell_Sensed(*this, house, false, true);
 #else
 	SensorsOfHouses[house]++;
@@ -4469,6 +4488,10 @@ void CellClass::Sensed_By(HousesType house)
 void CellClass::Unsensed_By(HousesType house)
 {
 #ifdef RA2_MODERN_BUILD
+	if (static_cast<unsigned>(house) < 24u) {
+		if (SensorsOfHouses[house]) --SensorsOfHouses[house];
+		return;
+	}
 	RA2ExtHost::Game().Set_Cell_Sensed(*this, house, false, false);
 #else
 	SensorsOfHouses[house]--;
@@ -4479,6 +4502,10 @@ void CellClass::Unsensed_By(HousesType house)
 void CellClass::Disguise_Sensed_By(HousesType house)
 {
 #ifdef RA2_MODERN_BUILD
+	if (static_cast<unsigned>(house) < 24u) {
+		if (DisguiseSensorsOfHouses[house] < UINT16_MAX) ++DisguiseSensorsOfHouses[house];
+		return;
+	}
 	RA2ExtHost::Game().Set_Cell_Sensed(*this, house, true, true);
 #else
 	DisguiseSensorsOfHouses[house]++;
@@ -4489,6 +4516,10 @@ void CellClass::Disguise_Sensed_By(HousesType house)
 void CellClass::Disguise_Unsensed_By(HousesType house)
 {
 #ifdef RA2_MODERN_BUILD
+	if (static_cast<unsigned>(house) < 24u) {
+		if (DisguiseSensorsOfHouses[house]) --DisguiseSensorsOfHouses[house];
+		return;
+	}
 	RA2ExtHost::Game().Set_Cell_Sensed(*this, house, true, false);
 #else
 	DisguiseSensorsOfHouses[house]--;

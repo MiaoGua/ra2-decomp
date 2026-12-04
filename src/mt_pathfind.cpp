@@ -51,6 +51,7 @@
 #include <cstring>
 #include <memory>
 #include <mutex>
+#include <typeinfo>
 #include <unordered_map>
 
 extern unsigned int MapCellStride;
@@ -69,16 +70,35 @@ struct MTMovingChainCache {
 		unsigned const * FirstTestRequest{};
 	};
 	using Table = std::unordered_map<int, Chain>;
-	struct Bucket {
-		std::mutex Lock;
-		std::unique_ptr<Table> Entries;
-		std::atomic<Table::value_type const *> Recent{nullptr};
+	struct Slot {
+		std::atomic<std::uint64_t> Tag{};
+		Chain Value;
 	};
-	std::array<Bucket, 16> Buckets;
+	struct Storage {
+		std::array<std::array<Slot, 2>, 2048> Sets;
+		unsigned Generation{};
+	};
+	static inline thread_local std::unique_ptr<Storage> Spare;
+	std::unique_ptr<Storage> Shared;
+	// A dispatch owns its slots until every worker has joined.
+	MTMovingChainCache() : Shared(std::move(Spare))
+	{
+		if (!Shared) Shared = std::make_unique<Storage>();
+		if (++Shared->Generation == 0) {
+			for (auto & set : Shared->Sets) {
+				for (auto & slot : set) slot.Tag.store(0, std::memory_order_relaxed);
+			}
+			++Shared->Generation;
+		}
+	}
+	~MTMovingChainCache() { if (!Spare) Spare = std::move(Shared); }
 };
 
 struct MTLocalMovingChains {
 	MTMovingChainCache::Table Entries;
+	struct Result { int Key; unsigned Stamp; };
+	std::array<Result, 4096> Serial{};
+	unsigned Generation{};
 };
 
 namespace {
@@ -91,7 +111,8 @@ enum {
 constexpr int MT_MAX_SCAN_SLOTS = 128;
 constexpr int MT_MAX_BATCH = 16;
 constexpr int MT_CACHE_SLOTS = 256;
-constexpr int MT_MAX_SPECULATIVE_CELLS = 4096;
+constexpr int MT_CLEAR_PATH_CELLS = 2560;
+constexpr int MT_AVOIDANCE_PATH_CELLS = 1024;
 static_assert(MT_CACHE_SLOTS >= MT_MAX_SCAN_SLOTS);
 
 thread_local AStarMTContext * g_ActiveMTContext = nullptr;
@@ -112,6 +133,15 @@ struct BatchChainScope {
 	~BatchChainScope() { g_BatchChains = Previous; }
 };
 constexpr std::uint32_t NeighborhoodRecorded = 1u << 31;
+// Each layer has two bits for an unvisited, blocked or clear chain in this request.
+constexpr unsigned ChainReplayShift = 27;
+constexpr std::uint32_t SearchStampMask = (1u << ChainReplayShift) - 1;
+struct ReplayRequest {
+	AStarMTContext const * Context;
+	FootClass const * Ignore;
+	MTPathDependencies const * Output;
+};
+thread_local ReplayRequest g_ReplayRequest{};
 
 struct SerialPathRequired {};
 struct UnsafePathCell : SerialPathRequired {};
@@ -206,10 +236,50 @@ bool Indexed_Chain_Cell(CellClass const * cell)
 	return index >= 0 && index < Map.Array.Length() && Map.Array[index] == cell;
 }
 
+template<class Native>
+bool Learn_Native_Vtable(AbstractClass const & object, void const * table, std::atomic<void const *> & native)
+{
+	// Only the executable's read-only vtables can establish a native implementation.
+	static thread_local void const * rejected = nullptr;
+	if (table == rejected) return false;
+	MEMORY_BASIC_INFORMATION region{};
+	if (!VirtualQuery(table, &region, sizeof(region)) || region.AllocationBase != GetModuleHandleW(nullptr)
+		|| (region.Protect != PAGE_READONLY && region.Protect != PAGE_EXECUTE_READ) || typeid(object) != typeid(Native)) {
+		rejected = table;
+		return false;
+	}
+	void const * known = nullptr;
+	return native.compare_exchange_strong(known, table, std::memory_order_relaxed) || known == table;
+}
+
+template<class Native>
+bool Is_Native(AbstractClass const & object)
+{
+	static std::atomic<void const *> native{nullptr};
+	void const * table;
+	std::memcpy(&table, &object, sizeof(table));
+	auto const known = native.load(std::memory_order_relaxed);
+	return known ? table == known : Learn_Native_Vtable<Native>(object, table, native);
+}
+
 bool Native_Chain_Foot(FootClass const & foot)
 {
-	auto const * type = &typeid(foot);
-	return type == &typeid(UnitClass) || type == &typeid(InfantryClass) || type == &typeid(AircraftClass);
+	return Is_Native<UnitClass>(foot) || Is_Native<InfantryClass>(foot) || Is_Native<AircraftClass>(foot);
+}
+
+bool Native_Serial_Occupiers(CellClass const & cell)
+{
+	for (auto first : {cell.OccupierPtr, cell.BridgeOccupierPtr}) {
+		for (auto * object = first; object; object = object->Next) {
+			if (object->Is_Foot()) {
+				auto const * foot = static_cast<FootClass const *>(object);
+				if (!Native_Chain_Foot(*foot) || !Read_Safe_Locomotor(foot)) return false;
+			} else if (!Is_Native<BuildingClass>(*object) && !Is_Native<TerrainClass>(*object)) {
+				return false;
+			}
+		}
+	}
+	return true;
 }
 
 FacingType Chain_Facing(FootClass const & foot)
@@ -227,6 +297,8 @@ std::optional<MTMovingChainCache::Chain> Walk_Moving_Chain(CellClass const * cel
 {
 	MTMovingChainCache::Chain chain;
 	auto const * ignored = context ? context->IgnoreFoot : nullptr;
+	bool const restricted = MTRuntime::In_Parallel_Region() || (context && context->Recorded);
+	bool const verify = restricted || filling || (g_SearchChains && g_SearchChains->Local_Cache_Active());
 	for (auto & step : chain.Steps) {
 		auto const * object = cell->Cell_Occupier(bridge);
 		while (object != nullptr && object == ignored) {
@@ -235,20 +307,20 @@ std::optional<MTMovingChainCache::Chain> Walk_Moving_Chain(CellClass const * cel
 		}
 		if (object == nullptr || !object->Is_Foot()) {
 			chain.Clear = object == nullptr;
-			if (object && typeid(*object) != typeid(BuildingClass) && typeid(*object) != typeid(TerrainClass)) chain.Reusable = false;
+			if (filling && object && !Is_Native<BuildingClass>(*object) && !Is_Native<TerrainClass>(*object)) chain.Reusable = false;
 			break;
 		}
 		auto const * foot = static_cast<FootClass const *>(object);
-		if (!Native_Chain_Foot(*foot)) {
+		if (verify && !Native_Chain_Foot(*foot)) {
 			auto const * trusted = TestLocomotorVtable.load(std::memory_order_relaxed);
-			if ((MTRuntime::In_Parallel_Region() || (context && context->Recorded))
-				&& (!trusted || Locomotor_Vtable(foot->Locomotion) != trusted)) throw SerialPathRequired{};
+			if (restricted && (!trusted || Locomotor_Vtable(foot->Locomotion) != trusted)) throw SerialPathRequired{};
 			if (filling) return std::nullopt;
-			if (g_SearchChains) g_SearchChains->Before_Enter_Cell(cell);
+			if (g_SearchChains && g_SearchChains->Local_Cache_Active()) g_SearchChains->Check_Serial_Occupiers(cell);
 		}
-		if (!Read_Safe_Locomotor(foot)) {
-			if (MTRuntime::In_Parallel_Region() || (context && context->Recorded)) throw SerialPathRequired{};
-			chain.Reusable = false;
+		if (verify && !Read_Safe_Locomotor(foot)) {
+			if (restricted) throw SerialPathRequired{};
+			if (filling) return std::nullopt;
+			if (g_SearchChains && g_SearchChains->Local_Cache_Active()) g_SearchChains->Check_Serial_Occupiers(cell);
 		}
 		step.Actor = foot;
 		++chain.Length;
@@ -281,6 +353,44 @@ MTMovingChainCache::Table::value_type const * Find_Chain(MTMovingChainCache::Tab
 	return &*entries.emplace(key, *walked).first;
 }
 
+MTMovingChainCache::Chain const * Shared_Chain(MTMovingChainCache::Storage & storage, int key,
+	CellClass const * cell, bool bridge, AStarMTContext * context, std::optional<MTMovingChainCache::Chain> & walked)
+{
+	// A published slot stays immutable in this generation. Colliding keys can walk privately.
+	auto const generation = std::uint64_t(storage.Generation) << 32;
+	auto const pending = generation | (std::uint64_t(key) << 1);
+	auto const ready = pending | 1;
+	auto & set = storage.Sets[(key ^ (key >> 7)) % storage.Sets.size()];
+	for (auto & slot : set) {
+		auto tag = slot.Tag.load(std::memory_order_acquire);
+		for (;;) {
+			if (tag == ready) return &slot.Value;
+			if (tag == pending) {
+				YieldProcessor();
+				tag = slot.Tag.load(std::memory_order_acquire);
+				continue;
+			}
+			if ((tag >> 32) == storage.Generation) break;
+			if (!slot.Tag.compare_exchange_weak(tag, pending, std::memory_order_acq_rel)) continue;
+			try {
+				walked = Walk_Moving_Chain(cell, bridge, context, true);
+			} catch (...) {
+				slot.Tag.store(0, std::memory_order_release);
+				throw;
+			}
+			if (!walked || !walked->Reusable) {
+				slot.Tag.store(0, std::memory_order_release);
+				return nullptr;
+			}
+			slot.Value = *walked;
+			slot.Value.FirstTestRequest = g_TestChainHits;
+			slot.Tag.store(ready, std::memory_order_release);
+			return &slot.Value;
+		}
+	}
+	return nullptr;
+}
+
 Cell Get_Parasite_Victim_Cell(FootClass const * foot)
 {
 	if (foot != nullptr && foot->ParasiteImUsing != nullptr && foot->ParasiteImUsing->Victim != nullptr) {
@@ -292,27 +402,39 @@ Cell Get_Parasite_Victim_Cell(FootClass const * foot)
 } // namespace
 
 MTPathfinder::MovingChainScope::MovingChainScope(FootClass const * mover)
-	: Previous(g_SearchChains), AllowLocal(!g_BatchChains && (!mover ||
-		((typeid(*mover) == typeid(UnitClass) || typeid(*mover) == typeid(InfantryClass)) && Read_Safe_Locomotor(mover))))
+	: Previous(g_SearchChains), Mover(mover), BlocksUntilCache(!Previous && !g_BatchChains ? 4 : 0)
 {
+	if (Previous) {
+		Previous->Local = nullptr;
+		Previous->BlocksUntilCache = 0;
+	}
 	g_SearchChains = this;
+}
+
+bool MTPathfinder::MovingChainScope::Use_Local_Cache(CellClass const * cell)
+{
+	if (Local) return true;
+	if (!BlocksUntilCache || --BlocksUntilCache != 0) return false;
+	if (Mover && ((!Is_Native<UnitClass>(*Mover) && !Is_Native<InfantryClass>(*Mover)) || !Read_Safe_Locomotor(Mover))) return false;
+	static thread_local MTLocalMovingChains cache;
+	if (Mover) {
+		std::memcpy(&MoverTable, Mover, sizeof(MoverTable));
+		LocomotorTable = Locomotor_Vtable(Mover->Locomotion);
+	}
+	cache.Entries.clear();
+	cache.Generation += 16;
+	if (!cache.Generation) {
+		cache.Serial.fill({});
+		cache.Generation = 16;
+	}
+	Local = &cache;
+	Check_Serial_Occupiers(cell);
+	return Local != nullptr;
 }
 
 void MTPathfinder::MovingChainScope::Check_Serial_Occupiers(CellClass const * cell)
 {
-	for (auto first : {cell->OccupierPtr, cell->BridgeOccupierPtr}) {
-		for (auto * object = first; object; object = object->Next) {
-			if (object->Is_Foot()) {
-				auto const * foot = static_cast<FootClass const *>(object);
-				if (Native_Chain_Foot(*foot) && Read_Safe_Locomotor(foot)) continue;
-			} else if (typeid(*object) == typeid(BuildingClass) || typeid(*object) == typeid(TerrainClass)) {
-				continue;
-			}
-			AllowLocal = false;
-			Local.reset();
-			return;
-		}
-	}
+	if (!Native_Serial_Occupiers(*cell)) Local = nullptr;
 }
 
 MTPathfinder::MovingChainScope::~MovingChainScope()
@@ -320,32 +442,82 @@ MTPathfinder::MovingChainScope::~MovingChainScope()
 	g_SearchChains = Previous;
 }
 
+bool MTPathfinder::MovingChainScope::Serial_Chain_Clears(CellClass const * cell, bool bridge)
+{
+	MTLocalMovingChains::Result * slot = nullptr;
+	int key = 0;
+	if (Use_Local_Cache(cell) && Indexed_Chain_Cell(cell)) {
+		key = 2 * (cell->CellID.X + cell->CellID.Y * MAP_CELL_W) + bridge;
+		slot = &Local->Serial[(key ^ (key >> 7)) % Local->Serial.size()];
+		if (slot->Key == key && (slot->Stamp & ~15u) == Local->Generation) return (slot->Stamp & 15) < 10;
+	}
+	unsigned distance = 10;
+	for (unsigned depth = 0; depth < 10; ++depth) {
+		auto * object = cell->Cell_Occupier(bridge);
+		if (!object || !object->Is_Foot()) {
+			if (!object) distance = depth;
+			if (slot && object && !Is_Native<BuildingClass>(*object) && !Is_Native<TerrainClass>(*object)) slot = nullptr;
+			break;
+		}
+		auto * foot = static_cast<FootClass const *>(object);
+		if (Local && !Matches_Native_Mover(foot) && (!Native_Chain_Foot(*foot) || !Read_Safe_Locomotor(foot))) {
+			Local = nullptr;
+			slot = nullptr;
+		}
+		auto const dir = Chain_Facing(*foot);
+		if (foot->Speed == 0.0 && dir == FACING_NONE) {
+			distance = depth;
+			break;
+		}
+		if (slot && depth > 0) {
+			int const suffix_key = 2 * (cell->CellID.X + cell->CellID.Y * MAP_CELL_W) + bridge;
+			auto const & suffix = Local->Serial[(suffix_key ^ (suffix_key >> 7)) % Local->Serial.size()];
+			if (suffix.Key == suffix_key && (suffix.Stamp & ~15u) == Local->Generation) {
+				// A clearing suffix must still fit in the original ten occupier checks.
+				distance = std::min(10u, depth + (suffix.Stamp & 15u));
+				break;
+			}
+		}
+		cell = &Map[Adjacent_Cell(foot->Get_Cell(), dir)];
+		if (slot && !Indexed_Chain_Cell(cell)) slot = nullptr;
+		bridge = cell->IsUnderBridge;
+		if (bridge && !foot->IsOnBridge) {
+			auto const * source = foot->Get_Cell_Ptr();
+			if (slot && !Indexed_Chain_Cell(source)) slot = nullptr;
+			bridge = source->Height - cell->Height > 2;
+		}
+	}
+	if (slot && Local) *slot = {key, Local->Generation | distance};
+	return distance < 10;
+}
+
 bool MTPathfinder::Moving_Chain_Clears(CellClass const * cell, bool bridge, AStarMTContext * context)
 {
 	if (context) context->Record_Cell(cell);
 	if (cell->Cell_Occupier(bridge) == nullptr) return true;
+	if (!context && !g_BatchChains && g_SearchChains) return g_SearchChains->Serial_Chain_Clears(cell, bridge);
 
 	std::optional<MTMovingChainCache::Chain> walked;
 	MTMovingChainCache::Chain const * chain = nullptr;
-	if ((g_BatchChains || (g_SearchChains && g_SearchChains->AllowLocal)) && Indexed_Chain_Cell(cell)) {
+	std::uint32_t * replay = nullptr;
+	unsigned const shift = ChainReplayShift + 2 * unsigned(bridge);
+	if ((g_BatchChains || (g_SearchChains && g_SearchChains->Use_Local_Cache(cell))) && Indexed_Chain_Cell(cell)) {
 		int const key = 2 * (cell->CellID.X + cell->CellID.Y * MAP_CELL_W) + bridge;
-		MTMovingChainCache::Table::value_type const * entry;
 		if (g_BatchChains) {
-			auto & buckets = g_BatchChains->Buckets;
-			auto & bucket = buckets[(key ^ (key >> 9)) % buckets.size()];
-			entry = bucket.Recent.load(std::memory_order_acquire);
-			if (!entry || entry->first != key) {
-				std::lock_guard lock(bucket.Lock);
-				if (!bucket.Entries) bucket.Entries = std::make_unique<MTMovingChainCache::Table>();
-				entry = Find_Chain(*bucket.Entries, key, cell, bridge, context, walked);
-				if (entry) bucket.Recent.store(entry, std::memory_order_release);
+			if (context && g_ReplayRequest.Context == context && g_ReplayRequest.Ignore == context->IgnoreFoot
+				&& g_ReplayRequest.Output == context->Recorded && !g_TestChainHits
+				&& static_cast<unsigned>(key / 2) < context->SeenCellStamps.size()) {
+				auto & stamp = context->SeenCellStamps[key / 2];
+				if ((stamp & SearchStampMask) == context->CurrentStamp) {
+					replay = &stamp;
+					unsigned const value = (stamp >> shift) & 3u;
+					if (value) return value == 2;
+				}
 			}
-		} else {
-			auto & local = g_SearchChains->Local;
-			if (!local) local = std::make_unique<MTLocalMovingChains>();
-			entry = Find_Chain(local->Entries, key, cell, bridge, context, walked);
+			chain = Shared_Chain(*g_BatchChains->Shared, key, cell, bridge, context, walked);
+		} else if (auto entry = Find_Chain(g_SearchChains->Local->Entries, key, cell, bridge, context, walked)) {
+			chain = &entry->second;
 		}
-		if (entry) chain = &entry->second;
 	}
 	if (chain && context && context->IgnoreFoot) {
 		for (int i = 0; i < chain->Length; ++i) {
@@ -356,6 +528,7 @@ bool MTPathfinder::Moving_Chain_Clears(CellClass const * cell, bool bridge, ASta
 		}
 	}
 	if (!chain) {
+		replay = nullptr;
 		if (!walked) walked = Walk_Moving_Chain(cell, bridge, context, false);
 		chain = &*walked;
 	} else if (g_TestChainHits && chain->FirstTestRequest && chain->FirstTestRequest != g_TestChainHits) {
@@ -373,6 +546,7 @@ bool MTPathfinder::Moving_Chain_Clears(CellClass const * cell, bool bridge, ASta
 			context->Record_Cell(step.HeightSource);
 		}
 	}
+	if (replay) *replay |= (chain->Clear ? 2u : 1u) << shift;
 	return chain->Clear;
 }
 
@@ -508,13 +682,14 @@ void AStarMTContext::Begin_Search(FootClass const * ignore_foot, MTPathDependenc
 	Clear_Predicted_Cells();
 	IgnoreFoot = ignore_foot;
 	Recorded = output;
-	LimitSpeculativeCells = false;
+	if (g_BatchChains) g_ReplayRequest = {this, ignore_foot, output};
+	SpeculativeCellBudget = 0;
 	OverflowedMoveCap = false;
 	GraphLevels = 0;
 	UsedInvalidCell = false;
 	RecordThreats = output != nullptr && ignore_foot != nullptr && ignore_foot->House != nullptr
 		&& ignore_foot->Threat_Avoidance_Value() != 0.0;
-	if (++CurrentStamp == NeighborhoodRecorded) {
+	if (++CurrentStamp > SearchStampMask) {
 		std::fill(SeenZoneStamps.begin(), SeenZoneStamps.end(), 0u);
 		std::fill(SeenThreatStamps.begin(), SeenThreatStamps.end(), 0u);
 		std::fill(SeenCellStamps.begin(), SeenCellStamps.end(), 0u);
@@ -633,9 +808,16 @@ int AStarMTContext::Record_Object(ObjectClass const * object)
 	return index;
 }
 
+static void Check_Cell_Budget(AStarMTContext const & ctx)
+{
+	if (ctx.SpeculativeCellBudget && ctx.Recorded->Cells.size() + ctx.Recorded->MissingCells.size() >= ctx.SpeculativeCellBudget)
+		throw SpeculativeCellLimit{};
+}
+
 static void Record_Missing_Cell(AStarMTContext & ctx, int index)
 {
-	if ((ctx.SeenCellStamps[index] & ~NeighborhoodRecorded) != ctx.CurrentStamp) {
+	if ((ctx.SeenCellStamps[index] & SearchStampMask) != ctx.CurrentStamp) {
+		Check_Cell_Budget(ctx);
 		ctx.SeenCellStamps[index] = ctx.CurrentStamp;
 		ctx.Recorded->MissingCells.push_back(index);
 	}
@@ -651,7 +833,7 @@ void AStarMTContext::Record_Cell(CellClass const * cell)
 		if (MTRuntime::In_Parallel_Region() && !Read_Safe_Occupiers(*cell)) throw SerialPathRequired{};
 		return;
 	}
-	if ((SeenCellStamps[idx] & ~NeighborhoodRecorded) == CurrentStamp) {
+	if ((SeenCellStamps[idx] & SearchStampMask) == CurrentStamp) {
 		return;
 	}
 	SeenCellStamps[static_cast<std::size_t>(idx)] = CurrentStamp;
@@ -664,7 +846,7 @@ void AStarMTContext::Record_Cell(CellClass const * cell)
 		return;
 	}
 
-	if (Recorded->Cells.size() == MT_MAX_SPECULATIVE_CELLS && LimitSpeculativeCells) throw SpeculativeCellLimit{};
+	Check_Cell_Budget(*this);
 	MTCellDependency dep;
 	dep.CellIndex = idx;
 	dep.Snapshot = Capture_MT_Cell_Snapshot(cell, IgnoreFoot);
@@ -695,14 +877,14 @@ void AStarMTContext::Record_Cell_And_Neighbors(CellClass const * cell)
 	Cell const center = cell->CellID;
 	int const index = center.X + center.Y * MAP_CELL_W;
 	bool const indexed = index >= 0 && index < MAP_CELL_TOTAL && Map.Array[index] == cell;
-	if (indexed && SeenCellStamps[index] == (CurrentStamp | NeighborhoodRecorded)) return;
+	if (indexed && (SeenCellStamps[index] & (SearchStampMask | NeighborhoodRecorded)) == (CurrentStamp | NeighborhoodRecorded)) return;
 	if (!indexed && &Map[center] != cell) throw UnsafePathCell{};
 	Record_Cell(cell);
 	for (int f = FACING_FIRST; f < FACING_COUNT; ++f) {
 		Cell const adj = center + AdjacentCell[f];
 		int const idx = adj.X + adj.Y * MAP_CELL_W;
 		if (idx >= 0 && idx < MAP_CELL_TOTAL) {
-			if ((SeenCellStamps[idx] & ~NeighborhoodRecorded) == CurrentStamp) continue;
+			if ((SeenCellStamps[idx] & SearchStampMask) == CurrentStamp) continue;
 			if (Map.Array[idx] != nullptr) {
 				Record_Cell(Map.Array[idx]);
 			} else if (Recorded != nullptr) {
@@ -888,6 +1070,7 @@ std::vector<BlockerPath> Capture_Collision_Paths(FootClass const * mover, AStarC
 RA2ExtHost::AllianceRow Capture_Allies(HouseClass const * house)
 {
 	if (!house) return {};
+	if (!RA2ExtHost::Has_Extended_Alliances()) return {house->Get_Ally_Flags(), 0};
 	auto row = RA2ExtHost::Game().Get_Alliance_Row(house->HeapID);
 	row[0] = (row[0] & UINT64_C(0xffffffff00000000)) | house->Get_Ally_Flags();
 	return row;
@@ -903,6 +1086,7 @@ struct SpeculativePathEntry {
 	TechnoClass const * RadioLink0{nullptr};
 	AbstractClass * NavCom{nullptr};
 	AbstractClass * TarCom{nullptr};
+	MTApproachPrediction const * Approach{};
 	int HuntTargetID{};
 	Coord HuntTargetPosition{0, 0, 0};
 	AbstractClass * ArchiveTarget{nullptr};
@@ -1119,13 +1303,13 @@ bool Cell_Contains_Mover(CellClass const & cell, FootClass const * mover)
 	return false;
 }
 
-CellClass * Hunt_Approach_Cell(FootClass & foot, MTApproachPrediction const & approach, AbstractClass *& target)
+UnitClass * Validate_Hunt_Approach(FootClass & foot, MTApproachPrediction const & approach, AbstractClass * target)
 {
-	if (MTCombat::Native_Kind(foot) != RTTI_UNIT || foot.CurrentMission != MISSION_HUNT || foot.MissionQueue != MISSION_NONE
+	if (!Is_Native<UnitClass>(foot) || foot.CurrentMission != MISSION_HUNT || foot.MissionQueue != MISSION_NONE
 		|| foot.Mission_Timer_Value() != 0 || foot.Strength <= 0 || !MTCombat::Has_Drive_Locomotor(foot.Locomotion)
 		|| foot.Locomotion->Get_Track_Number() != -1 || foot.PrimaryFacing.Is_Rotating() || foot.IsOnBridge
 		|| foot.unknown_bool_6AC || foot.IsAttackedByLocomotor || foot.LocomotorTarget || foot.BunkerLinkedItem
-		|| foot.InOpenToppedTransport || foot.SpawnManager || foot.Is_Draining() || foot.RouteQueue.Count()) return nullptr;
+		|| foot.InOpenToppedTransport || foot.SpawnManager || foot.ParasiteImUsing || foot.Is_Draining() || foot.RouteQueue.Count()) return nullptr;
 	auto const & unit = static_cast<UnitClass const &>(foot);
 	auto const * type = unit.Class;
 	if (type->StupidHunt || type->DeploysInto || type->CloseRange || type->DeployToFire || type->BalloonHover || type->OpenTopped
@@ -1141,14 +1325,14 @@ CellClass * Hunt_Approach_Cell(FootClass & foot, MTApproachPrediction const & ap
 		target = Map[target_cell].OccupierPtr;
 		if (!target || static_cast<ObjectClass *>(target)->Next) return nullptr;
 	}
-	if (typeid(*target) != typeid(UnitClass)) return nullptr;
+	if (!Is_Native<UnitClass>(*target)) return nullptr;
 	auto & enemy = *static_cast<UnitClass *>(target);
 	if (!enemy.IsActive || enemy.IsInLimbo || enemy.IsOnBridge || !enemy.TClass || !enemy.House || !Read_Safe_Locomotor(&enemy)) return nullptr;
 	auto const * data = foot.Get_Class_Weapon_Data(0);
 	if (!data || !data->Weapon || !data->Weapon->Bullet || !data->Weapon->WarheadPtr) return nullptr;
 	Coord const center = enemy.Center_Coord();
 	if (center.X != approach.TargetX || center.Y != approach.TargetY || foot.House->Is_Ally(&enemy)
-		|| foot.In_Range(&enemy, 0) || ((type->IsCrusher || foot.Has_Ability(ABILITY_CRUSHER))
+		|| ((type->IsCrusher || foot.Has_Ability(ABILITY_CRUSHER))
 			&& !foot.House->Is_Human_Player() && foot.Distance(&enemy) < Rule->CrushDistance)) return nullptr;
 
 	int range = foot.Weapon_Range(0);
@@ -1159,21 +1343,31 @@ CellClass * Hunt_Approach_Cell(FootClass & foot, MTApproachPrediction const & ap
 	if (range != approach.Range || facing != approach.Direction
 		|| (_controlfp(0, 0) & (MTCombat::PredictionFPMask | _EM_AMBIGUOUS)) != approach.FPControl) return nullptr;
 
+	return &enemy;
+}
+
+CellClass * Hunt_Approach_Cell(SpeculativePathEntry const & entry, WorkerAStarWorkspace & ws)
+{
+	auto & foot = *entry.Foot;
+	auto const & approach = *entry.Approach;
+	auto & enemy = *static_cast<UnitClass *>(entry.TarCom);
+	if ((_controlfp(0, 0) & (MTCombat::PredictionFPMask | _EM_AMBIGUOUS)) != approach.FPControl
+		|| foot.In_Range(&enemy, 0)) return nullptr;
+	Cell const target_cell = Coord(approach.TargetX, approach.TargetY).As_Cell();
+	Cell const source = entry.Source;
 	MZoneType const mzone = foot.TClass->MZone;
 	if (!Map.CellZones || !Map.CellSubzones || Map.CellZoneCount <= 0 || !Map.Zones[mzone]) return nullptr;
 	int const zone = Map.Get_Cell_Zone(&source, mzone, false);
-	auto const weapon = data->Weapon;
+	auto const weapon = foot.Get_Class_Weapon_Data(0)->Weapon;
 	auto clear = [&](Cell cell) {
 		auto const & candidate = Map[cell];
-		return !candidate.Flag.Composite && candidate.Is_Clear_To_Move(type->Speed, false, false, zone, mzone);
+		return !candidate.Flag.Composite && candidate.Is_Clear_To_Move(foot.TClass->Speed, false, false, zone, mzone);
 	};
-	auto & ws = Workspace_For_Dispatch(State().MapResetEpoch);
-	ws.Context.Begin_Search(nullptr, nullptr);
 	auto reachable = [&](Cell from, Cell to) {
 		int const limit = std::max(abs(from.X - to.X), abs(from.Y - to.Y)) + 8;
 		return ws.Finder.Test_Cell_Walk(from, to, &foot, false, false, MZONE_NONE) <= limit;
 	};
-	for (int row = 0; double(range) > CELL_LEPTON / 1.25; ++row, range -= CELL_LEPTON) {
+	for (int row = 0, range = approach.Range; double(range) > CELL_LEPTON / 1.25; ++row, range -= CELL_LEPTON) {
 		auto const & ring = approach.Positions[row];
 		for (int i = 0; i < MTApproachPrediction::Angles; ++i) {
 			Cell cell = ring[i];
@@ -1196,6 +1390,37 @@ CellClass * Hunt_Approach_Cell(FootClass & foot, MTApproachPrediction const & ap
 		}
 	}
 	return nullptr;
+}
+
+bool Prepare_Predicted_Destination(FootClass * foot, Cell & dest, CellClass const *& redirect)
+{
+	if (!foot->Is_In_Same_Zone(Coord(dest))) {
+		return false;
+	}
+
+	if (!foot->TClass->IsTrain && TacticalMap != nullptr) {
+		auto const & cell = Map[dest];
+		if (MTRuntime::In_Parallel_Region() ? !Native_Serial_Occupiers(cell) : !Read_Safe_Occupiers(cell)) return false;
+		MoveType const dest_move = foot->Can_Enter_Cell(&Map[dest]);
+		int const dist = dest_move == MOVE_TEMP ? foot->Distance(Coord(dest)) : 0;
+		bool const occupied = dest_move == MOVE_TEMP && dist > (foot->Team != nullptr ? foot->Team->Stray_Distance() : Rule->CloseEnoughDistance);
+		if (occupied || (dest_move == MOVE_NO && Map[dest].Cell_Building() != nullptr)) {
+			bool burrow;
+			Cell const nearby = MTPathfinder::Nearby_Path_Destination(foot, dest, burrow);
+			if (nearby != CELL_NONE && Is_Search_Cell(nearby) && nearby != dest
+				&& (!occupied || ::Distance(Coord(dest), Coord(nearby)) < dist)) {
+				dest = nearby;
+				MissionType const mission = foot->Get_Mission();
+				// Units compare NavCom to occupiers only when entering or being eaten.
+				bool const unit = foot->RTTI == RTTI_UNIT && mission != MISSION_ENTER && mission != MISSION_EATEN;
+				bool const cell_move = mission == MISSION_MOVE && foot->NavCom != nullptr && foot->NavCom->RTTI == RTTI_CELL;
+				if (unit || cell_move) {
+					redirect = &Map[nearby];
+				}
+			}
+		}
+	}
+	return true;
 }
 
 bool Will_Call_Find_Path(FootClass * foot, SpeculativePathEntry & out_entry)
@@ -1224,15 +1449,14 @@ bool Will_Call_Find_Path(FootClass * foot, SpeculativePathEntry & out_entry)
 	bool const advancing = head_to != COORD_NONE && head_to != foot->PositionCoord;
 	AbstractClass * target = foot->TarCom;
 	auto const * approach = !foot->NavCom ? MTCombat::Approach_For(*foot) : nullptr;
-	CellClass * approach_cell = nullptr;
 	if (approach) {
 		if (advancing) return false;
-		approach_cell = Hunt_Approach_Cell(*foot, *approach, target);
-		if (!approach_cell) return false;
+		target = Validate_Hunt_Approach(*foot, *approach, target);
+		if (!target) return false;
 	} else if (foot->MissionQueue == MISSION_HUNT || (foot->CurrentMission == MISSION_HUNT && foot->Mission_Timer_Value() == 0)) {
 		return false;
 	}
-	if (tracked && !approach_cell) {
+	if (tracked && !approach) {
 		auto const * nav_foot = As_Foot(foot->NavCom);
 		if (nav_foot && foot->Locomotion->Get_Track_Number() != -1 && !Read_Safe_Locomotor(nav_foot)) return false;
 		if (!MT_Drive_Reaches_Start_Of_Move(foot)) return false;
@@ -1241,18 +1465,19 @@ bool Will_Call_Find_Path(FootClass * foot, SpeculativePathEntry & out_entry)
 	} else if (table == Builtin_Locomotor_Vtable<HoverLocomotionClass>()) {
 		if (advancing || !foot->Locomotion->Is_Moving() || foot->Path[0] != FACING_NONE) return false;
 	}
-	Coord dest_coord = approach_cell ? approach_cell->Destination_Coord(foot) : Coord(foot->Locomotion->Destination());
-	if (dest_coord == COORD_NONE && foot->NavCom != nullptr && foot->NavCom->RTTI == RTTI_BUILDING) {
-		dest_coord = foot->NavCom->Destination_Coord(foot);
-	}
-	if (dest_coord == COORD_NONE) {
-		return false;
+	Coord dest_coord = COORD_NONE;
+	if (!approach) {
+		dest_coord = Coord(foot->Locomotion->Destination());
+		if (dest_coord == COORD_NONE && foot->NavCom != nullptr && foot->NavCom->RTTI == RTTI_BUILDING) {
+			dest_coord = foot->NavCom->Destination_Coord(foot);
+		}
+		if (dest_coord == COORD_NONE) return false;
 	}
 
 	Cell const foot_cell = foot->Get_Cell();
 	Cell source = head_to != COORD_NONE ? head_to.As_Cell() : foot->Center_Coord().As_Cell();
 	Cell dest = dest_coord.As_Cell();
-	if (source == dest || !Is_Search_Cell(source) || !Is_Search_Cell(dest) || !Is_Search_Cell(foot_cell)) {
+	if ((!approach && (source == dest || !Is_Search_Cell(dest))) || !Is_Search_Cell(source) || !Is_Search_Cell(foot_cell)) {
 		return false;
 	}
 	CellClass const & here = Map[foot_cell];
@@ -1266,9 +1491,9 @@ bool Will_Call_Find_Path(FootClass * foot, SpeculativePathEntry & out_entry)
 	out_entry.RedirectTarget = nullptr;
 	AStarClass::ObstacleAvoidanceType avoidance = AStarClass::AVOIDANCE_NONE;
 	// Assign_Destination clears the unit's path and delay before the drive locomotor runs.
-	FacingType const step = approach_cell ? FACING_NONE : foot->Path[0];
+	FacingType const step = approach ? FACING_NONE : foot->Path[0];
 	if (step == FACING_NONE || advancing) {
-		if ((!approach_cell && foot->PathDelay != 0) || (step != FACING_NONE && (step == FACING_COUNT || foot->Path[1] != FACING_NONE))) {
+		if ((!approach && foot->PathDelay != 0) || (step != FACING_NONE && (step == FACING_COUNT || foot->Path[1] != FACING_NONE))) {
 			return false;
 		}
 	} else {
@@ -1321,31 +1546,8 @@ bool Will_Call_Find_Path(FootClass * foot, SpeculativePathEntry & out_entry)
 		}
 	}
 
-	if ((foot->TClass->IsTrain && !Train_Start_Available(foot, source)) || !foot->Is_In_Same_Zone(Coord(dest))) {
-		return false;
-	}
-
-	if (!foot->TClass->IsTrain && TacticalMap != nullptr) {
-		if (!Read_Safe_Occupiers(Map[dest])) return false;
-		MoveType const dest_move = foot->Can_Enter_Cell(&Map[dest]);
-		int const dist = dest_move == MOVE_TEMP ? foot->Distance(Coord(dest)) : 0;
-		bool const occupied = dest_move == MOVE_TEMP && dist > (foot->Team != nullptr ? foot->Team->Stray_Distance() : Rule->CloseEnoughDistance);
-		if (occupied || (dest_move == MOVE_NO && Map[dest].Cell_Building() != nullptr)) {
-			bool burrow;
-			Cell const nearby = MTPathfinder::Nearby_Path_Destination(foot, dest, burrow);
-			if (nearby != CELL_NONE && Is_Search_Cell(nearby) && nearby != dest
-				&& (!occupied || ::Distance(Coord(dest), Coord(nearby)) < dist)) {
-				dest = nearby;
-				MissionType const mission = foot->Get_Mission();
-				// Units compare NavCom to occupiers only when entering or being eaten.
-				bool const unit = foot->RTTI == RTTI_UNIT && mission != MISSION_ENTER && mission != MISSION_EATEN;
-				bool const cell_move = mission == MISSION_MOVE && foot->NavCom != nullptr && foot->NavCom->RTTI == RTTI_CELL;
-				if (unit || cell_move) {
-					out_entry.RedirectTarget = &Map[nearby];
-				}
-			}
-		}
-	}
+	if ((foot->TClass->IsTrain && !Train_Start_Available(foot, source))
+		|| (!approach && !Prepare_Predicted_Destination(foot, dest, out_entry.RedirectTarget))) return false;
 
 	out_entry.Foot = foot;
 	out_entry.House = foot->House;
@@ -1357,10 +1559,11 @@ bool Will_Call_Find_Path(FootClass * foot, SpeculativePathEntry & out_entry)
 	out_entry.ParasiteVictimCell = Get_Parasite_Victim_Cell(foot);
 	out_entry.PositionCoord = foot->PositionCoord;
 	out_entry.HeadToCoord = head_to;
-	out_entry.NavCom = approach_cell ? approach_cell : foot->NavCom;
+	out_entry.Approach = approach;
+	out_entry.NavCom = foot->NavCom;
 	out_entry.TarCom = target;
-	out_entry.HuntTargetPosition = approach_cell ? static_cast<UnitClass *>(target)->Position : COORD_NONE;
-	if (approach_cell) out_entry.HuntTargetID = target->ID;
+	out_entry.HuntTargetPosition = approach ? static_cast<UnitClass *>(target)->Position : COORD_NONE;
+	if (approach) out_entry.HuntTargetID = target->ID;
 	out_entry.ArchiveTarget = foot->ArchiveTarget;
 	out_entry.Mission = foot->Get_Mission();
 	out_entry.Cloak = static_cast<int>(foot->Cloak);
@@ -1470,13 +1673,25 @@ static bool Crosses_Lifted_Mover(SpeculativePathEntry const & entry, Cell const 
 		&& leader.Y >= std::min(entry.Source.Y, entry.Dest.Y) - pad && leader.Y <= std::max(entry.Source.Y, entry.Dest.Y) + pad;
 }
 
-static void Compute_Prediction(SpeculativePathEntry & entry, WorkerAStarWorkspace & ws)
+static void Compute_Prediction(SpeculativePathEntry & entry, WorkerAStarWorkspace & ws, Cell const * lifted_leader)
 {
 	auto & ctx = ws.Context;
-	ctx.Begin_Search(entry.Foot, &entry.Inputs);
-	ctx.LimitSpeculativeCells = true;
 	AStarMTContext::ThreadScope scope(&ctx);
 	try {
+		if (entry.Approach) {
+			// The live mission independently selects NavCom before requesting a path to its final destination.
+			ctx.Begin_Search(nullptr, nullptr);
+			auto * cell = Hunt_Approach_Cell(entry, ws);
+			if (!cell || ctx.UsedInvalidCell) return;
+			entry.NavCom = cell;
+			auto const dest_coord = cell->Destination_Coord(entry.Foot);
+			entry.Dest = dest_coord.As_Cell();
+			if (dest_coord == COORD_NONE || !Is_Search_Cell(entry.Dest) || entry.Source == entry.Dest
+				|| !Prepare_Predicted_Destination(entry.Foot, entry.Dest, entry.RedirectTarget) || ctx.UsedInvalidCell
+				|| (lifted_leader && Crosses_Lifted_Mover(entry, *lifted_leader))) return;
+		}
+		ctx.Begin_Search(entry.Foot, &entry.Inputs);
+		ctx.SpeculativeCellBudget = entry.Avoidance == AStarClass::AVOIDANCE_NONE ? MT_CLEAR_PATH_CELLS : MT_AVOIDANCE_PATH_CELLS;
 		entry.Mover = Capture_Mover(entry.Foot);
 		entry.CollisionPaths = Capture_Collision_Paths(entry.Foot, entry.Avoidance);
 		entry.ZoneEndpoints = Capture_Zone_Endpoints(entry.Foot, entry.Source, entry.Dest);
@@ -1520,7 +1735,9 @@ bool MTPathfinder::Try_Wavefront_Path(
 		|| (foot->TClass->IsTrain && !Train_Start_Available(foot, source))) return false;
 
 	SpeculativePathEntry * batch[MT_MAX_BATCH];
-	int const target_batch = std::clamp(MTRuntime::Worker_Count() * 2, 8, MT_MAX_BATCH);
+	int const workers = MTRuntime::Worker_Count();
+	int const target_batch = avoidance == AStarClass::AVOIDANCE_NONE ? std::clamp(workers * 2, 8, MT_MAX_BATCH)
+		: std::clamp(workers, 4, MT_MAX_BATCH);
 	int count = 1;
 	int const indexed = std::min(logic.Count(), static_cast<int>(st.Order.size()));
 	int const horizon = index + std::min(indexed - index, MT_MAX_SCAN_SLOTS);
@@ -1538,7 +1755,7 @@ bool MTPathfinder::Try_Wavefront_Path(
 		// Basic_Path puts the caller down again before its neighbor can consume a result.
 		if (!Will_Call_Find_Path(static_cast<FootClass *>(obj), entry) || scope.InvalidRead
 			|| (!foot->IsDown && (std::max(abs(entry.FootCell.X - leader.X), abs(entry.FootCell.Y - leader.Y)) <= 2
-				|| Crosses_Lifted_Mover(entry, leader)))) {
+				|| (!entry.Approach && Crosses_Lifted_Mover(entry, leader))))) {
 			entry.Foot = nullptr;
 			continue;
 		}
@@ -1573,7 +1790,7 @@ bool MTPathfinder::Try_Wavefront_Path(
 		}
 		if (begin < end) {
 			auto & ws = Workspace_For_Dispatch(st.MapResetEpoch);
-			for (int i = begin; i < end; ++i) Compute_Prediction(*batch[i], ws);
+			for (int i = begin; i < end; ++i) Compute_Prediction(*batch[i], ws, foot->IsDown ? nullptr : &leader);
 		}
 	});
 	st.StatPrecomputed += count;
@@ -1634,7 +1851,7 @@ bool MTPathfinder::Try_Consume_Cached_Path(
 		|| (!completed_step && (entry.PositionCoord != foot->PositionCoord || entry.HeadToCoord != live_head_to))
 		|| (entry.NavCom != foot->NavCom && (entry.RedirectTarget == nullptr || entry.RedirectTarget != foot->NavCom))
 		|| entry.TarCom != foot->TarCom
-		|| (entry.HuntTargetPosition != COORD_NONE && (!foot->TarCom || typeid(*foot->TarCom) != typeid(UnitClass)
+		|| (entry.Approach && (!foot->TarCom || !Is_Native<UnitClass>(*foot->TarCom)
 			|| foot->TarCom->ID != entry.HuntTargetID || static_cast<UnitClass *>(foot->TarCom)->Position != entry.HuntTargetPosition))
 		|| entry.ArchiveTarget != foot->ArchiveTarget
 		|| entry.Mission != foot->Get_Mission()

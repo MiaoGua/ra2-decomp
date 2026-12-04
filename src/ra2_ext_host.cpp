@@ -106,6 +106,8 @@ RA2ExtEntityKind Handle_Kind(RA2ExtHandle handle)
 
 } // namespace
 
+std::atomic<bool> RA2ExtHost::game_has_extended_alliances_{false};
+
 RA2ExtHost::RA2ExtHost() : rng_state_(Scenario_Rng_Seed()) {}
 
 RA2ExtHost & RA2ExtHost::Game()
@@ -568,6 +570,7 @@ void RA2ExtHost::On_House_Init(int id, unsigned & legacy)
     Detach_House_Mirror(&legacy);
     mirrors_[id] = &legacy;
     rows_[id] = {legacy, 0};
+    if (id >= 32 && this == &Game()) game_has_extended_alliances_.store(true, std::memory_order_relaxed);
 }
 
 void RA2ExtHost::Detach_House_Mirror(unsigned const * mirror_ptr)
@@ -634,6 +637,7 @@ void RA2ExtHost::Reset_Scenario_State()
     terminal_handle_ = 0;
     rows_.fill({});
     mirrors_.fill(nullptr);
+    if (this == &Game()) game_has_extended_alliances_.store(false, std::memory_order_relaxed);
     kills_.clear();
     cell_sensors_.clear();
     cell_owners_.clear();
@@ -652,6 +656,9 @@ void RA2ExtHost::Restore_Alliance_Row(int id, std::array<uint64_t, 2> row)
     if (id < 0 || id >= RA2_EXT_MAX_HOUSES) return;
     rows_[id] = row;
     if (mirrors_[id]) *mirrors_[id] = static_cast<unsigned>(row[0]);
+    if (((row[0] >> 32) || row[1] || (id >= 32 && row[0])) && this == &Game()) {
+        game_has_extended_alliances_.store(true, std::memory_order_relaxed);
+    }
 }
 
 bool RA2ExtHost::Is_Ally(int from, int to) const

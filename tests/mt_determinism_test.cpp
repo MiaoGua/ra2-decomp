@@ -939,7 +939,7 @@ bool Test_Long_Path_Dependencies(std::vector<SyntheticPathUnit *> const & units,
 	for (auto const & dep : deps.Cells) indices.push_back(dep.CellIndex);
 	std::sort(indices.begin(), indices.end());
 	TEST_CHECK(std::adjacent_find(indices.begin(), indices.end()) == indices.end(), "Each searched cell occurs exactly once");
-	ctx.CurrentStamp = (1u << 31) - 1;
+	ctx.CurrentStamp = (1u << 27) - 1;
 	ctx.SeenCellStamps[start.X + start.Y * MAP_CELL_W] = 1;
 	ctx.Begin_Search(mover, &deps);
 	for (int i = 0; i < 8; ++i) ctx.Record_Cell_And_Neighbors(&Map[start]);
@@ -1029,8 +1029,21 @@ bool Test_Moving_Chain_Wave(std::vector<SyntheticPathUnit *> const & units, Cell
 			{
 				MTPathfinder::MovingChainScope table;
 				if (kind == IgnoreMover) Map[start].OccupierPtr = self;
-				TEST_CHECK(MTPathfinder::Moving_Chain_Clears(&Map[front], false, &ctx) == (kind == ClearTail),
+				for (int i = 0; i < 3; ++i) {
+					TEST_CHECK(MTPathfinder::Moving_Chain_Clears(&Map[front], false, nullptr) == (kind == ClearTail)
+						&& !table.Local_Cache_Active(), "Three moving blocks use the uncached serial walk");
+				}
+				TEST_CHECK(MTPathfinder::Moving_Chain_Clears(&Map[front], false, nullptr) == (kind == ClearTail),
 					"Ten progressing links and cycles block while a stopped tenth link clears");
+				TEST_CHECK(table.Local_Cache_Active(), "The fourth moving block enables the local table");
+				TEST_CHECK(MTPathfinder::Moving_Chain_Clears(&Map[front], false, nullptr) == (kind == ClearTail),
+					"The compact serial entry preserves the result for the same ground cell");
+				if (kind == ClearTail) {
+					Map[start].OccupierPtr = self;
+					TEST_CHECK(!MTPathfinder::Moving_Chain_Clears(&Map[start], false, nullptr),
+						"A cached ninth-hop stop falls outside the ten checks from one preceding cell");
+					Map[start].OccupierPtr = mover;
+				}
 				ctx.IgnoreFoot = self;
 				TEST_CHECK(MTPathfinder::Moving_Chain_Clears(&Map[front], false, &ctx) == (kind == ClearTail || kind == IgnoreMover),
 					"A cached neutral cycle that returns to the lifted mover clears for that mover");
@@ -1044,6 +1057,15 @@ bool Test_Moving_Chain_Wave(std::vector<SyntheticPathUnit *> const & units, Cell
 					self->Path[0] = FACING_E;
 					Map[front].BridgeOccupierPtr = nullptr;
 					Map[front].IsUnderBridge = false;
+					if (workers == 1) {
+						table.Check_Serial_Occupiers(&Map[start]);
+					} else {
+						MTPathfinder::MovingChainScope nested;
+					}
+					chain[4]->Path[0] = FACING_NONE;
+					TEST_CHECK(!table.Local_Cache_Active() && MTPathfinder::Moving_Chain_Clears(&Map[front], false, nullptr),
+						"A foreign occupier or a nested search expires the outer table before a link changes");
+					chain[4]->Path[0] = FACING_S;
 				}
 				Map[start].OccupierPtr = mover;
 			}
@@ -1054,8 +1076,31 @@ bool Test_Moving_Chain_Wave(std::vector<SyntheticPathUnit *> const & units, Cell
 			MTPathfinder::Precompute_Tick_Paths(Logic);
 			FacingType moves[2000];
 			PathStruct * path = nullptr;
+			static CellClass const * replay_cell;
+			static FootClass const * ignored_link;
+			static std::atomic<int> replay_state;
+			if (kind == DepthLimit && workers == 8) {
+				replay_cell = &Map[front];
+				ignored_link = chain.front();
+				replay_state = 0;
+				mover->BeforeSearch = [] {
+					auto * ctx = AStarMTContext::Current();
+					int pending = 0;
+					if (!ctx || !ctx->Recorded || !MTRuntime::In_Parallel_Region() || !replay_state.compare_exchange_strong(pending, 1)) return;
+					auto const * original = ctx->IgnoreFoot;
+					bool const blocked = !MTPathfinder::Moving_Chain_Clears(replay_cell, false, ctx);
+					ctx->IgnoreFoot = ignored_link;
+					bool const clear = MTPathfinder::Moving_Chain_Clears(replay_cell, false, ctx);
+					ctx->IgnoreFoot = original;
+					if (blocked && clear && !MTPathfinder::Moving_Chain_Clears(replay_cell, false, ctx)) replay_state = 2;
+				};
+			}
 			bool const dispatched = MTPathfinder::Try_Wavefront_Path(leader, leader_cell, leader_cell + Cell(3, 0),
 				moves, 2000, 0, AStarClass::AVOIDANCE_NONE, path);
+			if (mover->BeforeSearch) {
+				mover->BeforeSearch = nullptr;
+				TEST_CHECK(replay_state.load() == 2, "Changing the ignored foot bypasses a replayed result in the same request");
+			}
 			TEST_CHECK(dispatched == (workers == 8), "Only the eight-worker wave precomputes the chain route");
 			if (kind == StopFifth) chain[4]->Path[0] = FACING_NONE;
 			if (kind == RedirectFifth) chain[4]->Path[0] = FACING_E;
@@ -1688,6 +1733,24 @@ bool Test_Multithreaded_Pathfinding_Determinism(void)
 	TEST_CHECK(origin != CELL_NONE, "Clear playable group-move test area");
 	Cell const common_goal = origin + Cell(13, 5);
 #ifdef RA2_MODERN_BUILD
+	{
+		constexpr char corridors[][10] = {
+			"#########", "###...###", "##..#.#.#", "##.###.##", "#.#####.#", "#.#####.#",
+			"##..#.#.#", "####.#.##", "####.##.#", "####.####", "#########"
+		};
+		for (int y = 0; y < 11; ++y) {
+			for (int x = 0; x < 9; ++x) Map[origin + Cell(x, y)].Land = corridors[y][x] == '#' ? LAND_ROCK : LAND_CLEAR;
+		}
+		Cell const start = origin + Cell(5, 1), goal = origin + Cell(4, 9);
+		auto const tied = Serial_Test_Path(units[1], start, goal, AStarClass::AVOIDANCE_NONE);
+		Map[origin + Cell(4, 1)].Land = LAND_ROCK;
+		auto const east_only = Serial_Test_Path(units[1], start, goal, AStarClass::AVOIDANCE_NONE);
+		TEST_CHECK(tied.Found && tied.Moves.front() == FACING_S && tied == east_only,
+			"Equal open-node scores retain the complete eastern route when both corridors are open");
+		for (int y = 0; y < 11; ++y) {
+			for (int x = 0; x < 9; ++x) Map[origin + Cell(x, y)].Land = LAND_CLEAR;
+		}
+	}
 	int const group_size = 7;
 	TEST_CHECK(Test_Hunt_Path_Wave(units.back(), valid_cells), "Native Hunt mission and path wave parity");
 	TEST_CHECK(Test_Long_Path_Dependencies(units, valid_cells), "Long-path cache coverage and deduplication");

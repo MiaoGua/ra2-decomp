@@ -24,6 +24,7 @@ public:
 struct DisplayCounts {
 	uint64_t Frames, TextureUploads, SwapChainPresents, CursorPixelsSaved;
 	uint64_t RGB565UploadBytes, BGRAUploadBytes, CursorUploadBytes, CpuScenePixels;
+	uint64_t OccludedPresents;
 };
 DisplayCounts Display_Counts();
 

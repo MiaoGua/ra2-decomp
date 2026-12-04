@@ -1758,6 +1758,9 @@ void HouseClass::Silo_Redraw_Check(int oldtib, int oldcap)
 bool HouseClass::Is_Ally(HousesType house) const
 {
 #ifdef RA2_MODERN_BUILD
+	if (static_cast<unsigned>(HeapID) < 32u && static_cast<unsigned>(house) < 32u) {
+		return house == HeapID || (Allies & (1u << house)) != 0;
+	}
 	if (!Alliance_ID_Enabled(HeapID) || !Alliance_ID_Enabled(house)) return false;
 	if (house == HeapID) return true;
 	if (house < 32) return (Allies & Legacy_House_Bit(house)) != 0;
@@ -1776,7 +1779,10 @@ bool HouseClass::Is_Ally(HouseClass const * house) const
 {
 	if (house) {
 #ifdef RA2_MODERN_BUILD
-		if (!Alliance_ID_Enabled(house->HeapID)) return false;
+		const HousesType id = house->HeapID;
+		if (static_cast<unsigned>(HeapID) < 32u && static_cast<unsigned>(id) < 32u) {
+			return id == HeapID || (Allies & (1u << id)) != 0;
+		}
 #else
 		if (house == this) {
 			return(true);

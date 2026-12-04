@@ -11,7 +11,6 @@
 #include "mission.hh"
 
 #include <cstdint>
-#include <memory>
 #include <optional>
 #include <vector>
 
@@ -145,7 +144,7 @@ struct AStarMTContext {
 	unsigned int GraphLevels{0};
 	bool RecordThreats{false};
 	bool UsedInvalidCell{false};
-	bool LimitSpeculativeCells{false};
+	std::size_t SpeculativeCellBudget{};
 
 	AStarMTContext(void);
 
@@ -170,13 +169,19 @@ public:
 	class MovingChainScope {
 		friend class MTPathfinder;
 		MovingChainScope * Previous;
-		std::unique_ptr<MTLocalMovingChains> Local;
-		bool AllowLocal;
-		void Check_Serial_Occupiers(CellClass const * cell);
+		FootClass const * Mover;
+		MTLocalMovingChains * Local{nullptr};
+		void const * MoverTable{};
+		void const * LocomotorTable{};
+		int BlocksUntilCache;
+		bool Use_Local_Cache(CellClass const * cell);
+		bool Serial_Chain_Clears(CellClass const * cell, bool bridge);
 	public:
 		explicit MovingChainScope(FootClass const * mover = nullptr);
 		~MovingChainScope();
-		void Before_Enter_Cell(CellClass const * cell) { if (Local) Check_Serial_Occupiers(cell); }
+		bool Local_Cache_Active() const { return Local != nullptr; }
+		bool Matches_Native_Mover(ObjectClass const * object) const;
+		void Check_Serial_Occupiers(CellClass const * cell);
 	};
 	static bool Moving_Chain_Clears(CellClass const * cell, bool bridge, AStarMTContext * context);
 

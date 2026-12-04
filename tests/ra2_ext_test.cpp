@@ -121,6 +121,17 @@ void Test_House_Boundaries(World& world)
     CellClass cell, neighbor;
     cell.Set_CellID(Cell(5, 8));
     neighbor.Set_CellID(Cell(6, 8));
+    const auto low = static_cast<HousesType>(23);
+    cell.Unsensed_By(low);
+    cell.Disguise_Unsensed_By(low);
+    Require(!cell.Is_Sensed(low) && !cell.Is_Disguise_Sensed(low), "empty legacy sensor count wrapped");
+    cell.SensorsOfHouses[low] = cell.DisguiseSensorsOfHouses[low] = UINT16_MAX;
+    cell.Sensed_By(low);
+    cell.Disguise_Sensed_By(low);
+    Require(cell.Is_Sensed(low) && cell.Is_Disguise_Sensed(low) &&
+            cell.SensorsOfHouses[low] == UINT16_MAX && cell.DisguiseSensorsOfHouses[low] == UINT16_MAX,
+            "full legacy sensor count wrapped");
+    cell.SensorsOfHouses[low] = cell.DisguiseSensorsOfHouses[low] = 0;
     for (const int id : {19, 20, 23, 24, 31, 32, 127}) {
         const auto slot = static_cast<HousesType>(id);
         game.Record_Kill(house, id, false);
@@ -376,6 +387,26 @@ void Test_Mirror_Detachment()
     Require(word == 0 && host.Is_Ally(12, 9), "address-only detachment changed a live word or incoming column");
     host.Set_Ally(80, 2, true);
     Require(word == 4 && other == (1u << 9), "rebound mirror does not track its final row");
+}
+
+void Test_Extended_Alliance_Flag()
+{
+    auto& game = RA2ExtHost::Game();
+    RA2ExtHost isolated;
+    unsigned legacy = 0;
+    game.On_House_Init(31, legacy);
+    game.Set_Ally(31, 30, true);
+    isolated.Set_Ally(31, 32, true);
+    Require(!game.Has_Extended_Alliances(), "legacy game or separate host enabled extended alliance capture");
+    game.Restore_Alliance_Row(31, {UINT64_C(1) << 32, 0});
+    game.Set_Ally(31, 32, false);
+    isolated.Reset_Scenario_State();
+    Require(game.Has_Extended_Alliances(), "restored extended row lost its scenario flag");
+    game.Reset_Scenario_State();
+    Require(!game.Has_Extended_Alliances(), "scenario reset retained extended alliances");
+    game.On_House_Init(127, legacy);
+    Require(game.Has_Extended_Alliances(), "high house did not enable extended alliance capture");
+    game.Reset_Scenario_State();
 }
 
 struct Simulation {
@@ -878,6 +909,7 @@ int __cdecl main()
 {
     try {
         Test_Floats();
+        Test_Extended_Alliance_Flag();
         World world;
         Test_House_Boundaries(world);
         Test_Game_Alliances(world);

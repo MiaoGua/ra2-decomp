@@ -176,7 +176,11 @@ FootClass::FootClass(HouseClass * house) :
 	IsAttackedByLocomotor(false),
 	IsLetGoByLocomotor(false)
 {
+#ifdef RA2_MODERN_BUILD
+	for (auto & slot : Path) slot = FACING_NONE;
+#else
 	Path[0] = FACING_NONE;
+#endif
 	MoveSoundAudioController.Init();
 	Feet.Add(this);
 	AbstractFlags |= 4;

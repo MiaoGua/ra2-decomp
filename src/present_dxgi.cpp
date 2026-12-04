@@ -286,19 +286,23 @@ bool DxgiOutput::Draw_GPU()
 bool DxgiOutput::Display(HWND after, RECT const & client)
 {
 	if (!Target.Position(after, client)) return false;
-	bool use_gpu = GPURender::Is_Enabled() && !ShaderFailed;
-	if (use_gpu && !Draw_GPU()) {
-		ShadersReady = false;
-		ShaderFailed = true;
-		Renderer.Reset();
-		UploadPending = true;
-		use_gpu = false;
-	}
-	if (!use_gpu) {
-		Context->OMSetRenderTargets(0, nullptr, nullptr);
-		Context->UpdateSubresource(Buffer.Get(), 0, nullptr, Materialize_Scene(), Width * 4, 0);
-		++Counts.TextureUploads;
-		Counts.BGRAUploadBytes += uint64_t(Width) * Height * 4;
+	if (Chain->Present(0, DXGI_PRESENT_TEST) == DXGI_STATUS_OCCLUDED) {
+		++Counts.OccludedPresents;
+	} else {
+		bool use_gpu = GPURender::Is_Enabled() && !ShaderFailed;
+		if (use_gpu && !Draw_GPU()) {
+			ShadersReady = false;
+			ShaderFailed = true;
+			Renderer.Reset();
+			UploadPending = true;
+			use_gpu = false;
+		}
+		if (!use_gpu) {
+			Context->OMSetRenderTargets(0, nullptr, nullptr);
+			Context->UpdateSubresource(Buffer.Get(), 0, nullptr, Materialize_Scene(), Width * 4, 0);
+			++Counts.TextureUploads;
+			Counts.BGRAUploadBytes += uint64_t(Width) * Height * 4;
+		}
 	}
 	++Counts.SwapChainPresents;
 	return SUCCEEDED(Chain->Present(0, 0));

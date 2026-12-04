@@ -3265,11 +3265,20 @@ MoveType UnitClass::Can_Enter_Cell(CellClass const *cellptr, FacingType dir, int
 					facings.Self = PrimaryFacing.Current().As_Dir8();
 					DirType reverse = static_cast<FootClass *>(obj)->PrimaryFacing.Current().Right_180();
 					facings.Other = reverse.As_Dir8();
+#ifdef RA2_MODERN_BUILD
+					if (facings.Self == facings.Other) {
+						// Capture direction before the virtual center queries can change either position.
+						DirType const direction = ::Direction(PositionCoord, obj->PositionCoord);
+						if (::Distance(Center_Coord(), obj->Center_Coord()) <= 2 * CELL_LEPTON - 1
+							&& direction.As_Dir8() == facings.Self) return MOVE_NO;
+					}
+#else
 					DirType direction = ::Direction(PositionCoord, obj->PositionCoord);
 					if (facings.Self == facings.Other &&
 					    ::Distance(Center_Coord(), obj->Center_Coord()) <= 2 * CELL_LEPTON - 1 &&
 					    direction.As_Dir8() == facings.Self)
 						return (MOVE_NO);
+#endif
 					if ((foot->IsOccupyingCell && foot->RTTI != RTTI_INFANTRY) ||
 					    foot->Locomotion->Will_Jump_Tracks()) {
 						if (retval < MOVE_MOVING_BLOCK)

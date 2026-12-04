@@ -25,6 +25,7 @@
 #include "tube.hh"
 #ifdef RA2_MODERN_BUILD
 #include "mt_pathfind.h"
+#include <cstring>
 #endif
 #define	END			FACING_NONE
 #define	EMPTY		(FacingType)-2
@@ -111,22 +112,22 @@ AStarClass::RegularOpenNode * AStarClass::Take_Next_Open_Node(RegularOpenNode * 
 		if (count == 0) return root;
 	}
 
-	// Move each winning child up once. A tie keeps the incumbent, then the left child.
+	// A strictly cheaper child displaces the incumbent. Equal children retain their original left-first ordering.
+	int const size = count;
+	float const threshold = candidate->Score;
 	int index = 1;
-	for (int left = 2; left <= count; left = index * 2) {
-		int best = index;
-		RegularOpenNode * winner = candidate;
-		if (heap[left]->Score < winner->Score) {
-			best = left;
-			winner = heap[left];
+	for (int child = 2; child <= size; child = index * 2) {
+		auto * winner = heap[child];
+		float const left_score = winner->Score;
+		auto * right = child < size ? heap[child + 1] : nullptr;
+		if (right && right->Score < threshold && !(left_score <= right->Score)) {
+			winner = right;
+			++child;
+		} else if (!(left_score < threshold)) {
+			break;
 		}
-		if (left < count && heap[left + 1]->Score < winner->Score) {
-			best = left + 1;
-			winner = heap[best];
-		}
-		if (best == index) break;
 		heap[index] = winner;
-		index = best;
+		index = child;
 	}
 	heap[index] = candidate;
 	return root;
@@ -336,6 +337,19 @@ double AStarClass::Get_Movement_Cost(CellClass **from, CellClass **to, bool brid
 	return(cost);
 }
 
+#ifdef RA2_MODERN_BUILD
+bool MTPathfinder::MovingChainScope::Matches_Native_Mover(ObjectClass const * object) const
+{
+	void const * table;
+	std::memcpy(&table, object, sizeof(table));
+	if (table != MoverTable) return false;
+	ILocomotion const * loco = static_cast<FootClass const *>(object)->Locomotion;
+	if (!loco) return false;
+	std::memcpy(&table, loco, sizeof(table));
+	return table == LocomotorTable;
+}
+#endif
+
 // FUNCTION: GAMEMD 0x00429A90
 PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, FootClass *foot, FacingType *moves, int max_loops, bool with_hs)
 {
@@ -525,7 +539,12 @@ PathStruct * AStarClass::Find_Path_Regular(Cell const & from, Cell const & to, F
 			}
 #endif
 #ifdef RA2_MODERN_BUILD
-			chain_scope.Before_Enter_Cell(neighbor_cell);
+			if (chain_scope.Local_Cache_Active()) {
+				auto * first = neighbor_cell->OccupierPtr;
+				if (neighbor_cell->BridgeOccupierPtr || (first && (first->Next || !chain_scope.Matches_Native_Mover(first)))) {
+					chain_scope.Check_Serial_Occupiers(neighbor_cell);
+				}
+			}
 #endif
 			MoveType move = foot->Can_Enter_Cell(neighbor_cell, face, CurrentCellHeight, *working_from, UseLocomotorEnterCheck);
 			if (is_train && move < MOVE_NO) {

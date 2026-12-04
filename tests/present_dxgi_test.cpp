@@ -403,22 +403,37 @@ void Test_Frame_Uploads(bool hardware)
 	CHECK(Present(frame.data(), width * 2));
 	auto packed = Display_Counts();
 	if (Active_Backend() == Backend::DXGI && (hardware || packed.RGB565UploadBytes > before.RGB565UploadBytes)) {
-		CHECK(packed.RGB565UploadBytes - before.RGB565UploadBytes == count * 2);
+		auto visible = [](DisplayCounts a, DisplayCounts b) {
+			CHECK(b.SwapChainPresents == a.SwapChainPresents + 1);
+			CHECK(b.OccludedPresents - a.OccludedPresents <= 1);
+			return b.OccludedPresents == a.OccludedPresents;
+		};
+		bool uploaded = visible(before, packed);
+		CHECK(packed.TextureUploads - before.TextureUploads == unsigned(uploaded));
+		CHECK(packed.RGB565UploadBytes - before.RGB565UploadBytes == (uploaded ? count * 2 : 0));
 		CHECK(packed.BGRAUploadBytes == before.BGRAUploadBytes && packed.CpuScenePixels == before.CpuScenePixels);
 		CHECK(Repaint());
 		auto repaint = Display_Counts();
-		CHECK(repaint.TextureUploads == packed.TextureUploads && repaint.SwapChainPresents == packed.SwapChainPresents + 1);
+		bool pending_upload = visible(packed, repaint) && !uploaded;
+		CHECK(repaint.TextureUploads - packed.TextureUploads == unsigned(pending_upload));
+		CHECK(repaint.RGB565UploadBytes - packed.RGB565UploadBytes == (pending_upload ? count * 2 : 0));
 		GPURender::Set_Enabled(false);
 		frame.back() = 0xa3b4;
 		CHECK(Present(frame.data(), width * 2));
 		auto cpu = Display_Counts();
-		CHECK(cpu.BGRAUploadBytes - repaint.BGRAUploadBytes == count * 4);
-		CHECK(cpu.CpuScenePixels - repaint.CpuScenePixels == count);
+		bool cpu_draw = visible(repaint, cpu);
+		CHECK(cpu.TextureUploads - repaint.TextureUploads == unsigned(cpu_draw));
+		CHECK(cpu.BGRAUploadBytes - repaint.BGRAUploadBytes == (cpu_draw ? count * 4 : 0));
+		CHECK(cpu.CpuScenePixels - repaint.CpuScenePixels == (cpu_draw ? count : 0));
 		CHECK(Pixels()[count - 1] == Reference(frame.back()));
 		GPURender::Set_Enabled(true);
 		CHECK(Repaint());
-		CHECK(Display_Counts().RGB565UploadBytes - cpu.RGB565UploadBytes == count * 2);
-		std::puts("PASS DXGI 3840x2160: 16588800 RGB565 bytes, zero CPU scene pixels; disabled: 33177600 BGRA bytes");
+		auto restored = Display_Counts();
+		bool gpu_draw = visible(cpu, restored);
+		CHECK(restored.TextureUploads - cpu.TextureUploads == unsigned(gpu_draw));
+		CHECK(restored.RGB565UploadBytes - cpu.RGB565UploadBytes == (gpu_draw ? count * 2 : 0));
+		std::printf("PASS DXGI 3840x2160 upload sizes and repaint (%llu occluded presents of 4)\n",
+			static_cast<unsigned long long>(restored.OccludedPresents - before.OccludedPresents));
 	} else {
 		CHECK(Pixels()[count - 1] == Reference(frame.back()));
 		std::puts("4K window used CPU fallback; swap-chain GPU upload counters unavailable");
@@ -526,7 +541,7 @@ void Test_Render_Batch(DSurface & primary)
 		auto after = Display_Counts();
 		CHECK(after.Frames - before.Frames == 1);
 		auto swaps = Active_Backend() == Backend::DXGI ? 1u : 0u;
-		CHECK(after.TextureUploads - before.TextureUploads == swaps);
+		CHECK(after.TextureUploads - before.TextureUploads + after.OccludedPresents - before.OccludedPresents == swaps);
 		CHECK(after.SwapChainPresents - before.SwapChainPresents == swaps);
 	};
 	auto before = Display_Counts();
@@ -550,7 +565,7 @@ void Test_Render_Batch(DSurface & primary)
 	CompositeSurface = old_composite;
 	SidebarSurface = old_sidebar;
 	std::printf("PASS GScreen::Render sidebar + tactical + repaint: one display; standalone sidebar: one immediate display (%s)\n",
-		Active_Backend() == Backend::DXGI ? "DXGI, one upload and one swap each" : "GDI fallback");
+		Active_Backend() == Backend::DXGI ? "DXGI, one swap each" : "GDI fallback");
 }
 #endif
 
