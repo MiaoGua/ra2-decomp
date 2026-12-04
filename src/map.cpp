@@ -93,7 +93,9 @@ int MZonePassability[MZONE_COUNT][PASSABLE_COUNT] = {
 };
 
 int SubzoneHash(unsigned int const & key);
+#ifndef RA2_MODERN_BUILD
 extern int Map_LeptonsPerLevel;
+#endif
 extern const char * _mzones[MZONE_COUNT];
 
 #define IS_TILE_IN_SET(setname, setsize) (tile >= IsometricTileTypeClass::setname && tile < IsometricTileTypeClass::setname + setsize)
@@ -658,8 +660,13 @@ void MapClass::Set_Map_Dimensions(Rect const & rect, bool reset_cells, int cell_
 			Houses[i]->Offset_Base_Nodes(offset);
 		}
 
+#ifdef RA2_MODERN_BUILD
+		for (i = 0; i < Anims.Count(); i++) {
+			AnimClass *anim = Anims[i];
+#else
 		for (i = 0; i < AnimClass::Array.Count(); i++) {
 			AnimClass *anim = AnimClass::Array[i];
+#endif
 			if (anim->OwnerObject == NULL) {
 				anim->Set_Coord(coord + anim->Get_Coord());
 			}
@@ -797,7 +804,11 @@ void MapClass::RevealArea0(int, int, Coord * coord, int sightrange, HouseClass *
 // FUNCTION: GAMEMD 0x005673A0
 void MapClass::RevealArea1(Coord * xcoord, int sightrange, HouseClass * house, bool incremental, bool dont_map, bool unfog, bool byheight, bool increase)
 {
+#ifdef RA2_MODERN_BUILD
+	int cell_height = xcoord->Z / LEVEL_LEPTON_H;
+#else
 	int cell_height = xcoord->Z / Map_LeptonsPerLevel;
+#endif
 
 	Coord coord = *xcoord;
 	coord.X = coord.X + (Tactical::Z_Lepton_To_Pixel(coord.Z) / -30) * CELL_LEPTON;
@@ -894,7 +905,11 @@ void MapClass::RevealArea1(Coord * xcoord, int sightrange, HouseClass * house, b
 // FUNCTION: GAMEMD 0x005678E0
 void MapClass::RevealArea2(Coord * xcoord, int sightrange, HouseClass * house, bool incremental, bool dont_map, bool unfog, bool byheight, bool increase)
 {
+#ifdef RA2_MODERN_BUILD
+	int cell_height = xcoord->Z / LEVEL_LEPTON_H;
+#else
 	int cell_height = xcoord->Z / Map_LeptonsPerLevel;
+#endif
 
 	Coord coord = *xcoord;
 	coord.X = coord.X + (Tactical::Z_Lepton_To_Pixel(coord.Z) / -30) * CELL_LEPTON;
@@ -912,7 +927,11 @@ void MapClass::RevealArea2(Coord * xcoord, int sightrange, HouseClass * house, b
 	}
 
 	int count = RadiusCount[sightrange];
+#ifdef RA2_MODERN_BUILD
+	Cell const * ptr = Unsorted::CellSpreadTable;
+#else
 	Cell const * ptr = &RadiusOffset[0];
+#endif
 	Cell const * ptr2 = &OcclusionOffset[0];
 	if (!Rule->IsRevealByHeight && incremental) {
 		if (sightrange > 2) {
@@ -1247,9 +1266,15 @@ int MapClass::Overpass(bool flag)
 	int i;
 	int value = 0;
 
+#ifdef RA2_MODERN_BUILD
+	for (i = 0; i < Anims.Count(); i++) {
+		if (Anims[i]->DeleteOnMapCleanup) {
+			delete Anims[i];
+#else
 	for (i = 0; i < AnimClass::Array.Count(); i++) {
 		if (AnimClass::Array[i]->DeleteOnMapCleanup) {
 			delete AnimClass::Array[i];
+#endif
 			i--;
 		}
 	}
@@ -3141,7 +3166,11 @@ bool MapClass::Base_Region(Cell const & cell, HousesType & house, ZoneType & zon
 		for (int index = HOUSE_FIRST; index < Houses.Count(); index++) {
 			HouseClass * h = Houses[index];
 
+#ifdef RA2_MODERN_BUILD
+			if (h && !h->IsDefeated && h->Base_Center_Coord() != COORD_NONE) {
+#else
 			if (h && !h->IsDefeated && h->Get_Base_Coord() != COORD_NONE) {
+#endif
 				zone = h->Which_Zone(cell);
 				if (zone != ZONE_NONE) {
 					house = static_cast<HousesType>(h->Class->House);
@@ -3785,7 +3814,11 @@ bool MapClass::Destroy_Train_Bridge_Span(Cell const &cell, FacingType dir, Rect 
 // FUNCTION: GAMEMD 0x00571050
 void MapClass::Destroy_Train_Bridge_Connections(Cell const & cell)
 {
+#ifdef RA2_MODERN_BUILD
+	CellClass * cellptr = &InvalidCell;
+#else
 	CellClass * cellptr = &BlubCell;
+#endif
 	int facing = FACING_N;
 	for (int index = 0; index < 8; index++) {
 		Cell adjacent = Adjacent_Cell(cell, FacingType(facing));
@@ -4802,7 +4835,11 @@ destroy_span:
 	}
 
 finished:
+#ifdef RA2_MODERN_BUILD
+	Zone_Reset();
+#else
 	Update_Pathfinding_1();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00574600
@@ -5018,7 +5055,11 @@ destroy_span:
 	}
 
 finished:
+#ifdef RA2_MODERN_BUILD
+	Zone_Reset();
+#else
 	Update_Pathfinding_1();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00575220
@@ -5072,7 +5113,11 @@ void MapClass::Destroy_Low_Bridge_Span_EW(Cell const & cell)
 			break;
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	Zone_Reset();
+#else
 	Update_Pathfinding_1();
+#endif
 	TacticalMap->IsFirstRender = true;
 }
 
@@ -5127,7 +5172,11 @@ void MapClass::Destroy_Low_Bridge_Span_NS(Cell const & cell)
 			break;
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	Zone_Reset();
+#else
 	Update_Pathfinding_1();
+#endif
 	TacticalMap->IsFirstRender = true;
 }
 
@@ -5182,7 +5231,11 @@ void MapClass::Destroy_Low_Bridge2_Span_EW(Cell const & cell)
 			break;
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	Zone_Reset();
+#else
 	Update_Pathfinding_1();
+#endif
 	TacticalMap->IsFirstRender = true;
 }
 
@@ -5237,7 +5290,11 @@ void MapClass::Destroy_Low_Bridge2_Span_NS(Cell const & cell)
 			break;
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	Zone_Reset();
+#else
 	Update_Pathfinding_1();
+#endif
 	TacticalMap->IsFirstRender = true;
 }
 
@@ -5409,7 +5466,11 @@ bool MapClass::Destroy_High_Bridge_Span(Cell const &cell, FacingType dir, Rect *
 // FUNCTION: GAMEMD 0x00576770
 void MapClass::Destroy_High_Bridge_Connections(Cell const & cell)
 {
+#ifdef RA2_MODERN_BUILD
+	CellClass * cellptr = &InvalidCell;
+#else
 	CellClass * cellptr = &BlubCell;
+#endif
 	int facing = FACING_N;
 	for (int index = 0; index < 8; index++) {
 		Cell adjacent = Adjacent_Cell(cell, FacingType(facing));
@@ -5517,7 +5578,11 @@ static inline void Update_Bridge_Zones(MapClass & map, Cell const & cell)
 	if (!map.Unregister_Subzone_Connections(cell)) {
 		return;
 	}
+#ifdef RA2_MODERN_BUILD
+	map.Zone_Reset();
+#else
 	map.Update_Pathfinding_1();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00576BA0
@@ -5886,7 +5951,11 @@ void MapClass::Reshroud(HouseClass * house)
 		}
 		Map.Reveal_Technos(false, false);
 		PlayerPtr->IsVisionary = false;
+#ifdef RA2_MODERN_BUILD
+		Map.Complete_Radar_Refresh();
+#else
 		Map.sub_657CE0();
+#endif
 		Flag_To_Redraw(GS_REDRAW_ALL);
 	}
 }
@@ -5913,7 +5982,11 @@ void MapClass::Shroud_The_Map(HouseClass * house)
 		}
 		Map.All_To_Look(false, false);
 		PlayerPtr->IsVisionary = false;
+#ifdef RA2_MODERN_BUILD
+		Map.Complete_Radar_Refresh();
+#else
 		Map.sub_657CE0();
+#endif
 		Flag_To_Redraw(GS_REDRAW_ALL);
 	}
 }
@@ -5944,7 +6017,11 @@ void MapClass::Reshroud_Map(HouseClass * house)
 		}
 		Map.Reveal_Technos(false, false);
 		PlayerPtr->IsVisionary = false;
+#ifdef RA2_MODERN_BUILD
+		Map.Complete_Radar_Refresh();
+#else
 		Map.sub_657CE0();
+#endif
 		Flag_To_Redraw(GS_REDRAW_ALL);
 	}
 }
@@ -5993,7 +6070,11 @@ void MapClass::Reveal(HouseClass * house)
 				}
 			}
 			Map.Reveal_Technos(false, false);
+#ifdef RA2_MODERN_BUILD
+			Map.Complete_Radar_Refresh();
+#else
 			Map.sub_657CE0();
+#endif
 			Map.Flag_To_Redraw(GS_REDRAW_ALL);
 		}
 	}
@@ -6025,7 +6106,11 @@ void MapClass::Reveal_The_Map(HouseClass * house)
 				}
 				cellptr = Map.Iterate();
 			}
+#ifdef RA2_MODERN_BUILD
+			Map.Complete_Radar_Refresh();
+#else
 			Map.sub_657CE0();
+#endif
 			Map.Flag_To_Redraw(GS_REDRAW_TACTICAL);
 		}
 	}
@@ -8396,7 +8481,11 @@ void MapClass::Repair_Low_Bridge_EW(Cell const & cell)
 	} while (Is_Low_Bridge(cellnum));
 
 	if (changed) {
+#ifdef RA2_MODERN_BUILD
+		Zone_Reset();
+#else
 		Update_Pathfinding_1();
+#endif
 	}
 
 	if (recalc_rect.Is_Valid() != 0) {
@@ -8480,7 +8569,11 @@ void MapClass::Repair_Low_Bridge_NS(Cell const & cell)
 	} while (Is_Low_Bridge(cellnum));
 
 	if (changed) {
+#ifdef RA2_MODERN_BUILD
+		Zone_Reset();
+#else
 		Update_Pathfinding_1();
+#endif
 	}
 
 	if (recalc_rect.Is_Valid() != 0) {
@@ -8565,7 +8658,11 @@ void MapClass::Repair_Low_Bridge2_EW(Cell const & cell)
 	} while (Is_Low_Bridge2(cellnum));
 
 	if (changed) {
+#ifdef RA2_MODERN_BUILD
+		Zone_Reset();
+#else
 		Update_Pathfinding_1();
+#endif
 	}
 
 	if (recalc_rect.Is_Valid() != 0) {
@@ -8649,7 +8746,11 @@ void MapClass::Repair_Low_Bridge2_NS(Cell const & cell)
 	} while (Is_Low_Bridge2(cellnum));
 
 	if (changed) {
+#ifdef RA2_MODERN_BUILD
+		Zone_Reset();
+#else
 		Update_Pathfinding_1();
+#endif
 	}
 
 	if (recalc_rect.Is_Valid() != 0) {
@@ -8805,7 +8906,11 @@ void MapClass::Collapse_Cliff(CellClass *cptr)
 		slope1->Unlimbo(Coord(point), DIR_N);
 		ObjectClass *slope2 = IsometricTileTypes[IsometricTileTypeClass::SlopeSetPieces + 1]->Create_One_Of(NULL);
 		slope2->Unlimbo(Coord(point + Cell(3, 0)), DIR_N);
+#ifdef RA2_MODERN_BUILD
+		Zone_Reset();
+#else
 		Update_Pathfinding_1();
+#endif
 		IsometricTileTypeClass *ittype = IsometricTileTypes[IsometricTileTypeClass::DestroyableCliffs];
 		IsoTileSet const *image = (IsoTileSet const *)ittype->Get_Image_Data();
 		int x;
@@ -8893,7 +8998,11 @@ void MapClass::Collapse_Cliff(CellClass *cptr)
 		slope1->Unlimbo(Coord(point), DIR_N);
 		ObjectClass *slope2 = IsometricTileTypes[IsometricTileTypeClass::SlopeSetPieces + 2]->Create_One_Of(NULL);
 		slope2->Unlimbo(Coord(point + Cell(0, 3)), DIR_N);
+#ifdef RA2_MODERN_BUILD
+		Zone_Reset();
+#else
 		Update_Pathfinding_1();
+#endif
 		IsometricTileTypeClass *ittype =
 		    IsometricTileTypes[IsometricTileTypeClass::DestroyableCliffs + DESTROYABLE_CLIFFS_COUNT - 1];
 		IsoTileSet const *image = (IsoTileSet const *)ittype->Get_Image_Data();
@@ -10354,7 +10463,11 @@ bool MapClass::Is_Something_Nearby(Cell const & cell, int radius)
 // FUNCTION: GAMEMD 0x00586360
 bool MapClass::Is_Shrouded(Coord const & coord)
 {
+#ifdef RA2_MODERN_BUILD
+	int level_height = coord.Z / LEVEL_LEPTON_H;
+#else
 	int level_height = coord.Z / Map_LeptonsPerLevel;
+#endif
 	if ((level_height & 1) != 0) {
 		int offset = level_height / 2 + 1;
 		Cell cell = coord.As_Cell();
@@ -10381,7 +10494,11 @@ bool MapClass::Is_Shrouded(Coord const & coord)
 bool MapClass::Is_Under_Fog(Coord const & coord)
 {
 	CellClass * cptr;
+#ifdef RA2_MODERN_BUILD
+	int level_height = coord.Z / LEVEL_LEPTON_H;
+#else
 	int level_height = coord.Z / Map_LeptonsPerLevel;
+#endif
 	if ((level_height & 1) != 0) {
 		int offset = level_height / 2 + 1;
 		Cell cell = coord.As_Cell();

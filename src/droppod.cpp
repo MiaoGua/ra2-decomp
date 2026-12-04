@@ -111,7 +111,11 @@ boolean STDMETHODCALLTYPE DropPodLocomotionClass::Process(void)
 		End_Piggyback(&LinkedTo->Locomotion);
 
 		if (!linked->Unlimbo(coord, DIR_N)) {
+#ifdef RA2_MODERN_BUILD
+			Explosion_Damage(coord, 100, LinkedTo, Rule->C4Warhead, true, NULL);
+#else
 			Map.DamageArea(coord, 100, LinkedTo, Rule->C4Warhead, true, NULL);
+#endif
 			new AnimClass(Combat_Anim(100, Rule->C4Warhead, LAND_CLEAR, coord), coord, 0, 1, ShapeFlags_Type(0x2600), Get_Explosion_Z(coord));
 		} else {
 			new AnimClass(Rule->DropPodPuff, coord);
@@ -138,8 +142,13 @@ boolean STDMETHODCALLTYPE DropPodLocomotionClass::Process(void)
 			if (Frame % 3 == 0) {
 				if (!LinkedTo->House->Is_Ally(Map[DestinationCoord].Cell_Techno())) {
 					Coord scattered_coord = Coord_Scatter(DestinationCoord, 0x55, false);
+#ifdef RA2_MODERN_BUILD
+					VocClass::PlayAt(weapon->Sound.Pick(Randomizer::Global), coord, NULL);
+					Explosion_Damage(scattered_coord, 2 * weapon->Attack, LinkedTo, weapon->WarheadPtr, true, NULL);
+#else
 					VocClass::PlayAt(weapon->Sound.Pick(NonCriticalRandomNumber), coord, NULL);
 					Map.DamageArea(scattered_coord, 2 * weapon->Attack, LinkedTo, weapon->WarheadPtr, true, NULL);
+#endif
 					new AnimClass(Combat_Anim(2 * weapon->Attack, weapon->WarheadPtr, LAND_CLEAR, scattered_coord), scattered_coord, 0, 1, ShapeFlags_Type(0x2600), Get_Explosion_Z(scattered_coord));
 				}
 			}

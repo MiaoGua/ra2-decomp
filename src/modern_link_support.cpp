@@ -5,15 +5,7 @@
 
 #ifdef RA2_MODERN_BUILD
 
-#include <atomic>
-#include <barrier>
 #include <cstring>
-#include <latch>
-#include <mutex>
-#include <shared_mutex>
-#include <thread>
-#include <winsock.h>
-#include <imm.h>
 #include "rect.h"
 #include "int.h"
 #include "planning.h"
@@ -38,52 +30,6 @@
 class HouseClass;
 class ShapeSet;
 class WebBrowser;
-
-// Retail import thunks called via mangled C++ wrapper declarations.
-hostent * __stdcall gethostbyname_Thunk(char const * name)
-{
-	return gethostbyname(name);
-}
-
-int __stdcall WSAGetLastError_Thunk(void)
-{
-	return WSAGetLastError();
-}
-
-unsigned long __stdcall ntohl_Thunk(unsigned long netlong)
-{
-	return ntohl(netlong);
-}
-
-void * __stdcall ImmGetContext_Thunk(HWND hwnd)
-{
-	return (void *)ImmGetContext(hwnd);
-}
-
-void * __stdcall ImmAssociateContext_Thunk(HWND hwnd, void * imc)
-{
-	return (void *)ImmAssociateContext(hwnd, (HIMC)imc);
-}
-
-int __stdcall ImmNotifyIME_Thunk(void * imc, int action, int index, int value)
-{
-	return ImmNotifyIME((HIMC)imc, (DWORD)action, (DWORD)index, (DWORD)value);
-}
-
-unsigned int __stdcall ImmGetCandidateListA_Thunk(void * imc, unsigned int index, void * cand, unsigned int buflen)
-{
-	return ImmGetCandidateListA((HIMC)imc, (DWORD)index, (LPCANDIDATELIST)cand, (DWORD)buflen);
-}
-
-int __stdcall ImmGetCompositionStringA_Thunk(void * imc, unsigned int index, void * buf, unsigned int buflen)
-{
-	return ImmGetCompositionStringA((HIMC)imc, (DWORD)index, buf, (DWORD)buflen);
-}
-
-int __stdcall ImmSetOpenStatus_Thunk(void * imc, int open)
-{
-	return ImmSetOpenStatus((HIMC)imc, open);
-}
 
 // Retail read-only numeric and format constants referenced across translation units.
 extern const double DSurf_TextureFalloffScale = 3.0;

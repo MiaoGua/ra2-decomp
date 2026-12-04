@@ -286,3 +286,7 @@ extern bool DrawOccupierLinks;
 extern bool OccupationBitPrint;
 extern bool PassabilityPrint;
 #endif
+#ifdef RA2_MODERN_BUILD
+
+bool __fastcall Unselect_Nonplayer_Object(void);
+#endif

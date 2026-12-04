@@ -15,6 +15,12 @@
 #include "arraylist.h"
 #include <string.h>
 #include <new.h>
+#ifdef RA2_MODERN_BUILD
+
+
+#include "misc.h"
+#include "wonline.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x006C68C0 SYMBOL
 // _$E2
@@ -151,9 +157,13 @@ void Queue_Send(void)
 #include <winsock.h>
 
 extern HouseClass * ObserverHouse;
+#ifndef RA2_MODERN_BUILD
 extern int WestwoodOnline_GameID;
+#endif
 extern int WestwoodOnline_GameSKU_TS;
+#ifndef RA2_MODERN_BUILD
 extern int Global_GameResultsSKU;
+#endif
 extern int WestwoodOnline_Tournament;
 extern int g_PingsSent;
 extern int g_PingsReceived;
@@ -164,7 +174,9 @@ extern Wstring g_NickName;
 extern bool GameStatisticsPacketSent;
 extern char Global_WDTGameResultsHost[];
 extern int Global_WDTGameResultsPort;
+#ifndef RA2_MODERN_BUILD
 namespace DirectDrawWrap { extern LPDIRECTDRAW lpDD; }
+#endif
 void __cdecl DebugString(char const * format, ...);
 rc_ptr<PlayerProfile> __fastcall Load_WOL_Player_Profile(Wstring const & name);
 
@@ -230,14 +242,22 @@ void __fastcall Send_Statistics_Packet(bool wdt)
 
 	DebugString("Sending game results.  SawCompletion=%d\n", Session.SawGameCompletion);
 
+#ifdef RA2_MODERN_BUILD
+	stats.Add_Field("IDNO", (unsigned int)Game::Network::WOLGameID);
+#else
 	stats.Add_Field("IDNO", (unsigned int)WestwoodOnline_GameID);
+#endif
 
 	if (Session.Type == GAME_INTERNET && Session.WOLWelcomeChoice == 3) {
 		stats.Add_Field("WDTT", Session.WDTTerritory);
 		if (wdt) {
 			stats.Add_Field("GSKU", (unsigned int)WestwoodOnline_GameSKU_TS);
 		} else {
+#ifdef RA2_MODERN_BUILD
+			stats.Add_Field("GSKU", (unsigned int)Game::Network::GameStockKeepingUnit);
+#else
 			stats.Add_Field("GSKU", (unsigned int)Global_GameResultsSKU);
+#endif
 		}
 	} else {
 		stats.Add_Field("GSKU", (unsigned int)WestwoodOnline_GameSKU_TS);
@@ -563,10 +583,18 @@ void __fastcall Send_Statistics_Packet(bool wdt)
 		}
 
 		field_player_video_memory[3] = digit;
+#ifdef RA2_MODERN_BUILD
+		if (statsid == house && DirectDrawObject != NULL) {
+#else
 		if (statsid == house && DirectDrawWrap::lpDD != NULL) {
+#endif
 			DDCAPS video_capabilities;
 			video_capabilities.dwSize = sizeof(video_capabilities);
+#ifdef RA2_MODERN_BUILD
+			if (DD_OK == DirectDrawObject->GetCaps(&video_capabilities, NULL)) {
+#else
 			if (DD_OK == DirectDrawWrap::lpDD->GetCaps(&video_capabilities, NULL)) {
+#endif
 				int video_memory = video_capabilities.dwVidMemTotal;
 				video_memory += 1024*1024 - 1;
 				video_memory &= 0xfff00000;

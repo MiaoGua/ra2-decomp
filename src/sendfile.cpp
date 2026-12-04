@@ -22,6 +22,10 @@
 #undef LoadString
 #include "stringtable.h"
 
+#ifdef RA2_MODERN_BUILD
+
+#include "ownrdraw.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x00693940 SYMBOL
 // _$E22
@@ -77,9 +81,11 @@ char * __fastcall Wide_To_Narrow(wchar_t const * text);
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
 bool Receive_Remote_File(char * file_name, unsigned int file_length, int gametype, bool show_progress);
 
+#ifndef RA2_MODERN_BUILD
 namespace OwnerDraw {
 char * __fastcall WideToCharString(char * dest, wchar_t const * src, int count);
 }
+#endif
 
 // FUNCTION: GAMEMD 0x00693B70
 bool Get_File_From_Host(char * return_name, int gametype, bool show_progress)
@@ -113,7 +119,11 @@ bool Get_File_From_Host(char * return_name, int gametype, bool show_progress)
 	} else {
 		memset((void *)&net_send_packet, 0, sizeof(net_send_packet));
 		net_send_packet.Command = NET_REQ_SCENARIO;
+#ifdef RA2_MODERN_BUILD
+		::WideToCharString(net_send_packet.Name, Session.Players[0]->Name, -1);
+#else
 		OwnerDraw::WideToCharString(net_send_packet.Name, Session.Players[0]->Name, -1);
+#endif
 		if (Session.Type == GAME_IPX) {
 			Ipx.Send_Global_Message(&net_send_packet, sizeof(net_send_packet), 1, &Session.HostAddress);
 		} else {
@@ -603,7 +613,9 @@ bool Send_Remote_File(char const * file_name, int gametype, bool send_to_all, bo
 	return(return_code);
 }
 
+#ifndef RA2_MODERN_BUILD
 int __fastcall CD_Get_Current_Disk(int timeout);
+#endif
 
 // FUNCTION: GAMEMD 0x006951F0
 bool Find_Local_Scenario(char * filename, unsigned int length, char * digest, bool official, bool checkcd)
@@ -616,7 +628,11 @@ bool Find_Local_Scenario(char * filename, unsigned int length, char * digest, bo
 
 				if (!file.Is_Available() && checkcd == true) {
 					MultiMission * mm = Session.Scenarios[index];
+#ifdef RA2_MODERN_BUILD
+					if (!mm->Is_On_CD((DiskID)CD::Get_Current_Disk(60))) {
+#else
 					if (!mm->Is_On_CD((DiskID)CD_Get_Current_Disk(60))) {
+#endif
 						CD::Set_Required_Disk(mm->On_Which_CD());
 					}
 					Session.Suspended++;

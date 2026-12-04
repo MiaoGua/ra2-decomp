@@ -25,7 +25,12 @@
 #include "scenario.h"
 #include <new.h>
 
+#ifdef RA2_MODERN_BUILD
+
+#include "tracker.h"
+#else
 namespace Unsorted { extern bool ScenarioStarted; }
+#endif
 
 // SYNTHETIC: GAMEMD 0x00628F80 SYMBOL
 // _$E2
@@ -119,7 +124,11 @@ void ParasiteClass::Clear_Grapple(void)
 		GrappleAnim = NULL;
 	}
 	if (GrappleAnimGotInvalid) {
+#ifdef RA2_MODERN_BUILD
+		AnimPtrTracker.Delete(this);
+#else
 		PointerExpiredNotification::NotifyInvalidAnim.Delete(this);
+#endif
 		GrappleAnimGotInvalid = false;
 	}
 }
@@ -131,7 +140,11 @@ HRESULT STDMETHODCALLTYPE ParasiteClass::Load(IStream * stream)
 	if (result >= 0) {
 		new (this) ParasiteClass(NoInitClass());
 		if (GrappleAnim != NULL) {
+#ifdef RA2_MODERN_BUILD
+			AnimPtrTracker.Add(this);
+#else
 			PointerExpiredNotification::NotifyInvalidAnim.Add(this);
+#endif
 		}
 		Swizzle_Pointer(&Owner);
 		Swizzle_Pointer(&Victim);
@@ -224,7 +237,11 @@ void ParasiteClass::UpdateSquid(void)
 					AnimClass * grapple = new AnimClass(type, coord, 0, 1, ShapeFlags_Type(0x600), 0, false);
 					if (grapple != NULL) {
 						GrappleAnim = grapple;
+#ifdef RA2_MODERN_BUILD
+						AnimPtrTracker.Add(this);
+#else
 						PointerExpiredNotification::NotifyInvalidAnim.Add(this);
+#endif
 					}
 				}
 			}
@@ -387,7 +404,11 @@ void ParasiteClass::Detach(AbstractClass const * target, bool all)
 		return;
 	}
 	if (target == Victim) {
+#ifdef RA2_MODERN_BUILD
+		if (!::ScenarioActive) {
+#else
 		if (!Unsorted::ScenarioStarted) {
+#endif
 			Victim = NULL;
 			return;
 		}

@@ -110,7 +110,11 @@ WaveClass::WaveClass(Coord const & source_coord, Coord const & target_coord, Tec
 	}
 
 	Create_ID();
+#ifdef RA2_MODERN_BUILD
+	Waves.Add(this);
+#else
 	Array.Add(this);
+#endif
 
 	if (!_tables_calculated) {
 		Init_Statics();
@@ -149,7 +153,11 @@ WaveClass::WaveClass(void) :
 	Source(NULL),
 	AffectedCells(5)
 {
+#ifdef RA2_MODERN_BUILD
+	Waves.Add(this);
+#else
 	Array.Add(this);
+#endif
 
 	if (!_tables_calculated) {
 		Init_Statics();
@@ -160,7 +168,11 @@ WaveClass::WaveClass(void) :
 WaveClass::~WaveClass(void)
 {
 	Detach_This_From_All(this, true);
+#ifdef RA2_MODERN_BUILD
+	Waves.Delete(this);
+#else
 	Array.Delete(this);
+#endif
 	AffectedCells.Clear();
 }
 
@@ -221,7 +233,11 @@ void WaveClass::Init_Statics(void)
 // FUNCTION: GAMEMD 0x0075F140
 void WaveClass::Init_Offset_Tables(void)
 {
+#ifdef RA2_MODERN_BUILD
+	int stride = LogicalSurface->Stride() >> 1;
+#else
 	int stride = DSurface::Temp->Stride() >> 1;
+#endif
 
 	DirectionStrides[FACING_N]		= -stride;
 	DirectionStrides[FACING_NE]	= 1 - stride;

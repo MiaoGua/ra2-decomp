@@ -5,6 +5,10 @@
 
 #define INCLUDE_COM
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "side.h"
+#include "ftimer.h"
+#endif
 #include "geometry.h"
 #include "building.h"
 #include "_convert.h"
@@ -127,11 +131,13 @@ public:
 	TechnoClass * Contact;
 	bool WasTethered;
 };
+#ifndef RA2_MODERN_BUILD
 extern Point2D Bldg_CoordNone;
 extern Cell Bldg_CellNone;
 extern int __fastcall HouseClass_FindIndexByName(char const * name);
 extern TPoint3D<int> Bldg_CellCenterCoord;
 SideType SideClass_From_Name(char const * name);
+#endif
 AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioController * controller);
 #include "temporal.h"
 #include "airctype.h"
@@ -404,7 +410,11 @@ void BuildingClass::Create_Damage_Fires(void)
 	if (count) {
 		int idx = Random_Pick(0, count - 1);
 		for (int i = 0; i < 8; i++) {
+#ifdef RA2_MODERN_BUILD
+			if (Class->DamageFireOffset[i] == COORD_NONE) return;
+#else
 			if (Class->DamageFireOffset[i] == Bldg_CoordNone) return;
+#endif
 			if (DamageFireAnims[i]) return;
 			Coord c = Coord(TacticalMap->Pixel_To_Lepton(Class->DamageFireOffset[i]), 0);
 			c += Render_Coord();
@@ -431,7 +441,9 @@ void BuildingClass::Remove_Damage_Fires(void)
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 bool CaptureManagerClass_IsControllingSomething(CaptureManagerClass const * manager);
+#endif
 
 // FUNCTION: GAMEMD 0x0043C2D0
 RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageType message, int & param)
@@ -453,7 +465,11 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 				if ((from->Fetch_RTTI() == RTTI_UNIT && !Class->UnitAbsorb) || (from->Fetch_RTTI() == RTTI_INFANTRY && !Class->InfantryAbsorb)) {
 					return(RADIO_NEGATIVE);
 				}
+#ifdef RA2_MODERN_BUILD
+				if (((TechnoClass *)from)->CaptureManager != NULL && ((TechnoClass *)from)->CaptureManager->IsControllingSomething()) return(RADIO_NEGATIVE);
+#else
 				if (((TechnoClass *)from)->CaptureManager != NULL && CaptureManagerClass_IsControllingSomething(((TechnoClass *)from)->CaptureManager)) return(RADIO_NEGATIVE);
+#endif
 				if (Cargo.How_Many() + 1 <= Class->MaxPassengers && ((TechnoClass *)from)->Techno_Type_Class()->Size <= Class->SizeLimit) {
 					goto roger;
 				}
@@ -478,7 +494,11 @@ RadioMessageType BuildingClass::Receive_Message(RadioClass * from, RadioMessageT
 			if (Class->IsArmory || Class->IsHospital) {
 				if (from->Fetch_RTTI() == RTTI_INFANTRY) {
 					InfantryClass * infantry = !from ? NULL : (from->Fetch_RTTI() == RTTI_INFANTRY ? (InfantryClass *)from : NULL);
+#ifdef RA2_MODERN_BUILD
+					if (infantry->CaptureManager != NULL && infantry->CaptureManager->IsControllingSomething()) return(RADIO_NEGATIVE);
+#else
 					if (infantry->CaptureManager != NULL && CaptureManagerClass_IsControllingSomething(infantry->CaptureManager)) return(RADIO_NEGATIVE);
+#endif
 					if (infantry->IsMindControlled()) return(RADIO_NEGATIVE);
 					return(Ammo != 0 ? RADIO_ROGER : RADIO_NEGATIVE);
 				}
@@ -1136,7 +1156,11 @@ void BuildingClass::DrawInfoTipAndSpiedSelection(Point2D * location, Rect * rect
 		if (factory) {
 			TechnoClass * object = factory->Get_Object();
 			if (object) {
+#ifdef RA2_MODERN_BUILD
+				Draw_Shape(*LogicalSurface, *NormalDrawer, (ShapeSet const *)object->Techno_Type_Class()->Get_Cameo_Data(), 0, *location, *rect, ShapeFlags_Type(0xe00));
+#else
 				Draw_Shape(*DSurface::Temp, *NormalDrawer, (ShapeSet const *)object->Techno_Type_Class()->Get_Cameo_Data(), 0, *location, *rect, ShapeFlags_Type(0xe00));
+#endif
 			}
 		}
 	}
@@ -1870,7 +1894,11 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 
 		if (Class->NaturalParticleSystem != NULL && ParticleSystems[2] == NULL) {
 			Coord sysloc = Class->NaturalParticleLocation;
+#ifdef RA2_MODERN_BUILD
+			ParticleSystems[2] = new ParticleSystemClass(Class->NaturalParticleSystem, PositionCoord + sysloc, &Map[Get_Coord()], NULL, COORD_NONE, NULL);
+#else
 			ParticleSystems[2] = new ParticleSystemClass(Class->NaturalParticleSystem, PositionCoord + sysloc, &Map[Get_Coord()], NULL, (Coord const &)Bldg_CoordNone, NULL);
+#endif
 		}
 
 		if (Class == Rule->WallTower) {
@@ -2059,7 +2087,11 @@ void BuildingClass::Do_Destruction(TechnoClass * last_contact, TechnoClass * sou
 
 	if (ParticleSystems[7] == NULL && list.Count() > 0 && Get_Height_AGL() > -10) {
 		Coord off = Techno_Type_Class()->DestroySmokeOffset;
+#ifdef RA2_MODERN_BUILD
+		ParticleSystems[7] = new ParticleSystemClass(list[Random_Pick(0, list.Count() - 1)], PositionCoord + off, NULL, this, COORD_NONE, NULL);
+#else
 		ParticleSystems[7] = new ParticleSystemClass(list[Random_Pick(0, list.Count() - 1)], PositionCoord + off, NULL, this, (Coord const &)Bldg_CoordNone, NULL);
+#endif
 	}
 
 	Strength = 0;
@@ -2095,7 +2127,11 @@ void BuildingClass::AfterDestruction(void)
 		CellClass * cellptr = &Map[origin];
 		cellptr->Rubble = Class;
 		Rect area = Union(cellptr->Overlay_Render_Rect(), cellptr->Overlay_Shadow_Render_Rect());
+#ifdef RA2_MODERN_BUILD
+		TacticalMap->Register_Dirty_Area(area - TacticalRect.TopLeft, false);
+#else
 		TacticalMap->Register_Dirty_Area(area - DSurface::ViewBounds.TopLeft, false);
+#endif
 		TacticalMap->Flag_Cell(Map[origin]);
 	}
 
@@ -3226,7 +3262,9 @@ static inline void Replay_Anim(BuildingClass * building, BAnimType anim, bool da
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern bool ArmageddonMode; }
+#endif
 
 // FUNCTION: GAMEMD 0x00445F80
 void BuildingClass::Grand_Opening(bool captured)
@@ -3308,10 +3346,18 @@ void BuildingClass::Grand_Opening(bool captured)
 				Toggle_Laser_Fence_Post(false);
 			}
 			if (Class->IsSensorArray) {
+#ifdef RA2_MODERN_BUILD
+				DisguiseDetectorActivate(CELL_NONE);
+#else
 				DisguiseDetectorActivate(Bldg_CellNone);
+#endif
 			}
 			if (Class->DetectDisguise) {
+#ifdef RA2_MODERN_BUILD
+				SensorArrayActivate(CELL_NONE);
+#else
 				SensorArrayActivate(Bldg_CellNone);
+#endif
 			}
 			IsReadyToCommence = true;
 		}
@@ -3364,7 +3410,11 @@ void BuildingClass::Grand_Opening(bool captured)
 		if (Class->IsWeaponsFactory && Class->Naval && ArchiveTarget == NULL) {
 			Cell cell = Map.Nearby_Location(Get_Cell(), SPEED_FLOAT, -1, MZONE_WATER, false, Point2D(5, 5));
 			cell = Cell(cell.X + 2, cell.Y + 2);
+#ifdef RA2_MODERN_BUILD
+			if (cell != CELL_NONE) {
+#else
 			if (cell != Bldg_CellNone) {
+#endif
 				Assign_Rally_Point(cell, false);
 			}
 		}
@@ -3378,7 +3428,11 @@ void BuildingClass::Grand_Opening(bool captured)
 			CreateGap();
 		}
 
+#ifdef RA2_MODERN_BUILD
+		if (Class->FreeUnit != NULL && !ScenarioInit && !captured && !Debug_Map && (!House->Is_Human_Player() || PurchasePrice == 0 || PurchasePrice > Class->Raw_Cost())) {
+#else
 		if (Class->FreeUnit != NULL && !ScenarioInit && !captured && !Unsorted::ArmageddonMode && (!House->Is_Human_Player() || PurchasePrice == 0 || PurchasePrice > Class->Raw_Cost())) {
+#endif
 			Cell cell = Adjacent_Cell(Center_Coord().As_Cell(), FACING_S);
 
 			bool placed = false;
@@ -3388,19 +3442,23 @@ void BuildingClass::Grand_Opening(bool captured)
 #ifdef RA2_MODERN_BUILD
 					auto building_cell = PositionCoord.As_Cell();
 					cell = Map.Nearby_Location(building_cell, SPEED_WHEEL, Map.Get_Cell_Zone(&building_cell, unit->Class->MZone), unit->Class->MZone, false, Point2D(1,1), true, true, false, false);
+
+					if (cell == CELL_NONE || !unit->Unlimbo(Coord(cell), DIR_SW)) {
 #else
 					cell = Map.Nearby_Location(PositionCoord.As_Cell(), SPEED_WHEEL, Map.Get_Cell_Zone(&PositionCoord.As_Cell(), unit->Class->MZone), unit->Class->MZone, false, Point2D(1,1), true, true, false, false);
-#endif
 
 					if (cell == Bldg_CellNone || !unit->Unlimbo(Coord(cell), DIR_SW)) {
+#endif
 #ifdef RA2_MODERN_BUILD
 						auto building_cell = PositionCoord.As_Cell();
 						Cell newcell = Map.Nearby_Location(building_cell, SPEED_WHEEL, Map.Get_Cell_Zone(&building_cell, unit->Class->MZone), unit->Class->MZone, false, Point2D(1,1), false, true, false, false);
+
+						if (newcell == CELL_NONE || !unit->Unlimbo(Coord(newcell), DIR_SW)) {
 #else
 						Cell newcell = Map.Nearby_Location(PositionCoord.As_Cell(), SPEED_WHEEL, Map.Get_Cell_Zone(&PositionCoord.As_Cell(), unit->Class->MZone), unit->Class->MZone, false, Point2D(1,1), false, true, false, false);
-#endif
 
 						if (newcell == Bldg_CellNone || !unit->Unlimbo(Coord(newcell), DIR_SW)) {
+#endif
 							House->Refund_Money(unit->Class->GetRefund(House, true));
 							delete unit;
 						} else {
@@ -4149,7 +4207,11 @@ bool BuildingClass::Clear_Weapons_Factory_Bib(void)
 		TechnoClass * tech = cellptr->Cell_Techno(Point2D(0, 0), false, this);
 		if (tech != NULL) {
 			DebugString("Weapons factory clearing %s from bib\n", (const char *)tech->Techno_Type_Class()->IniName);
+#ifdef RA2_MODERN_BUILD
+			cellptr->Incoming(COORD_NONE, true, true);
+#else
 			cellptr->Incoming((Coord const &)Bldg_CoordNone, true, true);
+#endif
 			for (FacingType f = FACING_FIRST; f < FACING_COUNT; f++) {
 				CellClass * cptr = &cellptr->Adjacent_Cell(f);
 				TechnoClass * tech = cptr->Cell_Techno(Point2D(0, 0), false, this);
@@ -4301,7 +4363,9 @@ bool BuildingClass::Can_Be_Undeployed(void)
 	return(false);
 }
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern bool MoveFeedback; }
+#endif
 
 // FUNCTION: GAMEMD 0x00449C30
 int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
@@ -4488,10 +4552,19 @@ int BuildingClass::Do_MISSION_DECONSTRUCTION(void)
 						QueuedVoiceIndex = -1;
 						PlayingVoiceIndex = -1;
 						if (selected) {
+#ifdef RA2_MODERN_BUILD
+							bool feedback = AllowVoice;
+							AllowVoice = false;
+#else
 							bool feedback = Unsorted::MoveFeedback;
 							Unsorted::MoveFeedback = false;
+#endif
 							unit->Select();
+#ifdef RA2_MODERN_BUILD
+							AllowVoice = feedback;
+#else
 							Unsorted::MoveFeedback = feedback;
+#endif
 						}
 						for (i = 0; i < targetters.Count(); i++) targetters[i]->Assign_Target(unit);
 					} else {
@@ -4544,7 +4617,9 @@ void BuildingClass::FireLaser(Coord coords)
 	SupportingPrisms = 0;
 }
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern bool ArmageddonMode; }
+#endif
 
 // FUNCTION: GAMEMD 0x0044ACF0
 int BuildingClass::Do_MISSION_ATTACK(void)
@@ -5231,7 +5306,11 @@ int BuildingClass::Do_MISSION_MISSILE(void)
 						BarrelRecoil.Fire();
 					}
 					if (!Techno_Type_Class()->IsGattling) {
+#ifdef RA2_MODERN_BUILD
+						VocClass::PlayAt(weapon->Sound.Pick(Randomizer::Global), Fire_Coord(0, Coord(0, 0, 0)));
+#else
 						VocClass::PlayAt(weapon->Sound.Pick(NonCriticalRandomNumber), Fire_Coord(0, Coord(0, 0, 0)));
+#endif
 					}
 					Status = DONE;
 					return 1;
@@ -5276,7 +5355,11 @@ bool BuildingClass::Revealed(HouseClass * house)
 bool BuildingClass::Enter_Idle_Mode(bool initial, bool)
 {
 	MissionType mission = MISSION_GUARD;
+#ifdef RA2_MODERN_BUILD
+	if (!initial || ScenarioInit || Debug_Map) {
+#else
 	if (!initial || ScenarioInit || Unsorted::ArmageddonMode) {
+#endif
 		Begin_Mode(BSTATE_IDLE);
 		mission = MISSION_GUARD;
 	} else {
@@ -5839,7 +5922,11 @@ Cell BuildingClass::Find_Exit_Cell(TechnoClass * techno, Cell preferred) const
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (preferred != CELL_NONE && Map.In_Radar(preferred) && techno->Can_Enter_Cell(&Map[preferred], FACING_NONE, -1, NULL, false) == MOVE_OK) {
+#else
 	if (preferred != Bldg_CellNone && Map.In_Radar(preferred) && techno->Can_Enter_Cell(&Map[preferred], FACING_NONE, -1, NULL, false) == MOVE_OK) {
+#endif
 		return(preferred);
 	}
 
@@ -5879,7 +5966,11 @@ Cell BuildingClass::Find_Exit_Cell(TechnoClass * techno, Cell preferred) const
 			}
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	return(CELL_NONE);
+#else
 	return(Bldg_CellNone);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0044F5C0
@@ -5902,7 +5993,11 @@ bool BuildingClass::Can_Player_Move(void) const
 // FUNCTION: GAMEMD 0x0044F640
 Coord BuildingClass::Exit_Coord(int index) const
 {
+#ifdef RA2_MODERN_BUILD
+	if (Class->ExitCoordinate != COORD_NONE) {
+#else
 	if (Class->ExitCoordinate != (Coord const &)Bldg_CoordNone) {
+#endif
 		return(Class->ExitCoordinate + PositionCoord);
 	}
 	return(Center_Coord());
@@ -5979,7 +6074,11 @@ void BuildingClass::Read_INI(CCINIClass & ini)
 
 		ini.Get_String(INI_NAME, entry, NULL, buf, sizeof(buf));
 
+#ifdef RA2_MODERN_BUILD
+		int bhouse = HouseClass::FindIndexByName(strtok(buf, ","));
+#else
 		int bhouse = HouseClass_FindIndexByName(strtok(buf, ","));
+#endif
 		if (bhouse == -1) {
 			continue;
 		}
@@ -7012,7 +7111,11 @@ WeaponDataStruct const * BuildingClass::Get_Class_Weapon_Data(int which) const
 	if (UpgradeLevel != 0) {
 		for (int i = 0; i < UpgradeLevel; i++) {
 			if (Upgrades[i] != NULL) {
+#ifdef RA2_MODERN_BUILD
+				WeaponDataStruct const * weapon = Upgrades[i]->GetWeapon(which);
+#else
 				WeaponDataStruct const * weapon = Upgrades[i]->Get_Weapon(which);
+#endif
 				if (weapon->Weapon != NULL) {
 					return(weapon);
 				}
@@ -7946,9 +8049,17 @@ void BuildingClass::Cloaking_AI(bool fast)
 			Set_Anim_Translucency(TranslucencyLevel);
 			if (TranslucencyLevel == 0) {
 				Cloak = UNCLOAKED;
+#ifdef RA2_MODERN_BUILD
+				if (ParticleSystems[2] == NULL && Class->NaturalParticleLocation != COORD_NONE) {
+#else
 				if (ParticleSystems[2] == NULL && Class->NaturalParticleLocation != (Coord const &)Bldg_CoordNone) {
+#endif
 					Coord coord = Coord(Class->NaturalParticleLocation);
+#ifdef RA2_MODERN_BUILD
+					ParticleSystems[2] = new ParticleSystemClass(Class->NaturalParticleSystem, PositionCoord + coord, &Map[Get_Coord()], NULL, COORD_NONE, NULL);
+#else
 					ParticleSystems[2] = new ParticleSystemClass(Class->NaturalParticleSystem, PositionCoord + coord, &Map[Get_Coord()], NULL, (Coord const &)Bldg_CoordNone, NULL);
+#endif
 				}
 			}
 		}
@@ -8423,7 +8534,9 @@ void BuildingClass::Draw_Radial_Indicator(DWORD which)
 // SYNTHETIC: GAMEMD 0x00456970 SYMBOL
 // _$E300
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; }
+#endif
 
 // FUNCTION: GAMEMD 0x00456980
 void __fastcall DrawRadialIndicator(Coord center, RGBClass color, float radius_in, bool draw_line, bool adjust_color, bool in_pixels, bool whole)
@@ -8440,10 +8553,18 @@ void __fastcall DrawRadialIndicator(Coord center, RGBClass color, float radius_i
 
 	Point2D point;
 	TacticalMap->Coord_To_Pixel(center, point);
+#ifdef RA2_MODERN_BUILD
+	point += TacticalRect.TopLeft;
+#else
 	point += DSurface::ViewBounds.TopLeft;
+#endif
 
 	Rect bounds = Rect(point.X - radius, point.Y - radius / 2, radius * 2, radius);
+#ifdef RA2_MODERN_BUILD
+	Rect clipped = Intersect(bounds, TacticalRect);
+#else
 	Rect clipped = Intersect(bounds, DSurface::ViewBounds);
+#endif
 	if (clipped.Width > 0 && clipped.Height > 0) {
 		RGBClass black;
 		RGBClass ring = color;
@@ -8452,11 +8573,11 @@ void __fastcall DrawRadialIndicator(Coord center, RGBClass color, float radius_i
 		}
 #ifdef RA2_MODERN_BUILD
 		unsigned short const ring_pixel = (unsigned short)DSurface::Build_Hicolor_Pixel(ring);
-		if (!MTRenderQueue::Try_Enqueue_Ellipse(*DSurface::Temp, point, radius, radius / 2, DSurface::ViewBounds, ring_pixel)) {
-			DSurface::Temp->Draw_Ellipse(point, radius, radius / 2, DSurface::ViewBounds, ring_pixel);
+		if (!MTRenderQueue::Try_Enqueue_Ellipse(*LogicalSurface, point, radius, radius / 2, TacticalRect, ring_pixel)) {
+			LogicalSurface->Draw_Ellipse(point, radius, radius / 2, TacticalRect, ring_pixel);
 		}
-		if (!MTRenderQueue::Try_Enqueue_Ellipse(*DSurface::Temp, point, radius - 1, radius / 2 - 1, DSurface::ViewBounds, ring_pixel)) {
-			DSurface::Temp->Draw_Ellipse(point, radius - 1, radius / 2 - 1, DSurface::ViewBounds, ring_pixel);
+		if (!MTRenderQueue::Try_Enqueue_Ellipse(*LogicalSurface, point, radius - 1, radius / 2 - 1, TacticalRect, ring_pixel)) {
+			LogicalSurface->Draw_Ellipse(point, radius - 1, radius / 2 - 1, TacticalRect, ring_pixel);
 		}
 #else
 		DSurface::Temp->Draw_Ellipse(point, radius, radius / 2, DSurface::ViewBounds, DSurface::Build_Hicolor_Pixel(ring));
@@ -8470,7 +8591,11 @@ void __fastcall DrawRadialIndicator(Coord center, RGBClass color, float radius_i
 			double radius_y = radius / 2;
 
 			for (int i = 0; i < 4; i++) {
+#ifdef RA2_MODERN_BUILD
+				double angle = (double)(::Frame + i) * 0.005;
+#else
 				double angle = (double)(Unsorted::CurrentFrame + i) * 0.005;
+#endif
 				angle = angle - (double)(int)(angle * 0.15915494309189535) * 6.283185307179586;
 				Point2D end;
 
@@ -8492,8 +8617,8 @@ void __fastcall DrawRadialIndicator(Coord center, RGBClass color, float radius_i
 				}
 
 #ifdef RA2_MODERN_BUILD
-				if (!MTRenderQueue::Try_Enqueue_Depth_Antialiased_Line(*DSurface::Temp, DSurface::ViewBounds, point - DSurface::ViewBounds.TopLeft, end - DSurface::ViewBounds.TopLeft, color, -500, -500, 0, 1, 1, 1, (float)intensities[i])) {
-					DSurface::Temp->Draw_Depth_Antialiased_Line(DSurface::ViewBounds, point - DSurface::ViewBounds.TopLeft, end - DSurface::ViewBounds.TopLeft, color, -500, -500, 0, 1, 1, 1, (float)intensities[i]);
+				if (!MTRenderQueue::Try_Enqueue_Depth_Antialiased_Line(*LogicalSurface, TacticalRect, point - TacticalRect.TopLeft, end - TacticalRect.TopLeft, color, -500, -500, 0, 1, 1, 1, (float)intensities[i])) {
+					LogicalSurface->Draw_Depth_Antialiased_Line(TacticalRect, point - TacticalRect.TopLeft, end - TacticalRect.TopLeft, color, -500, -500, 0, 1, 1, 1, (float)intensities[i]);
 				}
 #else
 				DSurface::Temp->Draw_Depth_Antialiased_Line(DSurface::ViewBounds, point - DSurface::ViewBounds.TopLeft, end - DSurface::ViewBounds.TopLeft, color, -500, -500, 0, 1, 1, 1, (float)intensities[i]);
@@ -8715,7 +8840,11 @@ void BuildingClass::GotHijacked(void)
 		BuildingClass * building = Map[infantry->Destination_Coord()].Cell_Building();
 		if (infantry->IsActive && building != NULL && building == this) {
 			if (infantry->NavCom == NULL || infantry->NavCom == building) {
+#ifdef RA2_MODERN_BUILD
+				infantry->Scatter(COORD_NONE, true, true);
+#else
 				infantry->Scatter((Coord const &)Bldg_CoordNone, true, true);
+#endif
 			}
 		}
 	}
@@ -8964,7 +9093,11 @@ void BuildingClass::Update_Garrison_Ownership(void)
 		}
 		HouseClass * civilian = NULL;
 		int count = Houses.Count();
+#ifdef RA2_MODERN_BUILD
+		SideType side = SideClass::From_Name("Civilian");
+#else
 		SideType side = SideClass_From_Name("Civilian");
+#endif
 		for (int i = 0; i < count; i++) {
 			if (Houses[i]->Class->Side == side) {
 				civilian = Houses[i];
@@ -9051,7 +9184,11 @@ void BuildingClass::Produce_Cash(void)
 bool BuildingClass::Create_And_Exit_Object(ObjectTypeClass const * type)
 {
 	TechnoClass * object = (TechnoClass *)type->Create_One_Of(House);
+#ifdef RA2_MODERN_BUILD
+	return(Exit_Object(object, CELL_NONE) ? true : false);
+#else
 	return(Exit_Object(object, Bldg_CellNone) ? true : false);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00458810
@@ -9440,7 +9577,11 @@ bool BuildingClass::Reserves_Base_Area(void) const
 }
 
 static inline bool _Same(Coord const & a, TPoint3D<int> const & b) {return(a == b);}
+#ifdef RA2_MODERN_BUILD
+static inline bool _Usable(Coord const & a) {return(a != COORD_NONE && !(a == CELL_CENTER_COORD));}
+#else
 static inline bool _Usable(Coord const & a) {return(a != (Coord const &)Bldg_CoordNone && !(a == Bldg_CellCenterCoord));}
+#endif
 
 // FUNCTION: GAMEMD 0x00459900
 void BuildingClass::UpdateRefinerySmokeSystems(void)
@@ -9450,29 +9591,46 @@ void BuildingClass::UpdateRefinerySmokeSystems(void)
 		int frames = Class->RefinerySmokeFrames;
 		{
 		Coord offset = Class->RefinerySmokeOffsetOne;
+#ifdef RA2_MODERN_BUILD
+		if (offset != COORD_NONE && !_Same(offset, CELL_CENTER_COORD)) {
+			ParticleSystemClass * psys = new ParticleSystemClass(type, PositionCoord + offset, NULL, this, COORD_NONE, NULL);
+#else
 		if (offset != (Coord const &)Bldg_CoordNone && !_Same(offset, Bldg_CellCenterCoord)) {
 			ParticleSystemClass * psys = new ParticleSystemClass(type, PositionCoord + offset, NULL, this, (Coord const &)Bldg_CoordNone, NULL);
+#endif
 			psys->Set_Lifetime(frames);
 		}
 		}
 		{
 		Coord offset = Class->RefinerySmokeOffsetTwo;
 		if (_Usable(offset)) {
+#ifdef RA2_MODERN_BUILD
+			ParticleSystemClass * psys = new ParticleSystemClass(type, PositionCoord + offset, NULL, this, COORD_NONE, NULL);
+#else
 			ParticleSystemClass * psys = new ParticleSystemClass(type, PositionCoord + offset, NULL, this, (Coord const &)Bldg_CoordNone, NULL);
+#endif
 			psys->Set_Lifetime(frames);
 		}
 		}
 		{
 		Coord offset = Class->RefinerySmokeOffsetThree;
 		if (_Usable(offset)) {
+#ifdef RA2_MODERN_BUILD
+			ParticleSystemClass * psys = new ParticleSystemClass(type, PositionCoord + offset, NULL, this, COORD_NONE, NULL);
+#else
 			ParticleSystemClass * psys = new ParticleSystemClass(type, PositionCoord + offset, NULL, this, (Coord const &)Bldg_CoordNone, NULL);
+#endif
 			psys->Set_Lifetime(frames);
 		}
 		}
 		{
 		Coord offset = Class->RefinerySmokeOffsetFour;
 		if (_Usable(offset)) {
+#ifdef RA2_MODERN_BUILD
+			ParticleSystemClass * psys = new ParticleSystemClass(type, PositionCoord + offset, NULL, this, COORD_NONE, NULL);
+#else
 			ParticleSystemClass * psys = new ParticleSystemClass(type, PositionCoord + offset, NULL, this, (Coord const &)Bldg_CoordNone, NULL);
+#endif
 			psys->Set_Lifetime(frames);
 		}
 		}
@@ -9537,7 +9695,11 @@ bool BuildingClass::Has_Clear_Exit_Cell(void) const
 // FUNCTION: GAMEMD 0x00459DB0
 Cell TechnoClass::GetLastFlightMapCoords(void) const
 {
+#ifdef RA2_MODERN_BUILD
+	return(CELL_NONE);
+#else
 	return(Bldg_CellNone);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00459DC0

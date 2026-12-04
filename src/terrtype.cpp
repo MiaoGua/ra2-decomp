@@ -4,6 +4,10 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #define INCLUDE_COM
+#ifdef RA2_MODERN_BUILD
+#include "msanim.h"
+
+#endif
 class TerrainTypeClass;
 #include <objbase.h>
 #include "always.h"
@@ -214,9 +218,17 @@ bool TerrainTypeClass::Read_INI(CCINIClass & ini)
 			ImageData = FileSystem::LoadFile(filename, false);
 		}
 
+#ifdef RA2_MODERN_BUILD
+		auto const * image = static_cast<SHPStruct const *>(Get_Image_Data());
+#else
 		ShapeSet const * image = (ShapeSet const *)Get_Image_Data();
+#endif
 		if (image) {
+#ifdef RA2_MODERN_BUILD
+			RadarColor = image->GetColor(0);
+#else
 			RadarColor = image->Get_Color(0);
+#endif
 		}
 
 		RadarColor = ini.Get_RGBClass(Name(), "RadarColor", RadarColor);

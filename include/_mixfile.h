@@ -57,3 +57,38 @@ extern MFCD * SideCDMix;
 extern DynamicVectorClass<MFCD *> MapsMixLocal;
 extern DynamicVectorClass<MFCD *> MoviesMixLocal;
 #endif
+#ifdef RA2_MODERN_BUILD
+
+extern MFCD * Mix_MultiMD;
+extern MFCD * Mix_RA2MD;
+extern MFCD * Mix_RA2;
+extern MFCD * Mix_Language;
+extern MFCD * Mix_LanguageMD;
+extern MFCD * Mix_TheaterData;
+extern MFCD * Mix_SnowTheaterDataMD;
+extern MFCD * Mix_TheaterDat;
+extern MFCD * Mix_Generic;
+extern MFCD * Mix_GenericMD;
+extern MFCD * Mix_IsometricTheaterData;
+extern MFCD * Mix_TheaterPaletteMD;
+extern MFCD * Mix_IsometricGeneric;
+extern MFCD * Mix_IsometricGenericMD;
+extern MFCD * DiscMoviesMix;
+extern MFCD * Mix_PostMoviesCleanupArchive;
+extern MFCD * Mix_ConquerMD;
+extern MFCD * Mix_Conquer;
+extern MFCD * Mix_CameoMD;
+extern MFCD * Mix_Cameo;
+extern MFCD * Mix_CacheMD;
+extern MFCD * Mix_Cache;
+extern MFCD * Mix_LocalMD;
+extern MFCD * Mix_Local;
+extern MFCD * Mix_NeutralMD;
+extern MFCD * Mix_Neutral;
+extern MFCD * Mix_MapsMD;
+extern MFCD * Mix_RetiredSideArchive;
+extern MFCD * Mix_SideCompanionCleanupArchive;
+extern MFCD * Mix_SideCachedMD;
+extern MFCD * Mix_SideCached;
+extern MFCD * Mix_SideNonCached;
+#endif

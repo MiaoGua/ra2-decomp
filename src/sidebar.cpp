@@ -58,6 +58,11 @@
 #include "bench.hh"
 #include "color.hh"
 #include <cmath>
+#ifdef RA2_MODERN_BUILD
+
+#include "ownrdraw.h"
+#include "windlg.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x006A4A00 SYMBOL
 // _$E2
@@ -249,7 +254,9 @@ void SidebarClass::SetControlSpacing(void)
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern bool ArmageddonMode; extern int CurrentFrame; }
+#endif
 extern HouseClass * ObserverHouse;
 int Sidebar_RepairButtonX;
 int Sidebar_TabButtonsX;
@@ -329,7 +336,11 @@ void SidebarClass::Init_IO(void)
 	SetControlSpacing();
 	UpdateSidebarLayout(false);
 
+#ifdef RA2_MODERN_BUILD
+	if (!::Debug_Map) {
+#else
 	if (!Unsorted::ArmageddonMode) {
+#endif
 		Repair.IsSticky = 1;
 		Repair.ID = 101;
 		Repair.X = Sidebar_RepairButtonX;
@@ -480,7 +491,9 @@ bool Sidebar_MiddleShapeAllocated;
 bool Sidebar_BottomShapeAllocated;
 bool Sidebar_AddonShapeAllocated;
 bool Sidebar_ClockShapeAllocated;
+#ifndef RA2_MODERN_BUILD
 extern ConvertClass * Sidebar_ObserverDrawer;
+#endif
 
 PaletteClass * __fastcall Get_Side_Button_Palette(void);
 PaletteClass * __fastcall Get_Observer_Palette(void);
@@ -554,7 +567,9 @@ void SidebarClass::Init_For_House(void)
 }
 
 void * Sidebar_TabTransitionFirstShape;
+#ifndef RA2_MODERN_BUILD
 bool __fastcall GadgetClass_Is_Enabled(GadgetClass * gadget);
+#endif
 
 void * Sidebar_TabTransitionSecondShape;
 void * Sidebar_TabTransitionThirdShape;
@@ -606,8 +621,13 @@ void SidebarClass::FlagActiveStripForRedraw(void)
 	IsToRedraw = true;
 	Column[ActiveTabIndex].IsToRedraw = true;
 	Map.Flag_To_Redraw();
+#ifdef RA2_MODERN_BUILD
+	if (unknown_53A0 <= ::Frame) {
+		unknown_53A0 = ::Frame + 2;
+#else
 	if (unknown_53A0 <= Unsorted::CurrentFrame) {
 		unknown_53A0 = Unsorted::CurrentFrame + 2;
+#endif
 	}
 }
 
@@ -714,7 +734,11 @@ bool SidebarClass::SetRepairButtonActive(int control)
 // FUNCTION: GAMEMD 0x006A6300
 bool SidebarClass::Add(RTTIType type, int id)
 {
+#ifdef RA2_MODERN_BUILD
+	if (!::Debug_Map) {
+#else
 	if (!Unsorted::ArmageddonMode) {
+#endif
 		int previous = FindFirstNonemptyTab();
 		int tab = GetObjectTabIdx(type, id, false);
 		if (Column[tab].Add(type, id)) {
@@ -742,34 +766,66 @@ void SidebarClass::UpdateScrollButtons(void)
 	if (PlayerPtr != ObserverHouse) {
 		int visible = GetVisibleCameoCount();
 		if (Column[ActiveTabIndex].BuildableCount > visible) {
+#ifdef RA2_MODERN_BUILD
+			if (!Upgrade.Is_Enabled()) {
+#else
 			if (!GadgetClass_Is_Enabled(&Upgrade)) {
+#endif
 				Upgrade.Enable();
 			}
+#ifdef RA2_MODERN_BUILD
+			if (!Waypoint.Is_Enabled()) {
+#else
 			if (!GadgetClass_Is_Enabled(&Waypoint)) {
+#endif
 				Waypoint.Enable();
 			}
 		} else {
+#ifdef RA2_MODERN_BUILD
+			if (Upgrade.Is_Enabled()) {
+#else
 			if (GadgetClass_Is_Enabled(&Upgrade)) {
+#endif
 				Upgrade.Disable();
 			}
+#ifdef RA2_MODERN_BUILD
+			if (Waypoint.Is_Enabled()) {
+#else
 			if (GadgetClass_Is_Enabled(&Waypoint)) {
+#endif
 				Waypoint.Disable();
 			}
 		}
 	} else {
 		int visible = GetVisibleCameoCount();
 		if (DiplomacyNumHouses * 4 > visible) {
+#ifdef RA2_MODERN_BUILD
+			if (!Upgrade.Is_Enabled()) {
+#else
 			if (!GadgetClass_Is_Enabled(&Upgrade)) {
+#endif
 				Upgrade.Enable();
 			}
+#ifdef RA2_MODERN_BUILD
+			if (!Waypoint.Is_Enabled()) {
+#else
 			if (!GadgetClass_Is_Enabled(&Waypoint)) {
+#endif
 				Waypoint.Enable();
 			}
 		} else {
+#ifdef RA2_MODERN_BUILD
+			if (Upgrade.Is_Enabled()) {
+#else
 			if (GadgetClass_Is_Enabled(&Upgrade)) {
+#endif
 				Upgrade.Disable();
 			}
+#ifdef RA2_MODERN_BUILD
+			if (Waypoint.Is_Enabled()) {
+#else
 			if (GadgetClass_Is_Enabled(&Waypoint)) {
+#endif
 				Waypoint.Disable();
 			}
 		}
@@ -783,7 +839,11 @@ void SidebarClass::EnableTab(int tab)
 		unknown_5398 = 1;
 		unknown_5394 = 0;
 	}
+#ifdef RA2_MODERN_BUILD
+	if (!TabButtons[tab].Is_Enabled()) {
+#else
 	if (!GadgetClass_Is_Enabled(&TabButtons[tab])) {
+#endif
 		TabButtons[tab].Enable();
 	}
 	if (tab == ActiveTabIndex) {
@@ -833,15 +893,24 @@ void SidebarClass::Draw_It(bool complete)
 {
 	LastDrawRect = RECT_NONE;
 
+#ifdef RA2_MODERN_BUILD
+	Surface * old = LogicalSurface;
+	LogicalSurface = SidebarSurface;
+#else
 	Surface * old = DSurface::Temp;
 	DSurface::Temp = SidebarSurface;
+#endif
 	bool redrawn = false;
 
 	Rect window(0, 0, SidebarSurface->Get_Width(), SidebarSurface->Get_Height());
 
 	complete = complete || IsToRedraw || IsForceCompleteRedraw;
 
+#ifdef RA2_MODERN_BUILD
+	if (IsSidebarActive && complete && !::Debug_Map) {
+#else
 	if (IsSidebarActive && complete && !Unsorted::ArmageddonMode) {
+#endif
 		if (IsForceCompleteRedraw) {
 			redrawn = true;
 
@@ -905,10 +974,16 @@ void SidebarClass::Draw_It(bool complete)
 	Blit_Sidebar(IsToBlitSidebar || IsForceCompleteRedraw);
 	IsToRedraw = false;
 	IsForceCompleteRedraw = false;
+#ifdef RA2_MODERN_BUILD
+	LogicalSurface = (DSurface *)old;
+#else
 	DSurface::Temp = (DSurface *)old;
+#endif
 }
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern bool ScenarioStarted; }
+#endif
 bool SidebarClass::IsToBlitSidebar;
 bool SidebarClass::IsToEraseSidebarMouse;
 
@@ -916,8 +991,8 @@ bool SidebarClass::IsToEraseSidebarMouse;
 void SidebarClass::Blit_Sidebar(bool complete)
 {
 #ifdef RA2_MODERN_BUILD
-	if (IsSidebarActive && GameActive && Unsorted::ScenarioStarted) {
-		int const left = Options.IsSidebarOnRight ? DSurface::ViewBounds.Width : 0;
+	if (IsSidebarActive && GameActive && ::ScenarioActive) {
+		int const left = Options.IsSidebarOnRight ? TacticalRect.Width : 0;
 		auto blit = [left](Rect const &src) {
 			Rect dest = src;
 			dest.X += left;
@@ -1025,8 +1100,13 @@ void SidebarClass::SetTab(int tab)
 // FUNCTION: GAMEMD 0x006A76F0
 void SidebarClass::Start_Tab_Flash(int tab)
 {
+#ifdef RA2_MODERN_BUILD
+	int delay = 10 - ::Frame % 10;
+	TabButtons[tab].StartFlashing(10, delay, (::Frame + delay) / 10 % 2 == 0);
+#else
 	int delay = 10 - Unsorted::CurrentFrame % 10;
 	TabButtons[tab].StartFlashing(10, delay, (Unsorted::CurrentFrame + delay) / 10 % 2 == 0);
+#endif
 	Map.IsForceCompleteRedraw = true;
 	Map.Flag_To_Redraw();
 }
@@ -1042,7 +1122,11 @@ void SidebarClass::AI(KeyNumType & input, Point2D const & xy)
 {
 	Point2D const sidebar_origin(SidebarRect.X, SidebarRect.Y);
 	Point2D relative = xy - Point2D(sidebar_origin.X, 0);
+#ifdef RA2_MODERN_BUILD
+	if (!::Debug_Map) {
+#else
 	if (!Unsorted::ArmageddonMode) {
+#endif
 		Activate(1);
 		for (int index = 0; index < STRIPS; index++) {
 			Column[index].AI(input, relative);
@@ -2092,7 +2176,9 @@ void SidebarClass::StripClass::SelectClass::Set_Owner(StripClass & strip, int in
 	Index = index;
 }
 
+#ifndef RA2_MODERN_BUILD
 extern bool UserInputLocked;
+#endif
 
 // FUNCTION: GAMEMD 0x006AA600
 bool SidebarClass::StripClass::Recalc(void)
@@ -2519,7 +2605,11 @@ void SidebarClass::StripClass::SelectClass::OnMouseLeave(void)
 // FUNCTION: GAMEMD 0x006ABA20
 bool SidebarClass::StripClass::SelectClass::Is_Hover_Live(void)
 {
+#ifdef RA2_MODERN_BUILD
+	return IsMouseOver && !IgnoreInput;
+#else
 	return IsMouseOver && !UserInputLocked;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x006ABA40
@@ -2857,7 +2947,11 @@ found:
 		return;
 	}
 	Column[tab].FlashBuildable(id, frames);
+#ifdef RA2_MODERN_BUILD
+	unknown_53A0 = ::Frame + frames + 1;
+#else
 	unknown_53A0 = Unsorted::CurrentFrame + frames + 1;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x006AC740
@@ -2865,7 +2959,11 @@ void SidebarClass::StripClass::FlashBuildable(int id, int frames)
 {
 	for (int index = 0; index < MAX_BUILDABLES; index++) {
 		if (Buildables[index].BuildableID == id) {
+#ifdef RA2_MODERN_BUILD
+			Buildables[index].FlashEndFrame = ::Frame + frames;
+#else
 			Buildables[index].FlashEndFrame = Unsorted::CurrentFrame + frames;
+#endif
 			return;
 		}
 	}
@@ -2893,11 +2991,17 @@ void SidebarClass::StripClass::FlashBuildable(int id, int frames)
 // ??0?$DynamicVectorClass@VPoint2D@@@@QAE@IPBVPoint2D@@@Z
 template class DynamicVectorClass<Point2D>;
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int WSDialogCount; }
+#endif
 // FUNCTION: GAMEMD 0x006A6A00
 bool SidebarClass::Scroll(bool up, int column)
 {
+#ifdef RA2_MODERN_BUILD
+	if (_dialog_count) return false;
+#else
 	if (Unsorted::WSDialogCount) return false;
+#endif
 	if (column == -1) column = ActiveTabIndex;
 	if (Column[column].Scroll(up)) {
 		Flag_To_Redraw();
@@ -2926,17 +3030,29 @@ char const * SidebarClass::Help_Text(int id)
 	bool disabled = false;
 	if (id == 200) {
 		text = StringTable::LoadString("Tip:ScrollUp", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13cd);
+#ifdef RA2_MODERN_BUILD
+		disabled = !Waypoint.Is_Enabled();
+#else
 		disabled = !GadgetClass_Is_Enabled(&Waypoint);
+#endif
 	} else if (id == 201) {
 		text = StringTable::LoadString("Tip:ScrollDown", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13d3);
+#ifdef RA2_MODERN_BUILD
+		disabled = !Upgrade.Is_Enabled();
+#else
 		disabled = !GadgetClass_Is_Enabled(&Upgrade);
+#endif
 	} else if (id >= 203 && id < 207) {
 		int tab = id - 203;
 		if (tab == 0) text = StringTable::LoadString("Tip:Tab1", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13db);
 		else if (tab == 1) text = StringTable::LoadString("Tip:Tab2", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13dd);
 		else if (tab == 2) text = StringTable::LoadString("Tip:Tab3", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13df);
 		else if (tab == 3) text = StringTable::LoadString("Tip:Tab4", NULL, "D:\\ra2mdpost\\Sidebar.CPP", 0x13e1);
+#ifdef RA2_MODERN_BUILD
+		disabled = !TabButtons[tab].Is_Enabled();
+#else
 		disabled = !GadgetClass_Is_Enabled(&TabButtons[tab]);
+#endif
 	} else {
 		int rows = Max_Visible_Cameos();
 		if (id >= 1000 && id < 1000 + rows * 2) return (char const *)Column[ActiveTabIndex].Help_Text(id - 1000);

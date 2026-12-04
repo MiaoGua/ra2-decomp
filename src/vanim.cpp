@@ -161,7 +161,11 @@ VoxelAnimClass::~VoxelAnimClass(void)
 	Audio4.EndLooping();
 	Audio3.Shutdown();
 	Audio4.Shutdown();
+#ifdef RA2_MODERN_BUILD
+	AbstractTypePtrTracker.Delete(this);
+#else
 	PointerExpiredNotification::NotifyInvalidType.Delete(this);
+#endif
 	Class = NULL;
 }
 

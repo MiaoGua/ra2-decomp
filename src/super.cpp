@@ -52,10 +52,18 @@ static inline void Release_Animation(SuperClass * super)
 	if (super->Animation != NULL) {
 		super->Animation->RemainingIterations = 0;
 		super->Animation = NULL;
+#ifdef RA2_MODERN_BUILD
+		AnimPtrTracker.Delete(super);
+#else
 		PointerExpiredNotification::NotifyInvalidAnim.Delete(super);
+#endif
 	}
 	if (super->AnimationGotInvalid) {
+#ifdef RA2_MODERN_BUILD
+		AnimPtrTracker.Delete(super);
+#else
 		PointerExpiredNotification::NotifyInvalidAnim.Delete(super);
+#endif
 		super->AnimationGotInvalid = false;
 	}
 }
@@ -142,8 +150,13 @@ SuperClass::SuperClass(SuperWeaponTypeClass * type, HouseClass * owner) :
 {
 	Create_ID();
 	SuperWeapons.Add(this);
+#ifdef RA2_MODERN_BUILD
+	AbstractTypePtrTracker.Add(this);
+	HousePtrTracker.Add(this);
+#else
 	PointerExpiredNotification::NotifyInvalidType.Add(this);
 	PointerExpiredNotification::NotifyInvalidHouse.Add(this);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x006CB120
@@ -153,8 +166,13 @@ SuperClass::~SuperClass(void)
 	DetachAnimation();
 	ShowTimers.Delete(this);
 	SuperWeapons.Delete(this);
+#ifdef RA2_MODERN_BUILD
+	AbstractTypePtrTracker.Delete(this);
+	HousePtrTracker.Delete(this);
+#else
 	PointerExpiredNotification::NotifyInvalidType.Delete(this);
 	PointerExpiredNotification::NotifyInvalidHouse.Delete(this);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x006CB2E0
@@ -163,10 +181,18 @@ void SuperClass::DetachAnimation(void)
 	if (Animation != NULL) {
 		Animation->RemainingIterations = 0;
 		Animation = NULL;
+#ifdef RA2_MODERN_BUILD
+		AnimPtrTracker.Delete(this);
+#else
 		PointerExpiredNotification::NotifyInvalidAnim.Delete(this);
+#endif
 	}
 	if (AnimationGotInvalid) {
+#ifdef RA2_MODERN_BUILD
+		AnimPtrTracker.Delete(this);
+#else
 		PointerExpiredNotification::NotifyInvalidAnim.Delete(this);
+#endif
 		AnimationGotInvalid = false;
 	}
 }
@@ -178,7 +204,11 @@ void SuperClass::CreateChronoAnim(Coord coords)
 	AnimClass * anim = new AnimClass(Rule->ChronoPlacement, coords + Coord(0, 0, 5), 0, 1, (ShapeFlags_Type)0x600, 0, false);
 	if (anim != NULL) {
 		Animation = anim;
+#ifdef RA2_MODERN_BUILD
+		AnimPtrTracker.Add(this);
+#else
 		PointerExpiredNotification::NotifyInvalidAnim.Add(this);
+#endif
 	}
 }
 
@@ -289,11 +319,20 @@ bool SuperClass::Discharged(bool player, Cell const & cell)
 		if (!Class->PostClick) return(false);
 	}
 	if (Class->Type == SUPER_LIGHTNING_STORM && LightningStorm::HasDeferment()) {
+#ifdef RA2_MODERN_BUILD
+		if (player) Print_Lightning_Storm_Message();
+#else
 		if (player) LightningStorm::PrintMessage();
+#endif
 		return(false);
 	}
+#ifdef RA2_MODERN_BUILD
+	if (Class->Type == SUPER_PSYCHIC_DOMINATOR && Is_Psychic_Dominator_Active()) {
+		if (player) Print_Psychic_Dominator_Message();
+#else
 	if (Class->Type == SUPER_PSYCHIC_DOMINATOR && PsyDom::Active()) {
 		if (player) PsyDom::PrintMessage();
+#endif
 		return(false);
 	}
 	Launch(cell, player);
@@ -1045,7 +1084,11 @@ HRESULT STDMETHODCALLTYPE SuperClass::Load(IStream * stream)
 	HRESULT result = BASECLASS::Load(stream);
 	if (SUCCEEDED(result)) {
 		new (this) SuperClass(NoInitClass());
+#ifdef RA2_MODERN_BUILD
+		if (Animation != NULL) AnimPtrTracker.Add(this);
+#else
 		if (Animation != NULL) PointerExpiredNotification::NotifyInvalidAnim.Add(this);
+#endif
 		Swizzle_Pointer(&Class);
 		Swizzle_Pointer(&House);
 		Swizzle_Pointer(&Animation);

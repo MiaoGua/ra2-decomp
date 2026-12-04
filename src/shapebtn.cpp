@@ -112,7 +112,11 @@ int ShapeButtonClass::Draw_Me(int forced)
 		}
 		Surface *surf = SidebarSurface;
 		if (!DrawOnSidebar) {
+#ifdef RA2_MODERN_BUILD
+			surf = LogicalSurface;
+#else
 			surf = DSurface::Temp;
+#endif
 		}
 		Rect rect = surf->Get_Rect();
 		Draw_Shape(*surf, *ShapeDrawer, ShapeData, shapenum, Point2D(DrawOffset.X + X, DrawOffset.Y + Y), rect, DrawFaded ? SHAPE_ALPHA : SHAPE_NORMAL);

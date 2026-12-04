@@ -149,7 +149,9 @@ struct FileSystem {
 	static void * __fastcall LoadWholeFileEx(char const * name, bool & allocated);
 };
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern bool ArmageddonMode; }
+#endif
 
 bool __fastcall Is_Sidebar_Art_Loaded(void);
 
@@ -273,7 +275,11 @@ void TabClass::Init_IO(void)
 {
 	BASECLASS::Init_IO();
 
+#ifdef RA2_MODERN_BUILD
+	if (!::Debug_Map && Is_Sidebar_Art_Loaded()) {
+#else
 	if (!Unsorted::ArmageddonMode && Is_Sidebar_Art_Loaded()) {
+#endif
 		Setup_Command_Buttons();
 		Setup_Thumb_Buttons();
 	}
@@ -473,7 +479,11 @@ void TabClass::Draw_It(bool complete)
 		}
 	}
 drawn:
+#ifdef RA2_MODERN_BUILD
+	if (!::Debug_Map) {
+#else
 	if (!Unsorted::ArmageddonMode) {
+#endif
 		Draw_Credits_Tab();
 		Credits.Graphic_Logic(true);
 		if (redraw) {
@@ -722,8 +732,10 @@ void TabClass::Close_Thumb(void)
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 void __fastcall ToggleClass_Turn_On(ShapeButtonClass * button);
 void __fastcall ToggleClass_Turn_Off(ShapeButtonClass * button);
+#endif
 
 // FUNCTION: GAMEMD 0x006D1770
 bool TabClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
@@ -731,14 +743,22 @@ bool TabClass::INoticeSink_Unknown(DWORD unknown, DWORD unknown2)
 	if (unknown == 0x11C7) {
 		ShapeButtonClass * b = Get_Button(Tab_PlanningModeCommandIndex);
 		if (b && !b->IsOn) {
+#ifdef RA2_MODERN_BUILD
+			b->Turn_On();
+#else
 			ToggleClass_Turn_On(b);
+#endif
 		}
 		return true;
 	}
 	if (unknown == 0x11C8) {
 		ShapeButtonClass * b = Get_Button(Tab_PlanningModeCommandIndex);
 		if (b && b->IsOn) {
+#ifdef RA2_MODERN_BUILD
+			b->Turn_Off();
+#else
 			ToggleClass_Turn_Off(b);
+#endif
 		}
 		return true;
 	}

@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "ownrdraw.h"
+#endif
 
 #include "ipxmgr.h"
 
@@ -54,9 +57,11 @@
 
 struct IPXAddressRaw { int a, b, c; };
 
+#ifndef RA2_MODERN_BUILD
 namespace OwnerDraw {
 char * __fastcall WideToCharString(char * dest, wchar_t const * src, int count);
 }
+#endif
 void __cdecl DebugString(char const * format, ...);
 
 #include "ownertalk.h"
@@ -1125,7 +1130,11 @@ void IPXManagerClass::Store_Stats(void)
 		if (house != NULL && house != PlayerPtr) {
 			MPStatsType & stats = Session.ConnectionStats[i];
 			if (stats.Name[0] == '\0') {
+#ifdef RA2_MODERN_BUILD
+				::WideToCharString(stats.Name, Connection[i]->Name, -1);
+#else
 				OwnerDraw::WideToCharString(stats.Name, Connection[i]->Name, -1);
+#endif
 				stats.Address = Connection[i]->Address;
 			}
 
@@ -1152,13 +1161,15 @@ static inline Point2D * Scratch(Point2D const & p) { return (Point2D *)&p; }
 void IPXManagerClass::Multiplayer_Debug_Print(void)
 {
 	wchar_t buffer[256];
-	Surface * surface = DSurface::Composite;
 #ifdef RA2_MODERN_BUILD
+	Surface * surface = CompositeSurface;
 	auto draw_stat = [&](wchar_t const * text, int x, int y, ColorScheme * scheme) {
 		auto bounds = surface->Get_Rect();
 		auto text_pos = Point2D(x, y);
 		Fancy_Text_Print_Wide(text, surface, &bounds, &text_pos, scheme, 0, TextPrintType(0x19));
 	};
+#else
+	Surface * surface = DSurface::Composite;
 #endif
 
 	swprintf(buffer, L"Rtry delta: %d", 1000 * RetryDelta / TIMER_SECOND);

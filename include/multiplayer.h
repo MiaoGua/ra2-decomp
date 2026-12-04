@@ -30,6 +30,10 @@ class MultiplayerTeam
 		WideWstring Title;
 		int Index;
 };
+#ifdef RA2_MODERN_BUILD
+
+MultiplayerTeam * __fastcall Create_Battle_Team(int index);
+#endif
 
 class MultiplayerGameMode
 {

@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "ownrdraw.h"
+#endif
 #include "geometry.h"
 #include "coopcamp.h"
 #include "globals.h"
@@ -546,8 +549,10 @@ bool CampScore_ContinueToNextCampaignMissionFlag;
 bool CampScore_SliderUpdateTimerRunning;
 bool CampScore_DifficultyChangeBroadcastRequested;
 bool CampScore_DifficultyInputReady;
+#ifndef RA2_MODERN_BUILD
 extern int WOL_UserChatColor;
 extern int WOL_SelfChatColor;
+#endif
 extern wchar_t MP_EmptyWideString[];
 
 namespace UI {
@@ -788,7 +793,11 @@ BOOL CALLBACK Campaign_Score_Dialog_Proc(HWND window, UINT message, WPARAM wpara
 				case 0x540:
 					Limit_Name_Text((HWND)lparam);
 					if (HIWORD(wparam) == EN_MAXTEXT) {
+#ifdef RA2_MODERN_BUILD
+						_Send_Message(window, ColorMe, ColorUser);
+#else
 						_Send_Message(window, WOL_SelfChatColor, WOL_UserChatColor);
+#endif
 					}
 					break;
 
@@ -1176,8 +1185,10 @@ wchar_t CampScore_CooperativeCampaignName[32];
 BOOL CALLBACK Campaign_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 void __fastcall Load_Mission_Score_Art(int side);
 void Free_Mission_Score_Art(void);
+#ifndef RA2_MODERN_BUILD
 void __fastcall IPXManagerClass_Global_Channel_Clear_FieldC8(IPXManagerClass * ipx);
 void __fastcall IPXManagerClass_Global_Channel_Set_FieldC8(IPXManagerClass * ipx);
+#endif
 void Windows_Message_Handler(void);
 bool __fastcall Process_Global_Packet(GlobalPacketType * packet, IPXAddressClass * address);
 unsigned int __fastcall Compute_Name_CRC_W(wchar_t * name);
@@ -1185,7 +1196,9 @@ void __cdecl PMessagePrintf(int color, wchar_t const * text, ...);
 
 namespace UI {
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#ifndef RA2_MODERN_BUILD
 	void __fastcall FocusOnWindow(HWND window);
+#endif
 	void __fastcall EndDialog(HWND window);
 }
 
@@ -1208,14 +1221,22 @@ void CampaignScoreClass::Show(DynamicVectorClass<MPlayerScoreType *> list, int a
 	Load_Mission_Score_Art(Scen->PlayerSideIndex);
 	Darken_Surface(NULL, true);
 	if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+		Ipx.Global_Channel_Clear_FieldC8();
+#else
 		IPXManagerClass_Global_Channel_Clear_FieldC8(&Ipx);
+#endif
 	}
 
 	HWND dialog = UI::BeginDialog(0xbc6, Campaign_Score_Dialog_Proc, 0);
 	int result = 0;
 	if (dialog != NULL) {
 		SetWindowLong(dialog, DWL_USER, (LONG)&result);
+#ifdef RA2_MODERN_BUILD
+		OwnerDraw::Display_Dialog(dialog);
+#else
 		UI::FocusOnWindow(dialog);
+#endif
 		while (result == 0 || result == 1) {
 			Windows_Message_Handler();
 			if (result == 1) {
@@ -1383,7 +1404,11 @@ void CampaignScoreClass::Show(DynamicVectorClass<MPlayerScoreType *> list, int a
 		Darken_Surface(NULL, true);
 	}
 	if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+		Ipx.Global_Channel_Set_FieldC8();
+#else
 		IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
+#endif
 	}
 	Free_Mission_Score_Art();
 }

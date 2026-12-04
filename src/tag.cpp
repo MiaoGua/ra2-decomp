@@ -191,7 +191,9 @@ bool TagClass::Is_Allow_Win(void) const
 	return((Class != NULL && Class->Is_Allow_Win()) ? 1 : 0);
 }
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern bool ArmageddonMode; }
+#endif
 
 // FUNCTION: GAMEMD 0x006E5380
 bool TagClass::Is_Trigger_Attached(TriggerClass *trigger) const
@@ -213,7 +215,11 @@ bool TagClass::Spring(TEventType event, ObjectClass * object, Cell cell, bool fo
 	bool die = false; /// to delete
 	bool det = false; /// to detach
 
+#ifdef RA2_MODERN_BUILD
+	if (::Debug_Map || IsCurrentlySprung || IsToDie || Class == NULL) {
+#else
 	if (Unsorted::ArmageddonMode || IsCurrentlySprung || IsToDie || Class == NULL) {
+#endif
 		return(false);
 	}
 

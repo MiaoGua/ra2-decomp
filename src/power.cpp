@@ -7,6 +7,10 @@
 #include "geometry.h"
 #include "rect.h"
 #include <math.h>
+#ifdef RA2_MODERN_BUILD
+
+#include "filesystem.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x0063F4A0 SYMBOL
 // _$E41
@@ -64,7 +68,9 @@ extern bool GScreen_OwnsPowerPipShape;
 #include "_tooltip.h"
 #include "cctooltip.h"
 
+#ifndef RA2_MODERN_BUILD
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & loaded);
+#endif
 
 void const * PowerClass::PowerPipShape;
 
@@ -109,7 +115,11 @@ void PowerClass::One_Time(void)
 void PowerClass::Init_For_House(void)
 {
 	BASECLASS::Init_For_House();
+#ifdef RA2_MODERN_BUILD
+	PowerPipShape = FileSystem::LoadWholeFileEx("POWERP.SHP", GScreen_OwnsPowerPipShape);
+#else
 	PowerPipShape = FileSystem_LoadWholeFileEx("POWERP.SHP", GScreen_OwnsPowerPipShape);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0063F7E0

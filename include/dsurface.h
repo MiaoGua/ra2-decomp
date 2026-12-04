@@ -3,6 +3,10 @@
 // Copyright 2025 Electronic Arts Inc.; 2026 OpenTS contributors
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 #pragma once
+#ifdef RA2_MODERN_BUILD
+#include "_surface.h"
+#include "_rect.h"
+#endif
 
 #include "misc.h"
 #include "palette.h"
@@ -67,9 +71,11 @@ class DSurface : public XSurface
 
 		LPDIRECTDRAWSURFACE Get_DD_Surface(void) { return(SurfacePtr); }
 
+#ifndef RA2_MODERN_BUILD
 		static Rect ViewBounds;
 		static DSurface * Composite;
 		static DSurface * Temp;
+#endif
 
 		static bool AllowStretchBlits;
 

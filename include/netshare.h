@@ -16,6 +16,12 @@ int ODMessageBox(const wchar_t *text, int type, bool (*callback)(void), bool lar
 int ODMessageBox(const char *text, int type, bool (*callback)(void), bool large = false);
 int CALLBACK ODMessageBox_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
+#ifdef RA2_MODERN_BUILD
+void __fastcall Enable_Local_Lobby_Options(HWND dialog, bool enable);
+int __fastcall Is_Lobby_Entry_Token(Wstring const &name);
+bool __fastcall Slots_Need_Confirm(HWND dialog, int count, bool full, bool ai);
+bool __fastcall WOL_Slots_Need_Confirm(int count, bool full, bool ai);
+#endif
 bool Set_Scenario_Info_From_Index(int index);
 void Update_Network_Dialog_Preview(HWND win);
 void Receive_Random_Map_Preview(void);

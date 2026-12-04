@@ -5,6 +5,9 @@
 
 #define INCLUDE_COM
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "msanim.h"
+#endif
 #include "rect.h"
 #include "geometry.h"
 #include "swizzle.h"
@@ -161,7 +164,11 @@ ObjectClass * OverlayTypeClass::Create_One_Of(HouseClass *) const
 // FUNCTION: GAMEMD 0x005FE5A0
 void OverlayTypeClass::Draw_It(Point2D const & point, Rect const & cliprect, int data) const
 {
+#ifdef RA2_MODERN_BUILD
+	Draw_Shape(*LogicalSurface, *TerrainDrawer, (ShapeSet const *)Get_Image_Data(), data, TacticalRect.Top_Left() + point + Point2D(ISO_TILE_PIXEL_W / 2, ISO_TILE_PIXEL_H / 2), cliprect, (ShapeFlags_Type)(SHAPE_CENTER|SHAPE_WIN_REL));
+#else
 	Draw_Shape(*DSurface::Temp, *TerrainDrawer, (ShapeSet const *)Get_Image_Data(), data, DSurface::ViewBounds.Top_Left() + point + Point2D(ISO_TILE_PIXEL_W / 2, ISO_TILE_PIXEL_H / 2), cliprect, (ShapeFlags_Type)(SHAPE_CENTER|SHAPE_WIN_REL));
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005FE620
@@ -336,10 +343,18 @@ RGBClass OverlayTypeClass::Get_Radar_Color(int shape) const
 		if ((HeapID >= OVERLAY_TIBERIUM2_01 && HeapID <= OVERLAY_TIBERIUM2_12) ||
 			(HeapID >= OVERLAY_TIBERIUM3_01 && HeapID <= OVERLAY_TIBERIUM3_12)) {
 
+#ifdef RA2_MODERN_BUILD
+			RGBClass color = reinterpret_cast<SHPStruct const *>(image)->GetColor(shape);
+#else
 			RGBClass color = image->Get_Color(shape);
+#endif
 			return(RGBClass (color.Get_Red(), color.Get_Blue(), color.Get_Green()));
 		}
+#ifdef RA2_MODERN_BUILD
+		return(reinterpret_cast<SHPStruct const *>(image)->GetColor(shape));
+#else
 		return(image->Get_Color(shape));
+#endif
 	}
 
 	return(RGBClass(0, 0, 0));

@@ -26,7 +26,18 @@ class ObjectClass;
 
 bool Parse_Command_Line(int argc, char * argv[]);
 
+#ifdef RA2_MODERN_BUILD
+int Init_Game(void);
+
+class ConvertClass;
+extern char * Init_TemporaryMouseShape;
+extern bool Init_TemporaryMouseShapeAllocated;
+extern void * Init_GraphicsTextPalette;
+extern void * Init_GraphicsTextShapeBuffer;
+extern ConvertClass * Init_GraphicsTextConvert;
+#else
 int Init_Game(int argc, char * argv[]);
+#endif
 bool Select_Game(bool fade);
 
 int Main_Menu(unsigned int timeout);

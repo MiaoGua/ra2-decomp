@@ -71,7 +71,9 @@ class AnimClass : public ObjectClass, public StageClass
 		AudioController StartSoundAudioController;
 		AudioController StopSoundAudioController;
 
+#ifndef RA2_MODERN_BUILD
 		static DynamicVectorClass<AnimClass *> Array;
+#endif
 
 		AnimClass(AnimTypeClass const * type, Coord const & coord, int timedelay = 0, int loop = 1, ShapeFlags_Type flags = ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_CENTER), int zadjust = 0, bool reverse = false);
 		AnimClass(NoInitClass const & x) : BASECLASS(x), StageClass(x), Bounce(x) {};

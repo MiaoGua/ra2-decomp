@@ -189,7 +189,11 @@ bool TriggerClass::Should_Spring(TEventType event, ObjectClass * object, bool fo
 		TEventClass * tevent = Class->FirstEvent;
 		int index = 0;
 		while (tevent != NULL) {
+#ifdef RA2_MODERN_BUILD
+			if (Is_Event_Tripped(index) || tevent->operator()(event, HouseClass::FindByCountryIndex((HousesType)Class->House->HeapID), object, Timer, persistent, source)) {
+#else
 			if (Is_Event_Tripped(index) || tevent->operator()(event, House_From_HousesType((HousesType)Class->House->HeapID), object, Timer, persistent, source)) {
+#endif
 				if (tevent->Get_Event_House() != NULL) {
 					House = tevent->Get_Event_House();
 				}
@@ -223,7 +227,11 @@ bool TriggerClass::Spring(ObjectClass * object, Cell cell)
 	bool done = false;
 	TActionClass * taction = Class->FirstAction;
 	while (taction != NULL) {
+#ifdef RA2_MODERN_BUILD
+		if (taction->operator()(HouseClass::FindByCountryIndex((HousesType)Class->House->HeapID), object, this, cell)) {
+#else
 		if (taction->operator()(House_From_HousesType((HousesType)Class->House->HeapID), object, this, cell)) {
+#endif
 			done = true;
 		}
 		taction = taction->Next;

@@ -44,7 +44,9 @@
 
 void Draw_Cost(int cost, int maxcost, Surface & surface, Point2D const & drawpoint, wchar_t const * title, bool center, ConvertClass & drawer, Blitter const * blitter);
 void Draw_Unit_Info(Surface * surface, ConvertClass * drawer, TechnoTypeClass * techtype, bool allowed);
+#ifndef RA2_MODERN_BUILD
 BitFont * __fastcall Font_From_TPF_Call(int flags);
+#endif
 
 static inline Point2D * Scratch(Point2D const & p) { return (Point2D *)&p; }
 
@@ -998,7 +1000,11 @@ void Draw_Cost(int cost, int maxcost, Surface & surface, Point2D const & drawpoi
 	if (center) {
 		type = TextPrintType(type|TPF_CENTER);
 	}
+#ifdef RA2_MODERN_BUILD
+	BitFont * font = Font_From_TPF(type);
+#else
 	BitFont * font = Font_From_TPF_Call(type);
+#endif
 
 	swprintf(cost_text, L"%s%d", title, cost);
 	swprintf(max_text, L"%s%d", title, maxcost);

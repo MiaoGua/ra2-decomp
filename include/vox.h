@@ -15,12 +15,25 @@ void Set_Speech_Volume(int volume);
 void Set_Speech_State(bool state);
 bool Get_Speech_State(void);
 
+#ifdef RA2_MODERN_BUILD
+char const * __fastcall Speech_Name(int index);
+#else
 char const * Speech_Name(VoxType speech);
+#endif
 
 extern char const * Speech[VOX_COUNT];
 
 class INIClass;
 
+#ifdef RA2_MODERN_BUILD
+int __fastcall PlayTaunt(int taunt);
+int __fastcall Vox_From_Name(char const * name);
+int IsSpeechPlayingOrQueued(void);
+int Speech_Init(void);
+int Aux_Stream_Init(void);
+int Add_Speech_Hold(void);
+
+#else
 struct SoundLink
 {
 	SoundLink * Next;
@@ -35,6 +48,7 @@ struct SoundLink
 	void __fastcall ListNodeInsert(SoundLink * node);
 	void ListNodeRemove(void);
 };
+#endif
 
 class VoxClass
 {

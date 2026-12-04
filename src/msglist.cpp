@@ -539,8 +539,8 @@ void MessageListClass::Draw(void)
 			txt[0] = CursorChar;
 			Point2D pt(EditLabel->X + textwidth, EditLabel->Y);
 #ifdef RA2_MODERN_BUILD
-			auto bounds = DSurface::Temp->Get_Rect();
-			Fancy_Text_Print_Wide(txt, DSurface::Temp, &bounds, &pt,
+			auto bounds = LogicalSurface->Get_Rect();
+			Fancy_Text_Print_Wide(txt, LogicalSurface, &bounds, &pt,
 				ColorSchemes[EditLabel->Color], 0, EditLabel->Style);
 #else
 			Fancy_Text_Print_Wide(txt, DSurface::Temp, &DSurface::Temp->Get_Rect(), &pt,

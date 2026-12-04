@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "dsurface.h"
+#endif
 #include <windows.h>
 #include "bitfont.h"
 #include "ccfile.h"
@@ -391,6 +394,10 @@ int BitFont::Blit(unsigned short ch, int x, int y, int unknown)
 	return State_2C + width + x;
 }
 
+#ifdef RA2_MODERN_BUILD
+
+extern RGBClass WhiteColor;
+#else
 struct Drawing {
 	static int RedShiftLeft;
 	static int RedShiftRight;
@@ -401,6 +408,7 @@ struct Drawing {
 };
 
 extern RGBClass const WhiteColor;
+#endif
 
 // FUNCTION: GAMEMD 0x00434500
 int BitFont::Draw_String(wchar_t const * text, int x, int y, int w, int h)
@@ -420,14 +428,26 @@ int BitFont::Draw_String(wchar_t const * text, int x, int y, int w, int h)
 					return x + width;
 				}
 				if (t < 8) {
+#ifdef RA2_MODERN_BUILD
+					unsigned char r = (saved >> DSurface::RedRight) << DSurface::RedLeft;
+					unsigned char b = (saved >> DSurface::BlueRight) << DSurface::BlueLeft;
+					unsigned char g = (saved >> DSurface::GreenRight) << DSurface::GreenLeft;
+#else
 					unsigned char r = (saved >> Drawing::RedShiftLeft) << Drawing::RedShiftRight;
 					unsigned char b = (saved >> Drawing::BlueShiftLeft) << Drawing::BlueShiftRight;
 					unsigned char g = (saved >> Drawing::GreenShiftLeft) << Drawing::GreenShiftRight;
+#endif
 					RGBClass c = RGBClass(r, g, b);
 					c.Adjust(ratio, WhiteColor);
+#ifdef RA2_MODERN_BUILD
+					Color = (unsigned short)(((c.Get_Green() >> DSurface::GreenLeft) << DSurface::GreenRight)
+						| ((c.Get_Blue() >> DSurface::BlueLeft) << DSurface::BlueRight)
+						| ((c.Get_Red() >> DSurface::RedLeft) << DSurface::RedRight));
+#else
 					Color = (unsigned short)(((c.Get_Green() >> Drawing::GreenShiftRight) << Drawing::GreenShiftLeft)
 						| ((c.Get_Blue() >> Drawing::BlueShiftRight) << Drawing::BlueShiftLeft)
 						| ((c.Get_Red() >> Drawing::RedShiftRight) << Drawing::RedShiftLeft));
+#endif
 				}
 				count++;
 				ratio += 31;

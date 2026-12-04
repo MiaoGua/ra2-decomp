@@ -517,11 +517,17 @@ class TechnoTypeClass : public ObjectTypeClass
 		static void Load_All_Palettes(void);
 		virtual bool Read_INI(CCINIClass & ini) override;
 
+#ifdef RA2_MODERN_BUILD
+		YRWeaponDataStruct const * GetWeapon(int index) const { return &Weapons[index]; }
+#else
 		WeaponDataStruct const * Get_Weapon(int which) const;
+#endif
 		YRWeaponDataStruct * GetWeapon(int index);
 		YRWeaponDataStruct * GetEliteWeapon(int index);
 		void Set_Weapon(WeaponDataStruct const & weapon, int which);
 
 		static void const * WakeShapes;
+#ifndef RA2_MODERN_BUILD
 		static DynamicVectorClass<TechnoTypeClass *> Array;
+#endif
 };

@@ -13,6 +13,11 @@
 
 class DSurface;
 class BSurface;
+#ifdef RA2_MODERN_BUILD
+
+void __cdecl Process_Mouse_Unthreaded(void);
+void __cdecl Stop_Mouse_Thread(void);
+#endif
 
 class WWMouseClass : public Mouse {
 	public:

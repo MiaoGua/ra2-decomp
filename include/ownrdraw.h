@@ -14,13 +14,26 @@
 
 class BitFont;
 
+#ifdef RA2_MODERN_BUILD
+void __fastcall WideToCharString(char *dest, wchar_t const *src, int count);
+int __fastcall ShowOkCancelDialog(wchar_t const *text);
+bool Focus_Next_Tab_Item(HWND window, bool previous);
+int Is_Owner_Draw_Subset_Message(unsigned int msg);
+
+#endif
 namespace UI {
+#ifdef RA2_MODERN_BUILD
+	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#endif
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 	void __fastcall EndDialog(HWND window);
 	bool Updated(void);
 }
 
 namespace OwnerDraw {
+#ifdef RA2_MODERN_BUILD
+	void __fastcall Paint(HWND window);
+#endif
 
 	struct CellData {
 		CellData(void);
@@ -144,12 +157,16 @@ namespace OwnerDraw {
 	bool Subclass_Dialog(HWND window, LPARAM lParam);
 
 	void Draw_Item(LPDRAWITEMSTRUCT drawit);
+#ifndef RA2_MODERN_BUILD
 	void Draw_Dialog_Back(HWND window);
+#endif
 
 	int Capture_Mouse(void);
 	int Release_Mouse(void);
+#ifndef RA2_MODERN_BUILD
 
 	HWND Begin_Dialog(int id, DLGPROC proc, LPARAM lparam);
+#endif
 	void Display_Dialog(HWND window);
 	int Move_Dialog(HWND window, int x, int y);
 

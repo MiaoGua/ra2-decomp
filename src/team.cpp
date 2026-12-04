@@ -58,6 +58,10 @@
 #include "target.hh"
 #include "tube.hh"
 
+#ifdef RA2_MODERN_BUILD
+#include "techno.h"
+
+#endif
 // SYNTHETIC: GAMEMD 0x006E8880 SYMBOL
 // _$E2
 // SYNTHETIC: GAMEMD 0x006E88B0 SYMBOL
@@ -88,11 +92,13 @@
 // _$E47
 
 ThreatType __fastcall Threat_From_Quarry(QuarryType quarry);
+#ifndef RA2_MODERN_BUILD
 bool __fastcall Is_Deployer(FootClass * infantry);
 void __fastcall LightningStorm_Start(int duration, int deferment, int center, bool flag);
 extern int TAction_TeamStormCellNone;
 void __fastcall Play_Movie_Call(VQType movie, ThemeType theme, bool a, bool b, bool c);
 void __fastcall TechnoClass_Set_Talker(FootClass * unit, TalkType bubble);
+#endif
 
 BuildingClass * __fastcall Pick_Building_With_Property(BuildingTypeClass * type, HouseClass * house, FootClass * unit, TargetPropertyType prop, bool only_enemy);
 BuildingClass * __fastcall Pick_Own_Building_With_Property(BuildingTypeClass * type, HouseClass * house, FootClass * unit, TargetPropertyType prop, bool only_enemy);
@@ -531,7 +537,11 @@ void TeamClass::Regroup(void)
 
 			if (b != NULL && !b->IsInLimbo && b->PrimaryWeapon == NULL) {
 				Cell cell = b->Center_Coord().As_Cell();
+#ifdef RA2_MODERN_BUILD
+				int dist = b->Distance(Zone->Center_Coord()) * (Map.GetThreatPosed(cell, House) + 1);
+#else
 				int dist = b->Distance(Zone->Center_Coord()) * (Map.Cell_Threat(cell, *House) + 1);
+#endif
 
 				if (b->Class->IsCanUnitRepair) {
 					dist /= 2;
@@ -1651,7 +1661,11 @@ void TeamClass::TMission_CHANGE_HOUSE(TeamMissionClass * mission, bool)
 	FootClass * unit = Member;
 	while (unit != NULL) {
 		FootClass * next = unit->Member;
+#ifdef RA2_MODERN_BUILD
+		unit->Captured(HouseClass::FindByCountryIndex(mission->Data.House));
+#else
 		unit->Captured(House_From_HousesType(mission->Data.House));
+#endif
 		unit = next;
 	}
 	IsNextMission = true;
@@ -1775,7 +1789,11 @@ void TeamClass::TMission_DEPLOY(TeamMissionClass * mission, bool)
 		if (_Is_It_Playing(obj)) {
 			bool deploys = obj->RTTI == RTTI_UNIT && ((UnitClass *)obj)->Class->DeploysInto != NULL;
 			bool simple = obj->RTTI == RTTI_UNIT && ((UnitClass *)obj)->Class->IsSimpleDeployer;
+#ifdef RA2_MODERN_BUILD
+			bool infdeploy = obj->RTTI == RTTI_INFANTRY && static_cast<InfantryClass *>(obj)->Is_Deployer();
+#else
 			bool infdeploy = obj->RTTI == RTTI_INFANTRY && Is_Deployer(obj);
+#endif
 
 			if (deploys) {
 				UnitClass * unit = (UnitClass *)obj;
@@ -2012,7 +2030,11 @@ void TeamClass::TMission_PLAY_SOUND(TeamMissionClass * mission, bool)
 // FUNCTION: GAMEMD 0x006EDEC0
 void TeamClass::TMission_PLAY_MOVIE(TeamMissionClass * mission, bool)
 {
+#ifdef RA2_MODERN_BUILD
+	Play_Movie(mission->Data.Movie, THEME_NONE, true, true, true);
+#else
 	Play_Movie_Call(mission->Data.Movie, THEME_NONE, true, true, true);
+#endif
 	IsNextMission = true;
 }
 
@@ -2086,7 +2108,11 @@ void TeamClass::TMission_DESTROY_MEMBERS(TeamMissionClass * mission, bool)
 void TeamClass::TMission_ION_STORM_START(TeamMissionClass * mission, bool)
 {
 	if (!IonStormClass::Is_Ion_Storm_Active()) {
+#ifdef RA2_MODERN_BUILD
+		IonStormClass::Ion_Storm_Begin(mission->Data.Value, Rule->LightningDeferment, CELL_NONE, nullptr);
+#else
 		LightningStorm_Start(mission->Data.Value, Rule->LightningDeferment, TAction_TeamStormCellNone, false);
+#endif
 	}
 	IsNextMission = true;
 }
@@ -2591,7 +2617,11 @@ void TeamClass::TMission_PLAY_ANIM(TeamMissionClass * mission, bool first_time)
 void TeamClass::TMission_TALK_BUBBLE(TeamMissionClass * mission, bool first_time)
 {
 	if (first_time) {
+#ifdef RA2_MODERN_BUILD
+		TechnoClass::Set_Talker(Member, (TalkType)mission->Data.Value);
+#else
 		TechnoClass_Set_Talker(Member, (TalkType)mission->Data.Value);
+#endif
 		IsNextMission = true;
 	}
 }

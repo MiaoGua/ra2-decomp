@@ -22,6 +22,11 @@
 #include <stddef.h>
 #include "stringtable.h"
 #include "geometry.h"
+#ifdef RA2_MODERN_BUILD
+
+#include "netdlg.h"
+#include "ownrdraw.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x006AC950 SYMBOL
 // _$E5
@@ -188,9 +193,11 @@ void __fastcall Reset_Skirmish_Team_Selections(HWND dialog, int first)
 
 #include <stdio.h>
 
+#ifndef RA2_MODERN_BUILD
 namespace OwnerDraw {
 	char * __fastcall WideToCharString(char * dest, wchar_t const * src, int count);
 }
+#endif
 
 MultiplayerGameMode * First_Game_Mode(void);
 void __fastcall Update_Skirmish_AI_Slot(HWND dialog, int id);
@@ -208,7 +215,9 @@ void __fastcall FillPlayerStartPositionCombos(HWND dialog);
 void __fastcall FillPlayerTeamCombos(HWND dialog);
 void __fastcall Display_Game_Mode_Name(HWND dialog, MultiplayerGameMode * mode);
 void __fastcall Set_Skirmish_Dialog_Text(HWND dialog);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Update_Network_Dialog_Preview_Out_Of_Line(HWND dialog);
+#endif
 bool RunCloseAnimationIfNeeded(HWND dialog);
 
 inline int Skirmish_Spot_Limit(int count)
@@ -306,7 +315,11 @@ allied:
 
 			handle = GetDlgItem(window, 0x6a0);
 			SendMessage(handle, 0x4b3, 20, (LPARAM)name);
+#ifdef RA2_MODERN_BUILD
+			::WideToCharString(Session.Handle, name, -1);
+#else
 			OwnerDraw::WideToCharString(Session.Handle, name, -1);
+#endif
 			int side = GetPlayerSideComboValue(window, 0x6a1, -1);
 			Session.Set_Country(side, true);
 
@@ -425,18 +438,30 @@ allied:
 				Session.Options.MPModeIndex = old_mode;
 				Session.Options.ScenarioIndex = old_scen;
 				Set_Scenario_Info_From_Index(old_scen);
+#ifdef RA2_MODERN_BUILD
+				Update_Network_Dialog_Preview(window);
+#else
 				Update_Network_Dialog_Preview_Out_Of_Line(window);
+#endif
 				ShowWindow(window, SW_SHOW);
 				if (Session.Scenarios[Session.Options.ScenarioIndex]->Is_Random_Map()) {
 					delete MultiplayerMapPreview;
 					MultiplayerMapPreview = new MapPreviewClass;
 					MultiplayerMapPreview->Read_PCX_Preview("RandMap.img");
 					if (MultiplayerMapPreview->Get_Preview_Surface() == NULL) {
+#ifdef RA2_MODERN_BUILD
+						Update_Network_Dialog_Preview(window);
+#else
 						Update_Network_Dialog_Preview_Out_Of_Line(window);
+#endif
 					}
 					InvalidateRect(window, NULL, FALSE);
 				} else {
+#ifdef RA2_MODERN_BUILD
+					Update_Network_Dialog_Preview(window);
+#else
 					Update_Network_Dialog_Preview_Out_Of_Line(window);
+#endif
 				}
 				InvalidateRect(window, NULL, FALSE);
 			} else {
@@ -456,11 +481,19 @@ allied:
 							MultiplayerMapPreview->Read_PCX_Preview("RandMap.img");
 						}
 						if (MultiplayerMapPreview->Get_Preview_Surface() == NULL) {
+#ifdef RA2_MODERN_BUILD
+							Update_Network_Dialog_Preview(window);
+#else
 							Update_Network_Dialog_Preview_Out_Of_Line(window);
+#endif
 						}
 						InvalidateRect(window, NULL, FALSE);
 					} else {
+#ifdef RA2_MODERN_BUILD
+						Update_Network_Dialog_Preview(window);
+#else
 						Update_Network_Dialog_Preview_Out_Of_Line(window);
+#endif
 					}
 				} else {
 					Session.Options.ScenarioIndex = old_scen;
@@ -625,7 +658,9 @@ void __fastcall Darken_Surface(Surface * surface, bool flag);
 
 namespace UI {
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#ifndef RA2_MODERN_BUILD
 	void __fastcall FocusOnWindow(HWND window);
+#endif
 	void __fastcall EndDialog(HWND window);
 	bool Updated(void);
 }
@@ -647,7 +682,11 @@ bool Skirmish_Mode_Dialog(void)
 	if (dialog) {
 		SkirmishDialog = dialog;
 		SetWindowLong(dialog, DWL_USER, (LONG)&result);
+#ifdef RA2_MODERN_BUILD
+		OwnerDraw::Display_Dialog(dialog);
+#else
 		UI::FocusOnWindow(dialog);
+#endif
 		while (result != 0x617 && result != 0x5c0) {
 			if (UI::Updated() == 1) {
 				break;
@@ -779,7 +818,9 @@ void __fastcall SelectDefaultPlayerTeam(HWND dialog, int slot);
 void __fastcall ResetAvailableStartPositions(int count);
 void __fastcall Display_Game_Mode_Name(HWND dialog, MultiplayerGameMode * mode);
 void __fastcall Set_Skirmish_Dialog_Text(HWND dialog);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Update_Network_Dialog_Preview_Out_Of_Line(HWND dialog);
+#endif
 void Store_Scenario_Start_Points(void);
 
 // FUNCTION: GAMEMD 0x006AE6E0
@@ -966,6 +1007,10 @@ int __fastcall Skirmish_On_WM_INITDIALOG(HWND window, WPARAM wparam, LPARAM lpar
 			return FALSE;
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	Update_Network_Dialog_Preview(window);
+#else
 	Update_Network_Dialog_Preview_Out_Of_Line(window);
+#endif
 	return FALSE;
 }

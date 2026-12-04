@@ -65,24 +65,40 @@
 #include "need.hh"
 #include <cstdio>
 
+#ifndef RA2_MODERN_BUILD
 void __fastcall Explosion_Damage_Call(Coord const & coord, int damage, TechnoClass * source, WarheadTypeClass const * warhead, bool affecttiberium, HouseClass * house);
 void __fastcall Combat_Lighting_Call(Coord coord, int damage, WarheadTypeClass const * warhead, bool forced, int flags);
+#endif
 char const * __fastcall Voc_Name(int index);
+#ifdef RA2_MODERN_BUILD
+#include "techno.h"
+
+#endif
 int __fastcall Vox_From_Name(char const * name);
+#ifndef RA2_MODERN_BUILD
 void __fastcall TechnoClass_Set_Talker(FootClass * unit, TalkType bubble);
+#endif
 void __fastcall Hold_Scenario(int seconds);
 
+#ifndef RA2_MODERN_BUILD
 void __fastcall RecalcLighting(int, int, int, int);
+#endif
 extern int TAction_MeteorShowerBaseCounts[];
+#ifndef RA2_MODERN_BUILD
 bool __fastcall Do_Reinforcements_Call(TeamTypeClass * team, int waypoint);
 bool __fastcall Do_Chrono_Reinforcements_Call(TeamTypeClass * team, int waypoint);
+#endif
 BulletClass * __fastcall Create_Bullet(BulletTypeClass const * type, AbstractClass * target, TechnoClass * owner, int damage, WarheadTypeClass const * warhead, int speed, bool bright);
+#ifndef RA2_MODERN_BUILD
 HouseClass * __fastcall TriggerClass_Get_House(TriggerClass * trig);
+#endif
 bool __fastcall Index_IsMP(int index);
 void __fastcall Start_Chrono_Screen_Effect(int duration);
 HouseClass * __fastcall FindByPlayerAt(int index);
+#ifndef RA2_MODERN_BUILD
 HouseClass * __fastcall HouseClass_FindByCountryIndex(int index);
 void __fastcall Update_Power_Effects(BuildingClass * building);
+#endif
 
 
 DynamicVectorClass<TActionClass *> Actions;
@@ -90,17 +106,23 @@ DynamicVectorClass<TActionClass *> Actions;
 void __fastcall Load_Interface_Art(void);
 void __fastcall Free_Interface_Art(void);
 void __fastcall Toggle_Display_Mode(bool enable);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Play_Movie_Call(VQType movie, ThemeType theme, bool a, bool b, bool c);
 void __fastcall VoxClass_PlayIndex(int index, int a, int b);
 void __fastcall Apply_Pending_Shroud(MapClass * map);
+#endif
 void __fastcall EndStaticSoundsAt(Coord const * coord, int mask);
 void __fastcall Play_Ingame_Movie(VQType movie, bool pause);
 
+#ifndef RA2_MODERN_BUILD
 extern Cell TAction_CellNone;
+#endif
 void __fastcall Lock_Scenario_Input(void);
 extern DynamicVectorClass<TriggerClass *> Triggers;
 extern DynamicVectorClass<TagClass *> Tags;
+#ifndef RA2_MODERN_BUILD
 extern bool UserInputLocked;
+#endif
 void __fastcall CenterOnPlayerBase(void);
 extern wchar_t MP_EmptyWideString[];
 extern char Global_EmptyString[];
@@ -683,15 +705,35 @@ bool TActionClass::TAction_FORCE_END(HouseClass * , ObjectClass * , TriggerClass
 bool TActionClass::TAction_DAMAGE(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
 	int damage = 100;
+#ifdef RA2_MODERN_BUILD
+	Explosion_Damage(Waypoint_As_Coord(), damage, NULL, Rule->C4Warhead, true, NULL);
+#else
 	Explosion_Damage_Call(Waypoint_As_Coord(), damage, NULL, Rule->C4Warhead, true, NULL);
+#endif
 	damage = 100;
+#ifdef RA2_MODERN_BUILD
+	Explosion_Damage(Waypoint_As_Coord() + Coord(CELL_LEPTON_W/3, CELL_LEPTON_H/3, 0), damage, NULL, Rule->C4Warhead, true, NULL);
+#else
 	Explosion_Damage_Call(Waypoint_As_Coord() + Coord(CELL_LEPTON_W/3, CELL_LEPTON_H/3, 0), damage, NULL, Rule->C4Warhead, true, NULL);
+#endif
 	damage = 100;
+#ifdef RA2_MODERN_BUILD
+	Explosion_Damage(Waypoint_As_Coord() + Coord(-CELL_LEPTON_W/3, CELL_LEPTON_H/3, 0), damage, NULL, Rule->C4Warhead, true, NULL);
+#else
 	Explosion_Damage_Call(Waypoint_As_Coord() + Coord(-CELL_LEPTON_W/3, CELL_LEPTON_H/3, 0), damage, NULL, Rule->C4Warhead, true, NULL);
+#endif
 	damage = 100;
+#ifdef RA2_MODERN_BUILD
+	Explosion_Damage(Waypoint_As_Coord() + Coord(CELL_LEPTON_W/3, -CELL_LEPTON_H/3, 0), damage, NULL, Rule->C4Warhead, true, NULL);
+#else
 	Explosion_Damage_Call(Waypoint_As_Coord() + Coord(CELL_LEPTON_W/3, -CELL_LEPTON_H/3, 0), damage, NULL, Rule->C4Warhead, true, NULL);
+#endif
 	damage = 100;
+#ifdef RA2_MODERN_BUILD
+	Explosion_Damage(Waypoint_As_Coord() + Coord(-CELL_LEPTON_W/3, -CELL_LEPTON_H/3, 0), damage, NULL, Rule->C4Warhead, true, NULL);
+#else
 	Explosion_Damage_Call(Waypoint_As_Coord() + Coord(-CELL_LEPTON_W/3, -CELL_LEPTON_H/3, 0), damage, NULL, Rule->C4Warhead, true, NULL);
+#endif
 
 	if (Scen->Is_Valid_Waypoint(Data.Value)) {
 		Cell cell = Scen->Get_Waypoint_Cell(Data.Value);
@@ -712,7 +754,11 @@ bool TActionClass::TAction_DAMAGE(HouseClass * , ObjectClass * , TriggerClass * 
 bool TActionClass::TAction_LIGHT_SMALL(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
 	WarheadTypeClass const * warhead = Rule->C4Warhead;
+#ifdef RA2_MODERN_BUILD
+	Combat_Lighting(Waypoint_As_Coord(), 50, warhead, false, 0);
+#else
 	Combat_Lighting_Call(Waypoint_As_Coord(), 50, warhead, false, 0);
+#endif
 	return(true);
 }
 
@@ -720,7 +766,11 @@ bool TActionClass::TAction_LIGHT_SMALL(HouseClass * , ObjectClass * , TriggerCla
 bool TActionClass::TAction_LIGHT_MEDIUM(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
 	WarheadTypeClass const * warhead = Rule->C4Warhead;
+#ifdef RA2_MODERN_BUILD
+	Combat_Lighting(Waypoint_As_Coord(), 100, warhead, false, 0);
+#else
 	Combat_Lighting_Call(Waypoint_As_Coord(), 100, warhead, false, 0);
+#endif
 	return(true);
 }
 
@@ -728,7 +778,11 @@ bool TActionClass::TAction_LIGHT_MEDIUM(HouseClass * , ObjectClass * , TriggerCl
 bool TActionClass::TAction_LIGHT_LARGE(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
 	WarheadTypeClass const * warhead = Rule->C4Warhead;
+#ifdef RA2_MODERN_BUILD
+	Combat_Lighting(Waypoint_As_Coord(), 300, warhead, false, 0);
+#else
 	Combat_Lighting_Call(Waypoint_As_Coord(), 300, warhead, false, 0);
+#endif
 	return(true);
 }
 
@@ -857,7 +911,11 @@ bool TActionClass::TAction_ALL_CHANGE_HOUSE(HouseClass * house, ObjectClass * , 
 			BuildingClass * building = (BuildingClass *)techno;
 			if (techno != NULL && techno->RTTI == RTTI_BUILDING && building->Class != NULL && (building->Class->IsPowered || building->Class->PoweredSpecial)) {
 				Technos[index2]->Captured(hptr, false);
+#ifdef RA2_MODERN_BUILD
+				building->Update_Power_Effects();
+#else
 				Update_Power_Effects(building);
+#endif
 				retval = true;
 			}
 		}
@@ -1120,7 +1178,11 @@ bool TActionClass::TAction_PLAY_MOVIE(HouseClass * , ObjectClass * , TriggerClas
 	Load_Interface_Art();
 	MouseCursor->Release_Mouse();
 	Toggle_Display_Mode(false);
+#ifdef RA2_MODERN_BUILD
+	Play_Movie(Data.Movie, THEME_NONE, true, true, true);
+#else
 	Play_Movie_Call(Data.Movie, THEME_NONE, true, true, true);
+#endif
 	Toggle_Display_Mode(true);
 	MouseCursor->Capture_Mouse();
 	Free_Interface_Art();
@@ -1170,7 +1232,11 @@ ObjectClass * __fastcall Coord_Object(Coord const & coord)
 {
 	Cell cell = Cell(coord);
 	ObjectClass * object = NULL;
+#ifdef RA2_MODERN_BUILD
+	if (cell != CELL_NONE) {
+#else
 	if (cell != TAction_CellNone) {
+#endif
 		CellClass * cellptr = &Map[cell];
 		object = cellptr->Cell_Building();
 		if (object == NULL) {
@@ -1221,7 +1287,11 @@ bool TActionClass::TAction_REVEAL_AROUND_WAYPOINT(HouseClass * , ObjectClass * ,
 		Cell waypoint = Scen->Get_Waypoint_Cell(Data.Value);
 		int height = Map[waypoint].Height + ((Map[waypoint].IsUnderBridge || Map[waypoint].WasUnderBridge) ? BRIDGE_CELL_HEIGHT : 0);
 		Map.Shroud_Gap_Area(Coord(waypoint - Cell(height/2, height/2)) + Coord(0, 0, height * LEVEL_LEPTON_H), Rule->RevealTriggerRadius);
+#ifdef RA2_MODERN_BUILD
+		Map.Apply_Pending_Shroud();
+#else
 		Apply_Pending_Shroud(&Map);
+#endif
 	}
 	return(true);
 }
@@ -1236,7 +1306,11 @@ bool TActionClass::TAction_PLAY_MUSIC(HouseClass * , ObjectClass * , TriggerClas
 // FUNCTION: GAMEMD 0x006E1BB0
 bool TActionClass::TAction_PLAY_SPEECH(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
+#ifdef RA2_MODERN_BUILD
+	VoxClass::PlayIndex(Data.Speech, 2, -1);
+#else
 	VoxClass_PlayIndex(Data.Speech, 2, -1);
+#endif
 	return(true);
 }
 
@@ -1353,7 +1427,11 @@ bool TActionClass::TAction_DESTROY_TEAM(HouseClass * , ObjectClass * , TriggerCl
 bool TActionClass::TAction_SPAWN_TEAM(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
 	if (Team != NULL) {
+#ifdef RA2_MODERN_BUILD
+		return(Do_Reinforcements(Team, -1));
+#else
 		return(Do_Reinforcements_Call(Team, -1));
+#endif
 	}
 	return(false);
 }
@@ -1362,7 +1440,11 @@ bool TActionClass::TAction_SPAWN_TEAM(HouseClass * , ObjectClass * , TriggerClas
 bool TActionClass::TAction_SPAWN_TEAM_AT_WP(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
 	if (Team == NULL || EffectLocation == -1) return(false);
+#ifdef RA2_MODERN_BUILD
+	return(Do_Reinforcements(Team, EffectLocation));
+#else
 	return(Do_Reinforcements_Call(Team, EffectLocation));
+#endif
 }
 
 // FUNCTION: GAMEMD 0x006E1FF0
@@ -1393,7 +1475,11 @@ bool TActionClass::TAction_DESTROY_OBJECT(HouseClass * , ObjectClass * , Trigger
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (cell != CELL_NONE) {
+#else
 	if (cell != TAction_CellNone) {
+#endif
 		int tries = 3;
 		while (Map.Damage_Bridge(cell) == false && tries-- > 0) {};
 		Point2D point;
@@ -1470,8 +1556,13 @@ bool TActionClass::TAction_DO_EXPLOSION(HouseClass * , ObjectClass * , TriggerCl
 		new AnimClass(aptr, coord, 0, 1, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL|SHAPE_ZGRAD), Get_Explosion_Z(coord));
 	}
 
+#ifdef RA2_MODERN_BUILD
+	Combat_Lighting(coord, damage, Weapons[weapon]->WarheadPtr, false, 0);
+	Explosion_Damage(coord, damage, NULL, Weapons[weapon]->WarheadPtr, true, NULL);
+#else
 	Combat_Lighting_Call(coord, damage, Weapons[weapon]->WarheadPtr, false, 0);
 	Explosion_Damage_Call(coord, damage, NULL, Weapons[weapon]->WarheadPtr, true, NULL);
+#endif
 	return(true);
 }
 
@@ -1494,7 +1585,11 @@ bool TActionClass::TAction_ION_STORM_START(HouseClass * , ObjectClass * , Trigge
 	if (IonStormClass::Is_Ion_Storm_Active()) {
 		return(false);
 	}
+#ifdef RA2_MODERN_BUILD
+	IonStormClass::Ion_Storm_Begin(Data.Value, Rule->LightningDeferment, CELL_NONE, NULL);
+#else
 	IonStormClass::Ion_Storm_Begin(Data.Value, Rule->LightningDeferment, TAction_CellNone, NULL);
+#endif
 	return(true);
 }
 
@@ -1573,7 +1668,11 @@ bool TActionClass::TAction_CENTER_ON_BASE(HouseClass * , ObjectClass * , Trigger
 bool TActionClass::TAction_ZOOM_IN(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
 	TacticalMap->ZoomFactor = Rule->ZoomInFactor;
+#ifdef RA2_MODERN_BUILD
+	IgnoreInput = true;
+#else
 	UserInputLocked = true;
+#endif
 	Keyboard->Clear();
 
 	Hide_Mouse();
@@ -1590,7 +1689,11 @@ bool TActionClass::TAction_ZOOM_OUT(HouseClass * , ObjectClass * , TriggerClass 
 {
 	TacticalMap->ZoomFactor = 1;
 	Keyboard->Clear();
+#ifdef RA2_MODERN_BUILD
+	IgnoreInput = Scen->IsInputLocked;
+#else
 	UserInputLocked = Scen->IsInputLocked;
+#endif
 
 	Show_Mouse();
 	Map.Flag_To_Redraw();
@@ -1661,7 +1764,11 @@ bool TActionClass::TAction_FORCE_TRIGGER(HouseClass * , ObjectClass * , TriggerC
 	if (Trigger != NULL) {
 		for (int index = 0; index < Triggers.Count(); index++) {
 			if (Triggers[index]->Class == Trigger) {
+#ifdef RA2_MODERN_BUILD
+				Triggers[index]->Spring(NULL, CELL_NONE);
+#else
 				Triggers[index]->Spring(NULL, TAction_CellNone);
+#endif
 			}
 		}
 	}
@@ -1701,7 +1808,11 @@ bool TActionClass::TAction_DISABLE_TRIGGER(HouseClass * , ObjectClass * , Trigge
 // FUNCTION: GAMEMD 0x006E2BB0
 bool TActionClass::TAction_RADAR_EVENT(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
+#ifdef RA2_MODERN_BUILD
+	RadarEventClass::Create(Data.RadarEvent, Scen->Get_Waypoint_Cell(EffectLocation));
+#else
 	Submit_Radar_Event(Data.RadarEvent, Scen->Get_Waypoint_Cell(EffectLocation));
+#endif
 	return(true);
 }
 
@@ -1976,7 +2087,9 @@ bool TActionClass::TAction_LIGHTNING_STORM(HouseClass * house, ObjectClass * , T
 	return(false);
 }
 
+#ifndef RA2_MODERN_BUILD
 extern int Map_CellSpreadRadiusCounts[];
+#endif
 namespace Unsorted { extern Cell CellSpreadTable[]; }
 
 // FUNCTION: GAMEMD 0x006E36E0
@@ -1986,7 +2099,11 @@ bool TActionClass::TAction_IRON_CURTAIN(HouseClass *, ObjectClass *, TriggerClas
 	Cell center = Scen->Get_Waypoint_Cell(EffectLocation);
 	Coord coord = Map[center].Center_Coord();
 	new AnimClass(Rule->IronCurtainInvokeAnim, coord + Coord(0, 0, 5));
+#ifdef RA2_MODERN_BUILD
+	int count = MapClass::RadiusCount[1];
+#else
 	int count = Map_CellSpreadRadiusCounts[1];
+#endif
 	for (int index = 0; index < count; index++) {
 		Cell const & offset = Unsorted::CellSpreadTable[index];
 		cell = TPoint2D<short>(center.X + offset.X, center.Y + offset.Y);
@@ -2019,7 +2136,11 @@ bool TActionClass::TAction_SET_TECH_LEVEL(HouseClass * , ObjectClass * , Trigger
 bool TActionClass::TAction_CHRONO_IN_TEAM(HouseClass * , ObjectClass * , TriggerClass * , Cell const & )
 {
 	if (Team != NULL && EffectLocation != -1) {
+#ifdef RA2_MODERN_BUILD
+		return(Do_Chrono_Reinforcements(Team, EffectLocation));
+#else
 		return(Do_Chrono_Reinforcements_Call(Team, EffectLocation));
+#endif
 	}
 	return(false);
 }
@@ -2293,10 +2414,18 @@ bool TActionClass::TAction_TALK_BUBBLE(HouseClass * , ObjectClass * , TriggerCla
 	if (Team != NULL) {
 		TeamClass * team = Team->Find_First_Of_Type();
 		if (team != NULL) {
+#ifdef RA2_MODERN_BUILD
+			TechnoClass::Set_Talker(team->Member, (TalkType)Data.Value);
+#else
 			TechnoClass_Set_Talker(team->Member, (TalkType)Data.Value);
+#endif
 		}
 	} else {
+#ifdef RA2_MODERN_BUILD
+		TechnoClass::Set_Talker(NULL, TALK_NONE);
+#else
 		TechnoClass_Set_Talker(NULL, TALK_NONE);
+#endif
 	}
 	return(true);
 }
@@ -2514,7 +2643,11 @@ HouseClass * TActionClass::FindHouseByIndex(TriggerClass * trig, int index) cons
 	if (trig == NULL) {
 		return(NULL);
 	}
+#ifdef RA2_MODERN_BUILD
+	return((index == 0x2325) ? trig->Get_House() : ((index == -1) ? NULL : (Index_IsMP(index) ? FindByPlayerAt(index) : HouseClass::FindByCountryIndex(index))));
+#else
 	return((index == 0x2325) ? TriggerClass_Get_House(trig) : ((index == -1) ? NULL : (Index_IsMP(index) ? FindByPlayerAt(index) : HouseClass_FindByCountryIndex(index))));
+#endif
 }
 
 // FUNCTION: GAMEMD 0x006E4630

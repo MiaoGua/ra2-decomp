@@ -248,3 +248,9 @@ class RadarClass: public DisplayClass
 
 		static void const * RadarAnim;
 };
+#ifdef RA2_MODERN_BUILD
+
+class SHPStruct;
+extern SHPStruct * RadarAnimShape;
+extern SHPStruct * RadarFrameShape;
+#endif

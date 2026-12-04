@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "_map.h"
+#endif
 #include <math.h>
 #include "geometry.h"
 #include "mpobserver.h"
@@ -44,6 +47,9 @@
 
 class HouseClass;
 
+#ifdef RA2_MODERN_BUILD
+
+#else
 class MPRevealMap
 {
 	public:
@@ -52,6 +58,7 @@ class MPRevealMap
 
 extern MPRevealMap MP_RevealMapInstance;
 bool __stdcall MultiplayerTeam_IsTeamIncluded(int index);
+#endif
 
 // FUNCTION: GAMEMD 0x005C93E0
 Megawealth::Megawealth(WideWstring const & title, WideWstring const & tooltip, Wstring const & inifile, Wstring const & mapfilter, bool aiallowed, int modeindex) :
@@ -67,7 +74,11 @@ Megawealth::~Megawealth(void)
 // FUNCTION: GAMEMD 0x005C9430
 bool Megawealth::FinalizeScenarioSetup(void)
 {
+#ifdef RA2_MODERN_BUILD
+	Map.Reveal_The_Map(NULL);
+#else
 	MP_RevealMapInstance.MapClass_Reveal_The_Map(NULL);
+#endif
 	return(true);
 }
 
@@ -83,7 +94,11 @@ MultiplayerObserverTeam::MultiplayerObserverTeam(void) :
 // FUNCTION: GAMEMD 0x005C94C0
 bool MultiplayerObserverTeam::IsTeamIncluded(int index)
 {
+#ifdef RA2_MODERN_BUILD
+	return(MultiplayerTeam::IsTeamIncluded(index));
+#else
 	return(MultiplayerTeam_IsTeamIncluded(index));
+#endif
 }
 
 // SYNTHETIC: GAMEMD 0x005C94D0

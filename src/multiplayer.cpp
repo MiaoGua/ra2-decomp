@@ -57,15 +57,23 @@
 static char const * MP_DialogSettingsSection = "MultiplayerDialogSettings";
 extern char Global_EmptyString[];
 
+#ifdef RA2_MODERN_BUILD
+bool Is_Current_Channel_Tournament(void);
+#else
 bool __cdecl Is_Current_Channel_Tournament(void);
+#endif
 int __fastcall DeleteAllComboBoxItems(HWND hwnd);
+#ifndef RA2_MODERN_BUILD
 int __fastcall Random_Country(SessionClass * session);
 MultiplayerTeam * __fastcall Create_Battle_Team(int index);
+#endif
 extern bool MP_ObserverStartAssigned;
 extern bool MP_ObserverStartShared;
 void __cdecl DebugString(char const * format, ...);
 double __cdecl Fast_Math_Sqrt(double);
+#ifndef RA2_MODERN_BUILD
 DynamicVectorClass<Cell> __fastcall Build_Start_Waypoint_List_Out_Of_Line(char arg);
+#endif
 
 
 // FUNCTION: GAMEMD 0x005D5AC0
@@ -309,7 +317,11 @@ bool MultiplayerGameMode::IsMapAllowed(MultiMission const * map)
 // FUNCTION: GAMEMD 0x005D6430
 int MultiplayerGameMode::RandomHumanCountryIndex(void)
 {
+#ifdef RA2_MODERN_BUILD
+	return(Session.Random_Country());
+#else
 	return(Random_Country(&Session));
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005D6440
@@ -503,7 +515,11 @@ Cell * MultiplayerGameMode::AssignStartingPositionsToHouse(Cell * result, int ho
 // FUNCTION: GAMEMD 0x005D6BE0
 bool MultiplayerGameMode::StartingPositionsToHouseBaseCells(char unused)
 {
+#ifdef RA2_MODERN_BUILD
+	DynamicVectorClass<Cell> cells = Build_Start_Waypoint_List();
+#else
 	DynamicVectorClass<Cell> cells = Build_Start_Waypoint_List_Out_Of_Line(unused);
+#endif
 	for (int i = 0; i < Houses.Count(); i++) {
 		HouseClass * house = Houses[i];
 		if (!house->Class->IsMultiplayPassive) {
@@ -520,7 +536,11 @@ bool MultiplayerGameMode::StartingPositionsToHouseBaseCells(char unused)
 // FUNCTION: GAMEMD 0x005D6C70
 bool MultiplayerGameMode::StartingPositionsToHouseBaseCells2(bool arg)
 {
+#ifdef RA2_MODERN_BUILD
+	DynamicVectorClass<Cell> cells = Build_Start_Waypoint_List();
+#else
 	DynamicVectorClass<Cell> cells = Build_Start_Waypoint_List_Out_Of_Line(arg);
+#endif
 	unsigned char used[16];
 	for (int slot = 0; slot < 16; slot++) {
 		if (Scen->HouseIndices[slot] == -1) {

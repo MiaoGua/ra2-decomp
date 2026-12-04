@@ -33,7 +33,11 @@ extern ShapeFlags_Type FadeStages[4];
 extern int VideoModeWidth;
 extern int VideoModeHeight;
 
+#ifdef RA2_MODERN_BUILD
+void * __fastcall Load_Cached_Or_Allocated_File_Wstring(Wstring const & name, bool * loaded);
+#else
 SHPStruct * __fastcall Load_Cached_Or_Allocated_File_Wstring(Wstring const & name, bool * loaded);
+#endif
 void __fastcall AudioEventPlayByName(char const * name, int volume);
 
 // FUNCTION: GAMEMD 0x005CB590
@@ -81,7 +85,11 @@ MSShapeAnim::MSShapeAnim(Wstring const & name, int x, int y, ConvertClass * draw
 	ShapeFlags(flags),
 	AllocLoaded(false)
 {
+#ifdef RA2_MODERN_BUILD
+	Shape = static_cast<SHPStruct *>(Load_Cached_Or_Allocated_File_Wstring(name, &AllocLoaded));
+#else
 	Shape = Load_Cached_Or_Allocated_File_Wstring(name, &AllocLoaded);
+#endif
 	StartFrame = 0;
 	StopFrame = Shape->Get_Count() - 1;
 }
@@ -90,7 +98,11 @@ MSShapeAnim::MSShapeAnim(Wstring const & name, int x, int y, ConvertClass * draw
 MSShapeAnim::~MSShapeAnim(void)
 {
 	if (Shape != NULL && AllocLoaded) {
+#ifdef RA2_MODERN_BUILD
+		delete[] reinterpret_cast<char *>(Shape);
+#else
 		delete (ShapeSet *)Shape;
+#endif
 		Shape = NULL;
 		AllocLoaded = false;
 	}
@@ -431,25 +443,44 @@ bool MSOverlayAnim::Has_Finished(void) const
 }
 
 // FUNCTION: GAMEMD 0x005CC760
+#ifdef RA2_MODERN_BUILD
+MSBinkAnim::MSBinkAnim(Wstring const & text, Surface * target, MS_ANIM_LIST * vector, Rect const & rect, bool persistent) :
+#else
 MSBinkAnim::MSBinkAnim(Wstring const & text, int width, MS_ANIM_LIST * vector, Rect const & rect, bool persistent) :
+#endif
 	MSAnim(rect.X, rect.Y),
+#ifdef RA2_MODERN_BUILD
+	Player(NULL),
+	Target(target),
+#else
 	Text(NULL),
 	Width(width),
+#endif
 	Area(rect),
 	Anims(vector),
 	Persistent(persistent)
 {
 	if (text.length() > 0) {
+#ifdef RA2_MODERN_BUILD
+		Player = new BinkHandle(text.text(), Target);
+		Player->Set_Position(rect.X, rect.Y);
+#else
 		Text = new MSTextLayout(text.text(), width);
 		Text->Set_Position(rect.X, rect.Y);
+#endif
 	}
 }
 
 // FUNCTION: GAMEMD 0x005CC820
 MSBinkAnim::~MSBinkAnim(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Player != NULL) {
+		delete Player;
+#else
 	if (Text != NULL) {
 		delete Text;
+#endif
 	}
 }
 
@@ -463,7 +494,11 @@ Rect MSBinkAnim::Get_Rect(void) const
 // FUNCTION: GAMEMD 0x005CC880
 bool MSBinkAnim::Has_Finished(void) const
 {
+#ifdef RA2_MODERN_BUILD
+	return(Player == NULL || Player->Is_Complete());
+#else
 	return(Text == NULL || Text->Is_Complete());
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005CC8A0
@@ -472,11 +507,19 @@ bool MSBinkAnim::Advance(Surface * surface, Rect & rect)
 	if (surface == NULL) {
 		return(false);
 	}
+#ifdef RA2_MODERN_BUILD
+	if (Player == NULL) {
+#else
 	if (Text == NULL) {
+#endif
 		return(true);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (!Player->Is_Complete() && Player->Render_Frame()) {
+#else
 	if (!Text->Is_Complete() && Text->Is_Dirty()) {
+#endif
 		Redraw(surface, NULL);
 		rect = Area;
 		int my_id = Anims->ID(this);
@@ -487,7 +530,11 @@ bool MSBinkAnim::Advance(Surface * surface, Rect & rect)
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	return(Player->Is_Complete() && !Persistent);
+#else
 	return(Text->Is_Complete() && !Persistent);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005CC970

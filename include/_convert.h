@@ -21,3 +21,7 @@ extern ConvertClass * NormalDrawer;
 extern ConvertClass * MouseDrawer;
 extern ConvertClass * SidebarDrawer;
 extern ConvertClass * IsometricDrawer;
+#ifdef RA2_MODERN_BUILD
+
+extern ConvertClass * Sidebar_ObserverDrawer;
+#endif

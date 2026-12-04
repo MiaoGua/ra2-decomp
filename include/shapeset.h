@@ -17,7 +17,9 @@ class ShapeSet
 
 		Rect Get_Rect(int shape) const;
 
+#ifndef RA2_MODERN_BUILD
 		RGBClass Get_Color(int shape) const;
+#endif
 
 		bool Is_Transparent(int shape) const;
 

@@ -88,3 +88,7 @@ class ThemeClass
 };
 
 extern ThemeClass Theme;
+#ifdef RA2_MODERN_BUILD
+
+int Theme_Suspend(void);
+#endif

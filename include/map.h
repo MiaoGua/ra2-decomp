@@ -5,6 +5,9 @@
 #pragma once
 
 #include "coord.h"
+#ifdef RA2_MODERN_BUILD
+#include "combat.h"
+#endif
 #include "crate.h"
 #include "gscreen.h"
 #include "rect.h"
@@ -63,8 +66,14 @@ class MapClass: public GScreenClass
 		virtual void Init_Cells(void);
 
 		void Fresh_Map(void);
+#ifdef RA2_MODERN_BUILD
+		static int DamageArea(Coord const & coord, int damage, TechnoClass * source, WarheadTypeClass const * warhead, bool affect_tiberium, HouseClass * house) {
+			return Explosion_Damage(coord, damage, source, warhead, affect_tiberium, house);
+		}
+#else
 		void sub_657CE0(void);
 		static int DamageArea(Coord const & coord, int damage, TechnoClass * source, WarheadTypeClass const * warhead, bool affect_tiberium, HouseClass * house);
+#endif
 		static void FlashbangWarheadAt(int damage, WarheadTypeClass const * warhead, Coord coord, bool force = false, int flags = 0);
 		void Sight_From(Coord const & coord, int sightrange, HouseClass * house, bool incremental=false, bool=false, bool=false, bool=true);
 		void RevealArea0(int, int, Coord * coord, int sightrange, HouseClass * house, bool, bool, bool, bool);
@@ -75,8 +84,10 @@ class MapClass: public GScreenClass
 		void RevealArea3(Coord const & coord, int height, int radius, int skip_reveal);
 		bool In_Radar(Cell const & cell) const;
 		bool In_Radar(Coord const & coord) const;
+#ifndef RA2_MODERN_BUILD
 		void Place_Down(Cell const & cell, ObjectClass * object);
 		void Pick_Up(Cell const & cell, ObjectClass * object);
+#endif
 		void AddContentAt(Cell const * coords, TechnoClass * content);
 		void RemoveContentAt(Cell const * coords, TechnoClass * content);
 		int Overpass(bool flag = false);
@@ -88,7 +99,11 @@ class MapClass: public GScreenClass
 		void Lower_Max_Level(int level);
 		int Get_Max_Level(void);
 		int GetThreatPosed(Cell const & cell, HouseClass * house) const;
+#ifdef RA2_MODERN_BUILD
+		int Cell_Threat(Cell const & cell, HouseClass & house) const { return GetThreatPosed(cell, &house); }
+#else
 		int Cell_Threat(Cell const & cell, HouseClass const & house);
+#endif
 		Cell Pick_Random_Location(void) const;
 		bool Place_Random_Crate(void);
 		bool PlacePowerupCrate(Cell cell, int powerup);
@@ -156,7 +171,9 @@ class MapClass: public GScreenClass
 		void Spring_Low_Bridge2_Destroyed_EW(Cell cell);
 		static int Get_Low_Bridge2_EW_Neighbor_Mask(Cell const & cell);
 		static int Get_Low_Bridge2_NS_Neighbor_Mask(Cell const & cell);
+#ifndef RA2_MODERN_BUILD
 		void Update_Pathfinding_1(void);
+#endif
 
 	private:
 
@@ -357,7 +374,9 @@ class MapClass: public GScreenClass
 #ifdef RA2_MODERN_BUILD
 	protected:
 #endif
+#ifndef RA2_MODERN_BUILD
 		static Cell const RadiusOffset[];
+#endif
 		static Cell const OcclusionOffset[];
 
 		int	XSize;

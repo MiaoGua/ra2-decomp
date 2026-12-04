@@ -4,6 +4,10 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "session.h"
+#include "winfix.h"
+#endif
 #include "netdlg2.h"
 #include "_map.h"
 #include "_rand.h"
@@ -111,7 +115,9 @@ void __fastcall DisplayGameopts(HWND window, int init);
 unsigned int __fastcall Compute_Name_CRC_W(wchar_t * name);
 extern wchar_t MP_EmptyWideString[];
 
+#ifndef RA2_MODERN_BUILD
 bool __fastcall Find_Local_Scenario_Call(char const * name, unsigned int length, char const * digest, bool official, bool flag);
+#endif
 bool __fastcall Get_File_From_Host(char * name, int type, bool flag);
 void Clear_Map_Start_Point_Count(void);
 
@@ -131,12 +137,16 @@ void __fastcall FillObserverTeamCombo(HWND dialog, int id);
 void __fastcall FillPlayerStartPositionCombo(HWND dialog, int id);
 void __fastcall FillPlayerTeamCombo(HWND dialog, int id);
 
+#ifndef RA2_MODERN_BUILD
 void __fastcall Enable_Local_Lobby_Options(HWND window, char flag);
+#endif
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
 char * __fastcall Wide_To_Narrow(wchar_t const * text);
+#ifndef RA2_MODERN_BUILD
 bool __fastcall Is_Lobby_Entry_Token(Wstring const & name);
 int __fastcall Get_Selected_Country(SessionClass * session);
 int __fastcall Get_Selected_Color(SessionClass * session);
+#endif
 extern char NetDlg_LocalSerialNumber[];
 extern wchar_t const * MP_GameOpenSeatCaption;
 extern wchar_t const * MP_GameClosedLobbySlotName;
@@ -180,8 +190,10 @@ void Send_Slot_Names(void)
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 extern int WOL_UserChatColor;
 extern int WOL_SelfChatColor;
+#endif
 
 // FUNCTION: GAMEMD 0x005DAFD0
 void Net2DisplayUsers(void)
@@ -696,7 +708,9 @@ namespace UI {
 }
 namespace Game { extern int ObserverMode; }
 BOOL CALLBACK MPlayer_Game_List_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#ifndef RA2_MODERN_BUILD
 bool __fastcall Set_Scenario_Info_From_Index_Out_Of_Line(int slot);
+#endif
 extern int MP_ObserverSlotIndex;
 extern bool NetDlg_HostAsObserver;
 extern int MessageLoopCount;
@@ -995,7 +1009,11 @@ bool Net2Remote_Connect(void)
 				Session.NetStealth = false;
 				Session.Options.ScenarioIndex = 0;
 				Session.PlayingAgainstVersion = VerNum.Version_Number();
+#ifdef RA2_MODERN_BUILD
+				Set_Scenario_Info_From_Index(Session.Options.ScenarioIndex);
+#else
 				Set_Scenario_Info_From_Index_Out_Of_Line(Session.Options.ScenarioIndex);
+#endif
 
 				WS_Destroy_Dialog(NULL, 0);
 				_netresponse = 0;
@@ -1282,7 +1300,11 @@ bool Net2ReadyToGo(int load_game)
 
 	Ipx.Set_Timing(Ipx.Global_Response_Time() + 2 > 30 ? Ipx.Global_Response_Time() + 2 : 30, (unsigned int)-1, 1000);
 
+#ifdef RA2_MODERN_BUILD
+	if (Find_Local_Scenario(Session.ScenarioFileName, Session.ScenarioFileLength, Session.ScenarioDigest, Session.ScenarioIsOfficial, true) == true) {
+#else
 	if (Find_Local_Scenario_Call(Session.ScenarioFileName, Session.ScenarioFileLength, Session.ScenarioDigest, Session.ScenarioIsOfficial, true) == true) {
+#endif
 		DebugString("Found local scenario, file name is %d\n", Session.ScenarioFileName);
 
 		memset(&packet, 0, sizeof(packet));
@@ -1344,7 +1366,9 @@ bool Net2ReadyToGo(int load_game)
 }
 
 namespace OwnerDraw {
+#ifndef RA2_MODERN_BUILD
 	void __fastcall DrawItem(LPDRAWITEMSTRUCT item);
+#endif
 	void __fastcall Paint(HWND window);
 	char const * __fastcall GetTooltipStringLabel(HWND dialog, HWND control);
 }
@@ -1354,7 +1378,9 @@ void __fastcall NotifyCustomTextChildrenTransitionComplete(HWND window);
 void __fastcall Update_Observer_Buttons(HWND window);
 void Write_Observer_Mode(void);
 void __fastcall Send_Chat_Message(HWND window, int printcolor, int color);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Focus_Next_Tab_Item_Call(LPARAM lparam, bool flag);
+#endif
 WideWstring __fastcall Limit_Name_Text(HWND edit);
 void __fastcall Clear_Vector(DynamicVectorClass<NodeNameType *> * vec);
 char * __fastcall Wide_To_Narrow(wchar_t const * text);
@@ -1475,7 +1501,11 @@ BOOL CALLBACK MPlayer_Game_List_Dialog_Proc(HWND window, UINT message, WPARAM wp
 		case 0x540: {
 			Limit_Name_Text((HWND)lparam);
 			if (HIWORD(wparam) == EN_MAXTEXT) {
+#ifdef RA2_MODERN_BUILD
+				Send_Chat_Message(window, ColorMe, ColorUser);
+#else
 				Send_Chat_Message(window, WOL_SelfChatColor, WOL_UserChatColor);
+#endif
 			}
 			return(0);
 		}
@@ -1543,7 +1573,11 @@ BOOL CALLBACK MPlayer_Game_List_Dialog_Proc(HWND window, UINT message, WPARAM wp
 	}
 
 	case 0x4db:
+#ifdef RA2_MODERN_BUILD
+		Focus_Next_Tab_Item(reinterpret_cast<HWND>(lparam), wparam != 0);
+#else
 		Focus_Next_Tab_Item_Call(lparam, wparam != 0);
+#endif
 		return(0);
 
 	case 0x4ec:
@@ -1551,7 +1585,11 @@ BOOL CALLBACK MPlayer_Game_List_Dialog_Proc(HWND window, UINT message, WPARAM wp
 		return(0);
 
 	case WM_DRAWITEM:
+#ifdef RA2_MODERN_BUILD
+		OwnerDraw::Draw_Item((LPDRAWITEMSTRUCT)lparam);
+#else
 		OwnerDraw::DrawItem((LPDRAWITEMSTRUCT)lparam);
+#endif
 		return(1);
 
 	case WM_PAINT:
@@ -1619,7 +1657,9 @@ void __fastcall Apply_Default_Slot_Teams(int arg);
 void __fastcall Lock_Slots(HWND dialog, int arg);
 void __fastcall Select_Player_Side(HWND dialog, int side);
 void __fastcall Select_Player_Color(HWND dialog, int side);
+#ifndef RA2_MODERN_BUILD
 bool __fastcall Set_Scenario_Info_From_Index_Out_Of_Line(int slot);
+#endif
 int __fastcall PlayerSlotFromSideCombo(int id);
 int __fastcall PlayerSlotFromColorCombo(int id);
 int __fastcall PlayerSlotFromStartPositionCombo(int id);
@@ -1656,7 +1696,9 @@ void __fastcall ResetAvailableStartPositions(int count);
 void __fastcall Clear_Observer_Slots(HWND dialog);
 bool __fastcall Reset_AI_Slots(HWND dialog);
 int __fastcall Scenario_Dialog(HWND window);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Update_Network_Dialog_Preview_Out_Of_Line(HWND dialog);
+#endif
 bool RunCloseAnimationIfNeeded(HWND dialog);
 void __fastcall Save_Lobby_Options(HWND dialog, SessionOptionsClass * out);
 void __fastcall Change_Lobby_Slot_Entry(HWND dialog, int id, NodeNameType * node, int flag);
@@ -1710,7 +1752,11 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 	}
 
 	case WM_DRAWITEM:
+#ifdef RA2_MODERN_BUILD
+		OwnerDraw::Draw_Item((LPDRAWITEMSTRUCT)lparam);
+#else
 		OwnerDraw::DrawItem((LPDRAWITEMSTRUCT)lparam);
+#endif
 		return(1);
 
 	case WM_PAINT:
@@ -1759,7 +1805,11 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 		case 0x540:
 			Limit_Name_Text((HWND)lparam);
 			if (HIWORD(wparam) == EN_MAXTEXT) {
+#ifdef RA2_MODERN_BUILD
+				Send_Chat_Message(window, ColorMe, ColorUser);
+#else
 				Send_Chat_Message(window, WOL_SelfChatColor, WOL_UserChatColor);
+#endif
 			}
 			break;
 
@@ -1801,8 +1851,13 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 			IsRandomMap = false;
 			if (Scenario_Dialog(MainWindow) == 2) {
 				Session.Options.ScenarioIndex = scenario;
+#ifdef RA2_MODERN_BUILD
+				Set_Scenario_Info_From_Index(scenario);
+				Update_Network_Dialog_Preview(window);
+#else
 				Set_Scenario_Info_From_Index_Out_Of_Line(scenario);
 				Update_Network_Dialog_Preview_Out_Of_Line(window);
+#endif
 				IsRandomMap = true;
 				ShowWindow(window, SW_SHOW);
 				Load_Random_Map_Preview(window);
@@ -1810,7 +1865,11 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 				InvalidateRect(window, NULL, FALSE);
 				break;
 			}
+#ifdef RA2_MODERN_BUILD
+			if (!Set_Scenario_Info_From_Index(Session.Options.ScenarioIndex)) {
+#else
 			if (!Set_Scenario_Info_From_Index_Out_Of_Line(Session.Options.ScenarioIndex)) {
+#endif
 				Session.Options.ScenarioIndex = scenario;
 			} else {
 				Change_Scenario_Slots(window, scenario, Session.Options.ScenarioIndex);
@@ -1864,7 +1923,11 @@ BOOL CALLBACK MPlayer_Host_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 		VerNum.Init_Clipping();
 		srand(Randomizer::Global(1, 0x7fff));
 		Seed = rand();
+#ifdef RA2_MODERN_BUILD
+		Center_Window_Within_Window(window);
+#else
 		UI::CenterWindow(window);
+#endif
 		Fill_Side_Combos(window);
 		Init_Color_Entries();
 		FillPlayerColorCombos(window);
@@ -2088,14 +2151,23 @@ int __fastcall Request_To_Join(int index, char flag)
 	packet.Command = NET_QUERY_JOIN;
 	strcpy(packet.Name, Session.Handle);
 	strcpy(packet.Serial, NetDlg_LocalSerialNumber);
+#ifdef RA2_MODERN_BUILD
+	packet.PlayerInfo.House = Session.Get_Selected_Country();
+	packet.PlayerInfo.Color = Session.Get_Selected_Color();
+#else
 	packet.PlayerInfo.House = Get_Selected_Country(&Session);
 	packet.PlayerInfo.Color = Get_Selected_Color(&Session);
+#endif
 	packet.PlayerInfo.MinVersion = VerNum.Min_Version();
 	packet.PlayerInfo.MaxVersion = VerNum.Max_Version();
 	packet.PlayerInfo.CheatCheck = RulesID;
 	packet.PlayerInfo.ArtCheatCheck = ArtID;
 	packet.PlayerInfo.AICheatCheck = AIID;
+#ifdef RA2_MODERN_BUILD
+	packet.PlayerInfo.BuildNumber = Channel_Version();
+#else
 	packet.PlayerInfo.BuildNumber = Build_Number();
+#endif
 	packet.PlayerInfo.Flag = (unsigned char)flag;
 
 	Ipx.Send_Global_Message(&packet, sizeof(GlobalPacketType), 1, &(Session.Games[index]->Address));
@@ -2866,7 +2938,11 @@ static void Get_Join_Responses(void)
 					if (Session.GPacket.PlayerInfo.CheatCheck != RulesID) { match = false; }
 					if (Session.GPacket.PlayerInfo.AICheatCheck != RulesClass::Get_AI_Unique_ID()) { match = false; }
 					if (Session.GPacket.PlayerInfo.ArtCheatCheck != ArtID) { match = false; }
+#ifdef RA2_MODERN_BUILD
+					if (Session.GPacket.PlayerInfo.BuildNumber != Channel_Version()) { match = false; }
+#else
 					if (Session.GPacket.PlayerInfo.BuildNumber != Build_Number()) { match = false; }
+#endif
 				}
 				int dups = 0;
 				for (i = 0; i < Session.Players.Count(); i++) {
@@ -3006,7 +3082,11 @@ BOOL CALLBACK MPlayer_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 		return(0);
 
 	case WM_DRAWITEM:
+#ifdef RA2_MODERN_BUILD
+		OwnerDraw::Draw_Item((LPDRAWITEMSTRUCT)lparam);
+#else
 		OwnerDraw::DrawItem((LPDRAWITEMSTRUCT)lparam);
+#endif
 	case WM_ERASEBKGND:
 		return(1);
 
@@ -3094,7 +3174,11 @@ BOOL CALLBACK MPlayer_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 		_Net2DisplayUsers(false);
 		Net2DisplayGameList();
 		DisplayGameopts(window, 1);
+#ifdef RA2_MODERN_BUILD
+		Set_Scenario_Info_From_Index(-1);
+#else
 		Set_Scenario_Info_From_Index_Out_Of_Line(-1);
+#endif
 		Session.ScenarioMaxPlayers = 8;
 		return(0);
 	}
@@ -3110,7 +3194,11 @@ BOOL CALLBACK MPlayer_Guest_Dialog_Proc(HWND window, UINT message, WPARAM wparam
 		case 0x540:
 			Limit_Name_Text((HWND)lparam);
 			if (HIWORD(wparam) == EN_MAXTEXT) {
+#ifdef RA2_MODERN_BUILD
+				Send_Chat_Message(window, ColorMe, ColorUser);
+#else
 				Send_Chat_Message(window, WOL_SelfChatColor, WOL_UserChatColor);
+#endif
 			}
 			return(0);
 

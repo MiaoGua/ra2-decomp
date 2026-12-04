@@ -5,6 +5,9 @@
 #pragma once
 
 #include "wstring.h"
+#ifdef RA2_MODERN_BUILD
+#include "win.h"
+#endif
 
 template <class T>
 class ArrayList;
@@ -35,6 +38,10 @@ extern int g_PingsSent;
 extern int g_PingsReceived;
 
 extern int g_MaxPlayers;
+#ifdef RA2_MODERN_BUILD
+extern char WOL_LobbyMultiplayerSessionRunning;
+namespace Game::Network { extern int WOLGameID; extern int GameStockKeepingUnit; }
+#endif
 
 extern char g_GameServerHost[128];
 extern int g_GameServerPort;

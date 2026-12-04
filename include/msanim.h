@@ -308,6 +308,10 @@ class MSBitPrintAnim : public MSAnim
 		bool FlagB;
 };
 
+#ifdef RA2_MODERN_BUILD
+class BinkHandle;
+
+#else
 class MSTextLayout
 {
 	public:
@@ -321,11 +325,16 @@ class MSTextLayout
 	private:
 		char Data[0x34];
 };
+#endif
 
 class MSBinkAnim : public MSAnim
 {
 	public:
+#ifdef RA2_MODERN_BUILD
+		MSBinkAnim(Wstring const & text, Surface * target, MS_ANIM_LIST * vector, Rect const & rect, bool persistent);
+#else
 		MSBinkAnim(Wstring const & text, int width, MS_ANIM_LIST * vector, Rect const & rect, bool persistent);
+#endif
 		virtual ~MSBinkAnim(void) override;
 
 		virtual bool Advance(Surface * surface, Rect & rect) override;
@@ -336,9 +345,15 @@ class MSBinkAnim : public MSAnim
 
 	protected:
 
+#ifdef RA2_MODERN_BUILD
+		BinkHandle * Player;
+
+		Surface * Target;
+#else
 		MSTextLayout * Text;
 
 		int Width;
+#endif
 
 		Rect Area;
 

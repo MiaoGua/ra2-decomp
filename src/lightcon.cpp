@@ -129,7 +129,9 @@ extern "C" {
 #endif
 
 struct ChronoScreenEffect {
+#ifndef RA2_MODERN_BUILD
 	static bool Active(void);
+#endif
 };
 
 // SYNTHETIC: GAMEMD 0x00555B90 SYMBOL
@@ -196,7 +198,11 @@ LightConvertClass::LightConvertClass(PaletteClass const & artpalette, PaletteCla
 				NormalBlueTint = blue_tint;
 			}
 			Apply_Tint(NORMAL_LIGHT * Scen->IonLighting.RedTint / 100, NORMAL_LIGHT * Scen->IonLighting.GreenTint / 100, NORMAL_LIGHT * Scen->IonLighting.BlueTint / 100, true);
+#ifdef RA2_MODERN_BUILD
+		} else if (NukeFlash::IsFadingIn() || Is_Chrono_Screen_Effect_Active()) {
+#else
 		} else if (NukeFlash::IsFadingIn() || ChronoScreenEffect::Active()) {
+#endif
 			if (red_tint == -1) {
 				NormalRedTint = NORMAL_LIGHT;
 				NormalGreenTint = NORMAL_LIGHT;

@@ -107,7 +107,11 @@ inline bool Probability_Of(double probability)
  *=============================================================================================*/
 template<class T> inline T Sim_Random_Pick(T a, T b)
 {
+#ifdef RA2_MODERN_BUILD
+	return(T(Randomizer::Global((int)a, (int)b)));
+#else
 	return(T(NonCriticalRandomNumber((int)a, (int)b)));
+#endif
 };
 
 
@@ -131,7 +135,11 @@ template<class T> inline T Sim_Random_Pick(T a, T b)
  *=============================================================================================*/
 inline bool Sim_Percent_Chance(int percent)
 {
+#ifdef RA2_MODERN_BUILD
+	return(Randomizer::Global(0, 99) < percent);
+#else
 	return(NonCriticalRandomNumber(0, 99) < percent);
+#endif
 }
 
 

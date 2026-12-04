@@ -46,6 +46,13 @@
 #include "beacon.h"
 #include "fastmath.h"
 #include "coord.h"
+#ifdef RA2_MODERN_BUILD
+
+#include "filesystem.h"
+#include "globals.h"
+#include "ownrdraw.h"
+#include "sidebar.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x00652660 SYMBOL
 // _$E2
@@ -219,7 +226,11 @@ void RadarClass::Queue_Next_Movie(void)
 #include "stringtable.h"
 
 extern int SidebarWidth;
+#ifdef RA2_MODERN_BUILD
+class SHPStruct;
+#else
 extern int RadarAnimShape;
+#endif
 extern char const * BriefingButtonShapeName;
 extern char const * OptionsButtonShapeName;
 extern void * BriefingButtonShape;
@@ -227,7 +238,9 @@ extern void * OptionsButtonShape;
 extern bool IsBriefingButtonShapeLoaded;
 extern bool IsOptionsButtonShapeLoaded;
 extern Rect OptionsButtonRect;
+#ifndef RA2_MODERN_BUILD
 extern int Radar_AnimationShape;
+#endif
 
 bool __fastcall Chrono_Effect_Overrides_Display(void);
 void __fastcall Remove_Speech_Hold(void);
@@ -241,9 +254,11 @@ struct ShpHeader {
 	short Count;
 };
 
+#ifndef RA2_MODERN_BUILD
 struct FileSystem {
 	static void * __fastcall LoadWholeFileEx(char const * name, bool & allocated);
 };
+#endif
 
 #include "_tooltip.h"
 #include "cctooltip.h"
@@ -349,7 +364,11 @@ void RadarClass::Init_For_House(void)
 	BriefingButtonRect.Height = ((ShpHeader *)BriefingButtonShape)->Height;
 	OptionsButtonRect.Width = ((ShpHeader *)OptionsButtonShape)->Width;
 	OptionsButtonRect.Height = ((ShpHeader *)OptionsButtonShape)->Height;
+#ifdef RA2_MODERN_BUILD
+	RadarAnim = RadarAnimShape;
+#else
 	Radar_AnimationShape = RadarAnimShape;
+#endif
 
 	RadPHeight = DSurface::Build_Hicolor_Pixel(Drawing::TooltipColor.Get_Red(), Drawing::TooltipColor.Get_Green(), Drawing::TooltipColor.Get_Blue());
 }
@@ -382,9 +401,11 @@ void RadarClass::Init_IO(void)
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 extern void * RadarFrameShape;
 extern ShapeButtonClass Radar_SidebarRepairButton;
 extern ShapeButtonClass Radar_SidebarPowerButton;
+#endif
 
 // FUNCTION: GAMEMD 0x00653100
 void RadarClass::Draw_It(bool forced)
@@ -432,9 +453,17 @@ void RadarClass::Draw_It(bool forced)
 
 		if (RadarState != RSTATE_ACTIVE) {
 			if (IsToRedraw == true || timer_fired) {
+#ifdef RA2_MODERN_BUILD
+				if (RadarAnimFrame >= 0 && RadarAnimFrame < ((ShpHeader *)RadarAnim)->Count) {
+#else
 				if (RadarAnimFrame >= 0 && RadarAnimFrame < ((ShpHeader *)Radar_AnimationShape)->Count) {
+#endif
 					ConvertClass * drawer = Get_Radar_Animation_Convert();
+#ifdef RA2_MODERN_BUILD
+					Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)RadarAnim, RadarAnimFrame, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+#else
 					Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)Radar_AnimationShape, RadarAnimFrame, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+#endif
 					LastDrawRect = Rect(RadX, RadWidth, SidebarWidth, 110);
 				}
 			}
@@ -455,7 +484,11 @@ void RadarClass::Draw_It(bool forced)
 					IsToRedraw = false;
 					if (full) {
 						ConvertClass * drawer = Get_Radar_Animation_Convert();
+#ifdef RA2_MODERN_BUILD
+						Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)RadarAnim, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+#else
 						Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)Radar_AnimationShape, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+#endif
 						Draw_Names();
 						LastDrawRect = Rect(RadX, RadWidth, SidebarWidth, 110);
 					} else {
@@ -476,7 +509,11 @@ void RadarClass::Draw_It(bool forced)
 				if (IsToRedraw) {
 					IsToRedraw = false;
 					ConvertClass * drawer = Get_Radar_Animation_Convert();
+#ifdef RA2_MODERN_BUILD
+					Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)RadarAnim, 0, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+#else
 					Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)Radar_AnimationShape, 0, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+#endif
 					LastDrawRect = Rect(RadX, RadWidth, SidebarWidth, 110);
 				}
 				break;
@@ -485,8 +522,13 @@ void RadarClass::Draw_It(bool forced)
 
 	if (FullRedraw) {
 		FullRedraw = false;
+#ifdef RA2_MODERN_BUILD
+		SidebarClass::Repair.Draw_Me(true);
+		SidebarClass::Power.Draw_Me(true);
+#else
 		Radar_SidebarRepairButton.Draw_Me(true);
 		Radar_SidebarPowerButton.Draw_Me(true);
+#endif
 	}
 
 	if (RadarStatics::Radar_BriefingControl.IsDrawn) {
@@ -774,14 +816,17 @@ void RadarClass::Draw_Names(void)
 	}
 
 	ConvertClass * drawer = Get_Radar_Animation_Convert();
-	Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)Radar_AnimationShape, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
-
 #ifdef RA2_MODERN_BUILD
+	Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)RadarAnim, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+
 	auto draw_label = [&](wchar_t const * text, int x, ColorScheme * scheme, TextPrintType flags) {
 		auto bounds = SidebarSurface->Get_Rect();
 		auto text_pos = Point2D(x, y);
 		Fancy_Text_Print_Wide(text, SidebarSurface, &bounds, &text_pos, scheme, 0, flags);
 	};
+#else
+	Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)Radar_AnimationShape, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+
 #endif
 	y = RadOffX + 2;
 #ifdef RA2_MODERN_BUILD
@@ -1868,8 +1913,10 @@ void RadarClass::Redraw_Radar(bool complete)
 }
 
 void Flush_Speech(void);
+#ifndef RA2_MODERN_BUILD
 void VoxClass_PlayIndex(int index, int position, int flags);
 void Add_Speech_Hold(void);
+#endif
 bool Is_Speech_Finished(int index);
 void AudioStreamerFadeOutAllStreams(void);
 int AudioStreamerAllFaded(void);
@@ -1996,7 +2043,11 @@ void RadarClass::Update_Transmission(void)
 	switch (unknown_14B8) {
 		case 0:
 			Flush_Speech();
+#ifdef RA2_MODERN_BUILD
+			VoxClass::PlayIndex(TransmissionVox, 0, 3);
+#else
 			VoxClass_PlayIndex(TransmissionVox, 0, 3);
+#endif
 			Add_Speech_Hold();
 			unknown_14B8 = 1;
 			break;
@@ -2042,7 +2093,11 @@ void RadarClass::Play_Movie(void)
 
 	if (FullRedraw == true && !unknown_bool_14BD) {
 		ConvertClass * drawer = Get_Radar_Animation_Convert();
+#ifdef RA2_MODERN_BUILD
+		Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)RadarAnim, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+#else
 		Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)Radar_AnimationShape, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
+#endif
 		LastDrawRect = Rect(RadX, RadWidth, SidebarWidth, 110);
 		DebugString("Radar: Movie full redrawn\n");
 	}
@@ -2164,7 +2219,11 @@ static bool Is_Diplomacy_Control(int const (&controls)[8], int id)
 	return false;
 }
 // FUNCTION: GAMEMD 0x00657DA0
+#ifdef RA2_MODERN_BUILD
+INT_PTR CALLBACK Diplomacy_Dialog_Proc(HWND dialog, UINT message, WPARAM wparam, LPARAM lparam)
+#else
 LRESULT CALLBACK Diplomacy_Dialog_Proc(HWND dialog, UINT message, WPARAM wparam, LPARAM lparam)
+#endif
 {
 	int handled = UI::StandardWndProc(dialog, message, wparam, lparam);
 	if (handled) {
@@ -2409,12 +2468,16 @@ void RadarClass::Update_Diplomacy_Rows(HWND dialog)
 }
 
 namespace UI {
+#ifndef RA2_MODERN_BUILD
 	HWND __fastcall BeginDialog(int resource, WNDPROC proc, int param);
 	void __fastcall FocusOnWindow(HWND window);
+#endif
 	void __fastcall EndDialog(HWND window);
 	bool Updated(void);
 }
+#ifndef RA2_MODERN_BUILD
 extern bool UserInputLocked;
+#endif
 #include "scenario.h"
 
 // FUNCTION: GAMEMD 0x006586D0
@@ -2423,11 +2486,19 @@ void RadarClass::Show_Diplomacy_Dialog(void)
 	int result;
 
 	HWND dialog = UI::BeginDialog(0x73, Diplomacy_Dialog_Proc, 0);
+#ifdef RA2_MODERN_BUILD
+	IgnoreInput = true;
+#else
 	UserInputLocked = true;
+#endif
 	Keyboard->Clear();
 	if (dialog) {
 		SetWindowLong(dialog, DWL_USER, (LONG)&result);
+#ifdef RA2_MODERN_BUILD
+		OwnerDraw::Display_Dialog(dialog);
+#else
 		UI::FocusOnWindow(dialog);
+#endif
 		result = 0;
 		while (true) {
 			if (UI::Updated()) {
@@ -2441,7 +2512,11 @@ void RadarClass::Show_Diplomacy_Dialog(void)
 		UI::EndDialog(dialog);
 	}
 	Keyboard->Clear();
+#ifdef RA2_MODERN_BUILD
+	IgnoreInput = Scen->IsInputLocked;
+#else
 	UserInputLocked = Scen->IsInputLocked;
+#endif
 	Map.Flag_To_Redraw(GS_REDRAW_ALL);
 }
 

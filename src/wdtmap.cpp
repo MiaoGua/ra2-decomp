@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "dsurface.h"
+#endif
 
 #include "ini.h"
 #include "wdtnet.h"
@@ -167,7 +170,11 @@ void Map::Load(INIClass const & ini, Selection * selection, bool value)
 	ini.Get_String("MAPS", Wstring_FromInt(ID), "", name);
 
 	Wstring section;
+#ifdef RA2_MODERN_BUILD
+	ini.Get_String(name, WDT_Faction_Name(Faction), "", section);
+#else
 	ini.Get_String(name, *WDT_Faction_Name_Out_Of_Line(Faction), "", section);
+#endif
 
 	Wstring art;
 	bool found = ini.Get_String(section, "Art_" + Wstring_FromInt(VideoModeWidth), "", art) > 0;
@@ -198,7 +205,11 @@ void Map::Load(INIClass const & ini, Selection * selection, bool value)
 	ini.Get_String(art, "Opening", "", buffer);
 	if (buffer.length() > 0) {
 		Rect area(Origin, size.X, size.Y);
+#ifdef RA2_MODERN_BUILD
+		IntroAnim = new MSBinkAnim(buffer, AlternateSurface, selection->Get_Anims(), area, false);
+#else
 		IntroAnim = new MSBinkAnim(buffer, (int)AlternateSurface, selection->Get_Anims(), area, false);
+#endif
 		selection->Add_Animation(IntroAnim);
 	}
 

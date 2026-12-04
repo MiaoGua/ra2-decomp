@@ -262,7 +262,11 @@ AttachType TriggerTypeClass::Attaches_To(void) const
 	}
 	TActionClass * taction = FirstAction;
 	while (taction != NULL) {
+#ifdef RA2_MODERN_BUILD
+		attach = AttachType(attach | Action_Flags(taction->Action));
+#else
 		attach = AttachType(attach | ::Attaches_To(taction->Action));
+#endif
 		taction = taction->Next;
 	}
 

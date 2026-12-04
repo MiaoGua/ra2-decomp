@@ -45,7 +45,9 @@
 // SYNTHETIC: GAMEMD 0x005B2D80 SYMBOL
 // _$E41
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; }
+#endif
 
 // FUNCTION: GAMEMD 0x005B2DA0
 MissionClass::MissionClass(void) :
@@ -239,7 +241,11 @@ void MissionClass::Set_Mission(MissionType mission)
 	MissionQueue = MISSION_NONE;
 	IsMissionUnloadStandby = false;
 	Status = 0;
+#ifdef RA2_MODERN_BUILD
+	CurrentMissionStartTime = Frame;
+#else
 	CurrentMissionStartTime = Unsorted::CurrentFrame;
+#endif
 	MissionAccumulateTime = 0;
 	Timer = 0;
 }
@@ -315,7 +321,11 @@ bool MissionClass::Commence(void)
 		MissionQueue = MISSION_NONE;
 		Timer = 0;
 		Status = 0;
+#ifdef RA2_MODERN_BUILD
+		CurrentMissionStartTime = Frame;
+#else
 		CurrentMissionStartTime = Unsorted::CurrentFrame;
+#endif
 		MissionAccumulateTime = 0;
 		IsMissionUnloadStandby = false;
 		return(true);

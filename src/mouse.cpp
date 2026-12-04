@@ -5,6 +5,9 @@
 
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "filesystem.h"
+#endif
 #include "geometry.h"
 #include "mouse.h"
 #include "_mixfile.h"
@@ -149,7 +152,9 @@ MouseClass::MouseStruct MouseClass::MouseControl[86] = {
 ShapeSet const * MouseClass::MouseShapes;
 
 static bool MouseShapesLoaded;
+#ifndef RA2_MODERN_BUILD
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & loaded);
+#endif
 
 // SYNTHETIC: GAMEMD 0x005BD9F0 SYMBOL
 // _$E179
@@ -284,7 +289,11 @@ void MouseClass::AI(KeyNumType &input, Point2D const & xy)
 void MouseClass::One_Time(void)
 {
 	BASECLASS::One_Time();
+#ifdef RA2_MODERN_BUILD
+	MouseShapes = (ShapeSet const *)FileSystem::LoadWholeFileEx("MOUSE.SHA", MouseShapesLoaded);
+#else
 	MouseShapes = (ShapeSet const *)FileSystem_LoadWholeFileEx("MOUSE.SHA", MouseShapesLoaded);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005BDF50

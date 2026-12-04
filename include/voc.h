@@ -42,7 +42,9 @@ class AudioEventClass
 		int Audio_Event_Type_Range(void);
 		float Audio_Event_Type_Get_Rate(void);
 		int Audio_Event_Type_Flags(void);
+#ifndef RA2_MODERN_BUILD
 		AudioEvent * AudioEventCreate(void);
+#endif
 		int Audio_Event_Type_Loops_Forever(void);
 		int __fastcall Audio_Event_Type_Add_Sample(char const * sample);
 		void __fastcall Audio_Event_Type_Set_Intro(int attack);

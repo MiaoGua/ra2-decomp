@@ -130,7 +130,11 @@ bool FactoryClass::Set(TechnoTypeClass const & object, HouseClass & house, bool 
 		Abandon();
 	}
 	if (object.Fetch_RTTI() != RTTI_BUILDINGTYPE && (Is_Building() || QueuedObjects.Count() > 0 || Is_Suspended()) && !resume) {
+#ifdef RA2_MODERN_BUILD
+		if (QueuedObjects.Count() < Rule->MaximumQueuedObjects && !House->Has_Reached_Build_Limit(&object)) {
+#else
 		if (QueuedObjects.Count() < Rule->MaximumQueuedObjects && !House->Is_Build_Limited(&object)) {
+#endif
 			QueuedObjects.Add(&object);
 			return(true);
 		}

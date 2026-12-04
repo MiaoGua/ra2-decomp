@@ -28,3 +28,8 @@ void __fastcall AudioLevelAdjust(AudioLevel * level, int newLevel);
 void __fastcall AudioLevelSetDuration(AudioLevel * level, TimeStamp time, int range);
 int __fastcall AudioLevelUpdate(AudioLevel * level);
 int __fastcall AudioLevelGetVal(AudioLevel * level);
+
+#ifdef RA2_MODERN_BUILD
+void Audio_Level_Fade_To_Zero(AudioLevel * level);
+void __fastcall AudioLevelWaitFade(AudioLevel * level);
+#endif

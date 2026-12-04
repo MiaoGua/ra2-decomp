@@ -26,6 +26,12 @@ int Shell_WideScreenHeight = 768;
 int SidebarWidth = 168;
 int GScreen_TabBarHeight = 32;
 #pragma data_seg()
+#ifdef RA2_MODERN_BUILD
+
+#include "filesystem.h"
+#include "globals.h"
+#include "txtlabel.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x0072A690 SYMBOL
 // _$E41
@@ -128,7 +134,9 @@ extern int VideoModeHeight;
 
 namespace OwnerDraw { SHPStruct * CloseButtonShape; }
 
+#ifndef RA2_MODERN_BUILD
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & allocated);
+#endif
 void * Load_Alloc_Data(FileClass & file);
 void __fastcall Create_Palette_Convert_From_File(char const * name, PaletteClass ** palette, ConvertClass ** convert);
 bool LoadNeutralMixFiles(void);
@@ -145,7 +153,6 @@ void Free_Popup_Dialog_Shapes(void);
 void Free_Popup_Dialog_Palettes(void);
 #include "goptions.h"
 extern GameOptionsClass Options;
-namespace Unsorted { extern bool ArmageddonMode; }
 #ifdef RA2_MODERN_BUILD
 char const * GDlg_RandomFlagFilename = "rani.pcx";
 char const * GDlg_ObserverFlagFilename = "obsi.pcx";
@@ -193,6 +200,7 @@ char const * MPScore_YuriPlayerRow6BarFilename = "mpyscrnlbar08.pcx";
 char const * MPScore_YuriPlayerRow7BarFilename = "mpyscrnlbar09.pcx";
 char const * MPScore_YuriPlayerRow8BarFilename = "mpyscrnlbar10.pcx";
 #else
+namespace Unsorted { extern bool ArmageddonMode; }
 char * GDlg_RandomFlagFilename = "rani.pcx";
 char * GDlg_ObserverFlagFilename = "obsi.pcx";
 char * GDlg_AmericaFlagFilename = "usai.pcx";
@@ -492,7 +500,11 @@ Rect __fastcall Get_Tactical_Viewport_Rect(void)
 	r.X = 0;
 	r.Y = 0;
 	r.Height = Options.ScreenHeight;
+#ifdef RA2_MODERN_BUILD
+	if (!Options.IsSidebarOnRight && !::Debug_Map) {
+#else
 	if (!Options.IsSidebarOnRight && !Unsorted::ArmageddonMode) {
+#endif
 		r.X = 0xa8;
 	}
 	r.Width -= 0xa8;
@@ -587,11 +599,19 @@ ConvertClass * Get_Close_Button_Convert(void)
 // FUNCTION: GAMEMD 0x0072B060
 void Load_Popup_Dialog_Shapes(void)
 {
+#ifdef RA2_MODERN_BUILD
+	OwnerDraw_NeutralPopupBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_NeutralPopupDialogBackgroundShpName, Shell_OwnsNeutralMenuDialogBackdropArt);
+	OwnerDraw_AlliedPopupBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_AlliedPopupDialogBackgroundShpName, MenuUI_OwnsAlliedPopupDialogBackdropShp);
+	OwnerDraw_SovietPopupBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SovietPopupDialogBackgroundShpName, MenuUI_SovietPopupBackgroundShpIsOwned);
+	OwnerDraw_YuriPopupBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_YuriPopupDialogBackgroundShpName, MenuUI_OwnsYuriDialogBackgroundArt);
+	OwnerDraw::CloseButtonShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_CloseButtonShpName, Shell_OwnsPopupCloseButtonSHP);
+#else
 	OwnerDraw_NeutralPopupBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_NeutralPopupDialogBackgroundShpName, Shell_OwnsNeutralMenuDialogBackdropArt);
 	OwnerDraw_AlliedPopupBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_AlliedPopupDialogBackgroundShpName, MenuUI_OwnsAlliedPopupDialogBackdropShp);
 	OwnerDraw_SovietPopupBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SovietPopupDialogBackgroundShpName, MenuUI_SovietPopupBackgroundShpIsOwned);
 	OwnerDraw_YuriPopupBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_YuriPopupDialogBackgroundShpName, MenuUI_OwnsYuriDialogBackgroundArt);
 	OwnerDraw::CloseButtonShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_CloseButtonShpName, Shell_OwnsPopupCloseButtonSHP);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0072B0D0
@@ -962,7 +982,11 @@ ConvertClass * Get_WOL_Sound_Options_Convert(void)
 void Load_WOL_Sound_Options_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
+#ifdef RA2_MODERN_BUILD
+		Shell_WOLSoundOptionsBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_WOLSoundOptionsShpName, Shell_IsWOLSoundOptionsShapeOwned);
+#else
 		Shell_WOLSoundOptionsBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_WOLSoundOptionsShpName, Shell_IsWOLSoundOptionsShapeOwned);
+#endif
 	}
 }
 
@@ -1051,7 +1075,11 @@ ConvertClass * Get_WOL_Options_Convert(void)
 void Load_WOL_Options_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
+#ifdef RA2_MODERN_BUILD
+		Shell_WOLOptionsBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_WOLOptionsShpName, Shell_WOLOptionsPanelArtAllocated);
+#else
 		Shell_WOLOptionsBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_WOLOptionsShpName, Shell_WOLOptionsPanelArtAllocated);
+#endif
 	}
 }
 
@@ -1140,7 +1168,11 @@ ConvertClass * Get_WOL_Auto_Login_Query_Convert(void)
 void Load_WOL_Auto_Login_Query_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
+#ifdef RA2_MODERN_BUILD
+		Shell_WOLAutoLoginQueryBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_WOLAutoLoginQueryShpName, Shell_WOLAutoLoginPromptImageOwned);
+#else
 		Shell_WOLAutoLoginQueryBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_WOLAutoLoginQueryShpName, Shell_WOLAutoLoginPromptImageOwned);
+#endif
 	}
 }
 
@@ -1229,7 +1261,11 @@ ConvertClass * Get_WOL_Quick_Match_Convert(void)
 void Load_WOL_Quick_Match_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
+#ifdef RA2_MODERN_BUILD
+		Shell_WOLQuickMatchBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_WOLQuickMatchShpName, Shell_OnlineQuickMatchPanelShpOwned);
+#else
 		Shell_WOLQuickMatchBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_WOLQuickMatchShpName, Shell_OnlineQuickMatchPanelShpOwned);
+#endif
 	}
 }
 
@@ -1318,7 +1354,11 @@ ConvertClass * Get_WOL_Buddy_List_Convert(void)
 void Load_WOL_Buddy_List_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
+#ifdef RA2_MODERN_BUILD
+		Shell_WOLBuddyListBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_WOLBuddyListShpName, MenuUI_OnlineBuddyListPanelShapeOwned);
+#else
 		Shell_WOLBuddyListBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_WOLBuddyListShpName, MenuUI_OnlineBuddyListPanelShapeOwned);
+#endif
 	}
 }
 
@@ -1407,7 +1447,11 @@ ConvertClass * Get_WOL_Begin_Nickname_Convert(void)
 void Load_WOL_Begin_Nickname_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
+#ifdef RA2_MODERN_BUILD
+		Shell_WOLBeginNicknameBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_WOLBeginNicknameShpName, Shell_WOLBeginNicknameDialogShapeAllocated);
+#else
 		Shell_WOLBeginNicknameBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_WOLBeginNicknameShpName, Shell_WOLBeginNicknameDialogShapeAllocated);
+#endif
 	}
 }
 
@@ -1496,7 +1540,11 @@ ConvertClass * Get_WOL_Registration_Convert(void)
 void Load_WOL_Registration_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
+#ifdef RA2_MODERN_BUILD
+		Shell_WOLRegistrationBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_WOLRegistrationShpName, MenuUI_FreeOnlineRegistrationSpriteOnUnload);
+#else
 		Shell_WOLRegistrationBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_WOLRegistrationShpName, MenuUI_FreeOnlineRegistrationSpriteOnUnload);
+#endif
 	}
 }
 
@@ -1585,7 +1633,11 @@ ConvertClass * Get_WOL_Login_Convert(void)
 void Load_WOL_Login_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
+#ifdef RA2_MODERN_BUILD
+		Shell_WOLLoginBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_WOLLoginShpName, MenuUI_IsWOLLoginBackdropArtOwned);
+#else
 		Shell_WOLLoginBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_WOLLoginShpName, MenuUI_IsWOLLoginBackdropArtOwned);
+#endif
 	}
 }
 
@@ -1674,7 +1726,11 @@ ConvertClass * Get_WOL_Multiplayer_Selection_Convert(void)
 void Load_WOL_Multiplayer_Selection_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
+#ifdef RA2_MODERN_BUILD
+		Shell_WOLMultiplayerSelectionBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_WOLMultiplayerSelectionShpName, Shell_WOLMultiplayerSelectBackdropArtOwned);
+#else
 		Shell_WOLMultiplayerSelectionBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_WOLMultiplayerSelectionShpName, Shell_WOLMultiplayerSelectBackdropArtOwned);
+#endif
 	}
 }
 
@@ -1763,7 +1819,11 @@ ConvertClass * Get_WOL_My_Information_Convert(void)
 void Load_WOL_My_Information_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
+#ifdef RA2_MODERN_BUILD
+		Shell_WOLMyInformationBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_WOLMyInformationShpName, MenuUI_AccountInfoDialogShapeOwned);
+#else
 		Shell_WOLMyInformationBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_WOLMyInformationShpName, MenuUI_AccountInfoDialogShapeOwned);
+#endif
 	}
 }
 
@@ -1850,7 +1910,11 @@ ConvertClass * Get_WOL_Waiting_Convert(void)
 // FUNCTION: GAMEMD 0x0072CC90
 void Load_WOL_Waiting_Shape(void)
 {
+#ifdef RA2_MODERN_BUILD
+	OwnerDraw_WOLWaitingShape = (SHPStruct *)FileSystem::LoadWholeFileEx("WAITCYLO.SHP", MenuUI_WOLWaitShapeIsAllocated);
+#else
 	OwnerDraw_WOLWaitingShape = (SHPStruct *)FileSystem_LoadWholeFileEx("WAITCYLO.SHP", MenuUI_WOLWaitShapeIsAllocated);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0072CCB0
@@ -1937,7 +2001,11 @@ ConvertClass * Get_WOL_Custom_Match_Lobby_Convert(void)
 void Load_WOL_Custom_Match_Lobby_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
+#ifdef RA2_MODERN_BUILD
+		Shell_WOLCustomMatchLobbyBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_WOLCustomMatchLobbyShpName, Shell_MustFreeOnlineCustomLobbySHP);
+#else
 		Shell_WOLCustomMatchLobbyBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_WOLCustomMatchLobbyShpName, Shell_MustFreeOnlineCustomLobbySHP);
+#endif
 	}
 }
 
@@ -2025,7 +2093,11 @@ ConvertClass * Get_Game_Setup_Convert(void)
 void Load_Game_Setup_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
+#ifdef RA2_MODERN_BUILD
+		Shell_CoopGameSetupBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_CoopGameSetupShpName, Shell_CoOpGameSetupBackgroundArtIsOwned);
+#else
 		Shell_CoopGameSetupBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_CoopGameSetupShpName, Shell_CoOpGameSetupBackgroundArtIsOwned);
+#endif
 	}
 }
 
@@ -2113,7 +2185,11 @@ ConvertClass * Get_Customize_Battle_Convert(void)
 void Load_Customize_Battle_Shape(void)
 {
 	if (VideoModeWidth == 0x320) {
+#ifdef RA2_MODERN_BUILD
+		Shell_CustomizeBattleBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_CustomizeBattleShpName, MenuUI_CustomizeBattleDialogImageOwned);
+#else
 		Shell_CustomizeBattleBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_CustomizeBattleShpName, MenuUI_CustomizeBattleDialogImageOwned);
+#endif
 	}
 }
 
@@ -2215,33 +2291,69 @@ void __fastcall Load_Mission_Score_Shapes(int index)
 {
 	if (index == 0) {
 		if (VideoModeWidth == 0x280) {
+#ifdef RA2_MODERN_BUILD
+			Shell_MissionScoreBackgroundArt = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_AlliedMissionScoreBackgroundSmallShpName, MenuUI_IsMissionScoreBackdropImageOwned);
+			OwnerDraw_MissionScoreTransitionShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_AlliedMissionScoreTransitionSmallShpName, Shell_SingleplayerResultsTransitionShpOwned);
+			OwnerDraw_MissionScoreAnimationShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_AlliedMissionScoreAnimationSmallShpName, Shell_MissionScoreScreenAnimationImageOwned);
+#else
 			Shell_MissionScoreBackgroundArt = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_AlliedMissionScoreBackgroundSmallShpName, MenuUI_IsMissionScoreBackdropImageOwned);
 			OwnerDraw_MissionScoreTransitionShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_AlliedMissionScoreTransitionSmallShpName, Shell_SingleplayerResultsTransitionShpOwned);
 			OwnerDraw_MissionScoreAnimationShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_AlliedMissionScoreAnimationSmallShpName, Shell_MissionScoreScreenAnimationImageOwned);
+#endif
 		} else {
+#ifdef RA2_MODERN_BUILD
+			Shell_MissionScoreBackgroundArt = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_AlliedMissionScoreBackgroundMediumShpName, MenuUI_IsMissionScoreBackdropImageOwned);
+			OwnerDraw_MissionScoreTransitionShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_AlliedMissionScoreTransitionMediumShpName, Shell_SingleplayerResultsTransitionShpOwned);
+			OwnerDraw_MissionScoreAnimationShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_AlliedMissionScoreAnimationMediumShpName, Shell_MissionScoreScreenAnimationImageOwned);
+#else
 			Shell_MissionScoreBackgroundArt = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_AlliedMissionScoreBackgroundMediumShpName, MenuUI_IsMissionScoreBackdropImageOwned);
 			OwnerDraw_MissionScoreTransitionShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_AlliedMissionScoreTransitionMediumShpName, Shell_SingleplayerResultsTransitionShpOwned);
 			OwnerDraw_MissionScoreAnimationShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_AlliedMissionScoreAnimationMediumShpName, Shell_MissionScoreScreenAnimationImageOwned);
+#endif
 		}
 	} else if (index == 1) {
 		if (VideoModeWidth == 0x280) {
+#ifdef RA2_MODERN_BUILD
+			Shell_MissionScoreBackgroundArt = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SovietMissionScoreBackgroundSmallShpName, MenuUI_IsMissionScoreBackdropImageOwned);
+			OwnerDraw_MissionScoreTransitionShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SovietMissionScoreTransitionSmallShpName, Shell_SingleplayerResultsTransitionShpOwned);
+			OwnerDraw_MissionScoreAnimationShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SovietMissionScoreAnimationSmallShpName, Shell_MissionScoreScreenAnimationImageOwned);
+#else
 			Shell_MissionScoreBackgroundArt = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SovietMissionScoreBackgroundSmallShpName, MenuUI_IsMissionScoreBackdropImageOwned);
 			OwnerDraw_MissionScoreTransitionShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SovietMissionScoreTransitionSmallShpName, Shell_SingleplayerResultsTransitionShpOwned);
 			OwnerDraw_MissionScoreAnimationShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SovietMissionScoreAnimationSmallShpName, Shell_MissionScoreScreenAnimationImageOwned);
+#endif
 		} else {
+#ifdef RA2_MODERN_BUILD
+			Shell_MissionScoreBackgroundArt = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SovietMissionScoreBackgroundMediumShpName, MenuUI_IsMissionScoreBackdropImageOwned);
+			OwnerDraw_MissionScoreTransitionShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SovietMissionScoreTransitionMediumShpName, Shell_SingleplayerResultsTransitionShpOwned);
+			OwnerDraw_MissionScoreAnimationShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SovietMissionScoreAnimationMediumShpName, Shell_MissionScoreScreenAnimationImageOwned);
+#else
 			Shell_MissionScoreBackgroundArt = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SovietMissionScoreBackgroundMediumShpName, MenuUI_IsMissionScoreBackdropImageOwned);
 			OwnerDraw_MissionScoreTransitionShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SovietMissionScoreTransitionMediumShpName, Shell_SingleplayerResultsTransitionShpOwned);
 			OwnerDraw_MissionScoreAnimationShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SovietMissionScoreAnimationMediumShpName, Shell_MissionScoreScreenAnimationImageOwned);
+#endif
 		}
 	} else {
 		if (VideoModeWidth == 0x280) {
+#ifdef RA2_MODERN_BUILD
+			Shell_MissionScoreBackgroundArt = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_YuriMissionScoreBackgroundSmallShpName, MenuUI_IsMissionScoreBackdropImageOwned);
+			OwnerDraw_MissionScoreTransitionShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_YuriMissionScoreTransitionSmallShpName, Shell_SingleplayerResultsTransitionShpOwned);
+			OwnerDraw_MissionScoreAnimationShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_YuriMissionScoreAnimationSmallShpName, Shell_MissionScoreScreenAnimationImageOwned);
+#else
 			Shell_MissionScoreBackgroundArt = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_YuriMissionScoreBackgroundSmallShpName, MenuUI_IsMissionScoreBackdropImageOwned);
 			OwnerDraw_MissionScoreTransitionShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_YuriMissionScoreTransitionSmallShpName, Shell_SingleplayerResultsTransitionShpOwned);
 			OwnerDraw_MissionScoreAnimationShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_YuriMissionScoreAnimationSmallShpName, Shell_MissionScoreScreenAnimationImageOwned);
+#endif
 		} else {
+#ifdef RA2_MODERN_BUILD
+			Shell_MissionScoreBackgroundArt = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_YuriMissionScoreBackgroundMediumShpName, MenuUI_IsMissionScoreBackdropImageOwned);
+			OwnerDraw_MissionScoreTransitionShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_YuriMissionScoreTransitionMediumShpName, Shell_SingleplayerResultsTransitionShpOwned);
+			OwnerDraw_MissionScoreAnimationShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_YuriMissionScoreAnimationMediumShpName, Shell_MissionScoreScreenAnimationImageOwned);
+#else
 			Shell_MissionScoreBackgroundArt = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_YuriMissionScoreBackgroundMediumShpName, MenuUI_IsMissionScoreBackdropImageOwned);
 			OwnerDraw_MissionScoreTransitionShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_YuriMissionScoreTransitionMediumShpName, Shell_SingleplayerResultsTransitionShpOwned);
 			OwnerDraw_MissionScoreAnimationShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_YuriMissionScoreAnimationMediumShpName, Shell_MissionScoreScreenAnimationImageOwned);
+#endif
 		}
 	}
 }
@@ -2353,31 +2465,55 @@ void __fastcall Load_Multiplayer_Score_Shape(int index)
 {
 	if (index == 0) {
 		if (VideoModeWidth == 0x280) {
+#ifdef RA2_MODERN_BUILD
+			Shell_MultiplayerScoreBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(
+#else
 			Shell_MultiplayerScoreBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(
+#endif
 				Shell_AlliedMultiplayerScoreBackgroundSmallShpName, MenuUI_MultiplayerScoreBackgroundRequiresFree);
 			return;
 		} else {
+#ifdef RA2_MODERN_BUILD
+			Shell_MultiplayerScoreBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(
+#else
 			Shell_MultiplayerScoreBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(
+#endif
 				Shell_AlliedMultiplayerScoreBackgroundLargeShpName, MenuUI_MultiplayerScoreBackgroundRequiresFree);
 			return;
 		}
 	} else if (index == 1) {
 		if (VideoModeWidth == 0x280) {
+#ifdef RA2_MODERN_BUILD
+			Shell_MultiplayerScoreBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(
+#else
 			Shell_MultiplayerScoreBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(
+#endif
 				Shell_SovietMultiplayerScoreBackgroundSmallShpName, MenuUI_MultiplayerScoreBackgroundRequiresFree);
 			return;
 		} else {
+#ifdef RA2_MODERN_BUILD
+			Shell_MultiplayerScoreBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(
+#else
 			Shell_MultiplayerScoreBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(
+#endif
 				Shell_SovietMultiplayerScoreBackgroundLargeShpName, MenuUI_MultiplayerScoreBackgroundRequiresFree);
 			return;
 		}
 	} else {
 		if (VideoModeWidth == 0x280) {
+#ifdef RA2_MODERN_BUILD
+			Shell_MultiplayerScoreBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(
+#else
 			Shell_MultiplayerScoreBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(
+#endif
 				Shell_YuriMultiplayerScoreBackgroundSmallShpName, MenuUI_MultiplayerScoreBackgroundRequiresFree);
 			return;
 		} else {
+#ifdef RA2_MODERN_BUILD
+			Shell_MultiplayerScoreBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(
+#else
 			Shell_MultiplayerScoreBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(
+#endif
 				Shell_YuriMultiplayerScoreBackgroundLargeShpName, MenuUI_MultiplayerScoreBackgroundRequiresFree);
 			return;
 		}
@@ -2490,15 +2626,29 @@ ConvertClass * Get_Campaign_Choice_Convert(void)
 void Load_Side_Animation_Shapes(void)
 {
 	if (VideoModeWidth == 0x280) {
+#ifdef RA2_MODERN_BUILD
+		OwnerDraw_AlliedCampaignChoiceShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_AlliedCampaignChoiceSmallShpName, Shell_AlliesCampaignChoiceSHPOwned);
+		OwnerDraw_SovietCampaignChoiceShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SovietCampaignChoiceSmallShpName, MenuUI_SovietCampaignSelectionSpriteNeedsFree);
+		Shell_LoadedSecondarySovietCampaignSelectImage = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SovietCampaignChoiceDuplicateSmallShpName, Shell_AlternateSovietCampaignButtonImageOwned);
+		Shell_CampaignChoiceBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_CampaignChoiceBackgroundSmallShpName, Shell_CampaignSelectBackgroundShapeIsOwned);
+#else
 		OwnerDraw_AlliedCampaignChoiceShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_AlliedCampaignChoiceSmallShpName, Shell_AlliesCampaignChoiceSHPOwned);
 		OwnerDraw_SovietCampaignChoiceShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SovietCampaignChoiceSmallShpName, MenuUI_SovietCampaignSelectionSpriteNeedsFree);
 		Shell_LoadedSecondarySovietCampaignSelectImage = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SovietCampaignChoiceDuplicateSmallShpName, Shell_AlternateSovietCampaignButtonImageOwned);
 		Shell_CampaignChoiceBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_CampaignChoiceBackgroundSmallShpName, Shell_CampaignSelectBackgroundShapeIsOwned);
+#endif
 	} else {
+#ifdef RA2_MODERN_BUILD
+		OwnerDraw_AlliedCampaignChoiceShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_AlliedCampaignChoiceLargeShpName, Shell_AlliesCampaignChoiceSHPOwned);
+		OwnerDraw_SovietCampaignChoiceShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SovietCampaignChoiceLargeShpName, MenuUI_SovietCampaignSelectionSpriteNeedsFree);
+		Shell_LoadedSecondarySovietCampaignSelectImage = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SovietCampaignChoiceDuplicateLargeShpName, Shell_AlternateSovietCampaignButtonImageOwned);
+		Shell_CampaignChoiceBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_CampaignChoiceBackgroundLargeShpName, Shell_CampaignSelectBackgroundShapeIsOwned);
+#else
 		OwnerDraw_AlliedCampaignChoiceShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_AlliedCampaignChoiceLargeShpName, Shell_AlliesCampaignChoiceSHPOwned);
 		OwnerDraw_SovietCampaignChoiceShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SovietCampaignChoiceLargeShpName, MenuUI_SovietCampaignSelectionSpriteNeedsFree);
 		Shell_LoadedSecondarySovietCampaignSelectImage = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SovietCampaignChoiceDuplicateLargeShpName, Shell_AlternateSovietCampaignButtonImageOwned);
 		Shell_CampaignChoiceBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_CampaignChoiceBackgroundLargeShpName, Shell_CampaignSelectBackgroundShapeIsOwned);
+#endif
 	}
 }
 
@@ -2805,6 +2955,18 @@ void __fastcall Draw_Multiplayer_Score_Screen(Surface * surface, Rect const * cl
 // FUNCTION: GAMEMD 0x0072EB50
 void Load_Interface_Shapes(void)
 {
+#ifdef RA2_MODERN_BUILD
+	MenuUI_CachedSmallButtonAnimSpriteData = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SmallButtonAnimationShpName, MenuUI_IsMenuSmallButtonAnimSHPOwned);
+	OwnerDraw_MultiplayerButtonPanelShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_InterfaceButtonPanelShpName, Shell_ShouldFreeSideButtonBarShp);
+	OwnerDraw_InterfaceTopPanelShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_InterfaceWarningTemplateShpName, MenuUI_WarningBannerImageAllocated);
+	Shell_MainScreenSmallBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_MainScreenSmallBackgroundShpName, Shell_MenuBackgroundSmallSpriteOwned);
+	Shell_MainScreenLargeBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_MainScreenLargeBackgroundShpName, MenuUI_LargeMainScreenBackgroundShpOwned);
+	OwnerDraw_InterfaceTopBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_InterfaceTopPanelBackgroundShpName, MenuUI_ShouldFreeUpperPanelBackingShp);
+	Shell_CachedButtonPanelBackgroundShp = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_InterfaceButtonRowBackgroundShpName, Shell_OwnsInterfaceButtonBarBackdropSprite);
+	Shell_MenuFrameSidePanelCapShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_InterfaceSidebarBottomShpName, MenuUI_MenuSidePanelFooterShapeAllocated);
+	Shell_CompactMenuLowerPanelSHP = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_InterfaceLowerPanelSmallShpName, Shell_OwnsSmallInterfaceBottomStripShape);
+	Shell_LargeLowerStripSprite = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_InterfaceLowerPanelLargeShpName, Shell_IsLargeLowerPanelShpAllocated);
+#else
 	MenuUI_CachedSmallButtonAnimSpriteData = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SmallButtonAnimationShpName, MenuUI_IsMenuSmallButtonAnimSHPOwned);
 	OwnerDraw_MultiplayerButtonPanelShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_InterfaceButtonPanelShpName, Shell_ShouldFreeSideButtonBarShp);
 	OwnerDraw_InterfaceTopPanelShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_InterfaceWarningTemplateShpName, MenuUI_WarningBannerImageAllocated);
@@ -2815,6 +2977,7 @@ void Load_Interface_Shapes(void)
 	Shell_MenuFrameSidePanelCapShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_InterfaceSidebarBottomShpName, MenuUI_MenuSidePanelFooterShapeAllocated);
 	Shell_CompactMenuLowerPanelSHP = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_InterfaceLowerPanelSmallShpName, Shell_OwnsSmallInterfaceBottomStripShape);
 	Shell_LargeLowerStripSprite = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_InterfaceLowerPanelLargeShpName, Shell_IsLargeLowerPanelShpAllocated);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0072EC30
@@ -3243,16 +3406,44 @@ void __fastcall Draw_Sidebar_Background(Surface * surface, Rect const * area, bo
 void Load_Sidebar_Shapes(void)
 {
 	if (Scen->PlayerSideIndex == 2) {
+#ifdef RA2_MODERN_BUILD
+		RadarAnimShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_YuriRadarAnimationShpName, Shell_OwnsSidebarRadarAnimShp);
+		MenuUI_MediumSidebarBackgroundActiveSHP = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_YuriSidebarBackgroundMediumShpName, Shell_MediumSidebarBackgroundShapeIsOwned);
+		Shell_Sidebar640BackgroundLoadedShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_YuriSidebarBackgroundSmallShpName, MenuUI_OwnsSidebar640BackgroundSprite);
+		MenuUI_CachedLargeSidePanelBackdropArt = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_YuriSidebarBackgroundLargeShpName, MenuUI_OwnsSidePanelLargeBackdropGraphic);
+#else
 		RadarAnimShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_YuriRadarAnimationShpName, Shell_OwnsSidebarRadarAnimShp);
 		MenuUI_MediumSidebarBackgroundActiveSHP = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_YuriSidebarBackgroundMediumShpName, Shell_MediumSidebarBackgroundShapeIsOwned);
 		Shell_Sidebar640BackgroundLoadedShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_YuriSidebarBackgroundSmallShpName, MenuUI_OwnsSidebar640BackgroundSprite);
 		MenuUI_CachedLargeSidePanelBackdropArt = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_YuriSidebarBackgroundLargeShpName, MenuUI_OwnsSidePanelLargeBackdropGraphic);
+#endif
 	} else {
+#ifdef RA2_MODERN_BUILD
+		RadarAnimShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_RadarAnimationShpName, Shell_OwnsSidebarRadarAnimShp);
+		MenuUI_MediumSidebarBackgroundActiveSHP = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SidebarBackgroundMediumShpName, Shell_MediumSidebarBackgroundShapeIsOwned);
+		Shell_Sidebar640BackgroundLoadedShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SidebarBackgroundSmallShpName, MenuUI_OwnsSidebar640BackgroundSprite);
+		MenuUI_CachedLargeSidePanelBackdropArt = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SidebarBackgroundLargeShpName, MenuUI_OwnsSidePanelLargeBackdropGraphic);
+#else
 		RadarAnimShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_RadarAnimationShpName, Shell_OwnsSidebarRadarAnimShp);
 		MenuUI_MediumSidebarBackgroundActiveSHP = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SidebarBackgroundMediumShpName, Shell_MediumSidebarBackgroundShapeIsOwned);
 		Shell_Sidebar640BackgroundLoadedShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SidebarBackgroundSmallShpName, MenuUI_OwnsSidebar640BackgroundSprite);
 		MenuUI_CachedLargeSidePanelBackdropArt = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SidebarBackgroundLargeShpName, MenuUI_OwnsSidePanelLargeBackdropGraphic);
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	OwnerDraw::SideButtonShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SideButtonShpName, Shell_SidebarButtonOwnedByLoader);
+	Tab_CreditsShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SidebarCreditsShpName, Shell_MustFreeSidePanelCreditCounterShape);
+	RadarFrameShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_RadarFrameShpName, Shell_OwnsTopRadarFrameGraphic);
+	Shell_SidebarSide1Sprite = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SidebarUpperStripShpName, Shell_UpperSidebarPanelArtOwned);
+	MenuUI_SidebarMiddlePanelShp = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SidebarMiddleStripShpName, Shell_OwnsSidebarPanel2Shp);
+	MenuUI_SidebarCenterSectionBackgroundShp = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SidebarMiddleStripBackgroundShpName, Shell_OwnsSidePanelMiddleStripBackdropShape);
+	Shell_Side3SidebarLowerStripSHP = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SidebarLowerStripShpName, Shell_SidebarLowerStripAllocated);
+	Shell_SidebarAddonPanelShapePtr = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_SidebarAddonShpName, Shell_OwnsSidebarAddonShape);
+	Tab_CommandBarLeftSpacerShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_CommandBarLeftSpacerShpName, Shell_OwnsCommandBarLeftSpacerShape);
+	Tab_CommandBarLeftEndCapShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_CommandBarLeftEndcapShpName, Shell_CommandBarLeftEndcapShpOwned);
+	Tab_CommandBarButtonBackgroundShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_CommandBarButtonBackgroundShpName, Shell_CommandBarButtonBackgroundImageOwned);
+	Tab_CommandBarRightEndCapShape = (SHPStruct *)FileSystem::LoadWholeFileEx(Shell_CommandBarRightEndcapShpName, MenuUI_RightCommandBarCapSpriteAllocated);
+#else
 	OwnerDraw::SideButtonShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SideButtonShpName, Shell_SidebarButtonOwnedByLoader);
 	Tab_CreditsShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_SidebarCreditsShpName, Shell_MustFreeSidePanelCreditCounterShape);
 	RadarFrameShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_RadarFrameShpName, Shell_OwnsTopRadarFrameGraphic);
@@ -3265,6 +3456,7 @@ void Load_Sidebar_Shapes(void)
 	Tab_CommandBarLeftEndCapShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_CommandBarLeftEndcapShpName, Shell_CommandBarLeftEndcapShpOwned);
 	Tab_CommandBarButtonBackgroundShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_CommandBarButtonBackgroundShpName, Shell_CommandBarButtonBackgroundImageOwned);
 	Tab_CommandBarRightEndCapShape = (SHPStruct *)FileSystem_LoadWholeFileEx(Shell_CommandBarRightEndcapShpName, MenuUI_RightCommandBarCapSpriteAllocated);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0072FBC0
@@ -3609,7 +3801,11 @@ Rect __fastcall Get_Title_Screen_Area(void)
 	Rect rect = VisibleRect;
 	rect.X = 0;
 	rect.Y = 0;
+#ifdef RA2_MODERN_BUILD
+	if (!Options.IsSidebarOnRight && !::Debug_Map) {
+#else
 	if (!Options.IsSidebarOnRight && !Unsorted::ArmageddonMode) {
+#endif
 		rect.X = 168;
 	}
 	rect.Width -= 168;

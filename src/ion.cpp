@@ -5,10 +5,18 @@
 
 #define INCLUDE_COM
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "tactical.h"
+#include "revent.h"
+#include "map.h"
+#endif
 #include "fastmath.h"
 #include "wwmath.h"
 #include "geometry.h"
 #include "ion.h"
+#ifdef RA2_MODERN_BUILD
+#include "dsurface.h"
+#endif
 #include "_convert.h"
 #include "_map.h"
 #include "_mixfile.h"
@@ -75,6 +83,11 @@
 // SYNTHETIC: GAMEMD 0x00539540 SYMBOL
 // _$E47
 
+#ifdef RA2_MODERN_BUILD
+
+
+extern DSurface * Ion_ChronoScreenEffect;
+#else
 extern Cell Ion_CellNone;
 
 struct ScreenEffect {
@@ -82,31 +95,45 @@ struct ScreenEffect {
 };
 
 extern ScreenEffect * Ion_ChronoScreenEffect;
+#endif
 extern int Ion_ChronoFramesRemaining;
 extern int Ion_ChronoEffectStage;
+#ifndef RA2_MODERN_BUILD
 void __fastcall RecalcLighting(int, int, int, bool);
+#endif
 void __fastcall UpdateLighting(void);
 void __fastcall Fade_Out_Nuke_Flash(void);
 void __fastcall Update_Psychic_Dominator(void);
 void __fastcall Update_Chrono_Screen_Effect(void);
 void __fastcall Apply_Lightning_Strike(Coord);
+#ifndef RA2_MODERN_BUILD
 int __fastcall Tactical_Pixel_To_Z_Lepton(int);
 void __fastcall RadarEventClass_Create(int, Cell);
+#endif
 DynamicVectorClass<ColorScheme *> * __fastcall GetPaletteSchemesFromIterator(HashIterator * it);
 int __fastcall SchemeLibrary_Count(void);
+#ifdef RA2_MODERN_BUILD
+namespace Unsorted { extern Cell CellSpreadTable[]; }
+#else
 extern int Ion_BridgeLeptonHeight;
 extern int Ion_LevelLeptonHeight;
 extern Coord Ion_CoordNone;
 extern int Map_CellSpreadRadiusCounts[];
 namespace Unsorted { extern Cell CellSpreadTable[]; extern int CurrentFrame; }
+#endif
 
 #include "ionblast.h"
 
 
 
 
+#ifdef RA2_MODERN_BUILD
+Cell LightningStorm::Coords = CELL_NONE;
+Cell PsyDom::Coords = CELL_NONE;
+#else
 Cell LightningStorm::Coords = Ion_CellNone;
 Cell PsyDom::Coords = Ion_CellNone;
+#endif
 DynamicVectorClass<AnimClass const *> LightningStorm::CloudsManifesting;
 
 DynamicVectorClass<AnimClass const *> LightningStorm::CloudsPresent;
@@ -132,8 +159,13 @@ DynamicVectorClass<AnimClass const *> LightningStorm::BoltsPresent;
 // FUNCTION: GAMEMD 0x00539760
 void IonStormClass::Init(void)
 {
+#ifdef RA2_MODERN_BUILD
+	PsyDom::Coords = CELL_NONE;
+	LightningStorm::Coords = CELL_NONE;
+#else
 	PsyDom::Coords = Ion_CellNone;
 	LightningStorm::Coords = Ion_CellNone;
+#endif
 	LightningStorm::Active = false;
 	NukeFlash::Status = 0;
 	LightningStorm::StartTime = -1;
@@ -333,7 +365,11 @@ void IonStormClass::Set_Ion_Storm_Active(bool active)
 // FUNCTION: GAMEMD 0x00539EB0
 void IonStormClass::Ion_Storm_Begin(int duration, int deferment, Cell cell, HouseClass * owner)
 {
+#ifdef RA2_MODERN_BUILD
+	if (cell == CELL_NONE) {
+#else
 	if (cell == Ion_CellNone) {
+#endif
 		while (!Map.In_Radar(cell)) {
 			short y = Random_Pick(0, Map.MapRect.Height);
 			short x = Random_Pick(0, Map.MapRect.Width);
@@ -352,9 +388,17 @@ void IonStormClass::Ion_Storm_Begin(int duration, int deferment, Cell cell, Hous
 		LightningStorm::Duration = duration;
 		return;
 	}
+#ifdef RA2_MODERN_BUILD
+	RadarEventClass::Create(static_cast<RadarEventType>(13), cell);
+#else
 	RadarEventClass_Create(13, cell);
+#endif
 	LightningStorm::Duration = duration;
+#ifdef RA2_MODERN_BUILD
+	LightningStorm::StartTime = Frame;
+#else
 	LightningStorm::StartTime = Unsorted::CurrentFrame;
+#endif
 	LightningStorm::Active = true;
 	for (int i = 0; i < Houses.Count(); i++) {
 		if (LightningStorm::Owner == NULL || !LightningStorm::Owner->Is_Ally(Houses[i])) {
@@ -392,7 +436,11 @@ void Finish_Lightning_Storm(void)
 	if (LightningStorm::Active) {
 		LightningStorm::Active = false;
 		LightningStorm::Owner = NULL;
+#ifdef RA2_MODERN_BUILD
+		LightningStorm::Coords = CELL_NONE;
+#else
 		LightningStorm::Coords = Ion_CellNone;
+#endif
 		UpdateLighting();
 	}
 }
@@ -432,10 +480,17 @@ void IonStormClass::Lightning_Bolt(Cell cell)
 {
 	CellClass * cellptr = &Map[cell];
 	int half = ((short const *)Rule->WeatherConBolts[0]->Get_Image_Data())[2] / 2;
+#ifdef RA2_MODERN_BUILD
+	int zz = Tactical::Pixel_To_Z_Lepton(half);
+	int bheight = (cellptr->IsUnderBridge ? BRIDGE_LEPTON_HEIGHT : 0);
+	Coord coord(cell, zz + bheight + cellptr->Height * LEVEL_LEPTON_H);
+	if (coord != COORD_NONE) {
+#else
 	int zz = Tactical_Pixel_To_Z_Lepton(half);
 	int bheight = (cellptr->IsUnderBridge ? Ion_BridgeLeptonHeight : 0);
 	Coord coord(cell, zz + bheight + cellptr->Height * Ion_LevelLeptonHeight);
 	if (coord != Ion_CoordNone) {
+#endif
 		AnimTypeClass const * type = Rule->WeatherConClouds.Pick(Scen->RandomNumber);
 		AnimClass * anim = new AnimClass(type, coord, 0, 1, ShapeFlags_Type(0x600), 0, false);
 		LightningStorm::CloudsManifesting.Add(anim);
@@ -503,11 +558,19 @@ void IonStormClass::AI(void)
 {
 	int i;
 	if (NukeFlash::Status == 1) {
+#ifdef RA2_MODERN_BUILD
+		if (NukeFlash::Duration != -1 && NukeFlash::StartTime + NukeFlash::Duration < Frame) {
+#else
 		if (NukeFlash::Duration != -1 && NukeFlash::StartTime + NukeFlash::Duration < Unsorted::CurrentFrame) {
+#endif
 			Fade_Out_Nuke_Flash();
 		}
 	} else if (NukeFlash::Status == 2) {
+#ifdef RA2_MODERN_BUILD
+		if (NukeFlash::Duration != -1 && NukeFlash::StartTime + NukeFlash::Duration < Frame) {
+#else
 		if (NukeFlash::Duration != -1 && NukeFlash::StartTime + NukeFlash::Duration < Unsorted::CurrentFrame) {
+#endif
 			NukeFlash::Status = 0;
 		}
 	}
@@ -545,14 +608,26 @@ void IonStormClass::AI(void)
 	}
 
 	if (LightningStorm::Active && !LightningStorm::TimeToEnd) {
+#ifdef RA2_MODERN_BUILD
+		if (LightningStorm::Duration != -1 && LightningStorm::StartTime + LightningStorm::Duration < Frame) {
+#else
 		if (LightningStorm::Duration != -1 && LightningStorm::StartTime + LightningStorm::Duration < Unsorted::CurrentFrame) {
+#endif
 			LightningStorm::TimeToEnd = true;
 			return;
 		}
+#ifdef RA2_MODERN_BUILD
+		if (Frame % Rule->LightningHitDelay == 0) {
+#else
 		if (Unsorted::CurrentFrame % Rule->LightningHitDelay == 0) {
+#endif
 			IonStormClass::Lightning_Bolt(LightningStorm::Coords);
 		}
+#ifdef RA2_MODERN_BUILD
+		if (Frame % Rule->LightningScatterDelay == 0) {
+#else
 		if (Unsorted::CurrentFrame % Rule->LightningScatterDelay == 0) {
+#endif
 			int spread = Rule->LightningCellSpread >> 1;
 			int lo = -spread;
 			int tries;
@@ -621,7 +696,11 @@ void Fade_Out_Nuke_Flash(void)
 {
 	NukeFlash::Status = 2;
 	NukeFlash::Duration = 15;
+#ifdef RA2_MODERN_BUILD
+	NukeFlash::StartTime = Frame;
+#else
 	NukeFlash::StartTime = Unsorted::CurrentFrame;
+#endif
 	UpdateLighting();
 	Map.Flag_To_Redraw(GS_REDRAW_TACTICAL);
 }
@@ -746,7 +825,11 @@ void Update_Psychic_Dominator(void)
 			type = anim->Type;
 			if (((SHPStruct const *)type->Get_Image_Data())->Count - anim->Animation.Fetch_Stage() <= 1) {
 				PsyDom::Status = 5;
+#ifdef RA2_MODERN_BUILD
+				PsyDom::Coords = CELL_NONE;
+#else
 				PsyDom::Coords = Ion_CellNone;
+#endif
 				PsyDom::Anim = NULL;
 				UpdateLighting();
 			}
@@ -771,7 +854,11 @@ void Fire_Psychic_Dominator(void)
 	Coord coord = Map[PsyDom::Coords].Center_Coord();
 	PsyDom::Anim = new AnimClass(type, coord, 0, 1, ShapeFlags_Type(0x600), 0, false);
 	MapClass::DamageArea(coord, Rule->DominatorDamage, NULL, Rule->DominatorWarhead, true, LightningStorm::Owner);
+#ifdef RA2_MODERN_BUILD
+	int count = MapClass::RadiusCount[Rule->DominatorCaptureRange < 10 ? Rule->DominatorCaptureRange : 10];
+#else
 	int count = Map_CellSpreadRadiusCounts[Rule->DominatorCaptureRange < 10 ? Rule->DominatorCaptureRange : 10];
+#endif
 	DynamicVectorClass<TechnoClass *> victims;
 	for (int n = 0; n < count; n++) {
 		Cell const * ptr = &Unsorted::CellSpreadTable[n];
@@ -813,12 +900,18 @@ void Psychic_Dominator_No_Op(void)
 
 #include "dsurface.h"
 
+#ifndef RA2_MODERN_BUILD
 extern DSurface * Ion_ChronoCaptureSurface;
+#endif
 extern float Ion_ChronoSwirlAngle;
 extern float Ion_ChronoSwirlAngularVelocity;
 
 extern bool Ion_RenderingChronoCapture;
+#ifdef RA2_MODERN_BUILD
+extern Surface * Ion_SavedCompositeSurface;
+#else
 extern DSurface * Ion_SavedCompositeSurface;
+#endif
 extern int Ion_ChronoEffectDuration;
 extern bool Ion_ChronoInputWasLocked;
 extern AudioController Ion_ChronoAudioController;
@@ -833,7 +926,9 @@ void Release_Chrono_Screen(void);
 void Audio_Stop_Events(void);
 void __fastcall Speech_Stop(bool);
 void Lock_Scenario_Input(void);
+#ifndef RA2_MODERN_BUILD
 void Add_Speech_Hold(void);
+#endif
 
 // FUNCTION: GAMEMD 0x0053B460
 void __fastcall Start_Chrono_Screen_Effect(int duration)
@@ -868,21 +963,35 @@ void Update_Chrono_Screen_Effect(void)
 		}
 		break;
 	case 2:
+#ifdef RA2_MODERN_BUILD
+		CompositeSurface->Fill_Rect(TacticalRect, TacticalRect, DSurface::Build_Hicolor_Pixel(255, 255, 255));
+#else
 		DSurface::Composite->Fill_Rect(DSurface::ViewBounds, DSurface::ViewBounds, DSurface::Build_Hicolor_Pixel(255, 255, 255));
+#endif
 		Ion_ChronoFramesRemaining--;
 		if (Ion_ChronoFramesRemaining == 1) {
 			Hold_Scenario(0);
 		}
 		if (Ion_ChronoFramesRemaining == 0) {
 			Map.Flag_To_Redraw(GS_REDRAW_ALL);
+#ifdef RA2_MODERN_BUILD
+			Ion_ChronoScreenEffect->Fill(0);
+			Ion_SavedCompositeSurface = CompositeSurface;
+			CompositeSurface = Ion_ChronoScreenEffect;
+#else
 			Ion_ChronoCaptureSurface->Fill(0);
 			Ion_SavedCompositeSurface = DSurface::Composite;
 			DSurface::Composite = Ion_ChronoCaptureSurface;
+#endif
 			Ion_ChronoEffectStage = 0;
 			Ion_RenderingChronoCapture = true;
 			Map.Render();
 			Ion_RenderingChronoCapture = false;
+#ifdef RA2_MODERN_BUILD
+			CompositeSurface = Ion_SavedCompositeSurface;
+#else
 			DSurface::Composite = Ion_SavedCompositeSurface;
+#endif
 			Ion_ChronoFramesRemaining = Ion_ChronoEffectDuration;
 			Ion_ChronoEffectStage = 3;
 			SetVoicesEnabled(true);
@@ -904,7 +1013,11 @@ void Update_Chrono_Screen_Effect(void)
 				Unlock_Scenario_Input();
 			}
 			Ion_ChronoEffectStage = 0;
+#ifdef RA2_MODERN_BUILD
+			CompositeSurface->Blit_From(*Ion_ChronoScreenEffect, false, true);
+#else
 			DSurface::Composite->Blit_From(*Ion_ChronoCaptureSurface, false, true);
+#endif
 			Release_Chrono_Screen();
 			Map.Flag_To_Redraw(GS_REDRAW_ALL);
 		}
@@ -1015,12 +1128,21 @@ bool Chrono_Effect_Overrides_Display(void)
 // FUNCTION: GAMEMD 0x0053BAF0
 void Capture_Chrono_Screen(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Ion_ChronoScreenEffect != NULL) {
+		delete Ion_ChronoScreenEffect;
+		Ion_ChronoScreenEffect = NULL;
+	}
+	Ion_ChronoScreenEffect = new DSurface(CompositeSurface->Get_Width(), CompositeSurface->Get_Height(), true, false);
+	Ion_ChronoScreenEffect->Blit_From(*CompositeSurface, false, true);
+#else
 	if (Ion_ChronoCaptureSurface != NULL) {
 		delete Ion_ChronoCaptureSurface;
 		Ion_ChronoCaptureSurface = NULL;
 	}
 	Ion_ChronoCaptureSurface = new DSurface(DSurface::Composite->Get_Width(), DSurface::Composite->Get_Height(), true, false);
 	Ion_ChronoCaptureSurface->Blit_From(*DSurface::Composite, false, true);
+#endif
 	Ion_ChronoSwirlAngle = 0;
 	Ion_ChronoSwirlAngularVelocity = 0;
 }
@@ -1028,10 +1150,17 @@ void Capture_Chrono_Screen(void)
 // FUNCTION: GAMEMD 0x0053BB80
 void Release_Chrono_Screen(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Ion_ChronoScreenEffect != NULL) {
+		delete Ion_ChronoScreenEffect;
+	}
+	Ion_ChronoScreenEffect = NULL;
+#else
 	if (Ion_ChronoCaptureSurface != NULL) {
 		delete Ion_ChronoCaptureSurface;
 	}
 	Ion_ChronoCaptureSurface = NULL;
+#endif
 }
 
 void __fastcall Draw_Chrono_Swirl_565(unsigned short * dest, unsigned short const * source,
@@ -1040,6 +1169,15 @@ void __fastcall Draw_Chrono_Swirl_565(unsigned short * dest, unsigned short cons
 // FUNCTION: GAMEMD 0x0053BBA0
 void __fastcall Draw_Chrono_Swirl(bool forward)
 {
+#ifdef RA2_MODERN_BUILD
+	int width = Ion_ChronoScreenEffect->Get_Width();
+	int height = Ion_ChronoScreenEffect->Get_Height() - GScreen_TabBarHeight;
+	int bytes_per_pixel = Ion_ChronoScreenEffect->Bytes_Per_Pixel();
+	int source_stride = Ion_ChronoScreenEffect->Stride() / bytes_per_pixel;
+	int dest_pad = (CompositeSurface->Stride() - width * bytes_per_pixel) / bytes_per_pixel;
+	unsigned short * dest = (unsigned short *)CompositeSurface->Lock(Point2D(0, 0));
+	unsigned short const * source = (unsigned short const *)Ion_ChronoScreenEffect->Lock(Point2D(0, 0));
+#else
 	int width = Ion_ChronoCaptureSurface->Get_Width();
 	int height = Ion_ChronoCaptureSurface->Get_Height() - GScreen_TabBarHeight;
 	int bytes_per_pixel = Ion_ChronoCaptureSurface->Bytes_Per_Pixel();
@@ -1047,6 +1185,7 @@ void __fastcall Draw_Chrono_Swirl(bool forward)
 	int dest_pad = (DSurface::Composite->Stride() - width * bytes_per_pixel) / bytes_per_pixel;
 	unsigned short * dest = (unsigned short *)DSurface::Composite->Lock(Point2D(0, 0));
 	unsigned short const * source = (unsigned short const *)Ion_ChronoCaptureSurface->Lock(Point2D(0, 0));
+#endif
 
 	if (dest != NULL && source != NULL) {
 		Ion_ChronoSwirlAngularVelocity = 0.0f;
@@ -1160,8 +1299,13 @@ void __fastcall Draw_Chrono_Swirl(bool forward)
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	Ion_ChronoScreenEffect->Unlock();
+	CompositeSurface->Unlock();
+#else
 	Ion_ChronoCaptureSurface->Unlock();
 	DSurface::Composite->Unlock();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0053C0A0
@@ -1288,11 +1432,19 @@ int NukeFlash::Duration = -1;
 AudioController Ion_ChronoAudioController;
 bool Ion_RenderingChronoCapture;
 int Ion_ChronoFramesRemaining;
+#ifdef RA2_MODERN_BUILD
+DSurface * Ion_ChronoScreenEffect;
+#else
 ScreenEffect * Ion_ChronoScreenEffect;
+#endif
 float Ion_ChronoSwirlAngle;
 float Ion_ChronoSwirlAngularVelocity;
 int Ion_ChronoEffectDuration;
+#ifdef RA2_MODERN_BUILD
+Surface * Ion_SavedCompositeSurface;
+#else
 DSurface * Ion_SavedCompositeSurface;
+#endif
 int Ion_ChronoEffectStage;
 bool Ion_ChronoInputWasLocked;
 bool LightningStorm::Active;

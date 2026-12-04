@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "ownrdraw.h"
+#endif
 #include "cd.h"
 #include "_keyboar.h"
 #include "_mixfile.h"
@@ -24,7 +27,9 @@
 // SYNTHETIC: GAMEMD 0x00479080 SYMBOL
 // _$E4
 
+#ifndef RA2_MODERN_BUILD
 bool __fastcall ShowOkCancelDialog(wchar_t const * text);
+#endif
 
 void __cdecl DebugString(char const * format, ...);
 

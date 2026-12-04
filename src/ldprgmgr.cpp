@@ -4,6 +4,10 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "filesystem.h"
+#include "dbgprint.h"
+#endif
 #include "geometry.h"
 #include "rect.h"
 
@@ -58,7 +62,9 @@ extern PKey FastKey;
 
 void __fastcall Free_Campaign_Load_Screen_Palettes(void);
 void __fastcall Free_Multiplayer_Load_Screen_Palettes(void);
+#ifndef RA2_MODERN_BUILD
 void __cdecl DebugStringNoPrefix_Call(const char * text);
+#endif
 Point2D __fastcall Get_Rect_Top_Left(Rect const * rect);
 void __fastcall Inset_Rect_Uniformly(Rect * rect, int amount);
 void __fastcall Load_Campaign_Load_Screen_Palettes(int side);
@@ -173,7 +179,11 @@ int LoadProgressMgr::Get_Row_Width(void)
 void LoadProgressMgr::Load_Mixes(void)
 {
 	if (LoadMDMix == NULL) {
+#ifdef RA2_MODERN_BUILD
+		DebugStringNoPrefix(" loadmd.MIX");
+#else
 		DebugStringNoPrefix_Call(" loadmd.MIX");
+#endif
 		LoadMDMix = new MixFileClass("LOADMD.MIX", &FastKey);
 		if (LoadMDMix == NULL) {
 			return;
@@ -222,7 +232,9 @@ char const * LoadProg_YuriShapeFormat = "ls%syuri.shp";
 char const * LoadProg_Resolution640 = "640";
 char const * LoadProg_Resolution800 = "800";
 
+#ifndef RA2_MODERN_BUILD
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & allocated);
+#endif
 char const * __fastcall Get_Loading_Title_Bar_Shape_Name(int width, int height, int side);
 char const * __fastcall Get_Singleplayer_Load_Bar_Shape_Name(int width, int height, int side);
 ConvertClass * Get_Loading_Title_Bar_Convert(void);
@@ -400,9 +412,15 @@ void LoadProgressMgr::Draw(void)
 		int side = Progress.Get_Side();
 		char const * titlebar = Get_Loading_Title_Bar_Shape_Name(VideoModeWidth, VideoModeHeight, side);
 		char const * loadbar = Get_Singleplayer_Load_Bar_Shape_Name(VideoModeWidth, VideoModeHeight, side);
+#ifdef RA2_MODERN_BUILD
+		TitleBarSHP = (SHPStruct *)FileSystem::LoadWholeFileEx(titlebar, TitleBarSHP_loaded);
+		LoadBarSHP = (SHPStruct *)FileSystem::LoadWholeFileEx(loadbar, LoadBarSHP_loaded);
+		LoadScreenSHP = (SHPStruct *)FileSystem::LoadWholeFileEx(background, LoadScreenSHP_loaded);
+#else
 		TitleBarSHP = (SHPStruct *)FileSystem_LoadWholeFileEx(titlebar, TitleBarSHP_loaded);
 		LoadBarSHP = (SHPStruct *)FileSystem_LoadWholeFileEx(loadbar, LoadBarSHP_loaded);
 		LoadScreenSHP = (SHPStruct *)FileSystem_LoadWholeFileEx(background, LoadScreenSHP_loaded);
+#endif
 		ConvertClass * titlebar_drawer = Get_Loading_Title_Bar_Convert();
 		ConvertClass * screen_drawer = Get_Campaign_Load_Background_Convert();
 		ConvertClass * loadbar_drawer = Get_Singleplayer_Load_Bar_Convert();
@@ -482,7 +500,11 @@ void LoadProgressMgr::Draw(void)
 			}
 			drawer = Get_Multiplayer_Load_Background_Convert();
 		}
+#ifdef RA2_MODERN_BUILD
+		LoadScreenSHP = (SHPStruct *)FileSystem::LoadWholeFileEx(name, LoadScreenSHP_loaded);
+#else
 		LoadScreenSHP = (SHPStruct *)FileSystem_LoadWholeFileEx(name, LoadScreenSHP_loaded);
+#endif
 		CCINIClass ini;
 		CCFileClass file(Session.ScenarioFileName);
 		ini.Load(file, true, false);

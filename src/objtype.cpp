@@ -60,7 +60,9 @@
 // _$E41
 
 extern char Global_EmptyString[];
+#ifndef RA2_MODERN_BUILD
 extern int ObjType_LevelLeptonHeight;
+#endif
 
 extern bool ObjType_OwnsSelectShapes;
 extern bool ObjType_OwnsPipShapes;
@@ -159,7 +161,11 @@ Point3D ObjectTypeClass::Pixel_Dimensions(void) const
 // FUNCTION: GAMEMD 0x005F75E0
 Point3D ObjectTypeClass::Lepton_Dimensions(void) const
 {
+#ifdef RA2_MODERN_BUILD
+	return(Point3D(CELL_LEPTON_W, CELL_LEPTON_H, 2 * LEVEL_LEPTON_H));
+#else
 	return(Point3D(CELL_LEPTON_W, CELL_LEPTON_H, 2 * ObjType_LevelLeptonHeight));
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005F7610

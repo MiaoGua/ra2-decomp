@@ -8,6 +8,14 @@
 #include <cstdlib>
 
 class WideWstring;
+#ifdef RA2_MODERN_BUILD
+
+int __fastcall Bit_Stuff(unsigned char * source, unsigned char * dest, int count);
+unsigned int __fastcall Bit_Unstuff_String(unsigned char * source, wchar_t * dest, unsigned int count);
+class Wstring;
+Wstring __fastcall Wide_To_7_Bit(WideWstring const & string);
+WideWstring __fastcall Wide_From_7_Bit(Wstring const & text);
+#endif
 
 class Wstring
 {

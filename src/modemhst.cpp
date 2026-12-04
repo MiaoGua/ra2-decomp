@@ -47,15 +47,19 @@
 
 char * __fastcall Wide_To_Narrow(wchar_t const * text);
 wchar_t * __fastcall Narrow_To_Wide(char const * narrow);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Send_Remote_File_Call(char * name, int type, bool a, bool b);
+#endif
 wchar_t * __fastcall wcstrim(wchar_t * buffer);
 extern char ModemRXString[];
 namespace Randomizer { extern Random2Class Global; }
 void __fastcall CharToWideString(wchar_t * dest, char const * source, int limit);
 
+#ifndef RA2_MODERN_BUILD
 namespace OwnerDraw {
 char * __fastcall WideToCharString(char * dest, wchar_t const * src, int count);
 }
+#endif
 
 // Initialisers of geometry.h constants.
 // SYNTHETIC: GAMEMD 0x005B75F0 SYMBOL
@@ -97,7 +101,11 @@ bool ModemHost::Dialog(void)
 	DebugString("ModemHost.Dialog(enter)\n");
 
 	RC = -1;
+#ifdef RA2_MODERN_BUILD
+	_Dialog = UI::BeginDialog(IDD_MODEM_HOST, Modem_Host_Dialog_Proc, 0);
+#else
 	_Dialog = OwnerDraw::Begin_Dialog(IDD_MODEM_HOST, Modem_Host_Dialog_Proc, 0);
+#endif
 
 	if (_Dialog != NULL) {
 		SetWindowLong(_Dialog, DWL_USER, (LONG)this);
@@ -531,7 +539,11 @@ bool ModemHost::ReadDialog(void)
 	handle = GetDlgItem(_Dialog, IDC_NAME);
 	if (handle) {
 		SendMessage(handle, 0x4b3, 0x14, (LPARAM)name);
+#ifdef RA2_MODERN_BUILD
+		::WideToCharString(Session.Handle, name, -1);
+#else
 		OwnerDraw::WideToCharString(Session.Handle, name, -1);
+#endif
 	}
 	DebugString("Name: %ls\n", Session.Handle);
 
@@ -1214,7 +1226,11 @@ void ModemHost::SendGameOptions(void)
 	sendpacket.ScenarioInfo.CheatCheck = CheatCheck;
 	sendpacket.ScenarioInfo.ArtCheatCheck = ArtCheatCheck;
 	sendpacket.ScenarioInfo.AICheatCheck = AICheatCheck;
+#ifdef RA2_MODERN_BUILD
+	sendpacket.ScenarioInfo.BuildNumber = Channel_Version();
+#else
 	sendpacket.ScenarioInfo.BuildNumber = Build_Number();
+#endif
 	sendpacket.ScenarioInfo.MinVersion = VerNum.Min_Version();
 	sendpacket.ScenarioInfo.MaxVersion = VerNum.Max_Version();
 	sendpacket.ScenarioInfo.Seed = Seed;
@@ -1433,7 +1449,11 @@ bool ModemHost::StartGame(bool load_game)
 
 			if (receivepacket.Command == SERIAL_REQ_SCENARIO) {
 				DebugString("About to call 'Send_Remote_File'.\n");
+#ifdef RA2_MODERN_BUILD
+				Send_Remote_File(Scen->ScenarioName, GAME_MODEM, false, false);
+#else
 				Send_Remote_File_Call(Scen->ScenarioName, GAME_MODEM, false, false);
+#endif
 				break;
 			}
 		}

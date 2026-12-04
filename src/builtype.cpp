@@ -791,7 +791,9 @@ bool BuildingTypeClass::Get_Rubble_Shadow(ShapeSet const ** shape, int * frame)
 
 extern char Global_EmptyString[];
 void Apply_Theater_Naming_Convention(char * name, TheaterType theater);
+#ifndef RA2_MODERN_BUILD
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & allocated);
+#endif
 
 // FUNCTION: GAMEMD 0x0045F230
 void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
@@ -828,11 +830,19 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
 		Free_Deploying_Anim();
+#ifdef RA2_MODERN_BUILD
+		DeployingAnim = (ShapeSet const *)FileSystem::LoadWholeFileEx(fullname, DeployingAnimLoaded);
+#else
 		DeployingAnim = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, DeployingAnimLoaded);
+#endif
 		if (DeployingAnim == NULL) {
 			Apply_Generic_Theater_Letter(fullname);
 			Free_Deploying_Anim();
+#ifdef RA2_MODERN_BUILD
+			DeployingAnim = (ShapeSet const *)FileSystem::LoadWholeFileEx(fullname, DeployingAnimLoaded);
+#else
 			DeployingAnim = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, DeployingAnimLoaded);
+#endif
 		}
 	}
 
@@ -841,11 +851,19 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
 		Free_Roof_Deploying_Anim();
+#ifdef RA2_MODERN_BUILD
+		RoofDeployingAnim = (ShapeSet const *)FileSystem::LoadWholeFileEx(fullname, RoofDeployingAnimLoaded);
+#else
 		RoofDeployingAnim = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, RoofDeployingAnimLoaded);
+#endif
 		if (RoofDeployingAnim == NULL) {
 			Apply_Generic_Theater_Letter(fullname);
 			Free_Roof_Deploying_Anim();
+#ifdef RA2_MODERN_BUILD
+			RoofDeployingAnim = (ShapeSet const *)FileSystem::LoadWholeFileEx(fullname, DeployingAnimLoaded);
+#else
 			RoofDeployingAnim = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, DeployingAnimLoaded);
+#endif
 		}
 	}
 
@@ -865,7 +883,11 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
 		Free_Under_Door_Anim();
+#ifdef RA2_MODERN_BUILD
+		UnderDoorAnim = (ShapeSet const *)FileSystem::LoadWholeFileEx(fullname, UnderDoorAnimLoaded);
+#else
 		UnderDoorAnim = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, UnderDoorAnimLoaded);
+#endif
 		if (UnderDoorAnim == NULL) {
 			Apply_Generic_Theater_Letter(fullname);
 			Free_Under_Door_Anim();
@@ -878,7 +900,11 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 	if (strlen(buffer) != 0) {
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
+#ifdef RA2_MODERN_BUILD
+		Rubble = (ShapeSet const *)FileSystem::LoadWholeFileEx(fullname, RubbleLoaded);
+#else
 		Rubble = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, RubbleLoaded);
+#endif
 		if (Rubble == NULL) {
 			Apply_Generic_Theater_Letter(fullname);
 			Free_Rubble();
@@ -891,7 +917,11 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
 		Free_Under_Roof_Door_Anim();
+#ifdef RA2_MODERN_BUILD
+		UnderRoofDoorAnim = (ShapeSet const *)FileSystem::LoadWholeFileEx(fullname, UnderRoofDoorAnimLoaded);
+#else
 		UnderRoofDoorAnim = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, UnderRoofDoorAnimLoaded);
+#endif
 		if (UnderRoofDoorAnim == NULL) {
 			Apply_Generic_Theater_Letter(fullname);
 			Free_Under_Roof_Door_Anim();
@@ -915,7 +945,11 @@ void BuildingTypeClass::Fetch_Building_Normal_Image(TheaterType theater)
 		_makepath(fullname, NULL, NULL, buffer, ".SHP");
 		Apply_Theater_Naming_Convention(fullname, theater);
 		Free_Bib_Shape();
+#ifdef RA2_MODERN_BUILD
+		BibShape = (ShapeSet const *)FileSystem::LoadWholeFileEx(fullname, BibShapeLoaded);
+#else
 		BibShape = (ShapeSet const *)FileSystem_LoadWholeFileEx(fullname, BibShapeLoaded);
+#endif
 		if (BibShape == NULL) {
 			Apply_Generic_Theater_Letter(fullname);
 			Free_Bib_Shape();

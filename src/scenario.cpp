@@ -113,6 +113,14 @@
 #include "stringtable.h"
 #include "narrow.h"
 
+#ifdef RA2_MODERN_BUILD
+#include "auddsnd.h"
+#include "house.h"
+#include "setpal.h"
+#include "smudtype.h"
+#include "terrtype.h"
+
+#endif
 // SYNTHETIC: GAMEMD 0x00683070 SYMBOL
 // _$E2
 // SYNTHETIC: GAMEMD 0x006830A0 SYMBOL
@@ -143,22 +151,30 @@
 // _$E50
 
 bool Read_Scenario(char const * fname);
+#ifndef RA2_MODERN_BUILD
 int __fastcall CD_Get_Current_Disk(int timeout);
 void __fastcall Play_Movie_Call(int movie, int theme, bool a, bool b, bool c);
+#endif
 void __fastcall Dropship_Screen(void);
 void __fastcall Free_Interface_Art(void);
 void __fastcall Disassociate_Main_Window_IME_Context(void);
 void __fastcall Set_WOL_Away_Message(bool a, wchar_t const * text);
+#ifndef RA2_MODERN_BUILD
 extern bool ScenarioStarted;
 extern void * AudioGroupAttribs1;
+#endif
 extern int Scen_SavedAudioGroupLevel;
 extern bool Scen_InputLockedBeforeHold;
 extern int Scen_InputUnlockFrame;
+#ifndef RA2_MODERN_BUILD
 extern bool UserInputLocked;
+#endif
 void __fastcall Audio_Pause_All(void);
 void __fastcall Audio_Resume_All(void);
+#ifndef RA2_MODERN_BUILD
 int __fastcall AudioLevelGetVal_Call(void * p);
 void __fastcall AudioLevelSet_Call(void * p, int value);
+#endif
 void __fastcall Pause_Ingame_Movie(bool pause);
 
 // SYNTHETIC: GAMEMD 0x00683280 SYMBOL
@@ -366,7 +382,11 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 	} else {
 		if (Session.Options.ScenarioIndex != -1) {
 			MultiMission * multi = Session.Scenarios[Session.Options.ScenarioIndex];
+#ifdef RA2_MODERN_BUILD
+			if (multi->Is_On_CD((DiskID)CD::Get_Current_Disk(60)) == false) {
+#else
 			if (multi->Is_On_CD((DiskID)CD_Get_Current_Disk(60)) == false) {
+#endif
 				CD::Set_Required_Disk(multi->On_Which_CD());
 			}
 		}
@@ -394,7 +414,11 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 			}
 			if (movie != VQ_NONE) {
 				Theme.Stop(false);
+#ifdef RA2_MODERN_BUILD
+				Play_Movie(static_cast<VQType>(movie), THEME_NONE, true, true, true);
+#else
 				Play_Movie_Call(movie, -1, true, true, true);
+#endif
 			}
 		}
 	}
@@ -422,7 +446,11 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 	}
 
 	if (briefing) {
+#ifdef RA2_MODERN_BUILD
+		Play_Movie(static_cast<VQType>(Scen->ActionMovie), THEME_NONE, true, true, true);
+#else
 		Play_Movie_Call(Scen->ActionMovie, -1, true, true, true);
+#endif
 	}
 
 	if (VisibleRect.Width != Options.ScreenWidth || VisibleRect.Height != Options.ScreenHeight) {
@@ -446,7 +474,11 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 
 	Disassociate_Main_Window_IME_Context();
 
+#ifdef RA2_MODERN_BUILD
+	ScenarioActive = true;
+#else
 	ScenarioStarted = true;
+#endif
 	TacticalActive = true;
 
 	if (Session.Type == GAME_INTERNET) {
@@ -459,8 +491,13 @@ bool Start_Scenario(char const * name, bool briefing, CampaignType campaign)
 void Pause_Scenario(void)
 {
 	Audio_Pause_All();
+#ifdef RA2_MODERN_BUILD
+	Scen_SavedAudioGroupLevel = AudioLevelGetVal(&AudioGroupAttribs1->VolumeLevel);
+	AudioLevelSet(&AudioGroupAttribs1->VolumeLevel, 0x4000);
+#else
 	Scen_SavedAudioGroupLevel = AudioLevelGetVal_Call(AudioGroupAttribs1);
 	AudioLevelSet_Call(AudioGroupAttribs1, 0x4000);
+#endif
 
 	if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
 		DebugString("Paused ElapsedTimer = %ld\n", Scen->ElapsedTimer.Value());
@@ -493,7 +530,11 @@ void Resume_Scenario(void)
 		ToolTips->Activate(Options.ToolTips);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	AudioLevelSet(&AudioGroupAttribs1->VolumeLevel, Scen_SavedAudioGroupLevel);
+#else
 	AudioLevelSet_Call(AudioGroupAttribs1, Scen_SavedAudioGroupLevel);
+#endif
 	Scen_SavedAudioGroupLevel = 0x4000;
 	Pause_Ingame_Movie(false);
 	Audio_Resume_All();
@@ -554,7 +595,11 @@ void Lock_Scenario_Input(void)
 	}
 
 	Scen->IsInputLocked = true;
+#ifdef RA2_MODERN_BUILD
+	IgnoreInput = true;
+#else
 	UserInputLocked = true;
+#endif
 	Keyboard->Clear();
 	Scen_InputUnlockFrame = 0;
 }
@@ -569,7 +614,11 @@ void Unlock_Scenario_Input(void)
 	}
 
 	Scen->IsInputLocked = false;
+#ifdef RA2_MODERN_BUILD
+	IgnoreInput = false;
+#else
 	UserInputLocked = false;
+#endif
 	Keyboard->Clear();
 	Scen_InputUnlockFrame = 0;
 }
@@ -652,18 +701,26 @@ bool Wait_For_Players_To_Load(void)
 	return(true);
 }
 
+#ifndef RA2_MODERN_BUILD
 void __fastcall TerrainTypeClass_Init(TheaterType theater);
+#endif
 void __fastcall Reset_Radar_Event_Cells(void);
 void __fastcall ResetCommandTimers(void);
+#ifndef RA2_MODERN_BUILD
 void __fastcall VeinholeMonsterClass_Init(TheaterType theater);
 void __fastcall SmudgeTypeClass_Init(TheaterType theater);
+#endif
 
 void __fastcall Set_Frame_Rate_Limit(int value);
 void __fastcall Set_Detail_Buffer_Zone_Width(int value);
 
+#ifndef RA2_MODERN_BUILD
 void __fastcall Set_Palette_Call(void * palette, int rate, void (* callback)(void));
+#endif
 bool Wait_For_Players_To_Load(void);
+#ifndef RA2_MODERN_BUILD
 namespace Game { namespace Network { extern int Tournament; extern int WOLGameID; } }
+#endif
 #include "ownertalk.h"
 ConvertClass * __fastcall Get_Singleplayer_Load_Bar_Convert(void);
 void __fastcall Multiplayer_Last_Minute_Fixups(bool official);
@@ -705,7 +762,11 @@ bool Read_Scenario(char const * fname)
 		wchar_t const * prog_msg = NULL;
 		wchar_t prog_msg_buffer[129];
 
+#ifdef RA2_MODERN_BUILD
+		if (Session.Type == GAME_INTERNET && WestwoodOnline_Tournament) {
+#else
 		if (Session.Type == GAME_INTERNET && Game::Network::Tournament) {
+#endif
 			swprintf(prog_msg_buffer, StringTable::LoadString("TXT_GAME_ID", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x4af), Game::Network::WOLGameID);
 			prog_msg = prog_msg_buffer;
 		}
@@ -776,7 +837,11 @@ bool Read_Scenario(char const * fname)
 
 	if (!read_ok) {
 		DebugString("Error - Unable to read scenario: %s\n", name);
+#ifdef RA2_MODERN_BUILD
+		Set_Palette(GamePalette, 7, Call_Back);
+#else
 		Set_Palette_Call(&GamePalette, 7, Call_Back);
+#endif
 		WWMessageBox().Process(StringTable::LoadString("TXT_UNABLE_READ_SCENARIO", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x50d), StringTable::LoadString("TXT_OK", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x50d), NULL, NULL, false);
 
 		ScenarioInit--;
@@ -789,7 +854,11 @@ bool Read_Scenario(char const * fname)
 	}
 
 	Session.Messages.Init(
+#ifdef RA2_MODERN_BUILD
+		TacticalRect.X + 3, TacticalRect.Y,
+#else
 		DSurface::ViewBounds.X + 3, DSurface::ViewBounds.Y,
+#endif
 		6,
 		98,
 		7 * 2,
@@ -797,7 +866,11 @@ bool Read_Scenario(char const * fname)
 		0,
 		20,
 		98,
+#ifdef RA2_MODERN_BUILD
+		TacticalRect.Width - 6);
+#else
 		DSurface::ViewBounds.Width - 6);
+#endif
 
 	Fill_In_Data();
 
@@ -934,7 +1007,11 @@ void Fill_In_Data(void)
 	}
 
 	Map.Compute_Zone_Connections();
+#ifdef RA2_MODERN_BUILD
+	Map.Zone_Reset();
+#else
 	Map.Update_Pathfinding_1();
+#endif
 	Map.Reset_All_Subzones();
 	Map.Set_WasUnderBridge_Flags();
 
@@ -965,9 +1042,15 @@ void Post_Load_Game(void)
 {
 	BuildingTypeClass::Post_Load_Game();
 	TiberiumClass::Post_Load_Game();
+#ifdef RA2_MODERN_BUILD
+	VeinholeMonsterClass::Init(Scen->Theater);
+	TerrainTypeClass::Init(Scen->Theater);
+	SmudgeTypeClass::Init(Scen->Theater);
+#else
 	VeinholeMonsterClass_Init(Scen->Theater);
 	TerrainTypeClass_Init(Scen->Theater);
 	SmudgeTypeClass_Init(Scen->Theater);
+#endif
 	Map.Post_Load_Radar_Fixup();
 
 	TechnoClass::ActionLineTimer.Stop();
@@ -996,7 +1079,11 @@ void Clear_Scenario(void)
 	Scen->UniqueID = 1000 * 1000;
 	Scen->RandomNumber.unknown_00 = true;
 	Scen_SavedAudioGroupLevel = 0x4000;
+#ifdef RA2_MODERN_BUILD
+	AudioLevelSet(&AudioGroupAttribs1->VolumeLevel, 0x4000);
+#else
 	AudioLevelSet_Call(AudioGroupAttribs1, 0x4000);
+#endif
 	Sound_Clear_Static();
 
 	PlayerPtr = NULL;
@@ -1100,9 +1187,11 @@ void __fastcall Stop_Ingame_Movie(void);
 void __fastcall Audio_Stop_Events(void);
 void __fastcall Speech_Stop(bool a);
 void __fastcall StopTaunt(void);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Audio_Level_Fade_To_Zero(void * p);
 void __fastcall AudioLevelWaitFade(void * p);
 bool __fastcall IsSpeechPlayingOrQueued(void);
+#endif
 void __fastcall Darken_Surface(Surface * surface, bool flag);
 bool Net2Init_Network(void);
 namespace CopyProtection { bool CheckProtectedData(void); }
@@ -1120,7 +1209,11 @@ void Do_Win(void)
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	ScenarioActive = false;
+#else
 	ScenarioStarted = false;
+#endif
 	TacticalActive = false;
 
 	Scen->ElapsedTimer.Stop();
@@ -1131,8 +1224,13 @@ void Do_Win(void)
 	Map.Set_Default_Mouse(MOUSE_NORMAL, false);
 	MouseCursor->Hide_Mouse();
 
+#ifdef RA2_MODERN_BUILD
+	Audio_Level_Fade_To_Zero(&AudioGroupAttribs1->VolumeLevel);
+	AudioLevelWaitFade(&AudioGroupAttribs1->VolumeLevel);
+#else
 	Audio_Level_Fade_To_Zero(AudioGroupAttribs1);
 	AudioLevelWaitFade(AudioGroupAttribs1);
+#endif
 
 	int timeout = TickCount + 300;
 
@@ -1144,7 +1242,11 @@ void Do_Win(void)
 	StopTaunt();
 	Audio_Stop_Events();
 	Sound_Clear_Static();
+#ifdef RA2_MODERN_BUILD
+	AudioLevelSet(&AudioGroupAttribs1->VolumeLevel, 0x4000);
+#else
 	AudioLevelSet_Call(AudioGroupAttribs1, 0x4000);
+#endif
 	Toggle_Display_Mode(false);
 
 	if (Session.Type != GAME_NORMAL) {
@@ -1193,7 +1295,11 @@ void Do_Win(void)
 		Set_WOL_Away_Message(false, L"");
 	}
 
+#ifdef RA2_MODERN_BUILD
+	Play_Movie(static_cast<VQType>(Scen->WinMovie), THEME_NONE, true, true, true);
+#else
 	Play_Movie_Call(Scen->WinMovie, -1, true, true, true);
+#endif
 
 	if (!Session.Play) {
 		Keyboard->Clear();
@@ -1203,10 +1309,18 @@ void Do_Win(void)
 		}
 
 		if (Scen->PostScoreMovie != VQ_NONE) {
+#ifdef RA2_MODERN_BUILD
+			Play_Movie(static_cast<VQType>(Scen->PostScoreMovie), THEME_NONE, true, true, true);
+#else
 			Play_Movie_Call(Scen->PostScoreMovie, -1, true, true, true);
+#endif
 		}
 		if (Scen->PreMapSelectMovie != VQ_NONE) {
+#ifdef RA2_MODERN_BUILD
+			Play_Movie(static_cast<VQType>(Scen->PreMapSelectMovie), THEME_NONE, true, true, true);
+#else
 			Play_Movie_Call(Scen->PreMapSelectMovie, -1, true, true, true);
+#endif
 		}
 
 		if (!CopyProtection::CheckProtectedData() || Scen->IsOneTimeOnly) {
@@ -1217,7 +1331,11 @@ void Do_Win(void)
 
 		if (Scen->IsEndOfGame) {
 			if (Scen->Campaign != CAMPAIGN_NONE) {
+#ifdef RA2_MODERN_BUILD
+				Play_Movie(static_cast<VQType>(Campaigns[Scen->Campaign]->FinalMovie), THEME_NONE, true, true, true);
+#else
 				Play_Movie_Call(Campaigns[Scen->Campaign]->FinalMovie, -1, true, true, true);
+#endif
 			}
 			Show_Who_Was_Responsible();
 			GameActive = false;
@@ -1325,7 +1443,11 @@ void Do_Win(void)
 	}
 
 	Map.Render();
+#ifdef RA2_MODERN_BUILD
+	Set_Palette(GamePalette, 7, Call_Back);
+#else
 	Set_Palette_Call(&GamePalette, 7, Call_Back);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00685DC0
@@ -1338,7 +1460,11 @@ void Do_Lose(void)
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	ScenarioActive = false;
+#else
 	ScenarioStarted = false;
+#endif
 	TacticalActive = false;
 
 	Scen->ElapsedTimer.Stop();
@@ -1350,8 +1476,13 @@ void Do_Lose(void)
 	MouseCursor->Hide_Mouse();
 	Toggle_Display_Mode(false);
 
+#ifdef RA2_MODERN_BUILD
+	Audio_Level_Fade_To_Zero(&AudioGroupAttribs1->VolumeLevel);
+	AudioLevelWaitFade(&AudioGroupAttribs1->VolumeLevel);
+#else
 	Audio_Level_Fade_To_Zero(AudioGroupAttribs1);
 	AudioLevelWaitFade(AudioGroupAttribs1);
+#endif
 
 	int timeout = TickCount + 300;
 
@@ -1363,7 +1494,11 @@ void Do_Lose(void)
 	StopTaunt();
 	Audio_Stop_Events();
 	Sound_Clear_Static();
+#ifdef RA2_MODERN_BUILD
+	AudioLevelSet(&AudioGroupAttribs1->VolumeLevel, 0x4000);
+#else
 	AudioLevelSet_Call(AudioGroupAttribs1, 0x4000);
+#endif
 
 	bool finished = false;
 
@@ -1411,7 +1546,11 @@ void Do_Lose(void)
 		Set_WOL_Away_Message(false, L"");
 	}
 
+#ifdef RA2_MODERN_BUILD
+	Play_Movie(static_cast<VQType>(Scen->LoseMovie), THEME_NONE, true, true, true);
+#else
 	Play_Movie_Call(Scen->LoseMovie, -1, true, true, true);
+#endif
 	Darken_Surface(NULL, true);
 
 	if ((Session.Type == GAME_NORMAL && !Session.Play && WWMessageBox().Process(StringTable::LoadString("TXT_TO_REPLAY", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x9ff), StringTable::LoadString("TXT_YES", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x9ff), StringTable::LoadString("TXT_NO", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x9ff), NULL, false) == 0) || finished) {
@@ -1499,7 +1638,11 @@ void Do_Restart(void)
 {
 	Load_Interface_Art();
 	Toggle_Display_Mode(false);
+#ifdef RA2_MODERN_BUILD
+	ScenarioActive = false;
+#else
 	ScenarioStarted = false;
+#endif
 	TacticalActive = false;
 
 	if (ToolTips != NULL) {
@@ -1537,7 +1680,11 @@ void Do_Restart(void)
 // FUNCTION: GAMEMD 0x00686570
 void Do_Abort(void)
 {
+#ifdef RA2_MODERN_BUILD
+	ScenarioActive = false;
+#else
 	ScenarioStarted = false;
+#endif
 	TacticalActive = false;
 
 	Scen->ElapsedTimer.Stop();
@@ -1551,9 +1698,17 @@ void Do_Abort(void)
 	Map.Set_Default_Mouse(MOUSE_NORMAL, false);
 	Theme.Stop(true);
 
+#ifdef RA2_MODERN_BUILD
+	Audio_Level_Fade_To_Zero(&AudioGroupAttribs1->VolumeLevel);
+#else
 	Audio_Level_Fade_To_Zero(AudioGroupAttribs1);
+#endif
 	VoxClass::Play("EVA_BattleControlTerminated", 2, -1);
+#ifdef RA2_MODERN_BUILD
+	AudioLevelWaitFade(&AudioGroupAttribs1->VolumeLevel);
+#else
 	AudioLevelWaitFade(AudioGroupAttribs1);
+#endif
 
 	int timeout = TickCount + 300;
 
@@ -1565,7 +1720,11 @@ void Do_Abort(void)
 	StopTaunt();
 	Audio_Stop_Events();
 	Sound_Clear_Static();
+#ifdef RA2_MODERN_BUILD
+	AudioLevelSet(&AudioGroupAttribs1->VolumeLevel, 0x4000);
+#else
 	AudioLevelSet_Call(AudioGroupAttribs1, 0x4000);
+#endif
 	Toggle_Display_Mode(false);
 	GameActive = false;
 }
@@ -1655,7 +1814,11 @@ void Multiplayer_Last_Minute_Fixups(bool official)
 
 	Map.Compute_Start_Pos();
 
+#ifdef RA2_MODERN_BUILD
+	HouseClass * special_hptr = HouseClass::FindByCountryIndex(HouseTypeClass::From_Name("Special"));
+#else
 	HouseClass * special_hptr = House_From_HousesType(HouseTypeClass::From_Name("Special"));
+#endif
 
 	for (int i = 0; i < Houses.Count(); i++) {
 		Houses[i]->Base.House = Houses[i];
@@ -1694,7 +1857,9 @@ bool __fastcall Prep_For_Side(int side);
 void __fastcall Assign_House_Starting_Points(bool official);
 void Clear_Radar_Events(void);
 extern BeaconManagerClass BeaconManager;
+#ifndef RA2_MODERN_BUILD
 extern CCINIClass UIMDINI;
+#endif
 
 int Get_Scenario_Start_Side(void);
 
@@ -1872,7 +2037,11 @@ again:
 		delete TacticalMap;
 	}
 	TacticalMap = new Tactical;
+#ifdef RA2_MODERN_BUILD
+	TacticalMap->Set_View_Dimensions(TacticalRect);
+#else
 	TacticalMap->Set_View_Dimensions(DSurface::ViewBounds);
+#endif
 
 	Scen->Theater = ini.Get_TheaterType("Map", "Theater", THEATER_TEMPERATE);
 	Init_Theater(Scen->Theater);
@@ -2307,7 +2476,9 @@ DynamicVectorClass<Cell> Build_Start_Waypoint_List(void)
 	return(waypts);
 }
 
+#ifndef RA2_MODERN_BUILD
 DynamicVectorClass<Cell> __fastcall Build_Start_Waypoint_List_Out_Of_Line(char arg);
+#endif
 
 static inline bool Is_Base_Unit(UnitTypeClass const * type)
 {
@@ -2356,7 +2527,11 @@ void Create_Units(bool official)
 	int average_cost = total_cost / total_objs;
 	int max_value = unit_count * average_cost;
 
+#ifdef RA2_MODERN_BUILD
+	DynamicVectorClass<Cell> waypts = Build_Start_Waypoint_List();
+#else
 	DynamicVectorClass<Cell> waypts = Build_Start_Waypoint_List_Out_Of_Line(official);
+#endif
 	bool taken[16];
 	for (int index = 0; index < ARRAY_SIZE(taken); index++) {
 		taken[index] = false;

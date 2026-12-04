@@ -25,7 +25,11 @@ void Load_Title_Screen(char const * name, Surface * surface, PaletteClass * pale
 void Build_Info(void);
 void Build_Date_String(char * buffer, int buflen);
 char *Build_Number_String(char * buffer, int buflen);
+#ifdef RA2_MODERN_BUILD
+int Channel_Version(void);
+#else
 unsigned int Build_Number(void);
+#endif
 char *Build_By_String(char * buffer, int buflen);
 char *Build_By_Initials(char * buffer, int buflen);
 char *Build_Version_String(char * buffer, int buflen);

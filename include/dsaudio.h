@@ -259,4 +259,6 @@ inline bool Audio_Available(void)
 	return(Audio.SoundObject != NULL && !Audio.AudioDone);
 }
 
+#ifndef RA2_MODERN_BUILD
 int Convert_HMI_To_Direct_Sound_Volume(int volume);
+#endif

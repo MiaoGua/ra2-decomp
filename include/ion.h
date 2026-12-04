@@ -5,6 +5,10 @@
 #pragma once
 
 #include "coord.h"
+#ifdef RA2_MODERN_BUILD
+#include "lightstorm.h"
+void __fastcall RecalcLighting(int red, int green, int blue, bool tint);
+#endif
 
 #include "theme.hh"
 

@@ -32,9 +32,13 @@ StaticBufferClass::~StaticBufferClass(void)
 
 
 
+#ifdef RA2_MODERN_BUILD
+#include "stimer.h"
+#else
 struct SystemTimer {
 	static unsigned long GetTime(void);
 };
+#endif
 
 static char CompressionBuffer[256];
 

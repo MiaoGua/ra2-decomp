@@ -5,6 +5,12 @@
 
 #define INCLUDE_COM
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "side.h"
+#include "_rand.h"
+#include "map.h"
+#include "fastmath.h"
+#endif
 #include "rect.h"
 #include "velocity.h"
 #include "geometry.h"
@@ -91,7 +97,11 @@
 extern DynamicVectorClass<FootClass *> Feet;
 #define Foots Feet
 extern DynamicVectorClass<FactoryClass *> Factories;
+#ifdef RA2_MODERN_BUILD
+namespace Unsorted { extern Cell CellSpreadTable[]; }
+#else
 namespace Unsorted { extern int CurrentFrame; extern Cell CellSpreadTable[]; extern bool ArmageddonMode; }
+#endif
 extern HouseClass * ObserverHouse;
 ThreatType __fastcall Threat_From_Quarry(QuarryType quarry);
 
@@ -176,7 +186,9 @@ HouseClass::HouseClass(NoInitClass const & x) :
 }
 
 extern char Global_EmptyString[];
+#ifndef RA2_MODERN_BUILD
 extern Cell House_CellNone;
+#endif
 
 // FUNCTION: GAMEMD 0x004F54A0
 HouseClass::HouseClass(HouseTypeClass const * type) :
@@ -327,8 +339,13 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	UnitsLost(0),
 	BuildingsLost(0),
 	WhoLastHurtMe(HOUSE_NONE),
+#ifdef RA2_MODERN_BUILD
+	BaseSpawnCell(CELL_NONE),
+	BaseCenter(CELL_NONE),
+#else
 	BaseSpawnCell(House_CellNone),
 	BaseCenter(House_CellNone),
+#endif
 	Radius(0),
 	LATime(0),
 	LAEnemy(HOUSE_NONE),
@@ -840,11 +857,19 @@ HouseClass::~HouseClass(void)
 
 	PowerEvents = NULL;
 
+#ifdef RA2_MODERN_BUILD
+	AbstractTypePtrTracker.Delete(this);
+	FactoryPtrTracker.Delete(this);
+	WaypointPathPtrTracker.Delete(this);
+	TagPtrTracker.Delete(this);
+	ObjectPtrTracker.Delete(this);
+#else
 	PointerExpiredNotification::NotifyInvalidType.Delete(this);
 	PointerExpiredNotification::NotifyInvalidFactory.Delete(this);
 	PointerExpiredNotification::NotifyInvalidWaypoint.Delete(this);
 	PointerExpiredNotification::NotifyInvalidTag.Delete(this);
 	PointerExpiredNotification::NotifyInvalidObject.Delete(this);
+#endif
 
 	if (UnusedHouse == this) {
 		UnusedHouse = NULL;
@@ -1129,7 +1154,9 @@ FactoryClass * HouseClass::Factory_Producing_This(ObjectTypeClass const * object
 	return(fptr);
 }
 
+#ifndef RA2_MODERN_BUILD
 extern bool IsSpeechPlayingOrQueued(void);
+#endif
 extern int House_LowPowerWarningIssued;
 
 // FUNCTION: GAMEMD 0x004F8440
@@ -1205,8 +1232,13 @@ void HouseClass::AI()
 	Drain = MAX(Drain, 0);
 	if (PlayerPtr->HeapID == HeapID && (Session.Type == 3 || Session.Type == 4) && Session.MPGameMode &&
 	    !Session.MPGameMode->IsCooperative()) {
+#ifdef RA2_MODERN_BUILD
+		static int random_side = Randomizer::Global(0, 1);
+		if (Randomizer::Global(0, 2) == 0) {
+#else
 		static int random_side = NonCriticalRandomNumber(0, 1);
 		if (NonCriticalRandomNumber(0, 2) == 0) {
+#endif
 			CellClass *const &cell =
 			    random_side ? Map.Array[(Map.PlayRect.Width + 11) * 512 + 13]
 				            : Map.Array[(Map.PlayRect.Width + Map.PlayRect.Height - 15) * 512 + Map.PlayRect.Height + 13];
@@ -2234,7 +2266,11 @@ bool HouseClass::Place_Object(RTTIType type, int id, bool naval, Cell const & ce
 								tech->Revealed(this);
 							}
 							VocClass::PlayGlobal(Rule->BuildingSlam, 1.0f, 0x2000);
+#ifdef RA2_MODERN_BUILD
+							if (!Debug_Map) {
+#else
 							if (!Unsorted::ArmageddonMode) {
+#endif
 								Map.Set_Foundation_Copy(0);
 								Map.CurrentBuildingCopy = 0;
 								Map.CurrentBuildingTypeCopy = 0;
@@ -2249,7 +2285,11 @@ bool HouseClass::Place_Object(RTTIType type, int id, bool naval, Cell const & ce
 						if (this == PlayerPtr) {
 							VoxClass::Play("EVA_CannotDeployHere", -1, -1);
 						}
+#ifdef RA2_MODERN_BUILD
+						if (!Debug_Map && this == PlayerPtr) {
+#else
 						if (!Unsorted::ArmageddonMode && this == PlayerPtr) {
+#endif
 							Map.PendingObjectPtr = Map.CurrentBuildingCopy;
 							Map.PendingObject = Map.CurrentBuildingTypeCopy;
 							Map.PendingHouse = Map.CurrentBuildingOwnerArrayIndexCopy;
@@ -4139,7 +4179,9 @@ void HouseClass::Write_All(CCINIClass & ini)
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 SideType SideClass_From_Name(char const * name);
+#endif
 
 
 // FUNCTION: GAMEMD 0x00501210
@@ -4229,7 +4271,11 @@ bool HouseClass::Is_Allowed_To_Ally(HouseClass * house) const
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (house->Class->Side == SideClass::From_Name("Civilian") && Session.Type != GAME_NORMAL) {
+#else
 	if (house->Class->Side == SideClass_From_Name("Civilian") && Session.Type != GAME_NORMAL) {
+#endif
 		return(false);
 	}
 
@@ -7067,7 +7113,11 @@ void HouseClass::Fire_Defensive_Superweapon(SuperClass * super)
 	Cell target = CELL_NONE;
 	if (PreferredDefensiveCell2 != CELL_NONE) {
 		target = PreferredDefensiveCell2;
+#ifdef RA2_MODERN_BUILD
+	} else if (PreferredDefensiveCell != CELL_NONE && PreferredDefensiveCellStartTime + Rule->AISuperDefenseFrames > Frame) {
+#else
 	} else if (PreferredDefensiveCell != CELL_NONE && PreferredDefensiveCellStartTime + Rule->AISuperDefenseFrames > Unsorted::CurrentFrame) {
+#endif
 		target = PreferredDefensiveCell;
 	} else {
 		return;
@@ -7077,7 +7127,9 @@ void HouseClass::Fire_Defensive_Superweapon(SuperClass * super)
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 extern int Map_CellSpreadRadiusCounts[];
+#endif
 
 // FUNCTION: GAMEMD 0x00509F60
 void HouseClass::Fire_GenMutator(SuperClass * super)
@@ -7095,7 +7147,11 @@ void HouseClass::Fire_GenMutator(SuperClass * super)
 					bridge = true;
 				}
 				CellClass * cellptr = Infantry[i]->Get_Cell_Ptr();
+#ifdef RA2_MODERN_BUILD
+				for (int j = 0; j <= MapClass::RadiusCount[1]; j++) {
+#else
 				for (int j = 0; j <= Map_CellSpreadRadiusCounts[1]; j++) {
+#endif
 					Cell cell = cellptr->CellID + Unsorted::CellSpreadTable[j];
 					CellClass * cc = &Map[cell];
 					ObjectClass * object = cc->Cell_Infantry(bridge);
@@ -7148,7 +7204,11 @@ void HouseClass::Fire_PsyDom(SuperClass * super)
 			int count = 0;
 			if (!foot->IsInLimbo) {
 				CellClass * cellptr = foot->Get_Cell_Ptr();
+#ifdef RA2_MODERN_BUILD
+				for (int j = 0; j <= MapClass::RadiusCount[3]; j++) {
+#else
 				for (int j = 0; j <= Map_CellSpreadRadiusCounts[3]; j++) {
+#endif
 					Cell cell = Unsorted::CellSpreadTable[j] + cellptr->CellID;
 					CellClass * cc = &Map[cell];
 					if (cc->Cell_Occupier() == NULL) {
@@ -7206,7 +7266,11 @@ void HouseClass::AI_Strike_Best_Building(SuperClass * super)
 // FUNCTION: GAMEMD 0x0050A490
 void HouseClass::Invalidate_Base_Node_Position(BuildingClass * building)
 {
+#ifdef RA2_MODERN_BUILD
+	if (!Debug_Map) {
+#else
 	if (!Unsorted::ArmageddonMode) {
+#endif
 		Cell cell = building->PositionCoord.As_Cell();
 		for (int i = 0; i < Base.Nodes.Count(); i++) {
 			if (Base.Nodes[i].Type == building->Class->HeapID && Base.Nodes[i].CellID == cell) {
@@ -7683,13 +7747,19 @@ void HouseClass::Update_Remap_Color(void)
 	RemapColorRGB = DSurface::Deconstruct_Hicolor_Pixel(scheme->Converter->Convert_Pixel(scheme->Bright));
 }
 
+#ifndef RA2_MODERN_BUILD
 extern double __cdecl Fast_Math_Sqrt(double);
+#endif
 extern float House_DefaultTypeMultiplier;
 
 // FUNCTION: GAMEMD 0x0050B920
 void __fastcall Normalize_Color(double * r, double * g, double * b)
 {
+#ifdef RA2_MODERN_BUILD
+	double len = fastmath::sqrt(*r * *r + *b * *b + *g * *g);
+#else
 	double len = Fast_Math_Sqrt(*r * *r + *b * *b + *g * *g);
+#endif
 	if (len == 0.0) {
 		*b = 255.0;
 		*g = 255.0;
@@ -8032,7 +8102,11 @@ bool HouseClass::Can_Rebuild_Base_Node(BaseNodeClass * node)
 	if (btype->Power > 0) {
 		return true;
 	} else {
+#ifdef RA2_MODERN_BUILD
+		bool r = LATime + Rule->AIRestrictReplaceTime <= Frame;
+#else
 		bool r = LATime + Rule->AIRestrictReplaceTime <= Unsorted::CurrentFrame;
+#endif
 		return r;
 	}
 }
@@ -8364,7 +8438,11 @@ void HouseClass::Clear_Preferred_Target_Cell(void)
 void HouseClass::Set_Preferred_Defensive_Cell(Cell cell)
 {
 	PreferredDefensiveCell = cell;
+#ifdef RA2_MODERN_BUILD
+	PreferredDefensiveCellStartTime = Frame;
+#else
 	PreferredDefensiveCellStartTime = Unsorted::CurrentFrame;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0050DA40

@@ -100,6 +100,11 @@
 #include "special.hh"
 #include <ctime>
 
+#ifdef RA2_MODERN_BUILD
+#include "mission.h"
+#include "vox.h"
+
+#endif
 // SYNTHETIC: GAMEMD 0x00646A80 SYMBOL
 // _$E2
 // SYNTHETIC: GAMEMD 0x00646AB0 SYMBOL
@@ -133,10 +138,14 @@ unsigned int Queue_LatestFramesCRCWindow[256];
 void Add_CRC(unsigned int *crc, unsigned int val);
 HWND WS_Top_Window(void);
 extern int WestwoodOnline_Tournament;
+#ifndef RA2_MODERN_BUILD
 int __fastcall IPXManagerClass_Global_Num_Send(IPXManagerClass *ipx);
+#endif
 int __fastcall Extract_Compressed_Events(void * buf, int bufsize);
 static int Extract_Uncompressed_Events(void * buf, int bufsize);
+#ifndef RA2_MODERN_BUILD
 char const * __fastcall MissionClass_Mission_Name(int mission);
+#endif
 int Queue_DisconnectDialogResult;
 bool Queue_PlayerReconnectMouseCapture;
 bool Queue_SavedTacticalActive;
@@ -146,6 +155,7 @@ long Queue_SyncWaitTicks;
 extern wchar_t MP_EmptyWideString[];
 extern wchar_t const Queue_WideSpace[];
 extern RGBClass Global_BuiltInRedColor;
+#ifndef RA2_MODERN_BUILD
 
 struct QueueRecord {
 	char Data[0x2ec];
@@ -184,6 +194,7 @@ QueueRecord::~QueueRecord(void)
 		delete Buffer;
 	}
 }
+#endif
 
 struct FrameSyncStruct {
 	int frame;
@@ -211,14 +222,20 @@ FrameSyncStruct::FrameSyncStruct(void)
 // _$E209
 FrameSyncStruct SyncBarFrameSync[7];
 
+#ifndef RA2_MODERN_BUILD
 void __fastcall IPXManagerClass_Global_Channel_Set_FieldC8(IPXManagerClass *ipx);
 void __fastcall IPXManagerClass_Global_Channel_Clear_FieldC8(IPXManagerClass *ipx);
+#endif
 
 // FUNCTION: GAMEMD 0x00646D50
 void Queue_Ipx_Set(void)
 {
 	if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+		Ipx.Global_Channel_Set_FieldC8();
+#else
 		IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
+#endif
 	}
 }
 
@@ -226,7 +243,11 @@ void Queue_Ipx_Set(void)
 void Queue_Ipx_Clear(void)
 {
 	if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+		Ipx.Global_Channel_Clear_FieldC8();
+#else
 		IPXManagerClass_Global_Channel_Clear_FieldC8(&Ipx);
+#endif
 	}
 }
 
@@ -250,7 +271,9 @@ void __fastcall Stamp_Their_Timing(int index)
 // _$E222
 // SYNTHETIC: GAMEMD 0x00646E60 SYMBOL
 // _$E220
+#ifndef RA2_MODERN_BUILD
 QueueRecord QueueRecords[256];
+#endif
 
 
 extern QueueClass<EventClass, 128> OutList;
@@ -327,7 +350,9 @@ void __fastcall Clean_DoList(ConnManClass *net);
 
 void __fastcall Queue_Record(void);
 static void __fastcall Queue_AI_Multiplayer(void);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Compute_Game_CRC_Out_Of_Line(void);
+#endif
 void __fastcall Print_CRCs(EventClass *ev);
 void __fastcall Write_Sync_File(int index, EventClass *ev);
 void __fastcall Emergency_Exit(void);
@@ -622,7 +647,11 @@ static void __fastcall Queue_AI_Multiplayer(void)
 		net = &NullModem;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	Compute_Game_CRC();
+#else
 	Compute_Game_CRC_Out_Of_Line();
+#endif
 	Queue_LatestFramesCRCWindow[Frame & 255] = Queue_GameCRCResult;
 
 	if (Frame == 0 || Session.LoadGame) {
@@ -1109,7 +1138,9 @@ void __fastcall Send_FrameSync(ConnManClass *net, int cmd_count)
 }
 
 void Destroy_Null_Connection(int id, int error);
+#ifndef RA2_MODERN_BUILD
 void __fastcall PlayTaunt(unsigned char code);
+#endif
 
 // FUNCTION: GAMEMD 0x0064A630
 RetcodeType __fastcall Process_Serial_Packet(char *multi_packet_buf, int first_time)
@@ -1299,7 +1330,9 @@ void Reset_Ping_Counters(void)
 	Queue_PingTimeoutLimitExceeded = 0;
 }
 
+#ifndef RA2_MODERN_BUILD
 extern bool Queue_GameStatisticsPacketSent;
+#endif
 extern bool ConnectionLost;
 void __fastcall Send_Statistics_Packet(bool arg);
 void __fastcall Destroy_Connection(int id, int error);
@@ -1327,7 +1360,11 @@ BOOL CALLBACK Reconnect_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LP
 			return(TRUE);
 
 		case WM_PAINT:
+#ifdef RA2_MODERN_BUILD
+			OwnerDraw::Paint(window);
+#else
 			OwnerDraw::Draw_Dialog_Back(window);
+#endif
 			Draw_Sync_Bars(window);
 			ValidateRect(window, NULL);
 			break;
@@ -1475,7 +1512,11 @@ void __fastcall Kick_Player_Now(ConnManClass *net, int kickee, FrameSyncStruct *
 
 	Houses[id]->LostConnection = true;
 
+#ifdef RA2_MODERN_BUILD
+	if (CountAliveTeams(Houses[id]) == 1 && Session.Type == GAME_INTERNET && !GameStatisticsPacketSent) {
+#else
 	if (CountAliveTeams(Houses[id]) == 1 && Session.Type == GAME_INTERNET && !Queue_GameStatisticsPacketSent) {
+#endif
 		Register_Game_End_Time();
 		ConnectionLost = true;
 		if (!spamkick) {
@@ -1682,12 +1723,20 @@ int __fastcall Execute_DoList(int max_houses, HousesType base_house, ConnManClas
 
 						if (CountAliveTeams(quithptr) == 1 &&
 							Session.Type == GAME_INTERNET &&
+#ifdef RA2_MODERN_BUILD
+							!GameStatisticsPacketSent) {
+#else
 							!Queue_GameStatisticsPacketSent) {
+#endif
 							Session.SawGameCompletion = true;
 							Register_Game_End_Time();
 							Send_Statistics_Packet(false);
 						}
+#ifdef RA2_MODERN_BUILD
+						if (Session.Type == GAME_INTERNET && !GameStatisticsPacketSent && PlayerPtr != NULL && PlayerPtr == quithptr) {
+#else
 						if (Session.Type == GAME_INTERNET && !Queue_GameStatisticsPacketSent && PlayerPtr != NULL && PlayerPtr == quithptr) {
+#endif
 							DebugString("Sending game results because I quit, but didn't see completion");
 							Send_Statistics_Packet(false);
 						}
@@ -2781,7 +2830,11 @@ static void Queue_Playback(void)
 	mx = Get_Mouse_X();
 	my = Get_Mouse_Y();
 
+#ifdef RA2_MODERN_BUILD
+	Compute_Game_CRC();
+#else
 	Compute_Game_CRC_Out_Of_Line();
+#endif
 	Queue_LatestFramesCRCWindow[Frame & 0xff] = Queue_GameCRCResult;
 
 	if (Frame >= Session.TrapPrintCRC) {
@@ -2904,12 +2957,23 @@ struct SyncFrameLog {
 	SyncLayerRecord *LayerObjects[5];
 	int LogicCount;
 	SyncLayerRecord *LogicObjects;
+#ifdef RA2_MODERN_BUILD
+	char *Buffer = nullptr;
+	unsigned int BufferSize = 0x20000;
+
+	~SyncFrameLog() { delete[] Buffer; }
+#else
 	void *Buffer;
 	unsigned int BufferSize;
+#endif
 };
 #pragma pack(pop)
 
+#ifdef RA2_MODERN_BUILD
+static SyncFrameLog QueueRecords[256];
+#else
 extern SyncFrameLog Queue_SyncFrameLogs[256];
+#endif
 
 // The saved random value follows a byte-sized initialization guard.
 #pragma bss_seg(".bss$QueueSync")
@@ -2924,7 +2988,11 @@ void __fastcall Fill_Sync_State(int index)
 		return;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	SyncFrameLog *state = &QueueRecords[index];
+#else
 	SyncFrameLog *state = &Queue_SyncFrameLogs[index];
+#endif
 	state->CRC = Queue_GameCRCResult;
 	state->Random = Scen->RandomNumber();
 	state->Frame = ::Frame;
@@ -3215,7 +3283,11 @@ void __fastcall Fill_Sync_State(int index)
 // FUNCTION: GAMEMD 0x006516F0
 void __fastcall Write_Sync_File(int slot, EventClass *ev)
 {
+#ifdef RA2_MODERN_BUILD
+	SyncFrameLog *log = &QueueRecords[slot];
+#else
 	SyncFrameLog *log = &Queue_SyncFrameLogs[slot];
+#endif
 	FILE *fp;
 	int i, j;
 	int house;
@@ -3526,8 +3598,13 @@ void Send_Port_Unreachable(void)
 {
 	DebugString("Sending NET_PORT_UNREACHABLE packets\n");
 	if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+		Ipx.Global_Channel_Clear_FieldC8();
+		int pending = Ipx.Global_Num_Send();
+#else
 		IPXManagerClass_Global_Channel_Clear_FieldC8(&Ipx);
 		int pending = IPXManagerClass_Global_Num_Send(&Ipx);
+#endif
 		for (int i = 0; i < OwnerTalk.ConnectionList.Count(); i++) {
 			GlobalPacketType packet;
 			memset(&packet, 0, 0x2f);
@@ -3541,14 +3618,22 @@ void Send_Port_Unreachable(void)
 			}
 		}
 		CDTimerClass<SystemTimerClass> timer(300);
+#ifdef RA2_MODERN_BUILD
+		while (Ipx.Global_Num_Send() > pending) {
+#else
 		while (IPXManagerClass_Global_Num_Send(&Ipx) > pending) {
+#endif
 			if (!timer()) {
 				break;
 			}
 			Call_Back();
 		}
 		if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+			Ipx.Global_Channel_Set_FieldC8();
+#else
 			IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
+#endif
 		}
 	}
 }
@@ -3788,7 +3873,11 @@ int __fastcall Add_Compressed_Events(void * buf, int bufsize, int frame_delay, i
 					 prevevent.Data.MegaMission.Destination)) {
 					if (Debug_Print_Events) {
 						DebugString("      adding Whom:%x Mission:%s Target:%x Dest:%x\n",
+#ifdef RA2_MODERN_BUILD
+									OutList.First().Data.MegaMission.Whom.Encode(), MissionClass::Mission_Name(static_cast<MissionType>(mission)),
+#else
 									OutList.First().Data.MegaMission.Whom.Encode(), MissionClass_Mission_Name(mission),
+#endif
 									OutList.First().Data.MegaMission.Target.Encode(),
 									OutList.First().Data.MegaMission.Destination.Encode());
 					}
@@ -4327,7 +4416,11 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 			retry_timer = resend_delta;
 			Send_FrameSync(net, my_sent);
 			if (Session.Type == GAME_INTERNET && Session.ViaPacketRouter) {
+#ifdef RA2_MODERN_BUILD
+				Ipx.Global_Channel_Clear_FieldC8();
+#else
 				IPXManagerClass_Global_Channel_Clear_FieldC8(&Ipx);
+#endif
 				DebugString("Time to send IM_STILL_HERE packets\n");
 				StillHerePacketBuffer packet;
 				packet.StillHere.Command = NET_IM_STILL_HERE;
@@ -4353,7 +4446,11 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 				if (Session.Type == GAME_MODEM || Session.Type == GAME_NULL_MODEM || Session.ViaPacketRouter) {
 					DebugString("Resending progress message\n");
 					if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+						Ipx.Global_Channel_Clear_FieldC8();
+#else
 						IPXManagerClass_Global_Channel_Clear_FieldC8(&Ipx);
+#endif
 					}
 					Session.Update_Progress(Scen->IsRandom ? 200 : 100);
 					progress_timer = 180;
@@ -4364,7 +4461,11 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 
 		if (dialog_timer.Value() == 0) {
 			if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+				Ipx.Global_Channel_Clear_FieldC8();
+#else
 				IPXManagerClass_Global_Channel_Clear_FieldC8(&Ipx);
+#endif
 			}
 			int fresh = reconnect_dlg == 0;
 			int reconn = first_time == 0;
@@ -4379,7 +4480,11 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 					Close_Reconnect_Dialog();
 				}
 				if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+					Ipx.Global_Channel_Set_FieldC8();
+#else
 					IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
+#endif
 				}
 				if (!Queue_PingTimeoutLimitExceeded) {
 					Send_Port_Unreachable();
@@ -4398,7 +4503,11 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 				}
 				Send_Port_Unreachable();
 				if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+					Ipx.Global_Channel_Set_FieldC8();
+#else
 					IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
+#endif
 				}
 				return RC_NOT_RESPONDING;
 			}
@@ -4413,7 +4522,11 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 					Close_Reconnect_Dialog();
 				}
 				if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+					Ipx.Global_Channel_Set_FieldC8();
+#else
 					IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
+#endif
 				}
 				return RC_NOT_RESPONDING;
 			}
@@ -4447,7 +4560,11 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 							Close_Reconnect_Dialog();
 						}
 						if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+							Ipx.Global_Channel_Set_FieldC8();
+#else
 							IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
+#endif
 						}
 						Send_Port_Unreachable();
 						return RC_NOT_RESPONDING;
@@ -4464,7 +4581,11 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 					Close_Reconnect_Dialog();
 				}
 				if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+					Ipx.Global_Channel_Set_FieldC8();
+#else
 					IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
+#endif
 				}
 				return RC_SCENARIO_MISMATCH;
 			} else if (rc == RC_DOLIST_FULL) {
@@ -4472,7 +4593,11 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 					Close_Reconnect_Dialog();
 				}
 				if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+					Ipx.Global_Channel_Set_FieldC8();
+#else
 					IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
+#endif
 				}
 				Send_Port_Unreachable();
 				return RC_DOLIST_FULL;
@@ -4536,7 +4661,11 @@ RetcodeType __fastcall Wait_For_Players(int first_time, ConnManClass *net, int r
 		surface->Fill_Rect(rect, 0);
 	}
 	if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+		Ipx.Global_Channel_Set_FieldC8();
+#else
 		IPXManagerClass_Global_Channel_Set_FieldC8(&Ipx);
+#endif
 	}
 	return RC_NORMAL;
 }

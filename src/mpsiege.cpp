@@ -49,7 +49,9 @@
 // _$E41
 
 void __cdecl DebugString(char const * format, ...);
+#ifndef RA2_MODERN_BUILD
 DynamicVectorClass<Cell> __fastcall Build_Start_Waypoint_List_Out_Of_Line(char arg);
+#endif
 int __fastcall Scan_Place_Object(ObjectClass * object, Cell const & cell, int flag);
 
 // FUNCTION: GAMEMD 0x005CA630
@@ -137,7 +139,11 @@ bool MultiplayerSiege::UnfixAlliances(void)
 // FUNCTION: GAMEMD 0x005CA800
 bool MultiplayerSiege::StartingPositionsToHouseBaseCells2(bool arg)
 {
+#ifdef RA2_MODERN_BUILD
+	DynamicVectorClass<Cell> cells = Build_Start_Waypoint_List();
+#else
 	DynamicVectorClass<Cell> cells = Build_Start_Waypoint_List_Out_Of_Line(arg);
+#endif
 	unsigned char used[16];
 	memset(used, 0, sizeof(used));
 	int defender = 0;

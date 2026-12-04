@@ -4,7 +4,27 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "txtlabel.h"
+#include "techtype.h"
+#include "linetrail.h"
+#include "msanim.h"
+#include "temporal.h"
+#include "spawnmgr.h"
+#include "radsite.h"
+#include "parasite.h"
+#include "disklaser.h"
+#include "cdfile.h"
+#include "capmgr.h"
+#include "bomb.h"
+#include "airstrike.h"
+#include "diskswap.h"
+#include "beacon.h"
+#endif
 #include "init.h"
+#ifdef RA2_MODERN_BUILD
+#include "filesystem.h"
+#endif
 #include "_bench.h"
 #include "_command.h"
 #include "_convert.h"
@@ -196,19 +216,29 @@ void __fastcall InitMainMenuTitleControl(HWND dialog)
 void __cdecl DebugString(char const * format, ...);
 extern unsigned char Init_SpecialStorageByte;
 void __fastcall Darken_Surface(Surface * surface, bool flag);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Read_Battle_INI_Call(CCINIClass * ini);
+#endif
 void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool stretch, bool clrscrn_before, bool fullscreen);
 #include "audtimer.h"
 namespace Game {
+#ifndef RA2_MODERN_BUILD
 	bool __cdecl CallBack(void);
+#endif
 	extern int Seed;
 	extern unsigned char RecordingFlag;
+#ifndef RA2_MODERN_BUILD
 	extern HWND hWnd;
 	extern HINSTANCE hInstance;
+#endif
 	extern int ObserverMode;
 }
 
+#ifdef RA2_MODERN_BUILD
+void PlayInstallIntroMovie(void);
+#else
 bool PlayInstallIntroMovie(void);
+#endif
 void Init_Random(void);
 
 #include "debugpage.h"
@@ -219,8 +249,12 @@ void Init_Random(void);
 DebugPage * __fastcall GetDebugPage(int page);
 void __fastcall Init_Owner_Draw(void);
 void __fastcall Load_All_Art(void);
+#ifdef RA2_MODERN_BUILD
+int __fastcall Audio_Init(int enable);
+#else
 void __fastcall Audio_Init(int value);
 void * __fastcall FileSystem_LoadWholeFileEx(char const * filename, bool & allocated);
+#endif
 void __fastcall LoadVocDefinitions(INIClass & ini);
 void __fastcall LoadVoxDialogList(INIClass & ini);
 void __fastcall Speech_Free_All(void);
@@ -230,17 +264,27 @@ extern RGBStruct VoxelRGBColors[256];
 void * Init_GraphicsTextPalette;
 void * Init_GraphicsTextShapeBuffer;
 ConvertClass * Init_GraphicsTextConvert;
+#ifndef RA2_MODERN_BUILD
 extern SHPStruct * Init_TemporaryMouseShape;
 extern bool Init_TemporaryMouseShapeAllocated;
+#endif
 
 static bool Bootstrap(void);
 static void Init_Mouse(void)
 {
+#ifdef RA2_MODERN_BUILD
+	Init_TemporaryMouseShape = static_cast<char *>(FileSystem::LoadWholeFileEx("MOUSE.SHA", Init_TemporaryMouseShapeAllocated));
+#else
 	Init_TemporaryMouseShape = (SHPStruct *)FileSystem_LoadWholeFileEx("MOUSE.SHA", Init_TemporaryMouseShapeAllocated);
+#endif
 	if (Init_TemporaryMouseShape != NULL) {
 		MouseCursor->Hide_Mouse();
 		Point2D point = Point2D(0, 0);
+#ifdef RA2_MODERN_BUILD
+		MouseCursor->Set_Cursor(point, reinterpret_cast<ShapeSet const *>(Init_TemporaryMouseShape), 0);
+#else
 		MouseCursor->Set_Cursor(point, (ShapeSet const *)Init_TemporaryMouseShape, 0);
+#endif
 	}
 	Map.Set_Default_Mouse(MOUSE_NORMAL, false);
 	Call_Back();
@@ -248,7 +292,9 @@ static void Init_Mouse(void)
 static bool Init_CDROM_Access(void);
 
 
+#ifndef RA2_MODERN_BUILD
 void __cdecl DebugStringNoPrefix_Call(const char * text);
+#endif
 bool Init_Secondary_Mixfiles(void);
 void DrawStartupLoadingScreen(void);
 void Init_Campaigns(void);
@@ -273,10 +319,18 @@ int Init_Game(void)
 	}
 	DebugString("Bootstrap.....");
 	if (!Bootstrap()) {
+#ifdef RA2_MODERN_BUILD
+		DebugStringNoPrefix(" ..Failed to bootstrap!\n");
+#else
 		DebugStringNoPrefix_Call(" ..Failed to bootstrap!\n");
+#endif
 		return -1;
 	}
+#ifdef RA2_MODERN_BUILD
+	DebugStringNoPrefix(" ...OK\n");
+#else
 	DebugStringNoPrefix_Call(" ...OK\n");
+#endif
 	DebugString("Init Mouse\n");
 	Init_Mouse();
 	DebugString("Init CDROM\n");
@@ -286,10 +340,18 @@ int Init_Game(void)
 	}
 	DebugString("Init Secondary Mixfiles.....");
 	if (!Init_Secondary_Mixfiles()) {
+#ifdef RA2_MODERN_BUILD
+		DebugStringNoPrefix(" ...Failed!!!\n");
+#else
 		DebugStringNoPrefix_Call(" ...Failed!!!\n");
+#endif
 		return -1;
 	}
+#ifdef RA2_MODERN_BUILD
+	DebugStringNoPrefix(" ...OK\n");
+#else
 	DebugStringNoPrefix_Call(" ...OK\n");
+#endif
 	Play_Movie("EA_WWLOGO", THEME_NONE, 1, 1, 1, 0);
 	DrawStartupLoadingScreen();
 	DebugString("Init Campaigns\n");
@@ -409,13 +471,21 @@ int Init_Game(void)
 
 
 // FUNCTION: GAMEMD 0x0052CB50
+#ifdef RA2_MODERN_BUILD
+void PlayInstallIntroMovie(void)
+#else
 bool PlayInstallIntroMovie(void)
+#endif
 {
 	if (Special.IsFromInstall) {
 		Play_Movie("A00_F00E", THEME_NONE, 1, 1, 1, 0);
 	}
 	Darken_Surface(NULL, true);
+#ifdef RA2_MODERN_BUILD
+	Call_Back();
+#else
 	return Game::CallBack();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0052CB80
@@ -445,7 +515,11 @@ void Init_Campaigns(void)
 				found = true;
 			}
 
+#ifdef RA2_MODERN_BUILD
+			Read_Battle_INI(*ini);
+#else
 			Read_Battle_INI_Call(ini);
+#endif
 			delete ini;
 		}
 
@@ -464,7 +538,11 @@ void Init_Campaigns(void)
 
 		if (ini != NULL) {
 			ini->Load(file, false, false);
+#ifdef RA2_MODERN_BUILD
+			Read_Battle_INI(*ini);
+#else
 			Read_Battle_INI_Call(ini);
+#endif
 			delete ini;
 		}
 	}
@@ -529,7 +607,11 @@ bool Init_Rules(void)
 	if (Rules.Count() == 1) {
 		RuleINI = Rules[0];
 	} else {
+#ifdef RA2_MODERN_BUILD
+		int rules_choice = DialogBoxParam(ProgramInstance, MAKEINTRESOURCE(147), MainWindow, (DLGPROC)Rules_Choice_Dialog_Proc, (LPARAM)&Rules);
+#else
 		int rules_choice = DialogBoxParam(Game::hInstance, MAKEINTRESOURCE(147), Game::hWnd, (DLGPROC)Rules_Choice_Dialog_Proc, (LPARAM)&Rules);
+#endif
 		if (rules_choice == -1) {
 			rules_choice = 0;
 		}
@@ -919,7 +1001,11 @@ static CampaignType Choose_Campaign(void)
 	HWND dialog = UI::BeginDialog(0x94, Campaign_Choice_Dialog_Proc, 0);
 	if (dialog != NULL) {
 		SetWindowLong(dialog, DWL_USER, (LONG)&pick);
+#ifdef RA2_MODERN_BUILD
+		Center_Window_Within_Window(dialog, MainWindow);
+#else
 		Center_Window_Within_Window(dialog, Game::hWnd);
+#endif
 		OwnerDraw::Display_Dialog(dialog);
 		while (!pick.Done && UI::Updated() != true) {
 			if (Init_PendingCampaignSound != -1 && Init_CampaignSoundDeadline < AudioGetTime()) {
@@ -1131,7 +1217,11 @@ restart:
 
 					int timeout = (TickCount + 50 * TIMER_SECOND);
 
+#ifdef RA2_MODERN_BUILD
+					while (Theme.Still_Playing() && IsSpeechPlayingOrQueued() && (timeout > TickCount)) {
+#else
 					while (Theme.Still_Playing() && Is_Speaking() && (timeout > TickCount)) {
+#endif
 						Call_Back();
 					}
 
@@ -1715,7 +1805,9 @@ BOOL CALLBACK Campaign_Choice_Dialog_Proc(HWND window, UINT message, WPARAM wpar
 }
 
 #include "firewall.h"
+#ifndef RA2_MODERN_BUILD
 extern CCINIClass INI_RA2MD;
+#endif
 
 // FUNCTION: GAMEMD 0x0052F3F0
 bool Start_Network_Session(void)
@@ -1768,9 +1860,15 @@ bool Start_Network_Session(void)
 	}
 
 	RawFileClass file("RA2MD.INI");
+#ifdef RA2_MODERN_BUILD
+	RA2MDINI.Put_Int("MultiPlayer", "PortBase", Session.PortBase, 0);
+	RA2MDINI.Put_Int("MultiPlayer", "PortPool", FirewallHelper.Port, 0);
+	RA2MDINI.Save(file, false);
+#else
 	INI_RA2MD.Put_Int("MultiPlayer", "PortBase", Session.PortBase, 0);
 	INI_RA2MD.Put_Int("MultiPlayer", "PortPool", FirewallHelper.Port, 0);
 	INI_RA2MD.Save(file, false);
+#endif
 	OwnerTalk.Reset();
 	Session.NetOpen = true;
 	return(success);
@@ -1792,7 +1890,9 @@ extern bool SinglePlayerSpeedControl;
 extern int Init_NATRouterOverride;
 extern unsigned char Init_HicolorFlagByte;
 extern unsigned char Init_WindowedModeByte;
+#ifndef RA2_MODERN_BUILD
 extern unsigned char Init_DebugQuietByte;
+#endif
 void __fastcall SetJabberMode(int value);
 void __fastcall SetStrFileMode(int value);
 void __fastcall Set_Simulated_Packet_Loss(int value);
@@ -1949,7 +2049,11 @@ bool Parse_Command_Line(int argc, char * argv[])
 				char code = *string++;
 				switch (toupper(code)) {
 					case 'Q':
+#ifdef RA2_MODERN_BUILD
+						Debug_Quiet = true;
+#else
 						Init_DebugQuietByte = true;
+#endif
 						break;
 					default:
 						_putws(StringTable::LoadString("TXT_INVALID", NULL, "D:\\ra2mdpost\\Init.CPP", 0xE94));
@@ -1962,7 +2066,9 @@ bool Parse_Command_Line(int argc, char * argv[])
 	return(true);
 }
 
+#ifndef RA2_MODERN_BUILD
 void __fastcall Fill_Surface_Rect(BSurface * image, Rect * rect, int flag);
+#endif
 
 extern RandomStraw CryptRandom;
 int __fastcall Get_Message_Recording_Mode(void);
@@ -1974,7 +2080,11 @@ void Init_Random(void)
 	DebugString("Init random number\n");
 	if (Session.LoadGame || Session.Play || Get_Message_Recording_Mode()) {
 		Scen->RandomNumber = Seed;
+#ifdef RA2_MODERN_BUILD
+		Randomizer::Global = Seed;
+#else
 		NonCriticalRandomNumber = Seed;
+#endif
 		DebugString("Seed is %08x\n", Seed);
 		return;
 	}
@@ -2009,7 +2119,11 @@ void Init_Random(void)
 
 	DebugString("Seed is %08x\n", Seed);
 	Scen->RandomNumber = Seed;
+#ifdef RA2_MODERN_BUILD
+	Randomizer::Global = Seed;
+#else
 	NonCriticalRandomNumber = Seed;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0052FEC0
@@ -2169,9 +2283,11 @@ extern MFCD * Mix_MultiMD;
 extern MFCD * DiscMoviesMix;
 extern DynamicVectorClass<MFCD *> ExpandSideMix;
 extern DynamicVectorClass<MFCD *> MoviesMixLocal;
+#ifndef RA2_MODERN_BUILD
 void SpotLightClass_One_Time(void);
 void IonBlastClass_One_Time(void);
 void __fastcall CD_Set_Required_Disk(int disk);
+#endif
 
 // FUNCTION: GAMEMD 0x00530460
 bool Init_Secondary_Mixfiles(void)
@@ -2337,11 +2453,13 @@ bool Init_Secondary_Mixfiles(void)
 	return DiscMoviesMix ? true : false;
 }
 
+#ifndef RA2_MODERN_BUILD
 struct DropPodVoxelStruct {
 	VoxelLibrary * VoxLib;
 	MotionLibrary * MotLib;
 };
 extern DropPodVoxelStruct Init_DropPodVoxel;
+#endif
 
 static bool Init_One_Time_Systems(void)
 {
@@ -2360,19 +2478,34 @@ static bool Init_One_Time_Systems(void)
 	ObjectTypeClass::One_Time();
 	AircraftTypeClass::One_Time();
 	HouseClass::One_Time();
+#ifdef RA2_MODERN_BUILD
+	SpotLightClass::One_Time();
+	IonBlastClass::One_Time();
+#else
 	SpotLightClass_One_Time();
 	IonBlastClass_One_Time();
+#endif
 
 	CCFileClass dropvxl("DPOD.VXL");
+#ifdef RA2_MODERN_BUILD
+	DropPodVoxel.VoxLib = new VoxelLibrary(dropvxl);
+	if (DropPodVoxel.VoxLib == NULL) {
+#else
 	Init_DropPodVoxel.VoxLib = new VoxelLibrary(dropvxl);
 	if (Init_DropPodVoxel.VoxLib == NULL) {
+#endif
 		DebugString("Failed to create VoxLib!\n");
 		return(false);
 	}
 
 	CCFileClass dropmot("DPOD.HVA");
+#ifdef RA2_MODERN_BUILD
+	DropPodVoxel.MotLib = new MotionLibrary(dropmot);
+	if (DropPodVoxel.MotLib == NULL) {
+#else
 	Init_DropPodVoxel.MotLib = new MotionLibrary(dropmot);
 	if (Init_DropPodVoxel.MotLib == NULL) {
+#endif
 		DebugString("Failed to create MotLib!\n");
 		return(false);
 	}
@@ -2411,7 +2544,11 @@ void DrawStartupLoadingScreen(void)
 	}
 
 	RECT client;
+#ifdef RA2_MODERN_BUILD
+	GetClientRect(MainWindow, &client);
+#else
 	GetClientRect(Game::hWnd, &client);
+#endif
 	Rect bounds(0, 0, client.right - client.left, client.bottom - client.top);
 	if (shp != NULL) {
 		Point2D pt((bounds.Width - shp->Get_Width()) / 2, (bounds.Height - shp->Get_Height()) / 2);
@@ -2622,7 +2759,11 @@ static bool Cheat_Key_Process(char chr)
 	char tmp[2];
 	tmp[0] = chr;
 	tmp[1] = 0;
+#ifdef RA2_MODERN_BUILD
+	DebugStringNoPrefix("%s", tmp);
+#else
 	DebugStringNoPrefix_Call(tmp);
+#endif
 
 	int len = strlen(Init_CheatInputBuffer);
 	if (len >= (int)sizeof(Init_CheatInputBuffer) - 1) {
@@ -2649,7 +2790,11 @@ int Main_Menu(unsigned int timeout)
 	HWND dialog;
 	int retval = 0x12;
 
+#ifdef RA2_MODERN_BUILD
+	CD::Set_Required_Disk(DISK_ANY);
+#else
 	CD_Set_Required_Disk(-1);
+#endif
 
 	dialog = UI::BeginDialog(0xE2, (DLGPROC)Main_Menu_Dialog_Proc, 0);
 	if (dialog != NULL) {
@@ -2774,7 +2919,9 @@ void __fastcall CycleSelectionByVeterancy(bool redraw);
 void CenterOnRadarEvent(void);
 BuildingClass * GetStructureTabBuilding(void);
 BuildingClass * GetDefenseTabBuilding(void);
+#ifndef RA2_MODERN_BUILD
 void __fastcall PlayTaunt(unsigned char code);
+#endif
 unsigned int __fastcall Compute_Name_CRC_W(wchar_t * name);
 int Init_LastTauntTime = -1;
 
@@ -4471,24 +4618,34 @@ bool Allocate_Surfaces(const Rect & hidden_rect, const Rect & composite_rect, co
 
 void __fastcall SHPUnloadAll(void);
 void __fastcall Delete_All_Electric_Bolts(void);
+#ifndef RA2_MODERN_BUILD
 void __fastcall LaserDrawClass_All_Clear(void);
 void __fastcall MapClass_Free_Cells(void * map);
 void __fastcall BeaconManagerClass_Reset(void * beacon);
+#endif
 int __cdecl Compare_Target_Index_Keys(const void * a, const void * b);
 extern DynamicVectorClass<AbstractClass *> ObjectsToDelete;
 #include "target.h"
 class BeaconManagerClass;
 extern BeaconManagerClass BeaconManager;
 void __fastcall Process_Deferred_Deletion(void);
+#ifndef RA2_MODERN_BUILD
 void __fastcall LineTrail_Delete_All(void);
 extern DynamicVectorClass<AbstractClass *> Init_BulletsForDeletion;
+#endif
 extern DynamicVectorClass<TagClass *> Tags;
 extern DynamicVectorClass<TriggerClass *> Triggers;
+#ifndef RA2_MODERN_BUILD
 extern DynamicVectorClass<AbstractClass *> Init_BuildingLightsForDeletion;
 extern DynamicVectorClass<AbstractClass *> Init_OverlaysForDeletion;
 extern DynamicVectorClass<AbstractClass *> Init_ParticleSystemsForDeletion;
 extern DynamicVectorClass<AbstractClass *> Init_WavesForDeletion;
+#endif
 extern DynamicVectorClass<FactoryClass *> Factories;
+#ifdef RA2_MODERN_BUILD
+extern DynamicVectorClass<AirstrikeClass *> Airstrikes;
+extern DynamicVectorClass<BombClass *> Bombs;
+#else
 extern DynamicVectorClass<AbstractClass *> Init_SidesForDeletion;
 extern DynamicVectorClass<AbstractClass *> Init_TeamsForDeletion;
 extern DynamicVectorClass<AbstractClass *> Init_AnimsForDeletion;
@@ -4505,6 +4662,7 @@ extern DynamicVectorClass<AbstractClass *> Init_FoggyObjectsForDeletion;
 extern DynamicVectorClass<AbstractClass *> Init_AlphaShapesForDeletion;
 extern DynamicVectorClass<AbstractClass *> Init_TerrainsForDeletion;
 extern DynamicVectorClass<AbstractClass *> Init_AbstractTypesForDeletion;
+#endif
 
 // FUNCTION: GAMEMD 0x00534450
 void Delete_All_Objects(void)
@@ -4517,8 +4675,13 @@ void Delete_All_Objects(void)
 		delete TargetTracker.Fetch_By_Position(0);
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (Bullets.Count()) {
+		Bullets[0]->Release();
+#else
 	while (Init_BulletsForDeletion.Count()) {
 		Init_BulletsForDeletion[0]->Release();
+#endif
 	}
 	Process_Deferred_Deletion();
 	while (Objects.Count()) {
@@ -4537,114 +4700,224 @@ void Delete_All_Objects(void)
 		delete Tubes[0];
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (BuildingLights.Count()) {
+		delete BuildingLights[0];
+#else
 	while (Init_BuildingLightsForDeletion.Count()) {
 		delete Init_BuildingLightsForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (Overlays.Count()) {
+		delete Overlays[0];
+#else
 	while (Init_OverlaysForDeletion.Count()) {
 		delete Init_OverlaysForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (ParticleSystems.Count()) {
+		delete ParticleSystems[0];
+#else
 	while (Init_ParticleSystemsForDeletion.Count()) {
 		delete Init_ParticleSystemsForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (Waves.Count()) {
+		delete Waves[0];
+#else
 	while (Init_WavesForDeletion.Count()) {
 		delete Init_WavesForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
 	while (Factories.Count()) {
 		delete Factories[0];
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (Sides.Count()) {
+		delete Sides[0];
+#else
 	while (Init_SidesForDeletion.Count()) {
 		delete Init_SidesForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (Teams.Count()) {
+		delete Teams[0];
+#else
 	while (Init_TeamsForDeletion.Count()) {
 		delete Init_TeamsForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
 	while (Houses.Count()) {
 		delete Houses[0];
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (Anims.Count()) {
+		delete Anims[0];
+#else
 	while (Init_AnimsForDeletion.Count()) {
 		delete Init_AnimsForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
 	while (Scripts.Count()) {
 		delete Scripts[0];
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (RadSites.Count()) {
+		delete RadSites[0];
+#else
 	while (Init_RadSitesForDeletion.Count()) {
 		delete Init_RadSitesForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
 	while (LightSources.Count()) {
 		delete LightSources[0];
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (EMPulseClass::EMPulses.Count()) {
+		delete EMPulseClass::EMPulses[0];
+#else
 	while (Init_EMPulsesForDeletion.Count()) {
 		delete Init_EMPulsesForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (CaptureManagerArray.Count()) {
+		delete CaptureManagerArray[0];
+#else
 	while (Init_CaptureManagerArrayForDeletion.Count()) {
 		delete Init_CaptureManagerArrayForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (DiskLasers.Count()) {
+		delete DiskLasers[0];
+#else
 	while (Init_DiskLasersForDeletion.Count()) {
 		delete Init_DiskLasersForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (Parasites.Count()) {
+		delete Parasites[0];
+#else
 	while (Init_ParasitesForDeletion.Count()) {
 		delete Init_ParasitesForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (Temporals.Count()) {
+		delete Temporals[0];
+#else
 	while (Init_TemporalsForDeletion.Count()) {
 		delete Init_TemporalsForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (Airstrikes.Count()) {
+		delete Airstrikes[0];
+#else
 	while (Init_AirstrikesForDeletion.Count()) {
 		delete Init_AirstrikesForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (SpawnManagers.Count()) {
+		delete SpawnManagers[0];
+#else
 	while (Init_SpawnManagersForDeletion.Count()) {
 		delete Init_SpawnManagersForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (Bombs.Count()) {
+		delete Bombs[0];
+#else
 	while (Init_BombsForDeletion.Count()) {
 		delete Init_BombsForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
 	while (SpotLights.Count()) {
 		delete SpotLights[0];
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (FoggedObjectClass::FoggyObjects.Count()) {
+		delete FoggedObjectClass::FoggyObjects[0];
+#else
 	while (Init_FoggyObjectsForDeletion.Count()) {
 		delete Init_FoggyObjectsForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (AlphaShapes.Count()) {
+		delete AlphaShapes[0];
+#else
 	while (Init_AlphaShapesForDeletion.Count()) {
 		delete Init_AlphaShapesForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	while (Terrains.Count()) {
+		delete Terrains[0];
+#else
 	while (Init_TerrainsForDeletion.Count()) {
 		delete Init_TerrainsForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
 	Delete_All_Electric_Bolts();
+#ifdef RA2_MODERN_BUILD
+	LineTrail::Delete_All();
+	LaserDrawClass::All_Clear();
+	while (AbstractTypes.Count()) {
+		delete AbstractTypes[0];
+#else
 	LineTrail_Delete_All();
 	LaserDrawClass_All_Clear();
 	while (Init_AbstractTypesForDeletion.Count()) {
 		delete Init_AbstractTypesForDeletion[0];
+#endif
 	}
 	Process_Deferred_Deletion();
 	delete TacticalMap;
 	TacticalMap = NULL;
+#ifdef RA2_MODERN_BUILD
+	Map.MapClass::Free_Cells();
+#else
 	MapClass_Free_Cells(&Map);
+#endif
 	Process_Deferred_Deletion();
+#ifdef RA2_MODERN_BUILD
+	BeaconManager.Reset();
+#else
 	BeaconManagerClass_Reset(&BeaconManager);
+#endif
 	ScenarioInit--;
 }
 
@@ -4653,9 +4926,13 @@ extern MFCD * Mix_TheaterData;
 extern MFCD * Mix_TheaterDat;
 extern MFCD * Mix_TheaterPaletteMD;
 extern MFCD * Mix_IsometricTheaterData;
+#ifndef RA2_MODERN_BUILD
 void const * __fastcall FileSystem_LoadFile(char const * name, bool flag);
+#endif
 void __fastcall Set_Scheme_Table_Theater(TheaterType theater);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Load_All_Palettes(void);
+#endif
 
 // FUNCTION: GAMEMD 0x005349C0
 void __fastcall Init_Theater(TheaterType theater)
@@ -4717,7 +4994,11 @@ void __fastcall Init_Theater(TheaterType theater)
 
 		wsprintf(n.fullname, "%s.PAL", Theaters[theater].Root);
 
+#ifdef RA2_MODERN_BUILD
+		unsigned char * ptr = (unsigned char *)FileSystem::LoadFile(n.fullname, false);
+#else
 		unsigned char * ptr = (unsigned char *)FileSystem_LoadFile(n.fullname, false);
+#endif
 		if (ptr != NULL) {
 			for (int color = 0; color < 256; color++) {
 				unsigned char r = (unsigned char)((*ptr++)<<2);
@@ -4734,7 +5015,11 @@ void __fastcall Init_Theater(TheaterType theater)
 		OriginalPalette = GamePalette;
 
 		wsprintf(n.fullname, "UNIT%s.PAL", Theaters[theater].Suffix);
+#ifdef RA2_MODERN_BUILD
+		PaletteClass * unitpal = (PaletteClass *)FileSystem::LoadFile(n.fullname, false);
+#else
 		PaletteClass * unitpal = (PaletteClass *)FileSystem_LoadFile(n.fullname, false);
+#endif
 
 		Call_Back();
 
@@ -4762,7 +5047,11 @@ void __fastcall Init_Theater(TheaterType theater)
 		}
 
 		Set_Scheme_Table_Theater(theater);
+#ifdef RA2_MODERN_BUILD
+		TechnoTypeClass::Load_All_Palettes();
+#else
 		Load_All_Palettes();
+#endif
 		Session.Update_Progress(25);
 	}
 }
@@ -4805,13 +5094,17 @@ extern MFCD * Mix_RetiredSideArchive;
 extern MFCD * Mix_SideCachedMD;
 extern MFCD * Mix_SideCached;
 extern MFCD * Mix_SideNonCached;
+#ifndef RA2_MODERN_BUILD
 extern int Init_CurrentCDDrive;
+#endif
 extern CCINIClass UIMDINI;
 void Set_EVA_Index(int index);
 void Reload_Sidebar_Art(void);
 void __fastcall Set_Sidebar_Highlight_Color(int side);
+#ifndef RA2_MODERN_BUILD
 void __fastcall TabClass_Init_For_House(void * map);
 int __fastcall DiskSwap_Get_Disk_ID(int drive, int arg);
+#endif
 
 // FUNCTION: GAMEMD 0x00534FA0
 bool __fastcall Prep_For_Side(int side)
@@ -4824,7 +5117,11 @@ bool __fastcall Prep_For_Side(int side)
 	}
 	int disk = side;
 	if (side == -1) {
+#ifdef RA2_MODERN_BUILD
+		int cd = DiskSwap::Get_Disk_ID(CDFileClass::Get_CD_Drive(), 0x3C);
+#else
 		int cd = DiskSwap_Get_Disk_ID(Init_CurrentCDDrive, 0x3C);
+#endif
 		if (cd != 0 && cd != 1) {
 			DebugString("     FAILED!  This was not disk one or two!!!\n");
 			return(false);
@@ -4888,7 +5185,11 @@ bool __fastcall Prep_For_Side(int side)
 	CCFileClass uimd("UIMD.INI");
 	if (UIMDINI.Load(uimd, false, false)) {
 		Rule->Read_AdvancedCommandBar(UIMDINI, Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH);
+#ifdef RA2_MODERN_BUILD
+		Map.TabClass::Init_For_House();
+#else
 		TabClass_Init_For_House(&Map);
+#endif
 		return(true);
 	}
 	DebugString("Failed to load UIMD.INI!\n");

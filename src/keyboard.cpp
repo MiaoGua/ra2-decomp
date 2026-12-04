@@ -4,6 +4,10 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "globals.h"
+#include "lightstorm.h"
+#endif
 #include "keyboard.h"
 #include "_xmouse.h"
 #include "msgloop.h"
@@ -42,7 +46,9 @@
 // SYNTHETIC: GAMEMD 0x0054EE30 SYMBOL
 // _$E66
 
+#ifndef RA2_MODERN_BUILD
 extern bool UserInputLocked;
+#endif
 struct ChronoScreenEffect { static bool Active(void); };
 void __fastcall Set_Key_State(int key, bool release);
 short __fastcall Get_Recorded_Key_State(int vk);
@@ -121,8 +127,13 @@ bool WWKeyboardClass::Put(unsigned short key)
 // FUNCTION: GAMEMD 0x0054F200
 bool WWKeyboardClass::Put_Key_Message(unsigned short vk_key, bool release)
 {
+#ifdef RA2_MODERN_BUILD
+	if (!Is_Chrono_Screen_Effect_Active()) {
+		if (!IgnoreInput || vk_key == VK_ESCAPE) {
+#else
 	if (!ChronoScreenEffect::Active()) {
 		if (!UserInputLocked || vk_key == VK_ESCAPE) {
+#endif
 			Set_Key_State(vk_key, release);
 
 			if (!Is_Mouse_Key(vk_key) && !Is_Wheel_Key(vk_key)) {
@@ -152,7 +163,11 @@ bool WWKeyboardClass::Put_Key_Message(unsigned short vk_key, bool release)
 // FUNCTION: GAMEMD 0x0054F2F0
 bool WWKeyboardClass::Put_Mouse_Message(unsigned short vk_key, int x, int y, bool release)
 {
+#ifdef RA2_MODERN_BUILD
+	if (IgnoreInput) {
+#else
 	if (UserInputLocked) {
+#endif
 		return(true);
 	}
 	if (Available_Buffer_Room() >= 3 && Is_Mouse_Key(vk_key)) {
@@ -167,7 +182,11 @@ bool WWKeyboardClass::Put_Mouse_Message(unsigned short vk_key, int x, int y, boo
 // FUNCTION: GAMEMD 0x0054F3D0
 bool WWKeyboardClass::Put_Wheel_Message(int delta)
 {
+#ifdef RA2_MODERN_BUILD
+	if (IgnoreInput) {
+#else
 	if (UserInputLocked) {
+#endif
 		return(true);
 	}
 	if (Available_Buffer_Room() >= 2) {

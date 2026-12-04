@@ -69,9 +69,11 @@ bool Answer_Modem(SerialSettingsType *settings, bool reconnect);
 static char DialString[CWAITSTRBUF_MAX + PhoneEntryClass::PHONE_MAX_NUM - 1];
 SerialSettingsType *DialSettings;
 
+#ifndef RA2_MODERN_BUILD
 namespace OwnerDraw {
 char * __fastcall WideToCharString(char * dest, wchar_t const * src, int count);
 }
+#endif
 
 static int Test_Null_Modem(void);
 
@@ -82,7 +84,11 @@ GameType Select_Serial_Dialog(void)
 	GameType retval = (GameType)-1;
 	SerialSettingsType *settings;
 
+#ifdef RA2_MODERN_BUILD
+	HWND dialog = UI::BeginDialog(IDD_SELECT_SERIAL, Select_Serial_Dialog_Proc, 0);
+#else
 	HWND dialog = OwnerDraw::Begin_Dialog(IDD_SELECT_SERIAL, Select_Serial_Dialog_Proc, 0);
+#endif
 
 	if (dialog) {
 		SetWindowLong(dialog, DWL_USER, (LONG)&rc);
@@ -128,7 +134,11 @@ GameType Select_Serial_Dialog(void)
 							if (settings->CallWaitStringIndex == CALL_WAIT_CUSTOM) {
 								strcpy(DialString, settings->CallWaitString);
 							} else {
+#ifdef RA2_MODERN_BUILD
+								::WideToCharString(DialString, Session.CallWaitStrings[settings->CallWaitStringIndex], -1);
+#else
 								OwnerDraw::WideToCharString(DialString, Session.CallWaitStrings[settings->CallWaitStringIndex], -1);
+#endif
 							}
 							strcat(DialString, Session.PhoneBook[Session.CurPhoneIdx]->Number);
 

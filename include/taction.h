@@ -274,7 +274,9 @@ class TActionClass : public AbstractClass
 		HouseClass * FindHouseByIndex(TriggerClass * trig, int index) const;
 };
 
+#ifndef RA2_MODERN_BUILD
 AttachType Attaches_To(TActionType event);
+#endif
 int __fastcall Action_Flags(int action);
 
 extern DynamicVectorClass<TActionClass *> Actions;

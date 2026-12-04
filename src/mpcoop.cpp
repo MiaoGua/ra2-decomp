@@ -4,6 +4,12 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "win.h"
+#include "wonline.h"
+#include "netshare.h"
+#include "coopcamp.h"
+#endif
 #include "geometry.h"
 #include "mpcoop.h"
 #include "ccfile.h"
@@ -63,7 +69,9 @@
 extern int MP_ObserverSlotIndex;
 extern wchar_t MP_EmptyWideString[];
 void __fastcall Fill_Side_Combos(HWND dialog);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Update_Network_Dialog_Preview_Out_Of_Line(HWND dialog);
+#endif
 void __fastcall Display_Game_Mode_Name(HWND dialog, MultiplayerGameMode * mode);
 void __fastcall Set_Skirmish_Dialog_Text(HWND dialog);
 void __fastcall PumpGameopts(bool force, bool now);
@@ -73,9 +81,13 @@ int __fastcall Get_Selected_Scenario_Row(void);
 int __fastcall Coop_House_From_Name(char const * name);
 void __cdecl DebugString(char const * format, ...);
 void __fastcall SendPublicGameopts(char const * text);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Set_Scenario_Info_From_Index_Out_Of_Line(int slot);
+#endif
 int __fastcall RandomMapWaypointCount(int value);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Next_Map(CoopCampaignClass * camp);
+#endif
 void Init_Random(void);
 
 HWND WS_Find_Dialog(int id);
@@ -92,7 +104,9 @@ int __fastcall PlayerSideComboID(int index);
 void __fastcall SetPlayerSideCombo(HWND dialog, int slot, int value);
 bool __fastcall Is_Host(void);
 
+#ifndef RA2_MODERN_BUILD
 DynamicVectorClass<Cell> __fastcall Build_Start_Waypoint_List_Out_Of_Line(char arg);
+#endif
 
 static inline char const * Scenario_Filename(MultiMission const * scenario)
 {
@@ -326,13 +340,21 @@ void MPCooperative::OnGameModeActivated(void)
 			for (i = 0; i < Session.Scenarios.Count(); i++) {
 				if (strnicmp(Scenario_Filename(Session.Scenarios[i]), (char const *)name, strlen((char const *)name)) == 0) {
 					Session.Options.ScenarioIndex = i;
+#ifdef RA2_MODERN_BUILD
+					Set_Scenario_Info_From_Index(i);
+#else
 					Set_Scenario_Info_From_Index_Out_Of_Line(i);
+#endif
 					break;
 				}
 			}
 			if (i == Session.Scenarios.Count()) {
 				Session.Options.ScenarioIndex = 0;
+#ifdef RA2_MODERN_BUILD
+				Set_Scenario_Info_From_Index(0);
+#else
 				Set_Scenario_Info_From_Index_Out_Of_Line(0);
+#endif
 			}
 		} else {
 			CampaignIndex = map;
@@ -939,7 +961,11 @@ Cell * MPCooperative::AssignStartingPositionsToHouse(Cell * result, int house, D
 // FUNCTION: GAMEMD 0x005C2EF0
 bool MPCooperative::StartingPositionsToHouseBaseCells2(bool arg)
 {
+#ifdef RA2_MODERN_BUILD
+	DynamicVectorClass<Cell> cells = Build_Start_Waypoint_List();
+#else
 	DynamicVectorClass<Cell> cells = Build_Start_Waypoint_List_Out_Of_Line(arg);
+#endif
 	unsigned char satisfied[16];
 	for (int i = 0; i < 16; i++) {
 		if (Scen->HouseIndices[i] == -1) {
@@ -1167,7 +1193,11 @@ void MPCooperative::OnGameEnd(bool playerWon)
 	if (playerWins) {
 		int scheme = GadgetClass::Get_Color_Scheme();
 		if (Current != NULL) {
+#ifdef RA2_MODERN_BUILD
+			Current->Next_Map();
+#else
 			Next_Map(Current);
+#endif
 			if (Current->Save_Campaign_Progress()) {
 				Session.Messages.Add_Message(NULL, 0, StringTable::LoadString("TXT_COOP_SAVE_SUCCESS", NULL, "D:\\ra2mdpost\\MPCoop.cpp", 0x5a8), scheme, TextPrintType(0x16), int(Rule->MessageDelay * TICKS_PER_MINUTE), false);
 			} else {
@@ -1199,7 +1229,11 @@ void MPCooperative::OnGameEnd(bool playerWon)
 			break;
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	Set_Scenario_Info_From_Index(Session.Options.ScenarioIndex);
+#else
 	Set_Scenario_Info_From_Index_Out_Of_Line(Session.Options.ScenarioIndex);
+#endif
 	Scen->IsSkipScore = true;
 	Scen->IsEndOfGame = false;
 	Scen->IsNoMapSel = true;
@@ -1410,13 +1444,21 @@ void MPCooperative::OnLobbyPlayerLeft(void)
 			}
 			Session.Options.ScenarioIndex = i;
 			Scen->Scenario = i;
+#ifdef RA2_MODERN_BUILD
+			Set_Scenario_Info_From_Index(i);
+#else
 			Set_Scenario_Info_From_Index_Out_Of_Line(i);
+#endif
 		}
 		HWND options = GameoptWindow();
 		if (options) {
 			Display_Game_Mode_Name(options, this);
 			Set_Skirmish_Dialog_Text(options);
+#ifdef RA2_MODERN_BUILD
+			Update_Network_Dialog_Preview(options);
+#else
 			Update_Network_Dialog_Preview_Out_Of_Line(options);
+#endif
 		}
 		PumpGameopts(true, true);
 	}
@@ -1593,14 +1635,18 @@ int MPCooperative::GetCampaignAccomplishmentMask(void)
 
 extern int g_GameSKU;
 extern int WestwoodOnline_GameSKU_TS;
+#ifndef RA2_MODERN_BUILD
 extern int WestwoodOnline_GameID;
+#endif
 extern int WestwoodOnline_Tournament;
 extern bool GameStatisticsPacketSent;
 extern Wstring g_NickName;
 extern char WestwoodOnline_LoginName[];
 extern int WestwoodOnline_PingTimes[];
+#ifndef RA2_MODERN_BUILD
 extern unsigned char WestwoodOnline_Clan1_Players;
 extern unsigned char WestwoodOnline_Clan2_Players;
+#endif
 #include "ownertalk.h"
 void __fastcall PregameSetup(void);
 #include "_tooltip.h"
@@ -1609,7 +1655,11 @@ void __fastcall PregameSetup(void);
 // FUNCTION: GAMEMD 0x005C46E0
 void MPCooperative::SetupRematch(void)
 {
+#ifdef RA2_MODERN_BUILD
+	Game::Network::WOLGameID = 0;
+#else
 	WestwoodOnline_GameID = 0;
+#endif
 	WestwoodOnline_GameSKU_TS = g_GameSKU;
 	WestwoodOnline_Tournament = 0;
 	GameStatisticsPacketSent = 0;
@@ -1653,7 +1703,11 @@ void MPCooperative::SetupRematch(void)
 	Session.Options.BuildOffAlly = BuildOffAlly;
 	Session.Options.CrapEngineers = CrapEngineers;
 	Session.Options.GameSpeed = GameSpeed;
+#ifdef RA2_MODERN_BUILD
+	Set_Scenario_Info_From_Index(Session.Options.ScenarioIndex);
+#else
 	Set_Scenario_Info_From_Index_Out_Of_Line(Session.Options.ScenarioIndex);
+#endif
 	Options.GameSpeed = Session.Options.GameSpeed;
 	Scen->Scenario = Session.Options.ScenarioIndex;
 	switch (Session.Options.GameSpeed) {
@@ -1738,9 +1792,17 @@ void MPCooperative::SetupRematch(void)
 	}
 	Session.MaxMaxAhead = Session.MaxAhead;
 	memset(Session.ConnectionStats, 0, sizeof(Session.ConnectionStats));
+#ifdef RA2_MODERN_BUILD
+	WestwoodOnline_Clan1_Players[0] = '\0';
+#else
 	WestwoodOnline_Clan1_Players = 0;
+#endif
 	Options.GameSpeed = Session.Options.GameSpeed;
+#ifdef RA2_MODERN_BUILD
+	WestwoodOnline_Clan2_Players[0] = '\0';
+#else
 	WestwoodOnline_Clan2_Players = 0;
+#endif
 	PregameSetup();
 	DoList.Init();
 	OutList.Init();

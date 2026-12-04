@@ -23,6 +23,11 @@
 #include "audplay.h"
 #include <string.h>
 #include <stdlib.h>
+#ifdef RA2_MODERN_BUILD
+
+#include "_rand.h"
+#include "cd.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x00720230 SYMBOL
 // _$E37
@@ -56,12 +61,16 @@
 
 extern int Audio_Device_Available(void);
 extern AudioDevice * AudioGetDevice(void);
+#ifndef RA2_MODERN_BUILD
 extern int __fastcall CD_Get_Current_Disk(int timeout);
+#endif
 extern void __cdecl DebugString(char const * format, ...);
 extern char Global_EmptyString[];
 char Theme_WaveFilenameBuffer[_MAX_FNAME + _MAX_EXT];
 extern bool Debug_Quiet;
+#ifndef RA2_MODERN_BUILD
 extern bool Init_CDOverrideSwap;
+#endif
 extern AudioAttribs * AudioScoreAttribs;
 extern AudioAttribs * AudioFadeAttribs;
 
@@ -231,7 +240,11 @@ ThemeType ThemeClass::Next_Song(ThemeType theme) const
 			ThemeType newtheme;
 			i = 0;
 			do {
+#ifdef RA2_MODERN_BUILD
+				newtheme = (ThemeType)Randomizer::Global(THEME_FIRST, Themes.Count() - 1);
+#else
 				newtheme = (ThemeType)NonCriticalRandomNumber(THEME_FIRST, Themes.Count() - 1);
+#endif
 				i++;
 			} while (i < 1000 && (newtheme == theme || !Is_Allowed(newtheme)));
 			if (i == 1000) {
@@ -283,7 +296,11 @@ int ThemeClass::Play_Song(ThemeType theme)
 		if (theme != THEME_NONE && theme != THEME_QUIET) {
 			if (theme > THEME_NONE && Volume > 0) {
 				Score = theme;
+#ifdef RA2_MODERN_BUILD
+				int cd = CD::Is_Override_Swap() ? 0 : CD::Get_Current_Disk(0);
+#else
 				int cd = Init_CDOverrideSwap ? 0 : CD_Get_Current_Disk(0);
+#endif
 				if (Stream && cd > -1) {
 					AudioStreamerPlayWAV(Stream, Theme_File_Name(theme), 1);
 					Current = theme;

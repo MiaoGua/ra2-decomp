@@ -42,7 +42,11 @@ GraphicMenuItem * GM_Create_Item_From_INI(Wstring const & name, INIClass const &
 // FUNCTION: GAMEMD 0x004F1CA0
 GraphicMenu * __fastcall _Graphic_Menu(INIClass & ini, Wstring const & name)
 {
+#ifdef RA2_MODERN_BUILD
+	if (ini.Find_Section(name.text()) == NULL) {
+#else
 	if (ini.GetSection(name.text()) == NULL) {
+#endif
 		return(NULL);
 	}
 	GraphicMenu * menu = new GraphicMenu;
@@ -68,7 +72,11 @@ GraphicMenu * __fastcall _Graphic_Menu(INIClass & ini, Wstring const & name)
 			Wstring bik = buffer + ".BIK";
 			if (CCFileClass(bik).Is_Available(false)) {
 				Rect rect(0, 0, VideoModeWidth, VideoModeHeight);
+#ifdef RA2_MODERN_BUILD
+				anim = new MSBinkAnim(bik, AlternateSurface, menu->Engine.Get_Anims(), rect, true);
+#else
 				anim = new MSBinkAnim(bik, (int)AlternateSurface, menu->Engine.Get_Anims(), rect, true);
+#endif
 			}
 		}
 		if (anim == NULL) {

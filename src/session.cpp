@@ -38,18 +38,29 @@
 #include <dos.h> // for station ID computation
 #include <math.h>
 
+#ifdef RA2_MODERN_BUILD
+#include "auddsnd.h"
+#include "ownrdraw.h"
+
+#endif
 MultiplayerGameMode * First_Game_Mode(void);
+#ifndef RA2_MODERN_BUILD
 extern CCINIClass INI_RA2MD;
+#endif
 extern signed char PlayerColorToColorSchemeLUT[9];
 extern char Global_EmptyString[];
 void __fastcall CharToWideString(wchar_t * dest, char const * source, int length);
 char * __fastcall Wide_To_Narrow(wchar_t const * text);
 void __cdecl DebugString(char const * format, ...);
 void __fastcall Lock_Scenario_Input(void);
+#ifndef RA2_MODERN_BUILD
 void __fastcall AudioLevelSet_Call(void * p, int value);
+#endif
 extern char WOL_ManglerServerHostNameCache[64][128];
 extern int WOL_AvailableManglerServicePorts[0x40];
+#ifndef RA2_MODERN_BUILD
 extern void * AudioGroupAttribs1;
+#endif
 int Session_SavedGameSpeed = -1;
 extern CCToolTip * ToolTips;
 void Init_Session_Pause_No_Op(void);
@@ -59,7 +70,9 @@ void Sound_Clear_Static(void);
 void Speech_Reset(void);
 void StopTaunt(void);
 int Scen_InputUnlockFrame;
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; }
+#endif
 
 // SYNTHETIC: GAMEMD 0x00696D00 SYMBOL
 // _$E2
@@ -631,6 +644,16 @@ void SessionClass::Write_MultiPlayer_Settings(void)
 {
 	RawFileClass file("RA2MD.INI");
 
+#ifdef RA2_MODERN_BUILD
+	RA2MDINI.Put_Int("MultiPlayer", "PhoneIndex", CurPhoneIdx);
+	RA2MDINI.Put_Bool("MultiPlayer", "WOLLimitResolution", WOLLimitResolution);
+	RA2MDINI.Put_Int("MultiPlayer", "LastNickSlot", LastNicknameSlot);
+	RA2MDINI.Put_UnicodeString("MultiPlayer", "Handle", Narrow_To_Wide(Handle));
+	RA2MDINI.Put_Int("MultiPlayer", "Color", Color);
+	RA2MDINI.Put_Int("MultiPlayer", "ColorEx", Color2);
+	RA2MDINI.Put_HousesType("MultiPlayer", "Side", (HousesType)Side);
+	RA2MDINI.Put_Int("MultiPlayer", "SideEx", Side2);
+#else
 	INI_RA2MD.Put_Int("MultiPlayer", "PhoneIndex", CurPhoneIdx);
 	INI_RA2MD.Put_Bool("MultiPlayer", "WOLLimitResolution", WOLLimitResolution);
 	INI_RA2MD.Put_Int("MultiPlayer", "LastNickSlot", LastNicknameSlot);
@@ -639,12 +662,40 @@ void SessionClass::Write_MultiPlayer_Settings(void)
 	INI_RA2MD.Put_Int("MultiPlayer", "ColorEx", Color2);
 	INI_RA2MD.Put_HousesType("MultiPlayer", "Side", (HousesType)Side);
 	INI_RA2MD.Put_Int("MultiPlayer", "SideEx", Side2);
+#endif
 	if (MPGameMode) {
+#ifdef RA2_MODERN_BUILD
+		RA2MDINI.Put_Int("MultiPlayer", "GameMode", MPGameMode->MPModeIndex);
+#else
 		INI_RA2MD.Put_Int("MultiPlayer", "GameMode", MPGameMode->MPModeIndex);
+#endif
 	} else {
+#ifdef RA2_MODERN_BUILD
+		RA2MDINI.Put_Int("MultiPlayer", "GameMode", 0);
+#else
 		INI_RA2MD.Put_Int("MultiPlayer", "GameMode", 0);
+#endif
 	}
 
+#ifdef RA2_MODERN_BUILD
+	Skirmish.Write(RA2MDINI, "Skirmish");
+	LAN.Write(RA2MDINI, "LAN");
+	WOL.Write(RA2MDINI, "WonlinePref");
+
+	RA2MDINI.Clear("SerialDefaults");
+	RA2MDINI.Put_String("SerialDefaults", "CallWaitString", SerialDefaults.CallWaitString);
+	RA2MDINI.Put_Int("SerialDefaults", "CallWaitStringIndex", SerialDefaults.CallWaitStringIndex);
+	RA2MDINI.Put_Int("SerialDefaults", "InitStringIndex", SerialDefaults.InitStringIndex);
+	RA2MDINI.Put_String("SerialDefaults", "DialMethod", DialMethodCheck[SerialDefaults.DialMethod]);
+	RA2MDINI.Put_Int("SerialDefaults", "Baud", SerialDefaults.Baud);
+	RA2MDINI.Put_Int("SerialDefaults", "IRQ", SerialDefaults.IRQ);
+	RA2MDINI.Put_Int("SerialDefaults", "Port", SerialDefaults.Port, 1);
+	RA2MDINI.Put_Int("SerialDefaults", "Compression", SerialDefaults.Compression);
+	RA2MDINI.Put_Int("SerialDefaults", "ErrorCorrection", SerialDefaults.ErrorCorrection);
+	RA2MDINI.Put_String("SerialDefaults", "ModemName", SerialDefaults.ModemName);
+
+	RA2MDINI.Clear("InitStrings");
+#else
 	Skirmish.Write(INI_RA2MD, "Skirmish");
 	LAN.Write(INI_RA2MD, "LAN");
 	WOL.Write(INI_RA2MD, "WonlinePref");
@@ -662,14 +713,23 @@ void SessionClass::Write_MultiPlayer_Settings(void)
 	INI_RA2MD.Put_String("SerialDefaults", "ModemName", SerialDefaults.ModemName);
 
 	INI_RA2MD.Clear("InitStrings");
+#endif
 
 	for (int index = 0; index < InitStrings.Count(); index++) {
 		char buf[10];
 		wsprintf(buf, "%03d", index);
+#ifdef RA2_MODERN_BUILD
+		RA2MDINI.Put_String("InitStrings", buf, InitStrings[index]);
+#else
 		INI_RA2MD.Put_String("InitStrings", buf, InitStrings[index]);
+#endif
 	}
 
+#ifdef RA2_MODERN_BUILD
+	RA2MDINI.Clear("PhoneBook");
+#else
 	INI_RA2MD.Clear("PhoneBook");
+#endif
 
 	for (int i = (PhoneBook.Count() - 1); i >= 0; i--) {
 		char buf[128];
@@ -687,10 +747,18 @@ void SessionClass::Write_MultiPlayer_Settings(void)
 			PhoneBook[i]->Settings.CallWaitStringIndex,
 			PhoneBook[i]->Settings.CallWaitString);
 		wsprintf(entrytext, "%03d", i);
+#ifdef RA2_MODERN_BUILD
+		RA2MDINI.Put_String("PhoneBook", entrytext, buf);
+#else
 		INI_RA2MD.Put_String("PhoneBook", entrytext, buf);
+#endif
 	}
 
+#ifdef RA2_MODERN_BUILD
+	RA2MDINI.Save(file, false);
+#else
 	INI_RA2MD.Save(file, false);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00699450
@@ -698,11 +766,19 @@ void SessionClass::Write_Chat_Settings(void)
 {
 	RawFileClass file("RA2MD.INI");
 
+#ifdef RA2_MODERN_BUILD
+	RA2MDINI.Put_Bool("MultiPlayer", "WOLTaunts", WOLTaunts);
+	RA2MDINI.Put_Bool("MultiPlayer", "LANTaunts", LANTaunts);
+	RA2MDINI.Put_Bool("MultiPlayer", "WOLScrollText", WOLScrollText);
+	RA2MDINI.Put_Bool("MultiPlayer", "LANScrollText", LANScrollText);
+	RA2MDINI.Save(file, false);
+#else
 	INI_RA2MD.Put_Bool("MultiPlayer", "WOLTaunts", WOLTaunts);
 	INI_RA2MD.Put_Bool("MultiPlayer", "LANTaunts", LANTaunts);
 	INI_RA2MD.Put_Bool("MultiPlayer", "WOLScrollText", WOLScrollText);
 	INI_RA2MD.Put_Bool("MultiPlayer", "LANScrollText", LANScrollText);
 	INI_RA2MD.Save(file, false);
+#endif
 }
 
 #include "mixfile.h"
@@ -1594,12 +1670,20 @@ void SessionClass::Resume(void)
 		}
 		if (!Scen->IsInputLocked) {
 			Lock_Scenario_Input();
+#ifdef RA2_MODERN_BUILD
+			Scen_InputUnlockFrame = ::Frame + 3;
+#else
 			Scen_InputUnlockFrame = Unsorted::CurrentFrame + 3;
+#endif
 		}
 		if (!MouseCursor->Is_Captured()) {
 			MouseCursor->Capture_Mouse();
 		}
+#ifdef RA2_MODERN_BUILD
+		AudioLevelSet(&AudioGroupAttribs1->VolumeLevel, 0x4000);
+#else
 		AudioLevelSet_Call(AudioGroupAttribs1, 0x4000);
+#endif
 	}
 }
 
@@ -1618,7 +1702,11 @@ void SessionClass::Pause(void)
 		Sound_Clear_Static();
 		Speech_Reset();
 		StopTaunt();
+#ifdef RA2_MODERN_BUILD
+		AudioLevelSet(&AudioGroupAttribs1->VolumeLevel, 0x4000);
+#else
 		AudioLevelSet_Call(AudioGroupAttribs1, 0x4000);
+#endif
 		if (ToolTips) {
 			ToolTips->Activate(false);
 		}
@@ -1997,9 +2085,11 @@ template class VectorClass<HouseClass *>;
 #include "firewall.h"
 #include "_rand.h"
 bool Session_PortIniSettingsLoaded;
+#ifndef RA2_MODERN_BUILD
 namespace OwnerDraw {
 char * __fastcall WideToCharString(char * dest, wchar_t const * source, int count);
 }
+#endif
 
 // FUNCTION: GAMEMD 0x006980C0
 void SessionClass::Read_MultiPlayer_Settings(void)
@@ -2025,26 +2115,63 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 	CCFileClass file("RA2MD.INI");
 
 	if (!Session_PortIniSettingsLoaded) {
+#ifdef RA2_MODERN_BUILD
+		PortBase = RA2MDINI.Get_Int("MultiPlayer", "PortBase", 0x4E2);
+		ForcePortBase = RA2MDINI.Get_Int("MultiPlayer", "ForcePortBase", 0);
+#else
 		PortBase = INI_RA2MD.Get_Int("MultiPlayer", "PortBase", 0x4E2);
 		ForcePortBase = INI_RA2MD.Get_Int("MultiPlayer", "ForcePortBase", 0);
+#endif
 		FirewallHelper.Port =
+#ifdef RA2_MODERN_BUILD
+			RA2MDINI.Get_Int("MultiPlayer", "PortPool", Randomizer::Global(0, 0x8000) + 0x1000);
+#else
 			INI_RA2MD.Get_Int("MultiPlayer", "PortPool", NonCriticalRandomNumber(0, 0x8000) + 0x1000);
+#endif
 		Session_PortIniSettingsLoaded = true;
 		FirewallHelper.Read_Settings();
 	}
+#ifdef RA2_MODERN_BUILD
+	Session.SendDelay = RA2MDINI.Get_Bool("MultiPlayer", "SendDelay", false);
+	Session.PortNumberOverride = RA2MDINI.Get_Int("MultiPlayer", "PortNumberOverride", 0);
+#else
 	Session.SendDelay = INI_RA2MD.Get_Bool("MultiPlayer", "SendDelay", false);
 	Session.PortNumberOverride = INI_RA2MD.Get_Int("MultiPlayer", "PortNumberOverride", 0);
+#endif
 
 	buf[0] = 0;
+#ifdef RA2_MODERN_BUILD
+	CurPhoneIdx = RA2MDINI.Get_Int("MultiPlayer", "PhoneIndex", -1);
+	TrapCheckHeap = RA2MDINI.Get_Int("MultiPlayer", "CheckHeap", 0);
+	WOLLimitResolution = RA2MDINI.Get_Bool("MultiPlayer", "WOLLimitResolution", WOLLimitResolution);
+	LastNicknameSlot = RA2MDINI.Get_Int("MultiPlayer", "LastNickSlot", -1);
+#else
 	CurPhoneIdx = INI_RA2MD.Get_Int("MultiPlayer", "PhoneIndex", -1);
 	TrapCheckHeap = INI_RA2MD.Get_Int("MultiPlayer", "CheckHeap", 0);
 	WOLLimitResolution = INI_RA2MD.Get_Bool("MultiPlayer", "WOLLimitResolution", WOLLimitResolution);
 	LastNicknameSlot = INI_RA2MD.Get_Int("MultiPlayer", "LastNickSlot", -1);
+#endif
 
 	wchar_t handle[20];
+#ifdef RA2_MODERN_BUILD
+	RA2MDINI.Get_UnicodeString(
+#else
 	INI_RA2MD.Get_UnicodeString(
+#endif
 		"MultiPlayer", "Handle",
 		StringTable::LoadString("TXT_NONAME", 0, "D:\\ra2mdpost\\Session.CPP", 0x4ee), handle, 20);
+#ifdef RA2_MODERN_BUILD
+	::WideToCharString(Handle, handle, -1);
+
+	Color = RA2MDINI.Get_Int("MultiPlayer", "Color", Color);
+	Color2 = RA2MDINI.Get_Int("MultiPlayer", "ColorEx", Color2);
+	Side = RA2MDINI.Get_HousesType("MultiPlayer", "Side", (HousesType)Side);
+	Side2 = RA2MDINI.Get_Int("MultiPlayer", "SideEx", Side2);
+	WOLTaunts = RA2MDINI.Get_Bool("MultiPlayer", "WOLTaunts", WOLTaunts);
+	LANTaunts = RA2MDINI.Get_Bool("MultiPlayer", "LANTaunts", LANTaunts);
+	WOLScrollText = RA2MDINI.Get_Bool("MultiPlayer", "WOLScrollText", WOLScrollText);
+	LANScrollText = RA2MDINI.Get_Bool("MultiPlayer", "LANScrollText", LANScrollText);
+#else
 	OwnerDraw::WideToCharString(Handle, handle, -1);
 
 	Color = INI_RA2MD.Get_Int("MultiPlayer", "Color", Color);
@@ -2055,6 +2182,7 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 	LANTaunts = INI_RA2MD.Get_Bool("MultiPlayer", "LANTaunts", LANTaunts);
 	WOLScrollText = INI_RA2MD.Get_Bool("MultiPlayer", "WOLScrollText", WOLScrollText);
 	LANScrollText = INI_RA2MD.Get_Bool("MultiPlayer", "LANScrollText", LANScrollText);
+#endif
 
 	House = Side;
 	if (House == -2) {
@@ -2062,18 +2190,39 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 	}
 	idxSide2 = Side2;
 
+#ifdef RA2_MODERN_BUILD
+	MPGameMode = MultiplayerGameMode::Get(RA2MDINI.Get_Int("MultiPlayer", "GameMode", 1));
+#else
 	MPGameMode = MultiplayerGameMode::Get(INI_RA2MD.Get_Int("MultiPlayer", "GameMode", 1));
+#endif
 	if (!MPGameMode) {
 		MPGameMode = First_Game_Mode();
 	}
+#ifdef RA2_MODERN_BUILD
+	Skirmish.Read(RA2MDINI, "Skirmish", 1, 6);
+	LAN.Read(RA2MDINI, "LAN", 2, 2);
+	WOL.Read(RA2MDINI, "WonlinePref", 2, 2);
+
+	RA2MDINI.Get_String("SerialDefaults", "ModemName", buf, SerialDefaults.ModemName, 0x3F);
+#else
 	Skirmish.Read(INI_RA2MD, "Skirmish", 1, 6);
 	LAN.Read(INI_RA2MD, "LAN", 2, 2);
 	WOL.Read(INI_RA2MD, "WonlinePref", 2, 2);
 
 	INI_RA2MD.Get_String("SerialDefaults", "ModemName", buf, SerialDefaults.ModemName, 0x3F);
+#endif
 	if (strcmp(SerialDefaults.ModemName, buf) == 0) {
 		SerialDefaults.ModemName[0] = 0;
 	}
+#ifdef RA2_MODERN_BUILD
+	SerialDefaults.Port = RA2MDINI.Get_Int("SerialDefaults", "Port", 0);
+	SerialDefaults.IRQ = RA2MDINI.Get_Int("SerialDefaults", "IRQ", -1);
+	SerialDefaults.Baud = RA2MDINI.Get_Int("SerialDefaults", "Baud", -1);
+	SerialDefaults.Compression = RA2MDINI.Get_Int("SerialDefaults", "Compression", 0);
+	SerialDefaults.ErrorCorrection = RA2MDINI.Get_Int("SerialDefaults", "ErrorCorrection", 0);
+
+	RA2MDINI.Get_String("SerialDefaults", "DialMethod", "T", buf, 2);
+#else
 	SerialDefaults.Port = INI_RA2MD.Get_Int("SerialDefaults", "Port", 0);
 	SerialDefaults.IRQ = INI_RA2MD.Get_Int("SerialDefaults", "IRQ", -1);
 	SerialDefaults.Baud = INI_RA2MD.Get_Int("SerialDefaults", "Baud", -1);
@@ -2081,6 +2230,7 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 	SerialDefaults.ErrorCorrection = INI_RA2MD.Get_Int("SerialDefaults", "ErrorCorrection", 0);
 
 	INI_RA2MD.Get_String("SerialDefaults", "DialMethod", "T", buf, 2);
+#endif
 	for (i = 0; i < 2; i++) {
 		if (!_stricmp(buf, DialMethodCheck[i])) {
 			SerialDefaults.DialMethod = (DialMethodType)i;
@@ -2091,9 +2241,15 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 		SerialDefaults.DialMethod = DIAL_TOUCH_TONE;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	SerialDefaults.InitStringIndex = RA2MDINI.Get_Int("SerialDefaults", "InitStringIndex", -1);
+	SerialDefaults.CallWaitStringIndex = RA2MDINI.Get_Int("SerialDefaults", "CallWaitStringIndex", 3);
+	RA2MDINI.Get_String("SerialDefaults", "CallWaitString", "", SerialDefaults.CallWaitString, 0x10);
+#else
 	SerialDefaults.InitStringIndex = INI_RA2MD.Get_Int("SerialDefaults", "InitStringIndex", -1);
 	SerialDefaults.CallWaitStringIndex = INI_RA2MD.Get_Int("SerialDefaults", "CallWaitStringIndex", 3);
 	INI_RA2MD.Get_String("SerialDefaults", "CallWaitString", "", SerialDefaults.CallWaitString, 0x10);
+#endif
 
 	if (SerialDefaults.IRQ == 0 || SerialDefaults.Baud == 0) {
 		SerialDefaults.Port = 0;
@@ -2101,13 +2257,21 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 		SerialDefaults.Baud = -1;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	int initcount = RA2MDINI.Entry_Count("InitStrings");
+#else
 	int initcount = INI_RA2MD.Entry_Count("InitStrings");
+#endif
 	int index;
 	for (index = 0; index < initcount; index++) {
 		entry = new char[0x29];
 		if (entry) {
 			entry[0] = 0;
+#ifdef RA2_MODERN_BUILD
+			RA2MDINI.Get_String("InitStrings", RA2MDINI.Get_Entry("InitStrings", index), 0, entry,
+#else
 			INI_RA2MD.Get_String("InitStrings", INI_RA2MD.Get_Entry("InitStrings", index), 0, entry,
+#endif
 									0x29);
 			_strupr(entry);
 			InitStrings.Add(entry);
@@ -2115,10 +2279,18 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 	}
 	SerialDefaults.InitStringIndex = initcount ? 0 : -1;
 
+#ifdef RA2_MODERN_BUILD
+	int phonecount = RA2MDINI.Entry_Count("PhoneBook");
+#else
 	int phonecount = INI_RA2MD.Entry_Count("PhoneBook");
+#endif
 	for (index = 0; index < phonecount; index++) {
 		phone = new PhoneEntryClass;
+#ifdef RA2_MODERN_BUILD
+		RA2MDINI.Get_String("PhoneBook", RA2MDINI.Get_Entry("PhoneBook", index), 0, buf, sizeof(buf));
+#else
 		INI_RA2MD.Get_String("PhoneBook", INI_RA2MD.Get_Entry("PhoneBook", index), 0, buf, sizeof(buf));
+#endif
 
 		tokenptr = strtok(buf, "|");
 		if (tokenptr) {
@@ -2212,8 +2384,13 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 	}
 
 	if (Session.Play) {
+#ifdef RA2_MODERN_BUILD
+		TrapFrame = RA2MDINI.Get_Int("SyncBug", "Frame", 0x7FFFFFFF);
+		RA2MDINI.Get_String("SyncBug", "Type", "NONE", buf, 0x50);
+#else
 		TrapFrame = INI_RA2MD.Get_Int("SyncBug", "Frame", 0x7FFFFFFF);
 		INI_RA2MD.Get_String("SyncBug", "Type", "NONE", buf, 0x50);
+#endif
 		if (!_stricmp(buf, "AIRCRAFT")) {
 			TrapObjType = RTTI_AIRCRAFT;
 		} else if (!_stricmp(buf, "ANIM")) {
@@ -2230,22 +2407,38 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 			TrapObjType = RTTI_NONE;
 		}
 
+#ifdef RA2_MODERN_BUILD
+		RA2MDINI.Get_String("SyncBug", "Coord", "0", buf, 0x50);
+#else
 		INI_RA2MD.Get_String("SyncBug", "Coord", "0", buf, 0x50);
+#endif
 		int x;
 		int y;
 		int z;
 		sscanf(buf, "%d,%d,%d", &x, &y, &z);
+#ifdef RA2_MODERN_BUILD
+		int target = RA2MDINI.Get_Int("SyncBug", "Target", -1);
+#else
 		int target = INI_RA2MD.Get_Int("SyncBug", "Target", -1);
+#endif
 		TrapTarget.Decode(target);
 
+#ifdef RA2_MODERN_BUILD
+		RA2MDINI.Get_String("SyncBug", "Cell", "0,0", buf, 0x50);
+#else
 		INI_RA2MD.Get_String("SyncBug", "Cell", "0,0", buf, 0x50);
+#endif
 		sscanf(buf, "%d,%d", &x, &y);
 		Cell cell(x, y);
 		if (cell != CELL_NONE) {
 			TrapCell = &Map[cell];
 		}
 
+#ifdef RA2_MODERN_BUILD
+		TrapPrintCRC = RA2MDINI.Get_Int("SyncBug", "PrintCRC", 0x7FFFFFFF);
+#else
 		TrapPrintCRC = INI_RA2MD.Get_Int("SyncBug", "PrintCRC", 0x7FFFFFFF);
+#endif
 	}
 }
 

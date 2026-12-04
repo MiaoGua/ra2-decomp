@@ -12,7 +12,9 @@ DynamicVectorClass<MFCD *> ExpandSpeechMix;
 DynamicVectorClass<MFCD *> ExpandSideMix;
 DynamicVectorClass<MFCD *> MoviesMixLocal;
 
+#ifndef RA2_MODERN_BUILD
 struct VirtualObject;
+#endif
 
 MFCD * Mix_MultiMD;
 MFCD * MultiMix;
@@ -30,7 +32,11 @@ MFCD * Mix_TheaterPaletteMD;
 MFCD * Mix_IsometricGeneric;
 MFCD * Mix_IsometricGenericMD;
 MFCD * DiscMoviesMix;
+#ifdef RA2_MODERN_BUILD
+MFCD * Mix_PostMoviesCleanupArchive;
+#else
 VirtualObject * Mix_PostMoviesCleanupArchive;
+#endif
 MFCD * MainMix;
 MFCD * Mix_ConquerMD;
 MFCD * Mix_Conquer;
@@ -45,7 +51,11 @@ MFCD * Mix_Neutral;
 MFCD * Mix_MapsMD;
 MFCD * MapsMix;
 MFCD * Mix_RetiredSideArchive;
+#ifdef RA2_MODERN_BUILD
+MFCD * Mix_SideCompanionCleanupArchive;
+#else
 VirtualObject * Mix_SideCompanionCleanupArchive;
+#endif
 MFCD * Mix_SideCachedMD;
 MFCD * Mix_SideCached;
 MFCD * Mix_SideNonCached;

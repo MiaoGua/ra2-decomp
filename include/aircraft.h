@@ -94,7 +94,9 @@ class AircraftClass : public FootClass, public IFlyControl
 		virtual void Look(bool incremental=false, bool=false) override;
 		void Draw_Rotors(Point2D const & xy, Rect const & cliprect) const;
 		bool Is_Mission_Interruptible(MissionType mission) const;
+#ifndef RA2_MODERN_BUILD
 		AbstractClass * Good_LZ_Call(void);
+#endif
 		virtual int Exit_Object(TechnoClass * techno, Cell cell) override;
 		virtual void Draw_It(Point2D const & point, Rect const & cliprect) const override;
 

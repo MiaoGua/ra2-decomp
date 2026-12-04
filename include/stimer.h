@@ -49,9 +49,19 @@
 #define	GRAYFADETIME			(1 * TICKS_PER_SECOND)
 
 
+#ifdef RA2_MODERN_BUILD
+struct SystemTimer {
+	static unsigned long GetTime(void);
+};
+
+#endif
 class SystemTimerClass
 {
 	public:
+#ifdef RA2_MODERN_BUILD
+		int operator () (void) const { return static_cast<int>(SystemTimer::GetTime()); }
+#else
 		int operator () (void) const;
+#endif
 		operator int (void) const;
 };

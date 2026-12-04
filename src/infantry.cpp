@@ -5,6 +5,9 @@
 
 #define INCLUDE_COM
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "_rand.h"
+#endif
 #include "geometry.h"
 #include "infantry.h"
 #include "_bench.h"
@@ -156,7 +159,9 @@ static DoStruct const InfantrySequenceControls[ARRAY_SIZE(((SequenceStruct *)0)-
 // SYNTHETIC: GAMEMD 0x00517A30 SYMBOL
 // _$E47
 
+#ifndef RA2_MODERN_BUILD
 extern int __fastcall HouseClass_FindIndexByName(char const * name);
+#endif
 
 // FUNCTION: GAMEMD 0x00517A50
 InfantryClass::InfantryClass(InfantryTypeClass const * type, HouseClass * house) :
@@ -561,7 +566,11 @@ void InfantryClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 			ShapeSet const * shapefile = (ShapeSet const *)FileSystem::LoadFile("POD.SHP", false);
 			Point2D spoint = xpoint + Point2D(Locomotion->Shadow_Point());
 			Draw_Shape(
+#ifdef RA2_MODERN_BUILD
+				*LogicalSurface,
+#else
 				*DSurface::Temp,
+#endif
 				*NormalDrawer,
 				shapefile,
 				Locomotion->Drawing_Code(),
@@ -624,7 +633,11 @@ void InfantryClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 				}
 				if (Inf_ShadowShape != NULL) {
 					Draw_Shape(
+#ifdef RA2_MODERN_BUILD
+						*LogicalSurface,
+#else
 						*DSurface::Temp,
+#endif
 						*NormalDrawer,
 						Inf_ShadowShape,
 						1,
@@ -680,10 +693,18 @@ void InfantryClass::Per_Cell_Process(PCPType why)
 					building->Tag->Spring(TEVENT_PLAYER_ENTERED, this);
 				}
 				if (Techno_Type_Class()->VoiceDie.Count() > 0 && House->Is_Player_Control()) {
+#ifdef RA2_MODERN_BUILD
+					VocClass::PlayAt(Techno_Type_Class()->VoiceDie.Pick(Randomizer::Global()), PositionCoord, 0);
+#else
 					VocClass::PlayAt(Techno_Type_Class()->VoiceDie.Pick(NonCriticalRandomNumber()), PositionCoord, 0);
+#endif
 				}
 				if (Techno_Type_Class()->DieSound.Count() > 0) {
+#ifdef RA2_MODERN_BUILD
+					VocClass::PlayAt(Techno_Type_Class()->DieSound.Pick(Randomizer::Global()), PositionCoord, 0);
+#else
 					VocClass::PlayAt(Techno_Type_Class()->DieSound.Pick(NonCriticalRandomNumber()), PositionCoord, 0);
+#endif
 				}
 				building->House->Refund_Money(Refund_Amount());
 				if (Tag) {
@@ -2824,7 +2845,11 @@ void InfantryClass::Read_INI(CCINIClass & ini)
 		char buf[128];
 		ini.Get_String(INI_Name, entry, NULL, buf, sizeof(buf));
 
+#ifdef RA2_MODERN_BUILD
+		int inhouse = HouseClass::FindIndexByName(strtok(buf, ","));
+#else
 		int inhouse = HouseClass_FindIndexByName(strtok(buf, ","));
+#endif
 		if (inhouse != -1) {
 			HouseClass * inhousep = Houses[inhouse];
 			InfantryType classid = InfantryTypeClass::From_Name(strtok(NULL, ","));
@@ -4034,7 +4059,9 @@ bool InfantryClass::Is_On_Harvest_Mission(void)
 	return(Get_Mission() == MISSION_HARVEST);
 }
 
+#ifndef RA2_MODERN_BUILD
 extern int Inf_BridgeLeptonHeight;
+#endif
 
 // FUNCTION: GAMEMD 0x00522FE0
 bool InfantryClass::ChronoWarpTo(Coord dest)
@@ -4050,7 +4077,11 @@ bool InfantryClass::ChronoWarpTo(Coord dest)
 	ILocomotionPtr teleport(CLSID_TeleportLocomotion);
 	IPiggybackPtr piggy(teleport);
 	if (Map[dest].IsUnderBridge) {
+#ifdef RA2_MODERN_BUILD
+		dest.Z += BRIDGE_LEPTON_HEIGHT;
+#else
 		dest.Z += Inf_BridgeLeptonHeight;
+#endif
 	}
 	teleport->Link_To_Object(this);
 	piggy->Begin_Piggyback(Locomotion);

@@ -170,3 +170,8 @@ void Kick_Packet_Received(GlobalPacketType & packet, IPXAddressClass & address);
 
 extern BasicTimerClass<SystemTimerClass> SentFrameSyncTimer;
 extern int SentFrameSyncCount;
+#ifdef RA2_MODERN_BUILD
+
+void Compute_Game_CRC(void);
+void __fastcall Schedule_Event_At_Head(EventClass * event);
+#endif

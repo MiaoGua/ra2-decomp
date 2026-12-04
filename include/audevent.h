@@ -57,7 +57,9 @@ class AudioEvent
 {
 	public:
 		void Audio_Event_Set_Flag_8(void);
+#ifndef RA2_MODERN_BUILD
 		void AudioEventKill(void);
+#endif
 		void Audio_Event_Pause(void);
 		void Audio_Event_Resume(void);
 
@@ -95,3 +97,10 @@ class AudioEvent
 };
 
 AudioEvent * __fastcall AudioEventCreate(AudioEventClass * eclass);
+
+#ifdef RA2_MODERN_BUILD
+class AudioIDXData;
+struct AudioDevice;
+int __fastcall AudioEventSetUp(AudioDevice * device, AudioIDXData * data);
+void __fastcall AudioEventKill(AudioEvent * event);
+#endif

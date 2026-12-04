@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "ownrdraw.h"
+#endif
 #include "geometry.h"
 #include "rect.h"
 #include <math.h>
@@ -72,7 +75,9 @@ extern WebBrowser *Web_ActiveBrowser;
 namespace UI {
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#ifndef RA2_MODERN_BUILD
 	void __fastcall FocusOnWindow(HWND window);
+#endif
 	void __fastcall EndDialog(HWND window);
 	bool Updated(void);
 }
@@ -430,7 +435,11 @@ void __fastcall Do_Web_Page_Dialog(const char *page)
 	int quit = 0;
 	SetWindowLong(dialog, 8, (LONG)&quit);
 	SetControlSkipDraw(dialog, true);
+#ifdef RA2_MODERN_BUILD
+	OwnerDraw::Display_Dialog(dialog);
+#else
 	UI::FocusOnWindow(dialog);
+#endif
 
 	RECT client;
 	GetClientRect(dialog, &client);

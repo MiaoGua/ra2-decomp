@@ -86,7 +86,11 @@ BOOL CALLBACK Edit_Phone_Dialog_Proc(HWND window, UINT message, WPARAM wparam, L
 // FUNCTION: GAMEMD 0x00630B90
 bool PhoneEdit::Dialog(void)
 {
+#ifdef RA2_MODERN_BUILD
+	_Dialog = UI::BeginDialog(IDD_SERIAL_PHONE_LIST, (DLGPROC)Phone_Dialog_Proc, 0);
+#else
 	_Dialog = OwnerDraw::Begin_Dialog(IDD_SERIAL_PHONE_LIST, (DLGPROC)Phone_Dialog_Proc, 0);
+#endif
 	if (_Dialog) {
 
 		Changed = false;
@@ -451,7 +455,11 @@ bool PhoneEntryEdit::Dialog(PhoneEntryClass *phone)
 	if (phone == NULL) {
 		return(false);
 	}
+#ifdef RA2_MODERN_BUILD
+	_Dialog = UI::BeginDialog(IDD_SERIAL_PHONE_ENTRY, (DLGPROC)Edit_Phone_Dialog_Proc, 0);
+#else
 	_Dialog = OwnerDraw::Begin_Dialog(IDD_SERIAL_PHONE_ENTRY, (DLGPROC)Edit_Phone_Dialog_Proc, 0);
+#endif
 	if (_Dialog) {
 
 		Phone = phone;

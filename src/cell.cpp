@@ -71,6 +71,7 @@
 #include "tube.hh"
 #include "cast.h"
 #ifdef RA2_MODERN_BUILD
+#include "msanim.h"
 #include <cstdint>
 #endif
 
@@ -378,8 +379,13 @@ void CellClass::Cell_Color(RGBClass & lowcolor, RGBClass & highcolor) const
 		}
 
 		if (otype->CellAnim != NULL) {
+#ifdef RA2_MODERN_BUILD
+			auto shape = static_cast<SHPStruct const *>(otype->CellAnim->Get_Image_Data());
+			highcolor = lowcolor = shape->GetColor(OverlayData);
+#else
 			ShapeSet * shape = (ShapeSet *)otype->CellAnim->Get_Image_Data();
 			highcolor = lowcolor = shape->Get_Color(OverlayData);
+#endif
 			return;
 		}
 
@@ -1314,7 +1320,9 @@ InfantryClass * CellClass::Cell_Infantry(bool bridge) const
 
 #include "filesystem.h"
 
+#ifndef RA2_MODERN_BUILD
 #include "msanim.h"
+#endif
 
 // FUNCTION: GAMEMD 0x0047EC90
 bool CellClass::Draw_Placement_Cursor(Point2D const & xpoint, Rect const & cliprect, bool zeroalpha)
@@ -1369,13 +1377,25 @@ bool CellClass::Draw_Placement_Cursor(Point2D const & xpoint, Rect const & clipr
 		ShapeFlags_Type flags = ShapeFlags_Type(zeroalpha ? 0x10600 : 0x20600);
 
 		if (IsFoundationCopyHere) {
+#ifdef RA2_MODERN_BUILD
+			Draw_Shape(*LogicalSurface, *NormalDrawer, (ShapeSet *)DisplayClass::PlacementShapes,
+#else
 			Draw_Shape(*DSurface::Temp, *NormalDrawer, (ShapeSet *)DisplayClass::PlacementShapes,
+#endif
 				1, point + xpoint, cliprect, flags, 0, height_offset);
 		} else if (ok) {
+#ifdef RA2_MODERN_BUILD
+			Draw_Shape(*LogicalSurface, *NormalDrawer, (ShapeSet *)DisplayClass::PlacementShapes,
+#else
 			Draw_Shape(*DSurface::Temp, *NormalDrawer, (ShapeSet *)DisplayClass::PlacementShapes,
+#endif
 				0, point + xpoint, cliprect, flags, 0, height_offset);
 		} else {
+#ifdef RA2_MODERN_BUILD
+			Draw_Shape(*LogicalSurface, *NormalDrawer, (ShapeSet *)DisplayClass::PlacementShapes,
+#else
 			Draw_Shape(*DSurface::Temp, *NormalDrawer, (ShapeSet *)DisplayClass::PlacementShapes,
+#endif
 				Ramp + 2, point + xpoint, cliprect, flags, 0, height_offset);
 		}
 	}
@@ -1591,7 +1611,11 @@ void CellClass::Draw_Overlay(Point2D const & xpoint, Rect const & cliprect)
 				shapenum += _bridge_variation[(CellID.X & 3) | (4 * (CellID.Y & 3))];
 			}
 
+#ifdef RA2_MODERN_BUILD
+			Draw_Shape(*LogicalSurface, *Drawer, shape, shapenum, point, cliprect, flags, 0, -2 - yoffset, ZGRAD_GROUND, AltBrightness);
+#else
 			Draw_Shape(*DSurface::Temp, *Drawer, shape, shapenum, point, cliprect, flags, 0, -2 - yoffset, ZGRAD_GROUND, AltBrightness);
+#endif
 			LastBridgeDrawFrame = Frame;
 			LastBridgeDrawRect = TacticalRect;
 			LastBridgeDrawRedraws = Map.Redraws;
@@ -1617,17 +1641,37 @@ void CellClass::Draw_Overlay(Point2D const & xpoint, Rect const & cliprect)
 		ShapeSet const * tibshape = (ShapeSet const *)overlaytodisplay->Get_Image_Data();
 
 		if (Ramp != RAMP_NONE) {
+#ifdef RA2_MODERN_BUILD
+			Draw_Shape(*LogicalSurface, *TerrainDrawer, tibshape, OverlayData, point, cliprect, flags, 0, -2 - yoffset, ZGRAD_GROUND, NORMAL_LIGHT, 0, SlopeZShapes[Ramp - 1]);
+#else
 			Draw_Shape(*DSurface::Temp, *TerrainDrawer, tibshape, OverlayData, point, cliprect, flags, 0, -2 - yoffset, ZGRAD_GROUND, NORMAL_LIGHT, 0, SlopeZShapes[Ramp - 1]);
+#endif
 		} else {
+#ifdef RA2_MODERN_BUILD
+			Draw_Shape(*LogicalSurface, *TerrainDrawer, tibshape, OverlayData, point, cliprect, flags, 0, -2 - yoffset, ZGRAD_GROUND, NORMAL_LIGHT);
+#else
 			Draw_Shape(*DSurface::Temp, *TerrainDrawer, tibshape, OverlayData, point, cliprect, flags, 0, -2 - yoffset, ZGRAD_GROUND, NORMAL_LIGHT);
+#endif
 		}
 	} else if (otype->IsWall) {
+#ifdef RA2_MODERN_BUILD
+		Draw_Shape(*LogicalSurface, *ColorSchemes[PlayerPtr->Scheme]->Converter, shape, OverlayData, point, cliprect, flags, 0, -2 - yoffset, ZGRAD_90DEG, Brightness);
+#else
 		Draw_Shape(*DSurface::Temp, *ColorSchemes[PlayerPtr->Scheme]->Converter, shape, OverlayData, point, cliprect, flags, 0, -2 - yoffset, ZGRAD_90DEG, Brightness);
+#endif
 	} else if (otype->HeapID == OVERLAY_VEINS) {
 		if (Ramp != RAMP_NONE) {
+#ifdef RA2_MODERN_BUILD
+			Draw_Shape(*LogicalSurface, *TerrainDrawer, shape, OverlayData, point, cliprect, flags, 0, -2 - yoffset, ZGRAD_GROUND, TileBrightness, 0, SlopeZShapes[Ramp - 1], 0, Point2D(30, -2));
+#else
 			Draw_Shape(*DSurface::Temp, *TerrainDrawer, shape, OverlayData, point, cliprect, flags, 0, -2 - yoffset, ZGRAD_GROUND, TileBrightness, 0, SlopeZShapes[Ramp - 1], 0, Point2D(30, -2));
+#endif
 		} else {
+#ifdef RA2_MODERN_BUILD
+			Draw_Shape(*LogicalSurface, *TerrainDrawer, shape, OverlayData, point, cliprect, flags, 0, -2 - yoffset, ZGRAD_GROUND, TileBrightness);
+#else
 			Draw_Shape(*DSurface::Temp, *TerrainDrawer, shape, OverlayData, point, cliprect, flags, 0, -2 - yoffset, ZGRAD_GROUND, TileBrightness);
+#endif
 		}
 	} else {
 		bool flat = otype->IsDrawFlat;
@@ -1636,14 +1680,26 @@ void CellClass::Draw_Overlay(Point2D const & xpoint, Rect const & cliprect)
 			offsetY = 0;
 		}
 		if (otype->IsCrate) {
+#ifdef RA2_MODERN_BUILD
+			Draw_Shape(*LogicalSurface, *Drawer, shape, 0, point, cliprect, flags, 0, offsetY - yoffset - 2, flat ? ZGRAD_GROUND : ZGRAD_90DEG, TileBrightness);
+#else
 			Draw_Shape(*DSurface::Temp, *Drawer, shape, 0, point, cliprect, flags, 0, offsetY - yoffset - 2, flat ? ZGRAD_GROUND : ZGRAD_90DEG, TileBrightness);
+#endif
 		} else if (otype->IsRubble) {
 			ShapeSet const * rubble_shape;
 			int frame;
 			if (!Rubble || !Rubble->Get_Rubble_Image(&rubble_shape, &frame)) return;
+#ifdef RA2_MODERN_BUILD
+			Draw_Shape(*LogicalSurface, *Drawer, rubble_shape, frame, point, cliprect, flags, 0, offsetY - yoffset - 2, flat ? ZGRAD_GROUND : ZGRAD_90DEG, TileBrightness);
+#else
 			Draw_Shape(*DSurface::Temp, *Drawer, rubble_shape, frame, point, cliprect, flags, 0, offsetY - yoffset - 2, flat ? ZGRAD_GROUND : ZGRAD_90DEG, TileBrightness);
+#endif
 		} else {
+#ifdef RA2_MODERN_BUILD
+			Draw_Shape(*LogicalSurface, *Drawer, shape, OverlayData, point, cliprect, flags, 0, offsetY - yoffset - 2, flat ? ZGRAD_GROUND : ZGRAD_90DEG, TileBrightness);
+#else
 			Draw_Shape(*DSurface::Temp, *Drawer, shape, OverlayData, point, cliprect, flags, 0, offsetY - yoffset - 2, flat ? ZGRAD_GROUND : ZGRAD_90DEG, TileBrightness);
+#endif
 		}
 	}
 }
@@ -1743,7 +1799,11 @@ Rect CellClass::Cell_Render_Rect(void) const
 	Point2D point;
 	TacticalMap->Coord_To_Pixel(Coord_Whole(CellID), point);
 	point.X += -30;
+#ifdef RA2_MODERN_BUILD
+	point.Y += TacticalRect.Y - 15 * Height;
+#else
 	point.Y += DSurface::ViewBounds.Y - 15 * Height;
+#endif
 
 	Rect rect;
 	rect.X = point.X;
@@ -1789,7 +1849,11 @@ Point2D CellClass::Overlay_Draw_Offset(void) const
 		offset.Y -= 15;
 	}
 	int height_offset = 15 * Height;
+#ifdef RA2_MODERN_BUILD
+	int view_y = TacticalRect.Y;
+#else
 	int view_y = DSurface::ViewBounds.Y;
+#endif
 	offset.Y += view_y - height_offset;
 	offset += Point2D(30, 15);
 	return(offset);
@@ -1798,7 +1862,11 @@ Point2D CellClass::Overlay_Draw_Offset(void) const
 // FUNCTION: GAMEMD 0x00480180
 void CellClass::Wipe_Depth(Point2D const & point, Rect const & cliprect)
 {
+#ifdef RA2_MODERN_BUILD
+	IsometricTileTypes[ISOTILE_CLEAR]->Draw_Tile(TileDrawers[0], 0, *LogicalSurface, point.X, point.Y, cliprect, Height, TileBrightness, 1, 0, false, true, false, false);
+#else
 	IsometricTileTypes[ISOTILE_CLEAR]->Draw_Tile(TileDrawers[0], 0, *DSurface::Temp, point.X, point.Y, cliprect, Height, TileBrightness, 1, 0, false, true, false, false);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004801F0
@@ -1862,7 +1930,11 @@ void CellClass::Draw_Shadow_Cast(Point2D const & point, Rect const & cliprect)
 
 	Fetch_Icon(isotype, subtile, NULL, false);
 	if (isotype->IsShadowCaster) {
+#ifdef RA2_MODERN_BUILD
+		isotype->Draw_Shadow_Caster(subtile, LogicalSurface, Point2D(point.X, point.Y - 15 * Height), cliprect, -2 - 15 * (Height - 4));
+#else
 		isotype->Draw_Shadow_Caster(subtile, DSurface::Temp, Point2D(point.X, point.Y - 15 * Height), cliprect, -2 - 15 * (Height - 4));
+#endif
 	}
 }
 
@@ -1901,11 +1973,19 @@ void CellClass::Draw_It(Point2D const & xdrawpoint, Rect const & cliprect, bool 
 		Point2D drawpoint(xdrawpoint.X, xdrawpoint.Y - 15 * Height);
 
 		if (ittype->Get_Image_Data()) {
+#ifdef RA2_MODERN_BUILD
+			ittype->Draw_Tile(Drawer, subtile, *LogicalSurface, drawpoint.X, drawpoint.Y + TacticalRect.Y, cliprect, Height, TileBrightness, true, icon, false, false, false, 0);
+#else
 			ittype->Draw_Tile(Drawer, subtile, *DSurface::Temp, drawpoint.X, drawpoint.Y + DSurface::ViewBounds.Y, cliprect, Height, TileBrightness, true, icon, false, false, false, 0);
+#endif
 		}
 
 		if (Smudge != SMUDGE_NONE) {
+#ifdef RA2_MODERN_BUILD
+			SmudgeTypes[Smudge]->Draw_It(drawpoint + Point2D(30, TacticalRect.Y) - cliprect.TopLeft, cliprect, SmudgeData, LEVEL_LEPTON_H * Height, CellID);
+#else
 			SmudgeTypes[Smudge]->Draw_It(drawpoint + Point2D(30, DSurface::ViewBounds.Y) - cliprect.TopLeft, cliprect, SmudgeData, LEVEL_LEPTON_H * Height, CellID);
+#endif
 		}
 	}
 }
@@ -2264,7 +2344,11 @@ int CellClass::Clear_Icon(IsometricTileType type, int seq_length) const
 		for (int i = 0; i < ARRAY_SIZE(_large_pattern); ++i) {
 			int random = -1;
 			for (int j = 0; j < ARRAY_SIZE(_large_pattern); j++) {
+#ifdef RA2_MODERN_BUILD
+				random = Randomizer::Global() & 7;
+#else
 				random = NonCriticalRandomNumber() & 7;
+#endif
 				bool duplicate = false;
 
 				for (int k = 0; k < ARRAY_SIZE(_adjacent_icon); ++k) {
@@ -3324,10 +3408,18 @@ void CellClass::Init_Light(int & intensity, int & ambient, int & brightness, int
 		if (IonStormClass::Is_Ion_Storm_Active()) {
 			brightness += Height * Scen->IonLighting.LevelLight - Scen->IonLighting.GroundLight;
 			alt_brightness += (Height + BRIDGE_CELL_HEIGHT) * Scen->IonLighting.LevelLight - Scen->IonLighting.GroundLight;
+#ifdef RA2_MODERN_BUILD
+		} else if (Is_Psychic_Dominator_Active()) {
+#else
 		} else if (PsyDom::Active()) {
+#endif
 			brightness += Height * Scen->NukeLighting.LevelLight - Scen->DominatorLighting.GroundLight;
 			alt_brightness += (Height + BRIDGE_CELL_HEIGHT) * Scen->DominatorLighting.LevelLight - Scen->DominatorLighting.GroundLight;
+#ifdef RA2_MODERN_BUILD
+		} else if (Is_Nuke_Flash_Fading_In()) {
+#else
 		} else if (NukeFlash::IsFadingIn()) {
+#endif
 			brightness += Height * Scen->NukeLighting.LevelLight - Scen->NukeLighting.GroundLight;
 			alt_brightness += (Height + BRIDGE_CELL_HEIGHT) * Scen->NukeLighting.LevelLight - Scen->NukeLighting.GroundLight;
 		} else {
@@ -3368,10 +3460,18 @@ void CellClass::Recalc_Light(void)
 	if (IonStormClass::Is_Ion_Storm_Active()) {
 		Brightness += Height * Scen->IonLighting.LevelLight - Scen->IonLighting.GroundLight;
 		AltBrightness += (Height + BRIDGE_CELL_HEIGHT) * Scen->IonLighting.LevelLight - Scen->IonLighting.GroundLight;
+#ifdef RA2_MODERN_BUILD
+	} else if (Is_Psychic_Dominator_Active()) {
+#else
 	} else if (PsyDom::Active()) {
+#endif
 		Brightness += Height * Scen->DominatorLighting.LevelLight - Scen->DominatorLighting.GroundLight;
 		AltBrightness += (Height + BRIDGE_CELL_HEIGHT) * Scen->DominatorLighting.LevelLight - Scen->DominatorLighting.GroundLight;
+#ifdef RA2_MODERN_BUILD
+	} else if (Is_Nuke_Flash_Fading_In()) {
+#else
 	} else if (NukeFlash::IsFadingIn()) {
+#endif
 		Brightness += Height * Scen->NukeLighting.LevelLight - Scen->NukeLighting.GroundLight;
 		AltBrightness += (Height + BRIDGE_CELL_HEIGHT) * Scen->NukeLighting.LevelLight - Scen->NukeLighting.GroundLight;
 	} else {

@@ -146,6 +146,14 @@
 #include <io.h>
 #include <cfloat>
 
+#ifdef RA2_MODERN_BUILD
+#include "bsurface.h"
+#include "buff.h"
+#include "ccini.h"
+#include "cdfile.h"
+#include "globals.h"
+
+#endif
 // SYNTHETIC: GAMEMD 0x006BB050 SYMBOL
 // _$E41
 
@@ -185,8 +193,10 @@
 namespace DirectDrawWrap { extern bool DoSmth; void DisposeOfStuff(void); }
 void ShutdownDirect3DRendering(void);
 extern int ReadyToQuit;
+#ifndef RA2_MODERN_BUILD
 extern SHPReference * Init_TemporaryMouseShape;
 extern bool Init_TemporaryMouseShapeAllocated;
+#endif
 
 DWORD dwRegisterMap = -1;
 
@@ -356,17 +366,23 @@ LONG Top_Level_Exception_Filter(EXCEPTION_POINTERS *e_info)
 }
 
 class BitText { public: virtual ~BitText(); static BitText * Instance; };
+#ifdef RA2_MODERN_BUILD
+extern Buffer * Startup_ShutdownBuffer;
+#else
 namespace FileSystem { extern SHPStruct * GRFXTXT_SHP; extern ConvertClass * GRFXTXT_Convert; extern unsigned char * GRFXTXT_PAL; }
 extern CCINIClass INI_AI, INI_UIMD, StartupEditorINI, INI_RA2MD;
 struct OutOfLineDtor { ~OutOfLineDtor(); };
 extern OutOfLineDtor * Startup_ShutdownBuffer;
+#endif
 extern HANDLE AutoPlayMutex;
 extern DWORD dwRegisterTiberianSun;
 namespace Unsorted { extern HANDLE AppMutex; }
 #include "stringtable.h"
 namespace CopyProtection { void ShutDown(void); }
+#ifndef RA2_MODERN_BUILD
 extern MixFileClass * Mix_Language;
 extern MixFileClass * Mix_LanguageMD;
+#endif
 void Mono_Window_Shutdown(void);
 void Free_Object_Indicator_Shapes(void);
 void Shutdown_Owner_Draw(void);
@@ -581,15 +597,22 @@ static bool RegisterClasses(void)
 // Red Alert's CODE/STARTUP.CPP reads these early INI options from WinMain.
 static void Read_Setup_Options(RawFileClass *config_file)
 {
-	INI_RA2MD.Load(*config_file, false, false);
 #ifdef RA2_MODERN_BUILD
-	MTRuntime::Configure_From_INI(INI_RA2MD);
-#endif
+	RA2MDINI.Load(*config_file, false, false);
+	MTRuntime::Configure_From_INI(RA2MDINI);
+	Game::bVideoBackBuffer = RA2MDINI.Get_Bool("Video", "VideoBackBuffer", true);
+	Debug_IngameModeChange = RA2MDINI.Get_Bool("Video", "AllowModeToggle", false);
+	Options.ScreenWidth = RA2MDINI.Get_Int("Video", "ScreenWidth", Options.ScreenWidth);
+	Options.ScreenHeight = RA2MDINI.Get_Int("Video", "ScreenHeight", Options.ScreenHeight);
+	int socket = RA2MDINI.Get_Int("Network", "Socket", 0);
+#else
+	INI_RA2MD.Load(*config_file, false, false);
 	Game::bVideoBackBuffer = INI_RA2MD.Get_Bool("Video", "VideoBackBuffer", true);
 	Debug_IngameModeChange = INI_RA2MD.Get_Bool("Video", "AllowModeToggle", false);
 	Options.ScreenWidth = INI_RA2MD.Get_Int("Video", "ScreenWidth", Options.ScreenWidth);
 	Options.ScreenHeight = INI_RA2MD.Get_Int("Video", "ScreenHeight", Options.ScreenHeight);
 	int socket = INI_RA2MD.Get_Int("Network", "Socket", 0);
+#endif
 	if (socket > 0) {
 		socket += 0x4000;
 		if (socket >= 0x4000 && socket < 0x8000) {
@@ -599,7 +622,11 @@ static void Read_Setup_Options(RawFileClass *config_file)
 	char netbuf[INIClass::MAX_LINE_LENGTH];
 	memset(netbuf, 0, sizeof(netbuf));
 	char *netptr = netbuf;
+#ifdef RA2_MODERN_BUILD
+	bool found = RA2MDINI.Get_String("Network", "DestNet", 0, netbuf, sizeof(netbuf)) != 0;
+#else
 	bool found = INI_RA2MD.Get_String("Network", "DestNet", 0, netbuf, sizeof(netbuf)) != 0;
+#endif
 	if (found && netptr != NULL && strlen(netbuf)) {
 		NetNumType net;
 		NetNodeType node;
@@ -944,16 +971,28 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 		mouse->Hide_Mouse();
 		CDFileClass::Set_CD_Drive(CDList.Get_First_CD_Drive());
 		Get_Performance_Profile();
+#ifdef RA2_MODERN_BUILD
+		Special.IsFromInstall = RA2MDINI.Get_Bool("Intro", "Play", true);
+#else
 		Special.IsFromInstall = INI_RA2MD.Get_Bool("Intro", "Play", true);
+#endif
 		WOLOptionsClass wolopt;
 		if (!wolopt.Is_Bit0_Clear() && !wolopt.Is_Bit2_Clear() && !wolopt.Is_Bit1_Clear()) {
 			Special.Bit3 = true;
 		}
 		if (Special.IsFromInstall == true) {
+#ifdef RA2_MODERN_BUILD
+			RA2MDINI.Put_Bool("Intro", "Play", false);
+#else
 			INI_RA2MD.Put_Bool("Intro", "Play", false);
+#endif
 			cfile->Close();
 			cfile->Open();
+#ifdef RA2_MODERN_BUILD
+			RA2MDINI.Save(*cfile, false);
+#else
 			INI_RA2MD.Save(*cfile, false);
+#endif
 		}
 		cfile->Close();
 		delete cfile;
@@ -1007,6 +1046,7 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 	return(retval);
 }
 
+#ifndef RA2_MODERN_BUILD
 struct VirtualObject { virtual ~VirtualObject(); };
 extern DynamicVectorClass<VirtualObject *> Startup_ExpandMix;
 extern DynamicVectorClass<MixFileClass *> ExpandSpeechMix;
@@ -1049,24 +1089,33 @@ extern VirtualObject * Startup_PreviewSurface;
 extern VirtualObject * Startup_CloakingSurface;
 extern VirtualObject * Startup_EightBitDrawer;
 extern unsigned char * Startup_BuildingZShape;
+#endif
 extern HINSTANCE LanguageResources;
 void Speech_Free_All(void);
 void Delete_All_Objects(void);
 void SHPFreeAll(void);
 void SHPUnloadAll(void);
+#ifndef RA2_MODERN_BUILD
 void SpotLightClass_Clear_All(void);
 void IonBlastClass_Clear_All(void);
 void RadarEventClass_Clear(void);
 void TabClass_DisposeOfArt(MouseClass *);
+#endif
 void SchemeLibrary_Destroy(void);
+#ifndef RA2_MODERN_BUILD
 void LoadProgressMgr_Destroy(void);
+#endif
 void Free_Mouse_Shapes(void);
 void Net2Shutdown_Network(void);
 void Free_Vocs(void);
+#ifndef RA2_MODERN_BUILD
 void CDFileClass_Clear_Search_Drives(void);
+#endif
 void Shutdown_Network(void);
 void Audio_File_Shutdown(void);
+#ifndef RA2_MODERN_BUILD
 void Stop_Mouse_Thread(void);
+#endif
 
 // FUNCTION: GAMEMD 0x006BE1C0
 void __cdecl Prog_End(void)
@@ -1075,17 +1124,35 @@ void __cdecl Prog_End(void)
 
 	GameActive = false;
 
+#ifdef RA2_MODERN_BUILD
+	if (Init_GraphicsTextShapeBuffer != NULL) {
+		delete [] static_cast<char const *>(Init_GraphicsTextShapeBuffer);
+		Init_GraphicsTextShapeBuffer = NULL;
+#else
 	if (FileSystem::GRFXTXT_SHP != NULL) {
 		delete FileSystem::GRFXTXT_SHP;
 		FileSystem::GRFXTXT_SHP = NULL;
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	if (Init_GraphicsTextConvert != NULL) {
+		delete Init_GraphicsTextConvert;
+		Init_GraphicsTextConvert = NULL;
+#else
 	if (FileSystem::GRFXTXT_Convert != NULL) {
 		delete FileSystem::GRFXTXT_Convert;
 		FileSystem::GRFXTXT_Convert = NULL;
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	if (Init_GraphicsTextPalette != NULL) {
+		delete [] static_cast<char const *>(Init_GraphicsTextPalette);
+		Init_GraphicsTextPalette = NULL;
+#else
 	if (FileSystem::GRFXTXT_PAL != NULL) {
 		delete FileSystem::GRFXTXT_PAL;
 		FileSystem::GRFXTXT_PAL = NULL;
+#endif
 	}
 
 	Session.Free_Scenario_Descriptions();
@@ -1115,15 +1182,31 @@ void __cdecl Prog_End(void)
 		delete RuleINI;
 		RuleINI = NULL;
 	}
+#ifdef RA2_MODERN_BUILD
+	AIINI.Clear();
+#else
 	INI_AI.Clear();
+#endif
 	ArtINI.Clear();
+#ifdef RA2_MODERN_BUILD
+	UIMDINI.Clear();
+#else
 	INI_UIMD.Clear();
+#endif
 	StartupEditorINI.Clear();
+#ifdef RA2_MODERN_BUILD
+	RA2MDINI.Clear();
+	RA2MDINI.Clear();
+
+	SpotLightClass::Clear_All();
+	IonBlastClass::Clear_All();
+#else
 	INI_RA2MD.Clear();
 	INI_RA2MD.Clear();
 
 	SpotLightClass_Clear_All();
 	IonBlastClass_Clear_All();
+#endif
 	if (MouseCursor != NULL) {
 		delete MouseCursor;
 		MouseCursor = NULL;
@@ -1166,9 +1249,15 @@ void __cdecl Prog_End(void)
 		delete MouseDrawer;
 		MouseDrawer = NULL;
 	}
+#ifdef RA2_MODERN_BUILD
+	if (SidebarDrawer != NULL) {
+		delete SidebarDrawer;
+		SidebarDrawer = NULL;
+#else
 	if (Startup_SidebarDrawer != NULL) {
 		delete Startup_SidebarDrawer;
 		Startup_SidebarDrawer = NULL;
+#endif
 	}
 	if (Sidebar_ObserverDrawer != NULL) {
 		delete Sidebar_ObserverDrawer;
@@ -1178,21 +1267,39 @@ void __cdecl Prog_End(void)
 		delete CameoDrawer;
 		CameoDrawer = NULL;
 	}
+#ifdef RA2_MODERN_BUILD
+	if (EightBitDrawer != NULL) {
+		delete EightBitDrawer;
+		EightBitDrawer = NULL;
+#else
 	if (Startup_EightBitDrawer != NULL) {
 		delete Startup_EightBitDrawer;
 		Startup_EightBitDrawer = NULL;
+#endif
 	}
 	if (EightBitSurface != NULL) {
 		delete EightBitSurface;
 		EightBitSurface = NULL;
 	}
+#ifdef RA2_MODERN_BUILD
+	if (CloakingSurface != NULL) {
+		delete CloakingSurface;
+		CloakingSurface = NULL;
+#else
 	if (Startup_CloakingSurface != NULL) {
 		delete Startup_CloakingSurface;
 		Startup_CloakingSurface = NULL;
+#endif
 	}
+#ifdef RA2_MODERN_BUILD
+	if (BuildingTypeClass::BuildingZShape != NULL) {
+		delete [] static_cast<char const *>(BuildingTypeClass::BuildingZShape);
+		BuildingTypeClass::BuildingZShape = NULL;
+#else
 	if (Startup_BuildingZShape != NULL) {
 		delete Startup_BuildingZShape;
 		Startup_BuildingZShape = NULL;
+#endif
 	}
 
 	Map.Shutdown();
@@ -1258,9 +1365,15 @@ void __cdecl Prog_End(void)
 		delete SlopeZShapes[3];
 		SlopeZShapes[3] = NULL;
 	}
+#ifdef RA2_MODERN_BUILD
+	if (PreviewSurface != NULL) {
+		delete PreviewSurface;
+		PreviewSurface = NULL;
+#else
 	if (Startup_PreviewSurface != NULL) {
 		delete Startup_PreviewSurface;
 		Startup_PreviewSurface = NULL;
+#endif
 	}
 	if (DiscMoviesMix != NULL) {
 		delete DiscMoviesMix;
@@ -1290,9 +1403,15 @@ void __cdecl Prog_End(void)
 		delete Mix_CameoMD;
 		Mix_CameoMD = NULL;
 	}
+#ifdef RA2_MODERN_BUILD
+	while (ExpandMix.Count() > 0) {
+		delete ExpandMix[0];
+		ExpandMix.Delete_Index(0);
+#else
 	while (Startup_ExpandMix.Count() > 0) {
 		delete Startup_ExpandMix[0];
 		Startup_ExpandMix.Delete_Index(0);
+#endif
 	}
 	if (Mix_Cache != NULL) {
 		delete Mix_Cache;
@@ -1380,8 +1499,13 @@ void __cdecl Prog_End(void)
 		TacticalMap = NULL;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	RadarEventClass::Clear();
+	Map.TabClass::DisposeOfArt();
+#else
 	RadarEventClass_Clear();
 	TabClass_DisposeOfArt(&Map);
+#endif
 	SchemeLibrary_Destroy();
 	Mono_Window_Shutdown();
 	Free_Object_Indicator_Shapes();
@@ -1389,12 +1513,20 @@ void __cdecl Prog_End(void)
 	Planning_Shutdown();
 	Free_All_Art();
 	ClearTypeSelectList();
+#ifdef RA2_MODERN_BUILD
+	LoadProgressMgr::Destroy();
+#else
 	LoadProgressMgr_Destroy();
+#endif
 	Free_Mouse_Shapes();
 	Net2Shutdown_Network();
 	Free_Vocs();
 	Speech_Free_All();
+#ifdef RA2_MODERN_BUILD
+	CDFileClass::Clear_Search_Drives();
+#else
 	CDFileClass_Clear_Search_Drives();
+#endif
 
 	if (Keyboard != NULL) {
 		delete Keyboard;
@@ -1481,6 +1613,9 @@ void Emergency_Exit(void)
 	if (Init_TemporaryMouseShapeAllocated) {
 		if (Init_TemporaryMouseShape) {
 			delete [] Init_TemporaryMouseShape;
+#ifdef RA2_MODERN_BUILD
+			Init_TemporaryMouseShape = nullptr;
+#endif
 		}
 		Init_TemporaryMouseShapeAllocated = false;
 	}
@@ -2612,7 +2747,15 @@ template class TClassFactory<AlphaShapeClass>;
 namespace Unsorted { HANDLE AppMutex; }
 HANDLE AutoPlayMutex;
 DWORD dwRegisterTiberianSun;
+#ifdef RA2_MODERN_BUILD
+char * Init_TemporaryMouseShape;
+#else
 SHPReference * Init_TemporaryMouseShape;
+#endif
 bool Init_TemporaryMouseShapeAllocated;
 
+#ifdef RA2_MODERN_BUILD
+Buffer * Startup_ShutdownBuffer;
+#else
 OutOfLineDtor * Startup_ShutdownBuffer;
+#endif

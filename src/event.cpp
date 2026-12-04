@@ -21,6 +21,9 @@
 #include "goptions.h"
 #include "house.h"
 #include "ipxmgr.h"
+#ifdef RA2_MODERN_BUILD
+#include "wonline.h"
+#endif
 #include "msgbox.h"
 #include "ownertalk.h"
 #include "queue.h"
@@ -364,7 +367,9 @@ EventClass::EventClass(int index, IPXAddressClass & addr, signed char value)
 
 void __fastcall Planning_Execute(EventClass * event);
 void __fastcall Planning_Clear_Techno(TechnoClass * techno, EventClass * event);
+#ifndef RA2_MODERN_BUILD
 namespace Game { namespace Network { extern int Tournament; } }
+#endif
 
 // FUNCTION: GAMEMD 0x004C6CB0
 void EventClass::Execute(void)
@@ -780,7 +785,11 @@ void EventClass::Execute(void)
 			if (Session.Type == GAME_INTERNET && Session.ViaPacketRouter && house->Is_Human_Player()) {
 				OwnerTalk.Send_Remove_Player(index);
 			}
+#ifdef RA2_MODERN_BUILD
+			if ((Session.Type == GAME_INTERNET && WestwoodOnline_Tournament) || house->Is_Human_Player()) {
+#else
 			if ((Session.Type == GAME_INTERNET && Game::Network::Tournament) || house->Is_Human_Player()) {
+#endif
 				house->Flag_To_Die();
 			}
 			break;

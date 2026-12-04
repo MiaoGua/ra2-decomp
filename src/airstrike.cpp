@@ -5,6 +5,10 @@
 
 #define INCLUDE_COM
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "reinf.h"
+#include "ftimer.h"
+#endif
 #include "geometry.h"
 #include "airstrike.h"
 #include "_rules.h"
@@ -49,7 +53,9 @@
 // _$E47
 
 extern "C" const CLSID CLSID_AirstrikeClass;
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; }
+#endif
 
 // SYNTHETIC: GAMEMD 0x0041D280 SYMBOL
 // _$E78
@@ -179,7 +185,11 @@ HRESULT STDMETHODCALLTYPE AirstrikeClass::GetClassID(CLSID * retval)
 bool AirstrikeClass::Can_Start_Or_Retarget(ObjectClass * target)
 {
 	int recharge = Owner->Veterancy.Is_Elite() ? EliteAirstrikeRechargeTime : AirstrikeRechargeTime;
+#ifdef RA2_MODERN_BUILD
+	if (!IsOnMission && (int)TeamDissolveFrame + recharge <= ::Frame) {
+#else
 	if (!IsOnMission && (int)TeamDissolveFrame + recharge <= Unsorted::CurrentFrame) {
+#endif
 		return true;
 	}
 	if (target != Target) {
@@ -205,7 +215,9 @@ void AirstrikeClass::StartMission(ObjectClass * target)
 #include "infatype.h"
 #include "map.h"
 
+#ifndef RA2_MODERN_BUILD
 extern int __fastcall Create_Airstrike_Planes_Call(HouseClass * house, int type, int count, int mission, AbstractClass * target, AbstractClass * destination, int infantrytype, int infantrycount, AirstrikeClass * sender);
+#endif
 
 // FUNCTION: GAMEMD 0x0041D860
 void AirstrikeClass::Dispatch_Airstrike_Team(ObjectClass * target)
@@ -224,7 +236,11 @@ void AirstrikeClass::Dispatch_Airstrike_Team(ObjectClass * target)
 	}
 	Cell cell(target->Center_Coord());
 	CellClass * cellptr = &Map[cell];
+#ifdef RA2_MODERN_BUILD
+	PlanesLeft = PlaneCount = Create_Airstrike_Planes(Owner->Owner_HouseClass(), type, count, MISSION_ATTACK, cellptr, NULL, infantrytype, 0, this);
+#else
 	PlanesLeft = PlaneCount = Create_Airstrike_Planes_Call(Owner->Owner_HouseClass(), type, count, MISSION_ATTACK, cellptr, NULL, infantrytype, 0, this);
+#endif
 	if (PlanesLeft != 0) {
 		if (FirstObject != NULL) {
 			VocClass::PlayAt(Rule->AirstrikeAttackVoice, FirstObject->Get_Coord());
@@ -385,7 +401,11 @@ void AirstrikeClass::Remove_Team_Member(FootClass * foot)
 // FUNCTION: GAMEMD 0x0041DD10
 void AirstrikeClass::Dissolve_Team(void)
 {
+#ifdef RA2_MODERN_BUILD
+	TeamDissolveFrame = ::Frame;
+#else
 	TeamDissolveFrame = Unsorted::CurrentFrame;
+#endif
 	IsOnMission = false;
 	unknown_bool_3D = false;
 }

@@ -57,8 +57,14 @@
 #include <cstring>
 
 template<> void VectorClass<ColorScheme *>::Clear(void);
+#ifdef RA2_MODERN_BUILD
+#include "crate.h"
+
+#endif
 void SchemeLibrary_Free(void);
+#ifndef RA2_MODERN_BUILD
 void __fastcall SchemeLibrary_Add_Call(char const * name, HSVClass & hsv);
+#endif
 void Difficulty_Get(CCINIClass const & ini, DifficultyClass & diff, char const * section);
 int Game_Mode_Total(void);
 
@@ -1423,7 +1429,11 @@ bool RulesClass::Color_Schemes(CCINIClass const & ini)
 		for (int i = 0; i < count; i++) {
 			char const * name = ini.Get_Entry(COLORS, i);
 			HSVClass hsv = ini.Get_HSVClass(COLORS, name, HSVClass(0, 0, 0));
+#ifdef RA2_MODERN_BUILD
+			SchemeLibrary_Add(name, hsv);
+#else
 			SchemeLibrary_Add_Call(name, hsv);
+#endif
 			ColorScheme::Find_Or_Make(name, hsv, SchemePalette, GamePalette, 1);
 			ColorScheme::Find_Or_Make(name, hsv, SchemePalette, GamePalette, 0x35);
 		}
@@ -2225,7 +2235,9 @@ bool RulesClass::AI(CCINIClass const & ini)
 }
 
 namespace Powerups {
+#ifndef RA2_MODERN_BUILD
 extern char const * Effects[19];
+#endif
 extern int Weights[19];
 extern AnimType Anims[19];
 extern double Arguments[19];
@@ -2241,7 +2253,11 @@ bool RulesClass::Powerups(CCINIClass const & ini)
 	if (ini.Is_Present(POWERUPS)) {
 		for (int crate = 0; crate < 19; crate++) {
 			char buffer[128];
+#ifdef RA2_MODERN_BUILD
+			if (ini.Get_String(POWERUPS, CrateNames[crate], "0,NONE", buffer, sizeof(buffer))) {
+#else
 			if (ini.Get_String(POWERUPS, ::Powerups::Effects[crate], "0,NONE", buffer, sizeof(buffer))) {
+#endif
 				char * token = strtok(buffer, ",");
 				if (token) {
 					strtrim(token);

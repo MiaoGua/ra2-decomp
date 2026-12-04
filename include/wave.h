@@ -44,7 +44,9 @@ class WaveClass : public ObjectClass
 
 		static void Init_Statics(void);
 
+#ifndef RA2_MODERN_BUILD
 		static DynamicVectorClass<WaveClass *> Array;
+#endif
 
 	private:
 		void Set_Sonic_Pixel(int x, int xoff, int y, unsigned short * buffer) const;

@@ -9,6 +9,7 @@
 #include "present_dxgi.h"
 #include "wwmous.h"
 
+#include <imm.h>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -25,7 +26,7 @@ extern bool GameInFocus;
 extern int VideoModeWidth, VideoModeHeight;
 void __fastcall IME_Get_Candidate_Text(void *, unsigned, char *, int);
 void __fastcall Read_IME_Candidate_Text(void *, unsigned, char *, int,
-	unsigned (__stdcall *)(void *, unsigned, void *, unsigned));
+	decltype(&ImmGetCandidateListA));
 
 namespace {
 using namespace ModernPresenter;
@@ -239,9 +240,9 @@ struct CandidateReply {
 	unsigned Calls = 0;
 };
 
-unsigned __stdcall Query(void *ctx, unsigned index, void *out, unsigned size)
+DWORD WINAPI Query(HIMC ctx, DWORD index, LPCANDIDATELIST out, DWORD size)
 {
-	auto &reply = *static_cast<CandidateReply *>(ctx);
+	auto &reply = *reinterpret_cast<CandidateReply *>(ctx);
 	CHECK(index == 3);
 	++reply.Calls;
 	if (!out) { CHECK(size == 0); return sizeof(reply.Words); }

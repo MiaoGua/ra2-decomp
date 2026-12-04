@@ -154,7 +154,11 @@ bool VoxelAnimTypeClass::Read_INI(CCINIClass & ini)
 		IsSharesSourceData = share_body_data || share_barrel_data || share_turret_data;
 
 		if (IsSharesSourceData) {
+#ifdef RA2_MODERN_BUILD
+			TechnoTypeClass const * source = ini.Get_TechnoType(IniName, "ShareSource");
+#else
 			TechnoTypeClass const * source = ini.GetTechnoType(IniName, "ShareSource");
+#endif
 			if (source) {
 				if (share_body_data) {
 					Voxel = source->Voxel;

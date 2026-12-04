@@ -47,7 +47,9 @@
 #include "zbuffer.h"
 #include "draw.hh"
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; extern bool ArmageddonMode; }
+#endif
 namespace FPSCounter { extern unsigned CurrentFrameRate; }
 namespace Detail { unsigned GetMinFrameRate(void); }
 
@@ -252,7 +254,11 @@ static inline Point2D Particle_Drift_Displacement(void)
 // FUNCTION: GAMEMD 0x0062C540
 void ParticleClass::Smoke_Behavior_AI(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (::Frame & 1) {
+#else
 	if (Unsorted::CurrentFrame & 1) {
+#endif
 		if ((abs(Scen->RandomNumber()) & 3) == 0) {
 			GasDrift += Particle_Drift_Displacement();
 			if (GasDrift.X < -5) {
@@ -367,7 +373,11 @@ void ParticleClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 		return;
 	}
 	if (Options.DetailLevel != 0 || Class->BehavesLike != BEHAVIOR_SMOKE && Class->BehavesLike != BEHAVIOR_SPARK) {
+#ifdef RA2_MODERN_BUILD
+		if (::Debug_Map || MainWindow == 0 || !Scen->Special.IsFogOfWar || !Map.Is_Fogged((Coord const &)PositionCoord)) {
+#else
 		if (Unsorted::ArmageddonMode || MainWindow == 0 || !Scen->Special.IsFogOfWar || !Map.Is_Fogged((Coord const &)PositionCoord)) {
+#endif
 
 			if (Class->BehavesLike != BEHAVIOR_SPARK && Class->BehavesLike != BEHAVIOR_RAILGUN) {
 				int height_offset = -15 - TacticalMap->Z_Lepton_To_Pixel(Height);
@@ -438,11 +448,19 @@ void ParticleClass::Smoke_Motion_AI(void)
 {
 	Coord coord = Get_Coord();
 
+#ifdef RA2_MODERN_BUILD
+	if (Class->WindEffect > 0 && (::Frame % (10 / Class->WindEffect)) == 0) {
+#else
 	if (Class->WindEffect > 0 && (Unsorted::CurrentFrame % (10 / Class->WindEffect)) == 0) {
+#endif
 		coord += Coord(SmokeWindX[Rule->WindDirection], SmokeWindY[Rule->WindDirection]);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if ((unsigned)::Frame % 2 != 0) {
+#else
 	if ((unsigned)Unsorted::CurrentFrame % 2 != 0) {
+#endif
 
 		coord.X += GasVelocity.X;
 		coord.Y += GasVelocity.Y;

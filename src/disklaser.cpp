@@ -5,6 +5,9 @@
 
 #define INCLUDE_COM
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "combat.h"
+#endif
 #include "geometry.h"
 #include <math.h>
 #include "crc.h"
@@ -45,7 +48,9 @@
 
 extern const CLSID CLSID_DiskLaserClass;
 extern DynamicVectorClass<AbstractClass *> ObjectsToDelete;
+#ifndef RA2_MODERN_BUILD
 extern const double DiskLaser_RadiansPerDegree;
+#endif
 
 // SYNTHETIC: GAMEMD 0x004A6C70 SYMBOL
 // _$E78
@@ -56,11 +61,31 @@ DynamicVectorClass<DiskLaserClass *> DiskLasers;
 // SYNTHETIC: GAMEMD 0x004A6CF0 SYMBOL
 // _$E81
 Point2D DiskLaserClass::DrawCoords[16] = {
+#ifdef RA2_MODERN_BUILD
+	Point2D((int)(fastmath::cos(ONE_RAD * 270.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 270.0) * 240.0)),
+	Point2D((int)(fastmath::cos(ONE_RAD * 292.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 292.0) * 240.0)),
+	Point2D((int)(fastmath::cos(ONE_RAD * 315.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 315.0) * 240.0)),
+	Point2D((int)(fastmath::cos(ONE_RAD * 337.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 337.0) * 240.0)),
+#else
 	Point2D((int)(fastmath::cos(DiskLaser_RadiansPerDegree * 270.0) * 240.0), (int)(fastmath::sin(DiskLaser_RadiansPerDegree * 270.0) * 240.0)),
 	Point2D((int)(fastmath::cos(DiskLaser_RadiansPerDegree * 292.0) * 240.0), (int)(fastmath::sin(DiskLaser_RadiansPerDegree * 292.0) * 240.0)),
 	Point2D((int)(fastmath::cos(DiskLaser_RadiansPerDegree * 315.0) * 240.0), (int)(fastmath::sin(DiskLaser_RadiansPerDegree * 315.0) * 240.0)),
 	Point2D((int)(fastmath::cos(DiskLaser_RadiansPerDegree * 337.0) * 240.0), (int)(fastmath::sin(DiskLaser_RadiansPerDegree * 337.0) * 240.0)),
+#endif
 	Point2D((int)(fastmath::cos(0.0) * 240.0), (int)(fastmath::sin(0.0) * 240.0)),
+#ifdef RA2_MODERN_BUILD
+	Point2D((int)(fastmath::cos(ONE_RAD * 22.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 22.0) * 240.0)),
+	Point2D((int)(fastmath::cos(ONE_RAD * 45.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 45.0) * 240.0)),
+	Point2D((int)(fastmath::cos(ONE_RAD * 67.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 67.0) * 240.0)),
+	Point2D((int)(fastmath::cos(ONE_RAD * 90.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 90.0) * 240.0)),
+	Point2D((int)(fastmath::cos(ONE_RAD * 112.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 112.0) * 240.0)),
+	Point2D((int)(fastmath::cos(ONE_RAD * 135.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 135.0) * 240.0)),
+	Point2D((int)(fastmath::cos(ONE_RAD * 157.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 157.0) * 240.0)),
+	Point2D((int)(fastmath::cos(ONE_RAD * 180.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 180.0) * 240.0)),
+	Point2D((int)(fastmath::cos(ONE_RAD * 202.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 202.0) * 240.0)),
+	Point2D((int)(fastmath::cos(ONE_RAD * 235.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 235.0) * 240.0)),
+	Point2D((int)(fastmath::cos(ONE_RAD * 257.0) * 240.0), (int)(fastmath::sin(ONE_RAD * 257.0) * 240.0))
+#else
 	Point2D((int)(fastmath::cos(DiskLaser_RadiansPerDegree * 22.0) * 240.0), (int)(fastmath::sin(DiskLaser_RadiansPerDegree * 22.0) * 240.0)),
 	Point2D((int)(fastmath::cos(DiskLaser_RadiansPerDegree * 45.0) * 240.0), (int)(fastmath::sin(DiskLaser_RadiansPerDegree * 45.0) * 240.0)),
 	Point2D((int)(fastmath::cos(DiskLaser_RadiansPerDegree * 67.0) * 240.0), (int)(fastmath::sin(DiskLaser_RadiansPerDegree * 67.0) * 240.0)),
@@ -72,6 +97,7 @@ Point2D DiskLaserClass::DrawCoords[16] = {
 	Point2D((int)(fastmath::cos(DiskLaser_RadiansPerDegree * 202.0) * 240.0), (int)(fastmath::sin(DiskLaser_RadiansPerDegree * 202.0) * 240.0)),
 	Point2D((int)(fastmath::cos(DiskLaser_RadiansPerDegree * 235.0) * 240.0), (int)(fastmath::sin(DiskLaser_RadiansPerDegree * 235.0) * 240.0)),
 	Point2D((int)(fastmath::cos(DiskLaser_RadiansPerDegree * 257.0) * 240.0), (int)(fastmath::sin(DiskLaser_RadiansPerDegree * 257.0) * 240.0))
+#endif
 };
 
 // FUNCTION: GAMEMD 0x004A71A0
@@ -179,7 +205,11 @@ void DiskLaserClass::AI(void)
 			end = Target->As_Coord();
 		}
 		new LaserDrawClass(start, end, 0, true, *inner, *outer, *spread, Weapon->LaserDuration, false, true, 1.0f, 0.0f);
+#ifdef RA2_MODERN_BUILD
+		Explosion_Damage(end, Damage, Owner, Weapon->WarheadPtr, true, NULL);
+#else
 		MapClass::DamageArea(end, Damage, Owner, Weapon->WarheadPtr, true, NULL);
+#endif
 		if (Weapon->Sound.Count() > 0) {
 			VocClass::PlayAt(Weapon->Sound.Pick(Owner->SoundRandomSeed), start);
 		}

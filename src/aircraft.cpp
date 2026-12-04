@@ -59,7 +59,9 @@ template class TVelocity2D<double>;
 template class TVelocity3D<double>;
 template class IndexClass<int, AbstractClass *>;
 
+#ifndef RA2_MODERN_BUILD
 extern int __fastcall HouseClass_FindIndexByName(char const * name);
+#endif
 
 // SYNTHETIC: GAMEMD 0x00413AC0 SYMBOL
 // _$E117
@@ -347,8 +349,10 @@ void AircraftClass::Draw_It(Point2D const & xpoint, Rect const & cliprect) const
 	BASECLASS::Draw_It(xpoint, cliprect);
 }
 
+#ifndef RA2_MODERN_BUILD
 int __fastcall Get_Edge(HouseClass * house);
 int __fastcall Get_Opposite_Edge(HouseClass * house);
+#endif
 
 // FUNCTION: GAMEMD 0x00414A10
 void AircraftClass::Draw_Rotors(Point2D const & xy, Rect const & cliprect) const
@@ -590,13 +594,23 @@ int AircraftClass::Do_MISSION_UNLOAD(void)
 					} else {
 						FootClass * unit = (FootClass *)Cargo.Detach_Object();
 
+#ifdef RA2_MODERN_BUILD
+						Cell const old_cell = Get_Cell();
+						Map.RemoveContentAt(&old_cell, this);
+#else
 						Map.Pick_Up(PositionCell, this);
+#endif
 
 						if (Exit_Object(unit, CELL_NONE)) {
 							unit->IsInTransport = false;
 						}
 
+#ifdef RA2_MODERN_BUILD
+						Cell const new_cell = Get_Cell();
+						Map.AddContentAt(&new_cell, this);
+#else
 						Map.Place_Down(PositionCell, this);
+#endif
 
 						if (!unit->IsInTransport) {
 							if (unit->Team != NULL) {
@@ -643,7 +657,11 @@ int AircraftClass::Do_MISSION_SPYPLANE_APPROACH(void)
 	if (dist <= 0x300) {
 		QueueMission(MISSION_SPYPLANE_OVERFLY, false);
 		IsLockedStraight = true;
+#ifdef RA2_MODERN_BUILD
+		int edge = House->Get_Opposite_Edge();
+#else
 		int edge = Get_Opposite_Edge(House);
+#endif
 		Cell cell = Map.Calculated_Cell((SourceType)edge, CELL_NONE, CELL_NONE, SPEED_WINGED, true, MZONE_NORMAL);
 		if (cell != CELL_NONE) {
 			Assign_Destination(&Map[cell], true);
@@ -664,7 +682,11 @@ int AircraftClass::Do_MISSION_SPYPLANE_OVERFLY(void)
 	}
 
 	if (NavCom == NULL) {
+#ifdef RA2_MODERN_BUILD
+		int edge = House->Get_Opposite_Edge();
+#else
 		int edge = Get_Opposite_Edge(House);
+#endif
 		Cell cell = Map.Calculated_Cell((SourceType)edge, CELL_NONE, CELL_NONE, SPEED_WINGED, true, MZONE_NORMAL);
 		if (cell != CELL_NONE) {
 			Assign_Destination(&Map[cell], true);
@@ -725,7 +747,11 @@ int AircraftClass::Do_MISSION_RETREAT(void)
 {
 	if (NavCom == NULL) {
 		int edge = House->Control.Edge;
+#ifdef RA2_MODERN_BUILD
+		if (edge < 0 || edge > 3) edge = House->Get_Edge();
+#else
 		if (edge < 0 || edge > 3) edge = Get_Edge(House);
+#endif
 		Cell cell = Map.Calculated_Cell((SourceType)edge, CELL_NONE, CELL_NONE, SPEED_WINGED, true, MZONE_NORMAL);
 		if (cell != CELL_NONE) {
 			Assign_Destination(&Map[cell], true);
@@ -1928,7 +1954,11 @@ int AircraftClass::Do_MISSION_ATTACK(void)
 
 			{
 				IsLockedStraight = false;
+#ifdef RA2_MODERN_BUILD
+				int edge = House->Get_Edge();
+#else
 				int edge = Get_Edge(House);
+#endif
 				Cell cell = Map.Calculated_Cell((SourceType)edge, CELL_NONE, CELL_NONE, SPEED_WINGED, true, MZONE_NORMAL);
 				Assign_Destination(&Map[cell], true);
 			}
@@ -2287,7 +2317,11 @@ void AircraftClass::Read_INI(CCINIClass & ini)
 
 		ini.Get_String(INI_NAME, entry, NULL, buf, sizeof(buf));
 
+#ifdef RA2_MODERN_BUILD
+		inhouse = HouseClass::FindIndexByName(strtok(buf, ","));
+#else
 		inhouse = HouseClass_FindIndexByName(strtok(buf, ","));
+#endif
 		if (inhouse != -1) {
 			classid = AircraftTypeClass::From_Name(strtok(NULL, ","));
 

@@ -4,6 +4,11 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "_rand.h"
+#include "ownrdraw.h"
+#include "globals.h"
+#endif
 #include "_keyboar.h"
 #include "_map.h"
 #include "_palette.h"
@@ -126,7 +131,9 @@ NormalDistribution RMGGaussian(Random_Fraction);
 
 namespace UI {
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#ifndef RA2_MODERN_BUILD
 	void __fastcall FocusOnWindow(HWND window);
+#endif
 	void __fastcall EndDialog(HWND window);
 	bool Updated(void);
 }
@@ -1649,7 +1656,11 @@ bool MapRegionClass::Place_Bridge_Hut(Rect const & rect) const
 		for (int x = rect.X; x < rect.X + rect.Width + 1; x++) {
 			CellClass *cptr = &Map[Cell(x,y)];
 			if (cptr->Overlay == OVERLAY_NONE && cptr->Is_Tile_Clear() && cptr->Cell_Occupier() == NULL) {
+#ifdef RA2_MODERN_BUILD
+				HouseClass *hptr = HouseClass::FindByCountryIndex(HouseTypeClass::From_Name("Neutral"));
+#else
 				HouseClass *hptr = House_From_HousesType(HouseTypeClass::From_Name("Neutral"));
+#endif
 				StructType caba = BuildingTypeClass::From_Name("CABHUT");
 				BuildingClass *thehut = new BuildingClass(BuildingTypes[caba], hptr);
 				thehut->Unlimbo(cptr->CellID);
@@ -2400,7 +2411,11 @@ bool Generate_Starting_Points(void)
 // FUNCTION: GAMEMD 0x00595400
 void MapRegionClass::Place_Neutral_Building(void)
 {
+#ifdef RA2_MODERN_BUILD
+	HouseClass * neutral = HouseClass::FindByCountryIndex(HouseTypeClass::From_Name("Neutral"));
+#else
 	HouseClass * neutral = House_From_HousesType(HouseTypeClass::From_Name("Neutral"));
+#endif
 	bool placed = false;
 	int tries = 0;
 
@@ -2524,7 +2539,11 @@ int Do_Random_Map_Dialog(bool (*callback)())
 		RandomMapGen.SeedData.Callback = callback;
 		SetWindowLongA(dialog, DWL_USER, (LONG)&res);
 		SendMessageA(dialog, 0x4A9, 0, 1);
+#ifdef RA2_MODERN_BUILD
+		OwnerDraw::Display_Dialog(dialog);
+#else
 		UI::FocusOnWindow(dialog);
+#endif
 		while (res == 0) {
 			if (UI::Updated() == 1) {
 				break;
@@ -2870,13 +2889,24 @@ BOOL CALLBACK Map_Seed_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPA
 					RandomMapGen.SeedData.Get_Settings(window);
 					RandomMapGen.SeedData.Set_Settings(window);
 					RandomMapGen.SeedData.Biome = Sim_Random_Pick(0U, 100U) >= 50;
+#ifdef RA2_MODERN_BUILD
+					RandomMapGen.SeedData.MapType = Randomizer::Global(1, 4);
+					RandomMapGen.SeedData.Time = Randomizer::Global(0, 3);
+					RandomMapGen.SeedData.Resources = Randomizer::Global(0, 3);
+					RandomMapGen.SeedData.Height = RandomMapGen.SeedData.Width = Randomizer::Global(0, 3);
+#else
 					RandomMapGen.SeedData.MapType = NonCriticalRandomNumber(1, 4);
 					RandomMapGen.SeedData.Time = NonCriticalRandomNumber(0, 3);
 					RandomMapGen.SeedData.Resources = NonCriticalRandomNumber(0, 3);
 					RandomMapGen.SeedData.Height = RandomMapGen.SeedData.Width = NonCriticalRandomNumber(0, 3);
+#endif
 					RandomMapGen.SeedData.Randomize(RandomMapGen.SeedData.MapType);
 					wcscpy(RandomMapGen.SeedData.MapDescription, StringTable::LoadString("TXT_RANDOM_MAP_DESCRIPTION", NULL, "D:\\ra2mdpost\\MapGen.cpp", 3934));
+#ifdef RA2_MODERN_BUILD
+					RandomMapGen.SeedData.Seed = Randomizer::Global(0, 65535);
+#else
 					RandomMapGen.SeedData.Seed = NonCriticalRandomNumber(0, 65535);
+#endif
 					RandomMapGen.SeedData.Fixup_Settings();
 					RandomMapGen.SeedData.Set_Settings(window);
 					delete RandomMapGen.MapPreview;
@@ -6560,7 +6590,11 @@ void MapGeneratorClass::Generate_Urban_Buildings(const DynamicVectorClass<Cell> 
 		names.Add((char *&)MapGen_UrbanBuildingTypeNames[i]);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	HouseClass * neutral = HouseClass::FindByCountryIndex(HouseTypeClass::From_Name("Neutral"));
+#else
 	HouseClass * neutral = House_From_HousesType(HouseTypeClass::From_Name("Neutral"));
+#endif
 
 	if (count > 0) {
 		while (true) {
@@ -6621,7 +6655,11 @@ void MapGeneratorClass::Generate_Urban_Buildings(const DynamicVectorClass<Cell> 
 // FUNCTION: GAMEMD 0x005A6920
 void MapGeneratorClass::Generate_Urban_Units(const DynamicVectorClass<Cell> & cells)
 {
+#ifdef RA2_MODERN_BUILD
+	HouseClass * neutral = HouseClass::FindByCountryIndex(HouseTypeClass::From_Name("Neutral"));
+#else
 	HouseClass * neutral = House_From_HousesType(HouseTypeClass::From_Name("Neutral"));
+#endif
 	int count = Pick_Random_UInt(1, 5);
 
 	int tries = 0;
@@ -7117,7 +7155,11 @@ void MapGeneratorClass::Generate_Rural_Buildings(const Cell & cell)
 		names.Add((char *&)_names[i]);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	HouseClass * neutral = HouseClass::FindByCountryIndex(HouseTypeClass::From_Name("Neutral"));
+#else
 	HouseClass * neutral = House_From_HousesType(HouseTypeClass::From_Name("Neutral"));
+#endif
 
 	if (count > 0) {
 		while (placed < count) {
@@ -7182,7 +7224,11 @@ void MapGeneratorClass::Generate_Rural_Units(const Cell & cell)
 		"CAR"
 	};
 
+#ifdef RA2_MODERN_BUILD
+	HouseClass * neutral = HouseClass::FindByCountryIndex(HouseTypeClass::From_Name("Neutral"));
+#else
 	HouseClass * neutral = House_From_HousesType(HouseTypeClass::From_Name("Neutral"));
+#endif
 	int count = Pick_Random_UInt(1, 4);
 
 	int tries = 0;
@@ -7228,7 +7274,9 @@ void MapGeneratorClass::Generate_Rural_Units(const Cell & cell)
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern bool ArmageddonMode; }
+#endif
 
 static int Road_N_1Way[] = {95, 96, 97};
 static int Road_N_2Way[] = {0, 1, 2, 3, 4, 5, 11, 84, 85, 86, 87, 88, 89, 90, 91, 98, 99};
@@ -7360,10 +7408,19 @@ void MapGeneratorClass::Generate_Lights(void)
 {
 	StructType glite = BuildingTypeClass::From_Name("GALITE");
 	if (glite != STRUCT_NONE) {
+#ifdef RA2_MODERN_BUILD
+		HouseClass * hptr = HouseClass::FindByCountryIndex(HouseTypeClass::From_Name("Special"));
+#else
 		HouseClass * hptr = House_From_HousesType(HouseTypeClass::From_Name("Special"));
+#endif
 		if (hptr != NULL) {
+#ifdef RA2_MODERN_BUILD
+			bool old = Debug_Map;
+			Debug_Map = true;
+#else
 			bool old = Unsorted::ArmageddonMode;
 			Unsorted::ArmageddonMode = true;
+#endif
 			int i;
 			for (i = 0; i < SeedData.NumPlayers; i++) {
 				Cell waypoint = Scen->Get_Waypoint_Cell(i);
@@ -7401,7 +7458,11 @@ void MapGeneratorClass::Generate_Lights(void)
 					tries--;
 				}
 			}
+#ifdef RA2_MODERN_BUILD
+			Debug_Map = old;
+#else
 			Unsorted::ArmageddonMode = old;
+#endif
 		}
 	}
 }
@@ -7432,7 +7493,11 @@ void MapGeneratorClass::Generate_Neutral_Buildings(void)
 		return;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	HouseClass * neutral = HouseClass::FindByCountryIndex(HouseTypeClass::From_Name("Neutral"));
+#else
 	HouseClass * neutral = House_From_HousesType(HouseTypeClass::From_Name("Neutral"));
+#endif
 	int count = Pick_Random_UInt(0, 4);
 
 	for (int i = 0; i < count; i++) {

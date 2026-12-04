@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.24)
 
 # Use static MSVC runtime (/MT, /MTd) matching original engine expectations.
@@ -158,7 +159,6 @@ target_link_options(ra2_common_link INTERFACE
     $<$<BOOL:${RA2_LARGE_ADDRESS_AWARE}>:/LARGEADDRESSAWARE>
 )
 target_link_libraries(ra2_common_link INTERFACE
-    "${RA2_GEN_DIR}/symbol_aliases_$<CONFIG>.obj"
     wsock32
     ddraw
     dsound
@@ -219,45 +219,12 @@ set_target_properties(gamemd_objs PROPERTIES
 )
 target_link_libraries(gamemd_objs PRIVATE ra2_common_opts)
 
-if(RA2_BUILD_ASM_DIFF_TESTS)
-    set(RA2_OBJ_LIST_CONTENT "$<JOIN:$<TARGET_OBJECTS:gamemd_objs>,\n>\n$<JOIN:$<TARGET_OBJECTS:gamemd_asm>,\n>\n")
-else()
-    set(RA2_OBJ_LIST_CONTENT "$<JOIN:$<TARGET_OBJECTS:gamemd_objs>,\n>\n")
-endif()
-file(GENERATE
-    OUTPUT "${RA2_GEN_DIR}/objs_$<CONFIG>.txt"
-    CONTENT "${RA2_OBJ_LIST_CONTENT}"
-)
-
-foreach(_cfg IN ITEMS Debug Release RelWithDebInfo MinSizeRel)
-    if(NOT EXISTS "${RA2_GEN_DIR}/symbol_aliases_${_cfg}.obj")
-        execute_process(
-            COMMAND "${Python3_EXECUTABLE}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/cmake/generate_symbol_aliases.py"
-                --repo-root "${CMAKE_CURRENT_SOURCE_DIR}"
-                --empty
-                --output "${RA2_GEN_DIR}/symbol_aliases_${_cfg}.obj"
-        )
-    endif()
-endforeach()
-
-add_custom_target(ra2_symbol_aliases
-    COMMAND "${Python3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/generate_symbol_aliases.py"
-        --repo-root "${CMAKE_CURRENT_SOURCE_DIR}"
-        --obj-list "${RA2_GEN_DIR}/objs_$<CONFIG>.txt"
-        --output "${RA2_GEN_DIR}/symbol_aliases_$<CONFIG>.obj"
-    DEPENDS gamemd_objs ${RA2_ASM_DEPS}
-    COMMENT "Generating cross-TU caller symbol aliases"
-    VERBATIM
-)
-
 add_executable(gamemd WIN32
     $<TARGET_OBJECTS:gamemd_objs>
     ${RA2_ASM_OBJECTS}
     "${RA2_RC_SOURCE}"
 )
-add_dependencies(gamemd ra2_build_inputs gamemd_objs ${RA2_ASM_DEPS} ra2_symbol_aliases)
+add_dependencies(gamemd ra2_build_inputs gamemd_objs ${RA2_ASM_DEPS})
 set_target_properties(gamemd PROPERTIES
     CXX_STANDARD ${RA2_CXX_STANDARD}
     CXX_STANDARD_REQUIRED ON
@@ -280,7 +247,7 @@ function(ra2_add_console_test target_name source_file)
         $<TARGET_OBJECTS:gamemd_objs>
         ${RA2_ASM_OBJECTS}
     )
-    add_dependencies(${target_name} ra2_build_inputs gamemd_objs ${RA2_ASM_DEPS} ra2_symbol_aliases)
+    add_dependencies(${target_name} ra2_build_inputs gamemd_objs ${RA2_ASM_DEPS})
     set_target_properties(${target_name} PROPERTIES
         CXX_STANDARD ${RA2_CXX_STANDARD}
         CXX_STANDARD_REQUIRED ON

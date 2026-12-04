@@ -122,3 +122,7 @@ void __fastcall AudioDevicePauseAllChannels(AudioDevice * dev, int type);
 void __fastcall AudioDeviceResumeAllChannels(AudioDevice * dev, int type);
 int __fastcall AudioDeviceService(AudioDevice * dev);
 void __fastcall AudioDeviceDump(AudioDevice * dev, void(__fastcall * print)(const char * line), int verbose);
+
+#ifdef RA2_MODERN_BUILD
+extern AudioSystemMaster * AudioSystemDSD;
+#endif

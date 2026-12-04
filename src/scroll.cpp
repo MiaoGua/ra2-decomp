@@ -35,6 +35,10 @@
 
 #include <math.h>
 
+#ifdef RA2_MODERN_BUILD
+#include "planning.h"
+
+#endif
 // SYNTHETIC: GAMEMD 0x00692030 SYMBOL
 // _$E2
 
@@ -44,8 +48,10 @@ extern ObjectClass * __fastcall Best_Selected_Object(Cell const * cell, ObjectCl
 extern BeaconManagerClass BeaconManager;
 extern bool __fastcall Planning_Left_Press(Point2D point);
 extern bool __stdcall Planning_Left_Up(Point2D point);
+#ifndef RA2_MODERN_BUILD
 extern void __stdcall Planning_Mouse_Down(int x, int y);
 extern void __stdcall Planning_Right_Button_Up(int x, int y);
+#endif
 extern bool __stdcall Planning_Mouse_Move(int x, int y);
 
 #define SCROLL_DELAY 1
@@ -509,7 +515,11 @@ void ScrollClass::Message_Handler(HWND hwnd, UINT & message, UINT & wParam, LONG
 			point.X = pts.x - TacticalRect.X;
 			point.Y = pts.y - TacticalRect.Y;
 
+#ifdef RA2_MODERN_BUILD
+			Planning_Mouse_Down(point);
+#else
 			Planning_Mouse_Down(point.X, point.Y);
+#endif
 			if (IsMouseDown == false) {
 				if (Resolve_Point(point, cell, coord, object, fog, shadow)) {
 					Map.Mouse_Right_Press(point);
@@ -526,7 +536,11 @@ void ScrollClass::Message_Handler(HWND hwnd, UINT & message, UINT & wParam, LONG
 			pos.X = pts.x - TacticalRect.X;
 			pos.Y = pts.y - TacticalRect.Y;
 
+#ifdef RA2_MODERN_BUILD
+			Planning_Right_Button_Up(pos);
+#else
 			Planning_Right_Button_Up(pos.X, pos.Y);
+#endif
 			if (IsMouseDown) {
 				Map.Mouse_Right_Release(point);
 				BASECLASS::Abort_Drag_Select();

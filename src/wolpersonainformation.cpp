@@ -96,7 +96,11 @@ rc_ptr<PlayerProfile> __fastcall Load_Default_WOL_Profile(void)
 		INIClass ini;
 		ini.Load(file, false);
 		file.Close();
+#ifdef RA2_MODERN_BUILD
+		if (ini.Section_Present(WOL_DefaultPersonaSection.text())) {
+#else
 		if (ini.GetSection(WOL_DefaultPersonaSection.text())) {
+#endif
 			ini.Get_String(WOL_DefaultPersonaSection, "Server", server, server);
 			locale = ini.Get_Int(WOL_DefaultPersonaSection, "Locale", 0);
 			country = ini.Get_Int(WOL_DefaultPersonaSection, "Country", -2);
@@ -129,7 +133,11 @@ rc_ptr<PlayerProfile> __fastcall Load_WOL_Player_Profile(Wstring const & name)
 	file.Close();
 	Wstring section(name);
 	section.toLower();
+#ifdef RA2_MODERN_BUILD
+	if (!ini.Section_Present(section.text())) {
+#else
 	if (!ini.GetSection(section.text())) {
+#endif
 		return Load_Default_WOL_Profile();
 	}
 	Wstring server;

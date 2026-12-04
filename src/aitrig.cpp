@@ -5,6 +5,9 @@
 
 #define INCLUDE_COM
 #include "_rules.h"
+#ifdef RA2_MODERN_BUILD
+#include "side.h"
+#endif
 #include "always.h"
 #include "aitrig.h"
 #include "airctype.h"
@@ -37,7 +40,9 @@
 char const * TRIG_DIFFICULTIES[DIFF_COUNT] = {"Easy", "Medium", "Hard"};
 char const * NONE_STRING = "<none>";
 char const * ALL_STRING = "<all>";
+#ifndef RA2_MODERN_BUILD
 extern SideType SideClass_From_Name(char const * name);
+#endif
 
 // SYNTHETIC: GAMEMD 0x0041E160 SYMBOL
 // _$E103
@@ -410,7 +415,11 @@ bool AITriggerTypeClass::CivilianHouseOwns(HouseClass *house, HouseClass *enemy)
 	bool res = false;
 
 	for (int i = 0; i < Houses.Count(); i++) {
+#ifdef RA2_MODERN_BUILD
+		if (Houses[i]->Class->Side == SideClass::From_Name("Civilian")) {
+#else
 		if (Houses[i]->Class->Side == SideClass_From_Name("Civilian")) {
+#endif
 			HouseClass *civ = Houses[i];
 			if (civ != NULL) {
 				int count;

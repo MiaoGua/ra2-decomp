@@ -240,8 +240,10 @@ extern int MotLib_TestStreamCount;
 extern int MotLib_TestSpeechPriority;
 extern int MotLib_NKeyToggle;
 extern DynamicVectorClass<VoxClass *> VoxArray;
+#ifndef RA2_MODERN_BUILD
 extern void __fastcall DebugPage_Reset_Out_Of_Line(DebugPage * page);
 extern void __fastcall VoxClass_PlayIndex(int index, int a, int b);
+#endif
 struct AudioStreamer;
 struct AudioDevice;
 extern AudioDevice * AudioGetDevice(void);
@@ -263,7 +265,11 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 		if (page != NULL && MotLib_MonoWindowVisible) {
 			if (MotLib_CurrentMonoPage != page) {
 				MotLib_CurrentMonoPage = page;
+#ifdef RA2_MODERN_BUILD
+				page->Reset();
+#else
 				DebugPage_Reset_Out_Of_Line(page);
+#endif
 			}
 			page->Refresh(0, 0, 80, 25);
 		}
@@ -288,7 +294,11 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= VoxArray.Count()) {
 				MotLib_TestSpeechIndex = 0;
 			}
+#ifdef RA2_MODERN_BUILD
+			VoxClass::PlayIndex(MotLib_TestSpeechIndex, 1, MotLib_TestSpeechPriority);
+#else
 			VoxClass_PlayIndex(MotLib_TestSpeechIndex, 1, MotLib_TestSpeechPriority);
+#endif
 			MotLib_TestSpeechIndex++;
 			return FALSE;
 		case 'W':
@@ -296,7 +306,11 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= VoxArray.Count()) {
 				MotLib_TestSpeechIndex = 0;
 			}
+#ifdef RA2_MODERN_BUILD
+			VoxClass::PlayIndex(MotLib_TestSpeechIndex, 0, MotLib_TestSpeechPriority);
+#else
 			VoxClass_PlayIndex(MotLib_TestSpeechIndex, 0, MotLib_TestSpeechPriority);
+#endif
 			MotLib_TestSpeechIndex++;
 			return FALSE;
 		case 'E':
@@ -304,7 +318,11 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= VoxArray.Count()) {
 				MotLib_TestSpeechIndex = 0;
 			}
+#ifdef RA2_MODERN_BUILD
+			VoxClass::PlayIndex(MotLib_TestSpeechIndex, 2, MotLib_TestSpeechPriority);
+#else
 			VoxClass_PlayIndex(MotLib_TestSpeechIndex, 2, MotLib_TestSpeechPriority);
+#endif
 			MotLib_TestSpeechIndex++;
 			return FALSE;
 		case 'O':
@@ -312,7 +330,11 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 			if (MotLib_TestSpeechIndex > 16 || MotLib_TestSpeechIndex >= VoxArray.Count()) {
 				MotLib_TestSpeechIndex = 0;
 			}
+#ifdef RA2_MODERN_BUILD
+			VoxClass::PlayIndex(MotLib_TestSpeechIndex, -1, -1);
+#else
 			VoxClass_PlayIndex(MotLib_TestSpeechIndex, -1, -1);
+#endif
 			MotLib_TestSpeechIndex++;
 			return FALSE;
 		case 'L':
@@ -359,19 +381,31 @@ BOOL CALLBACK MonoWindowDialogProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 		case 'A':
 		case 'a':
 			MotLib_CurrentMonoPage = MonoPages[5];
+#ifdef RA2_MODERN_BUILD
+			MotLib_CurrentMonoPage->Reset();
+#else
 			DebugPage_Reset_Out_Of_Line(MotLib_CurrentMonoPage);
+#endif
 			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;
 		case 'I':
 		case 'i':
 			MotLib_CurrentMonoPage = MonoPages[7];
+#ifdef RA2_MODERN_BUILD
+			MotLib_CurrentMonoPage->Reset();
+#else
 			DebugPage_Reset_Out_Of_Line(MotLib_CurrentMonoPage);
+#endif
 			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;
 		case 'M':
 		case 'm':
 			MotLib_CurrentMonoPage = MonoPages[6];
+#ifdef RA2_MODERN_BUILD
+			MotLib_CurrentMonoPage->Reset();
+#else
 			DebugPage_Reset_Out_Of_Line(MotLib_CurrentMonoPage);
+#endif
 			MotLib_CurrentMonoPage->Refresh(0, 0, 80, 25);
 			return FALSE;
 		case ',':

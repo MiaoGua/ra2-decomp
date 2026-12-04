@@ -8,6 +8,9 @@
 #endif
 #define DIRECTDRAW_VERSION 0x0300
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "globals.h"
+#endif
 #include <d3d.h>
 #include "geometry.h"
 
@@ -199,7 +202,9 @@ bool GScreenClass::Remove_A_Button(GadgetClass & gadget)
 	return true;
 }
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern bool ArmageddonMode; }
+#endif
 extern bool Chrono_Effect_Overrides_Display(void);
 extern void Multiplayer_Debug_Print(bool);
 
@@ -222,7 +227,11 @@ void GScreenClass::Render(void)
 		TacticalMap->Render(CompositeSurface, redraw, DRAW_PASS_FOREGROUND);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (SidebarClass::IsToEraseSidebarMouse && !Debug_Map) {
+#else
 	if (SidebarClass::IsToEraseSidebarMouse && !Unsorted::ArmageddonMode) {
+#endif
 		MouseCursor->Erase_Mouse(SidebarSurface, true);
 		SidebarClass::IsToEraseSidebarMouse = false;
 	}
@@ -331,7 +340,11 @@ void __fastcall Update_Visible_Surface(bool flip_mouse, Surface *surface, Rect *
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (!Options.IsSidebarOnRight && !Debug_Map) {
+#else
 	if (!Options.IsSidebarOnRight && !Unsorted::ArmageddonMode) {
+#endif
 		dest_rect.X += MAX(MIN(SidebarSurface->Get_Width(), VisibleRect.Width - dest_rect.Width), 0);
 	}
 
@@ -409,12 +422,18 @@ void __fastcall Update_Visible_Surface(bool flip_mouse, Surface *surface, Rect *
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; }
+#endif
 
 // FUNCTION: GAMEMD 0x004F4BB0
 void GScreenClass::AI(KeyNumType &, Point2D const &)
 {
+#ifdef RA2_MODERN_BUILD
+	if (!(Frame & 1)) {
+#else
 	if (!(Unsorted::CurrentFrame & 1)) {
+#endif
 		if (ScreenX < 0) {
 			ScreenX = -1 - ScreenX;
 		} else if (ScreenX > 0) {

@@ -82,7 +82,11 @@ bool EgoClass::Scroll(int distance)
 // FUNCTION: GAMEMD 0x004C3D00
 void EgoClass::Render(bool fresh)
 {
+#ifdef RA2_MODERN_BUILD
+	if ((YPos < LogicalSurface->Get_Height() && YPos > LogicalSurface->Get_Height() - 52) || YPos >= -16 && YPos <= 32 || fresh) {
+#else
 	if ((YPos < DSurface::Temp->Get_Height() && YPos > DSurface::Temp->Get_Height() - 52) || YPos >= -16 && YPos <= 32 || fresh) {
+#endif
 		Rect textrect;
 		textrect.X = (VideoModeWidth - 520) / 2;
 		textrect.Width = 520;
@@ -111,7 +115,11 @@ void EgoClass::Wipe (Surface *background)
 	font->String_Pixel_Width(Text, 0);
 
 	Rect r(0, YPos, VideoModeWidth, 18);
+#ifdef RA2_MODERN_BUILD
+	LogicalSurface->Blit_From(r, *background, r);
+#else
 	DSurface::Temp->Blit_From(r, *background, r);
+#endif
 }
 
 static wchar_t Egos_ExpandedCreditsTextBuffer[0x1400];

@@ -78,10 +78,12 @@
 
 #include <cmath>
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted {
 	extern bool MoveFeedback;
 	extern bool ArmageddonMode;
 }
+#endif
 extern bool Debug_ForceScenario;
 template<class T> inline T Bound2(T original, T minval, T maxval)
 {
@@ -234,10 +236,18 @@ void DisplayClass::Set_View_Dimensions(Rect const & dimensions)
 {
 	DebugString("Set_View_Dimensions(%d,%d,%d,%d)\n", dimensions.X, dimensions.Y, dimensions.Width, dimensions.Height);
 
+#ifdef RA2_MODERN_BUILD
+	TacticalRect = dimensions;
+#else
 	DSurface::ViewBounds = dimensions;
+#endif
 
 	if (TacticalMap != NULL) {
+#ifdef RA2_MODERN_BUILD
+		TacticalMap->Set_View_Dimensions(TacticalRect);
+#else
 		TacticalMap->Set_View_Dimensions(DSurface::ViewBounds);
+#endif
 
 		Hide_Mouse();
 
@@ -247,9 +257,17 @@ void DisplayClass::Set_View_Dimensions(Rect const & dimensions)
 			DepthBuffer = NULL;
 		}
 
+#ifdef RA2_MODERN_BUILD
+		DepthBuffer = new ZBuffer(TacticalRect);
+#else
 		DepthBuffer = new ZBuffer(DSurface::ViewBounds);
+#endif
 		DepthBuffer->Set_Scroll(ZBUFFER_MAX);
+#ifdef RA2_MODERN_BUILD
+		DebugString("Allocating ZBuffer (%dx%d)\n", TacticalRect.Width, TacticalRect.Height);
+#else
 		DebugString("Allocating ZBuffer (%dx%d)\n", DSurface::ViewBounds.Width, DSurface::ViewBounds.Height);
+#endif
 
 		if (AlphaBuffer != NULL) {
 			DebugString("Deleting ABuffer\n");
@@ -257,30 +275,50 @@ void DisplayClass::Set_View_Dimensions(Rect const & dimensions)
 			AlphaBuffer = NULL;
 		}
 
+#ifdef RA2_MODERN_BUILD
+		AlphaBuffer = new ABuffer(TacticalRect);
+		DebugString("Allocating ABuffer (%dx%d)\n", TacticalRect.Width, TacticalRect.Height);
+#else
 		AlphaBuffer = new ABuffer(DSurface::ViewBounds);
 		DebugString("Allocating ABuffer (%dx%d)\n", DSurface::ViewBounds.Width, DSurface::ViewBounds.Height);
+#endif
 
 		Show_Mouse();
 	}
 
 	Map.Reposition_Sidebar();
 
+#ifdef RA2_MODERN_BUILD
+	TacButton.X = TacticalRect.X;
+	TacButton.Y = TacticalRect.Y;
+	TacButton.Width = TacticalRect.Width;
+	TacButton.Height = TacticalRect.Height;
+#else
 	TacButton.X = DSurface::ViewBounds.X;
 	TacButton.Y = DSurface::ViewBounds.Y;
 	TacButton.Width = DSurface::ViewBounds.Width;
 	TacButton.Height = DSurface::ViewBounds.Height;
+#endif
 
 	if (ToolTips != NULL) {
 		ToolTip tooltip;
 		tooltip.ID = 500;
 		tooltip.Text = TXT_NONE;
+#ifdef RA2_MODERN_BUILD
+		tooltip.Region = TacticalRect;
+#else
 		tooltip.Region = DSurface::ViewBounds;
+#endif
 		ToolTips->Remove(500);
 		ToolTips->Add(&tooltip);
 	}
 
 	Session.Messages.Init(
+#ifdef RA2_MODERN_BUILD
+		TacticalRect.X + 3, TacticalRect.Y,
+#else
 		DSurface::ViewBounds.X + 3, DSurface::ViewBounds.Y,
+#endif
 		6,
 		MAX_MESSAGE_LENGTH-14,
 		7 * 2,
@@ -288,9 +326,15 @@ void DisplayClass::Set_View_Dimensions(Rect const & dimensions)
 		0,
 		20,
 		MAX_MESSAGE_LENGTH - 14,
+#ifdef RA2_MODERN_BUILD
+		TacticalRect.Width - 6);
+
+	Session.Messages.Set_Width(TacticalRect.Width);
+#else
 		DSurface::ViewBounds.Width - 6);
 
 	Session.Messages.Set_Width(DSurface::ViewBounds.Width);
+#endif
 
 	DebugString("Set_View_Dimensions(exit)\n");
 }
@@ -351,7 +395,11 @@ bool DisplayClass::Passes_Proximity_Check(ObjectTypeClass const * object, Houses
 		return(true);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (Debug_Map) {
+#else
 	if (Unsorted::ArmageddonMode) {
+#endif
 		return(true);
 	}
 
@@ -393,7 +441,11 @@ bool DisplayClass::Passes_Proximity_Check(ObjectTypeClass const * object, Houses
 // FUNCTION: GAMEMD 0x004A9070
 bool DisplayClass::Passes_Shroud_Check(ObjectTypeClass const * object, HousesType house, Cell const * list, Cell const & trycell) const
 {
+#ifdef RA2_MODERN_BUILD
+	if (house != PlayerPtr->HeapID || Debug_Map) {
+#else
 	if (house != PlayerPtr->HeapID || Unsorted::ArmageddonMode) {
+#endif
 		return(true);
 	}
 	if (list == NULL || trycell == CELL_NONE || object == NULL || object->RTTI != RTTI_BUILDINGTYPE) {
@@ -1170,7 +1222,11 @@ bool DisplayClass::Good_Reinforcement_Cell(Cell const & outcell, Cell const & in
 int DisplayClass::TacticalClass::Action(unsigned flags, KeyNumType & key, int modifier)
 {
 	int x, y;
+#ifdef RA2_MODERN_BUILD
+	bool fog, shadow;
+#else
 	unsigned char fog, shadow;
+#endif
 	ObjectClass * object = NULL;
 	Point2D pixel(0, 0);
 
@@ -1188,9 +1244,15 @@ int DisplayClass::TacticalClass::Action(unsigned flags, KeyNumType & key, int mo
 	Cell cell;
 	TacticalMap->Pixel_To_Coord(pixel);
 
+#ifdef RA2_MODERN_BUILD
+	pixel -= TacticalRect.Top_Left();
+
+	Map.Resolve_Point(pixel, cell, coord, object, fog, shadow);
+#else
 	pixel -= DSurface::ViewBounds.Top_Left();
 
 	Map.ProcessClickCoords(&pixel, &cell, &coord, &object, &fog, &shadow);
+#endif
 
 	if (cell != Map.ZoneCell) {
 		Map.Set_Cursor_Pos(cell);
@@ -1648,7 +1710,11 @@ void DisplayClass::Mouse_Left_Up(Cell const & cell, bool shadow, ObjectClass * o
 // FUNCTION: GAMEMD 0x004AB9B0
 void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, ObjectClass * object, ActionType action, bool wsmall)
 {
+#ifdef RA2_MODERN_BUILD
+	if (object && ScenarioActive && GameActive && !Debug_Map && object->Visual_Character() == VISUAL_HIDDEN) {
+#else
 	if (object && ScenarioActive && GameActive && !Unsorted::ArmageddonMode && object->Visual_Character() == VISUAL_HIDDEN) {
+#endif
 		object = NULL;
 	}
 	if (PendingObjectPtr) {
@@ -1675,7 +1741,11 @@ void DisplayClass::Mouse_Left_Release(Coord const & coord, Cell const & cell, Ob
 				building = pending->RTTI == RTTI_BUILDING ? (BuildingClass *)pending : NULL;
 			}
 			building->ClearSidebarTabObject();
+#ifdef RA2_MODERN_BUILD
+			if (!Debug_Map) {
+#else
 			if (!Unsorted::ArmageddonMode) {
+#endif
 				CurrentBuildingTypeCopy = PendingObject;
 				CurrentBuildingCopy = PendingObjectPtr;
 				CurrentFoundationCopy_CenterCell = cell;
@@ -1828,7 +1898,11 @@ void __fastcall Bandbox_Selection_Callback(ObjectClass * object)
 {
 	HouseClass * owner = object->Owner_HouseClass();
 	if (owner && owner->Is_Player_Control() && object->CanBeSelected() && object->CanBeSelectedNow() && !object->IsInLimbo && object->Select()) {
+#ifdef RA2_MODERN_BUILD
+		AllowVoice = false;
+#else
 		Unsorted::MoveFeedback = false;
+#endif
 	}
 }
 
@@ -1848,7 +1922,11 @@ void DisplayClass::Mouse_Left_Press(Point2D const & point)
 void DisplayClass::Mouse_Left_Held(Point2D const & point)
 {
 	if (IsRubberBand && !IsWaypointMode && !PlaceBeaconMode) {
+#ifdef RA2_MODERN_BUILD
+		Rect rect = TacticalRect;
+#else
 		Rect rect = DSurface::ViewBounds;
+#endif
 		Point2D npoint = point;
 		int x = Bound2(npoint.X, 0, rect.Width);
 		int y = Bound2(npoint.Y, 0, rect.Height);
@@ -2383,7 +2461,11 @@ void DisplayClass::Read_INI(CCINIClass & ini)
 	Session.Update_Progress(68);
 	Call_Back();
 
+#ifdef RA2_MODERN_BUILD
+	IsometricTileTypeClass::Load_Tiles(Debug_Map || Debug_ForceScenario, Scen->IsRandom);
+#else
 	IsometricTileTypeClass::Load_Tiles(Unsorted::ArmageddonMode || Debug_ForceScenario, Scen->IsRandom);
+#endif
 
 	Session.Update_Progress(69);
 	Call_Back();
@@ -2733,7 +2815,11 @@ void DisplayClass::Reinit_Cell_Drawers(void)
 	IsometricTileTypeClass::Init_Drawers();
 	Map.Reset_Iterator();
 	CellClass * cptr = Map.Iterate();
+#ifdef RA2_MODERN_BUILD
+	InvalidCell.Drawer = NULL;
+#else
 	BlubCell.Drawer = NULL;
+#endif
 	while (cptr != NULL) {
 		cptr->Init_Drawer();
 		cptr = Map.Iterate();
@@ -2765,13 +2851,24 @@ char const * DisplayClass::Help_Text(int id)
 	Cell cell;
 	Coord coord;
 	ObjectClass * object;
+#ifdef RA2_MODERN_BUILD
+	bool fog, shadow;
+
+	int bx = TacticalRect.X;
+	int by = TacticalRect.Y;
+#else
 	unsigned char fog, shadow;
 
 	int bx = DSurface::ViewBounds.X;
 	int by = DSurface::ViewBounds.Y;
+#endif
 	Point2D const & mp = MouseCursor->Get_Mouse_Point();
 	Point2D point(mp.X - bx, mp.Y - by);
+#ifdef RA2_MODERN_BUILD
+	Map.Resolve_Point(point, cell, coord, object, fog, shadow);
+#else
 	Map.ProcessClickCoords(&point, &cell, &coord, &object, &fog, &shadow);
+#endif
 
 	if (Display_CursorCheatEnabled) {
 		swprintf(Display_CellCoordinateHelpText, L"(%d,%d)", coord.X / 256, coord.Y / 256);
@@ -2846,7 +2943,11 @@ void DisplayClass::Active_Click(ObjectClass * object, Cell cell, ActionType acti
 	ObjectClass * selected;
 	PathType waypoint_path = PATH_NONE;
 	char waypoint_id = 0;
+#ifdef RA2_MODERN_BUILD
+	if (Debug_Map) {
+#else
 	if (Unsorted::ArmageddonMode) {
+#endif
 		return;
 	}
 	cell = Map.Clip_To_Map(cell);
@@ -2866,30 +2967,50 @@ void DisplayClass::Active_Click(ObjectClass * object, Cell cell, ActionType acti
 		for (index = 0; index < CurrentObject.Count(); index++) {
 			selected = CurrentObject[index];
 			CurrentObject[index]->Active_Click_With(selected->What_Action(object), object, false);
+#ifdef RA2_MODERN_BUILD
+			AllowVoice = false;
+#else
 			Unsorted::MoveFeedback = false;
+#endif
 		}
 	} else if (action == ACTION_MOVE || action == ACTION_PATROL_WAYPOINT) {
 		for (index = 0; index < CurrentObject.Count(); index++) {
 			selected = CurrentObject[index];
 			CurrentObject[index]->Active_Click_With(selected->What_Action(cell), cell, cell, false);
+#ifdef RA2_MODERN_BUILD
+			AllowVoice = false;
+#else
 			Unsorted::MoveFeedback = false;
+#endif
 		}
 	} else if (action == ACTION_NOMOVE) {
 		int count = CurrentObject.Count();
 		for (index = 0; index < count; index++) {
 			selected = CurrentObject[index];
 			CurrentObject[index]->Active_Click_With(selected->What_Action(cell), cell, cell, false);
+#ifdef RA2_MODERN_BUILD
+			AllowVoice = false;
+#else
 			Unsorted::MoveFeedback = false;
+#endif
 		}
 	} else {
 		for (index = 0; index < CurrentObject.Count(); index++) {
 			Cell empty(-1, -1);
 			selected = CurrentObject[index];
 			CurrentObject[index]->Active_Click_With(selected->What_Action(cell), cell, empty, false);
+#ifdef RA2_MODERN_BUILD
+			AllowVoice = false;
+#else
 			Unsorted::MoveFeedback = false;
+#endif
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	AllowVoice = true;
+#else
 	Unsorted::MoveFeedback = true;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004AE9B0

@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "audio.h"
+#endif
 #include "ahandle.h"
 #include <ctype.h>
 #include <math.h>
@@ -21,7 +24,9 @@
 // SYNTHETIC: GAMEMD 0x00411680 SYMBOL
 // _$E2
 
+#ifndef RA2_MODERN_BUILD
 LPDIRECTSOUND GetDirectSoundObject_Call(void);
+#endif
 int Audio_Device_Available(void);
 
 
@@ -235,7 +240,11 @@ long __cdecl Stream_Audio_Handler(VQAHandle *vqa, long action, void *buffer, lon
 long __cdecl Open_Audio_Handler(VQAHandleP *vqap, AhandleInitParams *params, long b)
 {
 	DSCAPS dscaps;
+#ifdef RA2_MODERN_BUILD
+	LPDIRECTSOUND sound = static_cast<LPDIRECTSOUND>(GetDirectSoundObject());
+#else
 	LPDIRECTSOUND sound = GetDirectSoundObject_Call();
+#endif
 
 	DebugString("Opening VQ audio handler\n");
 	DebugString("Current thread ID is %08x\n", GetCurrentThreadId());
@@ -370,7 +379,11 @@ long __cdecl Start_Audio_Handler(VQAHandleP *vqap)
 	audio->DsBuffFormat.nBlockAlign		= (short) ((audio->DsBuffFormat.wBitsPerSample/8) * audio->DsBuffFormat.nChannels);
 	audio->DsBuffFormat.nAvgBytesPerSec	= audio->DsBuffFormat.nSamplesPerSec * audio->DsBuffFormat.nBlockAlign;
 
+#ifdef RA2_MODERN_BUILD
+	static_cast<LPDIRECTSOUND>(GetDirectSoundObject())->CreateSoundBuffer (&audio->BufferDesc , &audio->SecondaryBufferPtr , NULL);
+#else
 	GetDirectSoundObject_Call()->CreateSoundBuffer (&audio->BufferDesc , &audio->SecondaryBufferPtr , NULL);
+#endif
 
 	if (audio->SecondaryBufferPtr == NULL) {
 		LeaveCriticalSection(&audio->CriticalSection);
@@ -385,7 +398,11 @@ long __cdecl Start_Audio_Handler(VQAHandleP *vqap)
 	audio->SecondaryBufferPtr->SetCurrentPosition (0);
 	audio->Volume = (int)(Options.VoiceVolume * 255.0f);
 
+#ifdef RA2_MODERN_BUILD
+	audio->SecondaryBufferPtr->SetVolume(AudioGetLogVolume(audio->Volume & 255));
+#else
 	audio->SecondaryBufferPtr->SetVolume(Convert_HMI_To_Direct_Sound_Volume(audio->Volume & 255));
+#endif
 
 	HRESULT return_code = audio->SecondaryBufferPtr->Play(0, 0, DSBPLAY_LOOPING);
 	LeaveCriticalSection(&audio->CriticalSection);
@@ -397,7 +414,11 @@ inline void Update_Volume(Ahandle *audio)
 	if (audio != NULL && audio->SecondaryBufferPtr != NULL) {
 		if ((double)audio->Volume != Options.VoiceVolume * 256.0f) {
 			audio->Volume = (int)(Options.VoiceVolume * 255.0f);
+#ifdef RA2_MODERN_BUILD
+			audio->SecondaryBufferPtr->SetVolume(AudioGetLogVolume(audio->Volume & 255));
+#else
 			audio->SecondaryBufferPtr->SetVolume(Convert_HMI_To_Direct_Sound_Volume(audio->Volume & 255));
+#endif
 		}
 	}
 }

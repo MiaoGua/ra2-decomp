@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "ftimer.h"
+#endif
 #include "rect.h"
 #include "geometry.h"
 
@@ -58,7 +61,9 @@ extern Tactical * TacticalMap;
 extern MouseClass Map;
 extern ShapeSet * BeaconArt;
 extern ShapeSet * RadarBeaconArt;
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; }
+#endif
 
 // SYNTHETIC: GAMEMD 0x00430190 SYMBOL
 // _$E140
@@ -115,7 +120,11 @@ void BeaconClass::Draw(Surface * surface, Rect bounds)
 	}
 
 	int half = BeaconManager.BeaconFrameCount / 2;
+#ifdef RA2_MODERN_BUILD
+	Draw_Shape(*surface, *(ConvertClass *)scheme->Converter, BeaconArt, ::Frame % half + (IsFlashing ? half : 0), pt, bounds, (ShapeFlags_Type)0x600, 0, 0, ZGRAD_GROUND, 1000, 0, 0, 0, Point2D(0, 0));
+#else
 	Draw_Shape(*surface, *(ConvertClass *)scheme->Converter, BeaconArt, Unsorted::CurrentFrame % half + (IsFlashing ? half : 0), pt, bounds, (ShapeFlags_Type)0x600, 0, 0, ZGRAD_GROUND, 1000, 0, 0, 0, Point2D(0, 0));
+#endif
 
 	if (wcslen(Text) == 0) {
 		return;
@@ -206,7 +215,11 @@ void BeaconClass::SetText(wchar_t const * text)
 // FUNCTION: GAMEMD 0x00430650
 void BeaconClass::DrawRadar(Surface * surface, Rect bounds, bool toclear)
 {
+#ifdef RA2_MODERN_BUILD
+	int frame = ::Frame % BeaconManager.RadarBeaconAnimPeriod;
+#else
 	int frame = Unsorted::CurrentFrame % BeaconManager.RadarBeaconAnimPeriod;
+#endif
 	if (frame >= BeaconManager.RadarBeaconFrameCount + 1 && !toclear) {
 		return;
 	}
@@ -597,7 +610,11 @@ void BeaconManagerClass::EditBeaconMessage(wchar_t * message, int house, int id,
 void BeaconManagerClass::DrawRadar(Surface * surface, Rect bounds)
 {
 	if (AllocatedCount) {
+#ifdef RA2_MODERN_BUILD
+		if (::Frame % RadarBeaconAnimPeriod < BeaconManager.RadarBeaconFrameCount + 1) {
+#else
 		if (Unsorted::CurrentFrame % RadarBeaconAnimPeriod < BeaconManager.RadarBeaconFrameCount + 1) {
+#endif
 			for (int i = 0; i < 8; i++) {
 				for (int j = 0; j < 3; j++) {
 					BeaconClass * beacon = Beacons[i][j];
@@ -625,7 +642,11 @@ bool BeaconManagerClass::RadarBeaconPulsing(void)
 			}
 		}
 		if (any) {
+#ifdef RA2_MODERN_BUILD
+			if (::Frame % RadarBeaconAnimPeriod < BeaconManager.RadarBeaconFrameCount + 1) {
+#else
 			if (Unsorted::CurrentFrame % RadarBeaconAnimPeriod < BeaconManager.RadarBeaconFrameCount + 1) {
+#endif
 				return true;
 			}
 		}

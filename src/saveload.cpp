@@ -224,7 +224,9 @@ CRCEngine Object_CRCs(void)
 #include "kamikaze.h"
 #include "theme.h"
 
+#ifndef RA2_MODERN_BUILD
 extern bool UserInputLocked;
+#endif
 extern int SidebarWidth;
 extern DynamicVectorClass<BuildingClass *> Global_SecretLaboratoryBuildingVector;
 bool __fastcall Prep_For_Side(int side);
@@ -719,7 +721,11 @@ bool Load_Game(const char * file_name)
 	Map.Reposition_Sidebar();
 	TiberiumClass::Init_Tiberium_Growth_System();
 	TiberiumClass::Init_Tiberium_Spread_System();
+#ifdef RA2_MODERN_BUILD
+	Map.Complete_Radar_Refresh();
+#else
 	Map.sub_657CE0();
+#endif
 	ScenarioActive = true;
 	TacticalActive = true;
 	Toggle_Display_Mode(true);
@@ -736,7 +742,11 @@ bool Get_All(IStream * stream, bool save_net)
 
 	Clear_Scenario();
 	Scen->Load(stream);
+#ifdef RA2_MODERN_BUILD
+	IgnoreInput = Scen->IsInputLocked;
+#else
 	UserInputLocked = Scen->IsInputLocked;
+#endif
 
 	if (!Prep_For_Side(Scen->PlayerSideIndex)) {
 		return(false);
@@ -1107,7 +1117,9 @@ bool Get_All(IStream * stream, bool save_net)
 	return(true);
 }
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; }
+#endif
 namespace Powerups {
 extern int Weights[19];
 extern AnimType Anims[19];
@@ -1133,7 +1145,11 @@ int Save_Misc_Values(IStream * stream)
 		return(res);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	res = stream->Write(&::Frame, sizeof(::Frame), NULL);
+#else
 	res = stream->Write(&Unsorted::CurrentFrame, sizeof(Unsorted::CurrentFrame), NULL);
+#endif
 	if (FAILED(res)) {
 		return(res);
 	}
@@ -1237,7 +1253,11 @@ int Load_Misc_Values(IStream * stream)
 	}
 	Swizzle_Pointer(&PlayerPtr);
 
+#ifdef RA2_MODERN_BUILD
+	res = stream->Read(&::Frame, sizeof(::Frame), NULL);
+#else
 	res = stream->Read(&Unsorted::CurrentFrame, sizeof(Unsorted::CurrentFrame), NULL);
+#endif
 	if (FAILED(res)) {
 		return(res);
 	}

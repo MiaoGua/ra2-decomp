@@ -76,18 +76,22 @@ TechnoList * UICmd_TypeSelectList;
 extern HouseClass * PlayerPtr;
 extern QueueClass<EventClass, 128> OutList;
 int UICmd_LastCheerFrame = -100;
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; }
+#endif
 bool Planning_Active(void);
 void Planning_Refuse_No_Guard_Area(void);
 int UICmd_LastGroupSelectTime = -100;
 int UICmd_LastSelectedGroup = -1;
 void __fastcall Group_Reselect(int group);
 void __fastcall Clear_Tactical_Selection(Tactical * tactical);
+#ifndef RA2_MODERN_BUILD
 void TechnoClass_Reset_Action_Line_Timer(void);
 namespace Unsorted { extern bool MoveFeedback; }
 extern Coord UICmd_NoCoord;
 extern Coord UICmd_CellCenterCoord;
 extern Cell UICmd_NoCell;
+#endif
 class PlanningNodeClass;
 PlanningNodeClass * Planning_Get_Highlighted_Node(void);
 void __fastcall Planning_Send_Node_Delete(PlanningNodeClass * node);
@@ -289,9 +293,17 @@ void CommandStop(void)
 // FUNCTION: GAMEMD 0x00730F30
 void CommandAllCheer(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (!Session.MultiplayerObserver && Rule->MaximumCheerRate + UICmd_LastCheerFrame < ::Frame) {
+#else
 	if (!Session.MultiplayerObserver && Rule->MaximumCheerRate + UICmd_LastCheerFrame < Unsorted::CurrentFrame) {
+#endif
 		OutList.Add(EventClass(PlayerPtr->HeapID, (unsigned char)EventClass::ALL_CHEER));
+#ifdef RA2_MODERN_BUILD
+		UICmd_LastCheerFrame = ::Frame;
+#else
 		UICmd_LastCheerFrame = Unsorted::CurrentFrame;
+#endif
 	}
 }
 
@@ -382,17 +394,30 @@ void __fastcall SelectCommandGroup(int group)
 	UICmd_LastGroupSelectTime = timeGetTime();
 	UICmd_LastSelectedGroup = group;
 	Clear_Tactical_Selection(TacticalMap);
+#ifdef RA2_MODERN_BUILD
+	AllowVoice = true;
+#else
 	Unsorted::MoveFeedback = true;
+#endif
 	for (int i = 0; i < Technos.Count(); i++) {
 		TechnoClass * techno = Technos[i];
 		if (techno && !techno->IsInLimbo && techno->Group == group - 1 && Player_Owned(techno) && !techno->IsSelected) {
 			techno->Select();
 			techno->RadarFlashTimer = Rule->RadarCombatFlashTime;
+#ifdef RA2_MODERN_BUILD
+			AllowVoice = false;
+#else
 			Unsorted::MoveFeedback = false;
+#endif
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	AllowVoice = true;
+	TechnoClass::Reset_Action_Line_Timer();
+#else
 	Unsorted::MoveFeedback = true;
 	TechnoClass_Reset_Action_Line_Timer();
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007313A0
@@ -408,27 +433,47 @@ void __fastcall Group_Reselect(int group)
 		TechnoClass * techno = Technos[i];
 		if (techno && !techno->IsInLimbo && techno->Group == group - 1 && Player_Owned(techno) && !techno->IsSelected) {
 			techno->Select();
+#ifdef RA2_MODERN_BUILD
+			AllowVoice = false;
+#else
 			Unsorted::MoveFeedback = false;
+#endif
 		}
 	}
 	Map.Center_Map();
 	Map.Flag_To_Redraw(GS_REDRAW_TACTICAL);
+#ifdef RA2_MODERN_BUILD
+	AllowVoice = true;
+#else
 	Unsorted::MoveFeedback = true;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007314C0
 void __fastcall Group_Select_Members(int group)
 {
 	Cancel_Modes();
+#ifdef RA2_MODERN_BUILD
+	AllowVoice = true;
+#else
 	Unsorted::MoveFeedback = true;
+#endif
 	for (int i = 0; i < Technos.Count(); i++) {
 		TechnoClass * techno = Technos[i];
 		if (techno && !techno->IsInLimbo && techno->Group == group - 1 && Player_Owned(techno) && !techno->IsSelected) {
 			techno->Select();
+#ifdef RA2_MODERN_BUILD
+			AllowVoice = false;
+#else
 			Unsorted::MoveFeedback = false;
+#endif
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	AllowVoice = true;
+#else
 	Unsorted::MoveFeedback = true;
+#endif
 }
 
 static inline bool Is_Base_Unit(UnitTypeClass const * type)
@@ -444,8 +489,13 @@ static inline bool Is_Base_Unit(UnitTypeClass const * type)
 // FUNCTION: GAMEMD 0x007315A0
 void CenterOnPlayerBase(void)
 {
+#ifdef RA2_MODERN_BUILD
+	Coord yard = COORD_NONE;
+	Coord other = COORD_NONE;
+#else
 	Coord yard = UICmd_NoCoord;
 	Coord other = UICmd_NoCoord;
+#endif
 	int i = PlayerPtr->Buildings.Count() - 1;
 	if (i >= 0) {
 		for (; i >= 0; i--) {
@@ -456,12 +506,20 @@ void CenterOnPlayerBase(void)
 					if (building->IsLeader) {
 						break;
 					}
+#ifdef RA2_MODERN_BUILD
+				} else if (other == COORD_NONE) {
+#else
 				} else if (other == UICmd_NoCoord) {
+#endif
 					other = building->Center_Coord();
 				}
 			}
 		}
+#ifdef RA2_MODERN_BUILD
+		if (!(other == COORD_NONE && yard == COORD_NONE)) {
+#else
 		if (!(other == UICmd_NoCoord && yard == UICmd_NoCoord)) {
+#endif
 			goto place;
 		}
 	}
@@ -477,17 +535,34 @@ void CenterOnPlayerBase(void)
 		}
 	}
 place:
+#ifdef RA2_MODERN_BUILD
+	Coord base = PlayerPtr->Base_Center_Coord();
+	if (!(base == COORD_NONE) && !(base == CELL_CENTER_COORD)) {
+#else
 	Coord base = PlayerPtr->Get_Base_Coord();
 	if (!(base == UICmd_NoCoord) && !(base == UICmd_CellCenterCoord)) {
+#endif
 		other = base;
 	}
+#ifdef RA2_MODERN_BUILD
+	if (!(yard == COORD_NONE)) {
+#else
 	if (!(yard == UICmd_NoCoord)) {
+#endif
 		TacticalMap->Set_Tactical_Position(yard);
+#ifdef RA2_MODERN_BUILD
+	} else if (!(other == COORD_NONE)) {
+#else
 	} else if (!(other == UICmd_NoCoord)) {
+#endif
 		TacticalMap->Set_Tactical_Position(other);
 	}
 	if (Map.PendingObject) {
+#ifdef RA2_MODERN_BUILD
+		Map.Set_Cursor_Pos(CELL_NONE);
+#else
 		Map.Set_Cursor_Pos(UICmd_NoCell);
+#endif
 	}
 	Map.Set_To_Follow(NULL);
 	Map.Flag_To_Redraw(GS_REDRAW_TACTICAL);
@@ -674,8 +749,12 @@ wchar_t * __fastcall FormatSelectionScopeMessage(wchar_t * buffer)
 
 unsigned char __fastcall Is_Techno(ObjectClass * object);
 bool __fastcall Is_Owned_Active(TechnoClass * techno, int unused);
+#ifdef RA2_MODERN_BUILD
+int __fastcall Is_Selectable_Combatant(TechnoClass * techno, int unused);
+#else
 int __fastcall Is_Selectable_Combatant_Out_Of_Line(TechnoClass * techno, int unused);
 void __fastcall Unselect_Nonplayer_Object(Tactical * tactical);
+#endif
 extern Tactical * TacticalMap;
 
 // FUNCTION: GAMEMD 0x00731D90
@@ -831,7 +910,11 @@ void __fastcall SelectCombatants(bool clear)
 	if (Session.MultiplayerObserver) {
 		return;
 	}
+#ifdef RA2_MODERN_BUILD
+	Unselect_Nonplayer_Object();
+#else
 	Unselect_Nonplayer_Object(TacticalMap);
+#endif
 	if (Unsorted::NavCycleMode != 1) {
 		UICmd_SelectionAcrossMap = false;
 	}
@@ -855,7 +938,11 @@ void __fastcall SelectCombatants(bool clear)
 	int count = list->Count();
 	for (int i = 0; i < count; ++i) {
 		TechnoClass * techno = (*list)[i];
+#ifdef RA2_MODERN_BUILD
+		if (Is_Selectable_Combatant(techno, 0)) {
+#else
 		if ((unsigned char)Is_Selectable_Combatant_Out_Of_Line(techno, 0)) {
+#endif
 			techno->Select();
 		}
 	}
@@ -890,7 +977,11 @@ int __fastcall Is_Selectable_Combatant(TechnoClass * techno, int unused)
 	return false;
 }
 
+#ifdef RA2_MODERN_BUILD
+int __fastcall Is_Player_Alive_Unit_Of(TechnoClass * techno, char const * name);
+#else
 bool __fastcall Is_Player_Alive_Unit_Of_Out_Of_Line(TechnoClass * techno, char const * name);
+#endif
 
 static inline TechnoList * Visible_Of_Name(char const * name)
 {
@@ -900,7 +991,11 @@ static inline TechnoList * Visible_Of_Name(char const * name)
 		ObjectClass * object = TacticalMap->Selectable_Object(i);
 		if (object && object->Is_Techno()) {
 			TechnoClass * item = (TechnoClass *)object;
+#ifdef RA2_MODERN_BUILD
+			if (Is_Player_Alive_Unit_Of(item, name)) {
+#else
 			if (Is_Player_Alive_Unit_Of_Out_Of_Line(item, name)) {
+#endif
 				list->Add(item);
 			}
 		}
@@ -914,7 +1009,11 @@ static inline TechnoList * All_Of_Name(char const * name)
 	int count = Technos.Count();
 	for (int i = 0; i < count; i++) {
 		TechnoClass * techno = Technos[i];
+#ifdef RA2_MODERN_BUILD
+		if (Is_Player_Alive_Unit_Of(techno, name)) {
+#else
 		if (Is_Player_Alive_Unit_Of_Out_Of_Line(techno, name)) {
+#endif
 			list->Add(techno);
 		}
 	}
@@ -961,8 +1060,13 @@ namespace Game { void __fastcall UICommands_TypeSelect_7327D0(char const * name)
 // FUNCTION: GAMEMD 0x007327D0
 void __fastcall Game::UICommands_TypeSelect_7327D0(char const * name)
 {
+#ifdef RA2_MODERN_BUILD
+	bool feedback = AllowVoice;
+	AllowVoice = false;
+#else
 	bool feedback = Unsorted::MoveFeedback;
 	Unsorted::MoveFeedback = false;
+#endif
 	TechnoList * list;
 	if (UICmd_SelectionAcrossMap) {
 		list = All_Of_Name(name);
@@ -976,7 +1080,11 @@ void __fastcall Game::UICommands_TypeSelect_7327D0(char const * name)
 	if (list) {
 		delete list;
 	}
+#ifdef RA2_MODERN_BUILD
+	AllowVoice = feedback;
+#else
 	Unsorted::MoveFeedback = feedback;
+#endif
 }
 
 static bool __fastcall Named_Selection_Test(TechnoClass * techno, int context)
@@ -993,7 +1101,11 @@ void __fastcall SelectMatchingTypes(void)
 	if (Session.MultiplayerObserver) {
 		return;
 	}
+#ifdef RA2_MODERN_BUILD
+	Unselect_Nonplayer_Object();
+#else
 	Unselect_Nonplayer_Object(TacticalMap);
+#endif
 	if (Unsorted::NavCycleMode != 2) {
 		UICmd_SelectionAcrossMap = false;
 	}
@@ -1123,7 +1235,11 @@ void __fastcall For_Each_Of_Type(char const * name, void (__fastcall * fn)(Objec
 		int count = Technos.Count();
 		for (int i = 0; i < count; i++) {
 			TechnoClass * techno = Technos[i];
+#ifdef RA2_MODERN_BUILD
+			if (Is_Player_Alive_Unit_Of(techno, name)) {
+#else
 			if (Is_Player_Alive_Unit_Of_Out_Of_Line(techno, name)) {
+#endif
 				list->Add(techno);
 			}
 		}
@@ -1341,13 +1457,21 @@ void CenterOnRadarEvent(void)
 		cell = Recall_Radar_Event_Cell();
 	}
 	UICmd_LastRadarEventRecallTime = timeGetTime();
+#ifdef RA2_MODERN_BUILD
+	if (cell != CELL_NONE) {
+#else
 	if (cell != UICmd_NoCell) {
+#endif
 		Coord coord(cell);
 		int lift = Map[coord].Height * CELL_LEPTON_W / 2;
 		coord -= Coord(lift, lift, 0);
 		TacticalMap->Set_Tactical_Position(coord);
 		if (Map.PendingObject) {
+#ifdef RA2_MODERN_BUILD
+			Map.Set_Cursor_Pos(CELL_NONE);
+#else
 			Map.Set_Cursor_Pos(UICmd_NoCell);
+#endif
 		}
 	}
 }

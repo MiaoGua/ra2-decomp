@@ -3,6 +3,11 @@
 // Copyright 2025 Electronic Arts Inc.; 2026 OpenTS contributors
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 #pragma once
+#ifdef RA2_MODERN_BUILD
+
+class CCINIClass;
+extern CCINIClass RA2MDINI;
+#endif
 
 #include "coord.h"
 #include "ftimer.h"

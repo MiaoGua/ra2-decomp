@@ -184,3 +184,9 @@ class PlanningTokenClass
 		bool F98;
 		bool F99;
 };
+#ifdef RA2_MODERN_BUILD
+
+PlanningTokenClass * __fastcall Planning_New_Token(TechnoClass * techno);
+void __stdcall Planning_Mouse_Down(Point2D xy);
+void __stdcall Planning_Right_Button_Up(Point2D xy);
+#endif

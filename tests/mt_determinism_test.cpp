@@ -29,10 +29,12 @@
 #include "lightcon.h"
 #include "logic.h"
 #include "map.h"
+#include "mpsiege.h"
 #include "msanim.h"
 #include "palette.h"
 #include "rules.h"
 #include "scenario.h"
+#include "session.h"
 #include "unit.h"
 #include "unittype.h"
 #include "zbuffer.h"
@@ -42,6 +44,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <thread>
 #include <vector>
 
@@ -54,6 +57,25 @@ namespace {
 			return false;                                                                      \
 		}                                                                                      \
 	} while (0)
+
+bool Test_Multiplayer_Team_Assignment()
+{
+	NodeNameType player{};
+	int const slot = Session.Players.Count();
+	std::unique_ptr<MultiplayerTeam> battle(Create_Battle_Team(7));
+	MultiplayerObserverTeam observer;
+	TEST_CHECK(Session.Players.Add(&player), "Add multiplayer test player");
+
+	bool const included = battle->IsTeamIncluded(slot) && observer.IsTeamIncluded(slot);
+	bool const excluded = !battle->IsTeamIncluded(slot + 1) && !observer.IsTeamIncluded(-1);
+	bool const assigned = battle->SetPlayerTeam(slot) && player.Slot.SpectatorFlag == 7;
+	bool const rejected = !battle->SetPlayerTeam(slot + 1);
+	Session.Players.Delete_Index(slot);
+
+	TEST_CHECK(included && excluded, "Battle and observer teams respect player slot bounds");
+	TEST_CHECK(assigned && rejected, "Battle team assigns its own index to the selected player");
+	return true;
+}
 
 // Verifies worker pool dispatch, nested Parallel_For safety, and x86 _RC_CHOP FPU rounding.
 bool Test_Worker_Pool_And_FPU(void)
@@ -301,7 +323,6 @@ bool Test_Multithreaded_Rendering_Parity(void)
 	int const H = 480;
 	Rect const view_rect(0, 16, W, H - 16);
 	TacticalRect = view_rect;
-	DSurface::ViewBounds = view_rect;
 
 	PaletteClass pal;
 	for (int i = 0; i < 256; ++i) {
@@ -1029,6 +1050,7 @@ int __cdecl main(void)
 	std::setvbuf(stdout, nullptr, _IONBF, 0);
 	std::printf("=== RA2 Modern Multithreading Determinism Suite ===\n");
 	bool ok = true;
+	ok = ok && Test_Multiplayer_Team_Assignment();
 	ok = ok && Test_Worker_Pool_And_FPU();
 	ok = ok && Test_Multithreaded_Rendering_Parity();
 	ok = ok && Test_Multithreaded_Pathfinding_Determinism();

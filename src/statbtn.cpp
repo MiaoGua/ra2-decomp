@@ -99,14 +99,26 @@ void StaticButtonClass::Set_Text(wchar_t const * text, bool resize)
 void StaticButtonClass::Draw_Background(void)
 {
 	if (Background.Get_Buffer() == NULL && Width > 0 && Height > 0) {
+#ifdef RA2_MODERN_BUILD
+		new(&Background) Buffer(Width * Height * LogicalSurface->Bytes_Per_Pixel());
+#else
 		new(&Background) Buffer(Width * Height * DSurface::Temp->Bytes_Per_Pixel());
+#endif
 		if (Background.Get_Buffer() != NULL) {
+#ifdef RA2_MODERN_BUILD
+			To_Buffer(*LogicalSurface, Rect(X, Y, Width, Height), Background);
+#else
 			To_Buffer(*DSurface::Temp, Rect(X, Y, Width, Height), Background);
+#endif
 		}
 	}
 
 	if (Background.Get_Buffer() != NULL) {
+#ifdef RA2_MODERN_BUILD
+		From_Buffer(*LogicalSurface, Rect(X, Y, Width, Height), Background);
+#else
 		From_Buffer(*DSurface::Temp, Rect(X, Y, Width, Height), Background);
+#endif
 	}
 }
 
@@ -124,9 +136,9 @@ void StaticButtonClass::Draw_Text(wchar_t const * text)
 		}
 
 #ifdef RA2_MODERN_BUILD
-		auto bounds = DSurface::Temp->Get_Rect();
+		auto bounds = LogicalSurface->Get_Rect();
 		auto text_pos = Point2D(x, Y);
-		Fancy_Text_Print_Wide(text, DSurface::Temp, &bounds, &text_pos, ColorSchemes[BASECLASS::Get_Color_Scheme()], TBLACK, PrintFlags);
+		Fancy_Text_Print_Wide(text, LogicalSurface, &bounds, &text_pos, ColorSchemes[BASECLASS::Get_Color_Scheme()], TBLACK, PrintFlags);
 #else
 		Fancy_Text_Print_Wide(text, DSurface::Temp, &DSurface::Temp->Get_Rect(), &Point2D(x, Y), ColorSchemes[BASECLASS::Get_Color_Scheme()], TBLACK, PrintFlags);
 #endif

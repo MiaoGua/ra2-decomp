@@ -65,3 +65,8 @@ extern int Misc;
 extern CRITICAL_SECTION	GlobalAudioCriticalSection;
 
 extern int StreamLowImpact;
+
+#ifdef RA2_MODERN_BUILD
+void * GetDirectSoundObject(void);
+int __fastcall AudioGetLogVolume(int volume);
+#endif

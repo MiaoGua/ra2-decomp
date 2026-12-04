@@ -5,6 +5,9 @@
 
 #define INCLUDE_COM
 #include "_convert.h"
+#ifdef RA2_MODERN_BUILD
+#include "map.h"
+#endif
 #include "always.h"
 #include "geometry.h"
 #include "isotype.h"
@@ -433,8 +436,13 @@ void IsometricTileTypeClass::Init_Drawers(void)
 
 	TileDrawers.Add(new LightConvertClass(IsoTilePalette, GamePalette, *VisibleSurface, 1000, 1000, 1000, false, NULL, 53));
 
+#ifdef RA2_MODERN_BUILD
+	InvalidCell.Drawer = NULL;
+	InvalidCell.Init_Drawer();
+#else
 	BlubCell.Drawer = NULL;
 	BlubCell.Init_Drawer();
+#endif
 
 	Map.Reset_Iterator();
 	CellClass * cptr = Map.Iterate();
@@ -2450,8 +2458,13 @@ void IsometricTileTypeClass::Draw_Shadow_Caster(int index, Surface * surf, Point
 	if (can_draw) {
 		point.X += x;
 		point.Y += y;
+#ifdef RA2_MODERN_BUILD
+		point.X += TacticalRect.X;
+		point.Y += TacticalRect.Y;
+#else
 		point.X += DSurface::ViewBounds.X;
 		point.Y += DSurface::ViewBounds.Y;
+#endif
 		point.X -= cliprect.X;
 		point.Y -= cliprect.Y;
 		Draw_Shape(

@@ -4,6 +4,10 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+void Zoom_Mode_Control(void);
+#include "ownrdraw.h"
+#endif
 #include "mainloop.h"
 #include "_bench.h"
 #include "_command.h"
@@ -316,10 +320,14 @@ bool __fastcall Main_Loop_End(void)
 	return(!GameActive);
 }
 
+#ifndef RA2_MODERN_BUILD
 extern bool UserInputLocked;
+#endif
 extern bool GameInFocus;
 extern unsigned MainLoop_KeyboardScrollDirections;
+#ifndef RA2_MODERN_BUILD
 extern int MainLoop_FramesThisSecond;
+#endif
 namespace FPSCounter { extern unsigned CurrentFrameRate; extern unsigned TotalFramesElapsed; extern unsigned TotalTimeElapsed; }
 
 #include "saveload.h"
@@ -639,7 +647,11 @@ void Keyboard_Process(KeyNumType & input)
 		cmd = HotkeyCommands[key];
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (cmd != NULL && (!IgnoreInput || wcsicmp(cmd->Get_Category(), L"Debug") == 0)) {
+#else
 	if (cmd != NULL && (!UserInputLocked || wcsicmp(cmd->Get_Category(), L"Debug") == 0)) {
+#endif
 		if (cmd->ExtraTriggerCondition(input)) {
 			cmd->Execute(input);
 		}
@@ -660,7 +672,11 @@ void Keyboard_Process(KeyNumType & input)
 	if (plain == KN_ESC) {
 		Queue_Options();
 	} else if (plain == KN_TAB) {
+#ifdef RA2_MODERN_BUILD
+		::Zoom_Mode_Control();
+#else
 		Map.Zoom_Mode_Control();
+#endif
 	} else if (plain == KN_LEFT) {
 		MainLoop_KeyboardScrollDirections = (input & KN_RLSE_BIT) ? (MainLoop_KeyboardScrollDirections & ~0x100) : (MainLoop_KeyboardScrollDirections | 0x100);
 	} else if (plain == KN_RIGHT) {
@@ -724,8 +740,13 @@ void Sync_Delay(void)
 
 	static CDTimerClass<SystemTimerClass> fps_timer;
 	if (!fps_timer) {
+#ifdef RA2_MODERN_BUILD
+		FPSCounter::CurrentFrameRate = FramesThisSecond;
+		FramesThisSecond = 0;
+#else
 		FPSCounter::CurrentFrameRate = MainLoop_FramesThisSecond;
 		MainLoop_FramesThisSecond = 0;
+#endif
 		FPSCounter::TotalFramesElapsed += FPSCounter::CurrentFrameRate;
 		FPSCounter::TotalTimeElapsed++;
 		if (FPSCounter::TotalFramesElapsed > 0x7FFFFFFF) {
@@ -764,7 +785,9 @@ unsigned int Compute_Name_CRC_W(wchar_t * name);
 namespace OwnerDraw {
 extern wchar_t IMECompositionString[];
 extern int IMEComposing;
+#ifndef RA2_MODERN_BUILD
 char * __fastcall WideToCharString(char * dest, wchar_t const * source, int count);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0055E420
@@ -867,7 +890,11 @@ void Message_Input(KeyNumType &input)
 			if (rc == 3 || rc == 4) {
 				packet->Command = SERIAL_MESSAGE;
 			}
+#ifdef RA2_MODERN_BUILD
+			::WideToCharString(packet->Name, Session.Players[0]->Name, -1);
+#else
 			OwnerDraw::WideToCharString(packet->Name, Session.Players[0]->Name, -1);
+#endif
 			packet->ID = (char)Session.PrefColor;
 			if (rc == 3) {
 				wcscpy(packet->Message.Message, Session.Messages.Get_Edit_Buf());
@@ -1075,14 +1102,18 @@ void Multiplayer_Debug_Print(bool)
 #ifdef RA2_MODERN_BUILD
 		auto bounds = Rect(0, 0, 500, 15);
 		auto text_pos = Point2D(100, 0);
-		Fancy_Text_Print_Wide(L"%.2f", DSurface::Composite, &bounds, &text_pos, ColorSchemes[GadgetClass::Get_Color_Scheme()], 0x1F, TextPrintType(6), seconds, Scen->ScenarioName);
+		Fancy_Text_Print_Wide(L"%.2f", CompositeSurface, &bounds, &text_pos, ColorSchemes[GadgetClass::Get_Color_Scheme()], 0x1F, TextPrintType(6), seconds, Scen->ScenarioName);
 #else
 		Fancy_Text_Print_Wide(L"%.2f", DSurface::Composite, &Rect(0, 0, 500, 15), &Point2D(100, 0), ColorSchemes[GadgetClass::Get_Color_Scheme()], 0x1F, TextPrintType(6), seconds, Scen->ScenarioName);
 #endif
 	}
 
 	if (Session.DrawMPDebugStats && Session.Type != GAME_NORMAL && Session.Type != GAME_MODEM && Session.Type != GAME_NULL_MODEM) {
+#ifdef RA2_MODERN_BUILD
+		Surface * surface = CompositeSurface;
+#else
 		Surface * surface = DSurface::Composite;
+#endif
 		MouseCursor->Hide_Mouse();
 		surface->Fill_Rect(Rect(0, 300, 639, 230), 0);
 #ifdef RA2_MODERN_BUILD

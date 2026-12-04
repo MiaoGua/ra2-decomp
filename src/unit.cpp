@@ -81,7 +81,9 @@
 #include "capmgr.h"
 #include "loco.h"
 #include "cast.h"
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; extern bool MoveFeedback; }
+#endif
 #include "bench.hh"
 #include "color.hh"
 #include "tube.hh"
@@ -89,7 +91,9 @@ namespace Unsorted { extern int CurrentFrame; extern bool MoveFeedback; }
 
 template class IndexClass<int, StaticBufferClass::Entry *>;
 
+#ifndef RA2_MODERN_BUILD
 extern int __fastcall HouseClass_FindIndexByName(char const * name);
+#endif
 extern const double Global_RandomFractionScale;
 
 // SYNTHETIC: GAMEMD 0x00735180 SYMBOL
@@ -330,14 +334,22 @@ void UnitClass::AI(void)
 	if (IsDeactivated()) {
 		Coord coord = PositionCoord;
 		int id = Fetch_ID();
+#ifdef RA2_MODERN_BUILD
+		if ((coord.As_Int() + ::Frame + id) % 30 == 0) {
+#else
 		if ((coord.As_Int() + Unsorted::CurrentFrame + id) % 30 == 0) {
+#endif
 			Coord spark(coord.X + Random_Pick(-100, 100), coord.Y + Random_Pick(-100, 100), coord.Z);
 			new ParticleSystemClass(Rule->DefaultSparkSystem, spark, NULL, NULL, COORD_NONE, NULL);
 		}
 	}
 
 	if (DrainTarget != NULL) {
+#ifdef RA2_MODERN_BUILD
+		if (::Frame % 16 == 2) {
+#else
 		if (Unsorted::CurrentFrame % 16 == 2) {
+#endif
 			if (Get_Cell_Ptr()->Cell_Building() != DrainTarget) {
 				Stop_Power_Drain();
 			}
@@ -352,7 +364,11 @@ void UnitClass::AI(void)
 	}
 
 	if (IsBeingWarpedOut() || IsWarpingIn()) {
+#ifdef RA2_MODERN_BUILD
+		if (::Frame % 24 == 0 && Rule->ChronoSparkle1 != NULL) {
+#else
 		if (Unsorted::CurrentFrame % 24 == 0 && Rule->ChronoSparkle1 != NULL) {
+#endif
 			new AnimClass(Rule->ChronoSparkle1, PositionCoord + Coord(0x78, 0x78, 0), 0, 1, ShapeFlags_Type(0x600), 0, false);
 		}
 	}
@@ -421,7 +437,11 @@ void UnitClass::AI(void)
 			Delete_Me();
 			return;
 		}
+#ifdef RA2_MODERN_BUILD
+		if ((::Frame & 3) == 0) {
+#else
 		if ((Unsorted::CurrentFrame & 3) == 0) {
+#endif
 			int rx = Random_Pick(-170, 170);
 			int ry = Random_Pick(-170, 170);
 			coord = PositionCoord + Coord(ry, rx, -Get_Height_AGL());
@@ -464,7 +484,11 @@ void UnitClass::AI(void)
 		Do_Shimmer();
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if ((::Frame & 0xf) == 0) {
+#else
 	if ((Unsorted::CurrentFrame & 0xf) == 0) {
+#endif
 		if ((CurrentMission == MISSION_GUARD_AREA || CurrentMission == MISSION_GUARD) && !House->Is_Human_Player() && MissionQueue == MISSION_NONE) {
 			if (Strength < Class->MaxStrength && (ArchiveTarget == NULL || CurrentMission == MISSION_GUARD_AREA) && !Class->Harvester && !Class->Weeder) {
 				BuildingClass * repair = Find_Unit_Repair_Facility(House, this);
@@ -480,7 +504,11 @@ void UnitClass::AI(void)
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (Class->Harvester && !House->Is_Human_Player() && ::Frame - CurrentMissionStartTime > 300 && !Locomotion->Is_Moving()) {
+#else
 	if (Class->Harvester && !House->Is_Human_Player() && Unsorted::CurrentFrame - CurrentMissionStartTime > 300 && !Locomotion->Is_Moving()) {
+#endif
 		BuildingClass * building = Map[Get_Coord()].Cell_Building();
 		if (building != NULL && building->Class->IsRefinery) {
 			if (Get_Cell() == building->Get_Cell() + Cell(3, 1)) {
@@ -1498,10 +1526,19 @@ bool UnitClass::Try_To_Deploy(void)
 						QueuedVoiceIndex = -1;
 						PlayingVoiceIndex = -1;
 
+#ifdef RA2_MODERN_BUILD
+						bool feedback = AllowVoice;
+						AllowVoice = false;
+#else
 						bool feedback = Unsorted::MoveFeedback;
 						Unsorted::MoveFeedback = false;
+#endif
 						if (selected) building->Select();
+#ifdef RA2_MODERN_BUILD
+						AllowVoice = feedback;
+#else
 						Unsorted::MoveFeedback = feedback;
+#endif
 
 						Stun();
 
@@ -1634,14 +1671,22 @@ void UnitClass::Per_Cell_Process(PCPType why)
 			if (Techno_Type_Class()->VoiceDie.Count() > 0 && House->Is_Player_Control()) {
 				Coord coord = PositionCoord;
 				TypeList<int> const & sounds = Techno_Type_Class()->VoiceDie;
+#ifdef RA2_MODERN_BUILD
+				unsigned int rnd = Randomizer::Global();
+#else
 				unsigned int rnd = NonCriticalRandomNumber();
+#endif
 				VocClass::PlayAt(sounds[rnd % (unsigned int)sounds.Count()], coord, NULL);
 			}
 
 			if (Techno_Type_Class()->DieSound.Count() > 0) {
 				Coord coord = PositionCoord;
 				TypeList<int> const & sounds = Techno_Type_Class()->DieSound;
+#ifdef RA2_MODERN_BUILD
+				unsigned int rnd = Randomizer::Global();
+#else
 				unsigned int rnd = NonCriticalRandomNumber();
+#endif
 				VocClass::PlayAt(sounds[rnd % (unsigned int)sounds.Count()], coord, NULL);
 			}
 
@@ -2056,10 +2101,19 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 	Rect cliprect = xcliprect;
 	int key = 0;
 
+#ifdef RA2_MODERN_BUILD
+	Surface * old_surface = LogicalSurface;
+	LogicalSurface = EightBitSurface;
+#else
 	Surface * old_surface = DSurface::Temp;
 	DSurface::Temp = (DSurface *)EightBitSurface;
+#endif
 	drawpoint = Point2D(128, 128);
+#ifdef RA2_MODERN_BUILD
+	cliprect = LogicalSurface->Get_Rect();
+#else
 	cliprect = DSurface::Temp->Get_Rect();
+#endif
 	TerrainPalette = true;
 
 	if (UseVoxelCache) {
@@ -2215,8 +2269,13 @@ void UnitClass::Unit_Draw_Voxel(Point2D xdrawpoint, Rect xcliprect, int brightne
 	Unit_Blit_Voxel(old_surface, xdrawpoint, rect, brightness, tint);
 
 	Rect dirty = UnitCompositeDirtyRect;
+#ifdef RA2_MODERN_BUILD
+	Surface * composite = LogicalSurface;
+	LogicalSurface = old_surface;
+#else
 	Surface * composite = DSurface::Temp;
 	DSurface::Temp = (DSurface *)old_surface;
+#endif
 	TerrainPalette = false;
 
 	if (!IsSinking) {
@@ -2424,9 +2483,17 @@ void UnitClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 			int light;
 			if (IonStormClass::Is_Ion_Storm_Active()) {
 				light = Scen->IonLighting.LevelLight;
+#ifdef RA2_MODERN_BUILD
+			} else if (Is_Psychic_Dominator_Active()) {
+#else
 			} else if (PsyDom::Active()) {
+#endif
 				light = Scen->DominatorLighting.LevelLight;
+#ifdef RA2_MODERN_BUILD
+			} else if (Is_Nuke_Flash_Fading_In()) {
+#else
 			} else if (NukeFlash::IsFadingIn()) {
+#endif
 				light = Scen->NukeLighting.LevelLight;
 			} else {
 				light = Scen->NormalLighting.LevelLight;
@@ -2453,7 +2520,11 @@ void UnitClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 			if (TemporalTargetingMe == NULL) {
 				if (!IsBeingWarpedOut()) {
 					if (!IsWarpingIn()) {
+#ifdef RA2_MODERN_BUILD
+						Draw_Shape(*LogicalSurface, *AnimDrawer, harvesting_shape, row * 15 + (Frame + TotalFramesWalked) % 15, pixel, cliprect, ShapeFlags_Type(0x2a00), NULL, Get_Z_Adjust() - 2, ZGRAD_GROUND, brightness);
+#else
 						Draw_Shape(*DSurface::Temp, *AnimDrawer, harvesting_shape, row * 15 + (Frame + TotalFramesWalked) % 15, pixel, cliprect, ShapeFlags_Type(0x2a00), NULL, Get_Z_Adjust() - 2, ZGRAD_GROUND, brightness);
+#endif
 					}
 				}
 			}
@@ -2487,7 +2558,11 @@ void UnitClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 		((UnitClass *)this)->Class = oldclass;
 
 		if (Flagged != HOUSE_NONE) {
+#ifdef RA2_MODERN_BUILD
+			Draw_Shape(*LogicalSurface, *ColorSchemes[Houses[Flagged]->Scheme]->Converter, (ShapeSet const *)FileSystem::LoadFile("FLAGFLY.SHP", false), Frame % 14, raw_point, cliprect, ShapeFlags_Type(0xa00), NULL, 0, ZGRAD_GROUND, brightness);
+#else
 			Draw_Shape(*DSurface::Temp, *ColorSchemes[Houses[Flagged]->Scheme]->Converter, (ShapeSet const *)FileSystem::LoadFile("FLAGFLY.SHP", false), Frame % 14, raw_point, cliprect, ShapeFlags_Type(0xa00), NULL, 0, ZGRAD_GROUND, brightness);
+#endif
 		}
 
 		BASECLASS::Draw_It(raw_point, cliprect);
@@ -4343,7 +4418,11 @@ void UnitClass::Assign_Destination(AbstractClass * target, bool immediate)
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (!Locomotion->Is_Powered() && !IonSensitivesShouldBeOffline()) {
+#else
 	if (!Locomotion->Is_Powered() && !House->IonSensitivesShouldBeOffline()) {
+#endif
 		CellClass * cellptr = Get_Cell_Ptr();
 		if (!cellptr->IsUnderBridge) {
 			ObjectClass * occupier = cellptr->Cell_Occupier();
@@ -4403,7 +4482,11 @@ void UnitClass::Read_INI(CCINIClass & ini)
 
 		ini.Get_String(INI_NAME, entry, NULL, buf, sizeof(buf));
 
+#ifdef RA2_MODERN_BUILD
+		inhouse = HouseClass::FindIndexByName(strtok(buf, ","));
+#else
 		inhouse = HouseClass_FindIndexByName(strtok(buf, ","));
+#endif
 		if (inhouse != -1) {
 			classid = UnitTypeClass::From_Name(strtok(NULL, ","));
 			HouseClass * inhousep = Houses[inhouse];
@@ -5304,7 +5387,11 @@ void UnitClass::Disguise_As_Type(ObjectTypeClass * type)
 		Disguise = type;
 		DisguisedAsHouse = NULL;
 		Disguised = true;
+#ifdef RA2_MODERN_BUILD
+		DisguiseCreationFrame = ::Frame;
+#else
 		DisguiseCreationFrame = Unsorted::CurrentFrame;
+#endif
 		Plot_On_Radar();
 	}
 }

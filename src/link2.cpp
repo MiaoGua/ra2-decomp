@@ -114,6 +114,10 @@ void LineTrail::Update(void)
 // FUNCTION: GAMEMD 0x00556C00
 void LineTrail::Draw(void)
 {
+#ifdef RA2_MODERN_BUILD
+	auto * surface = dynamic_cast<DSurface *>(CompositeSurface);
+	if (!surface) return;
+#endif
 	int slot = ActiveSlot + 1;
 	if (slot >= 32) slot = 0;
 
@@ -131,7 +135,11 @@ void LineTrail::Draw(void)
 		TacticalMap->Coord_To_Pixel(to->Position, end);
 		int start_height = -2 - Tactical::Z_Lepton_To_Pixel(from->Position.Z);
 		int end_height = -2 - Tactical::Z_Lepton_To_Pixel(to->Position.Z);
+#ifdef RA2_MODERN_BUILD
+		surface->Draw_Trail_Line(TacticalRect, start, end, Color, from->Value, start_height, end_height);
+#else
 		DSurface::Composite->Draw_Trail_Line(DSurface::ViewBounds, start, end, Color, from->Value, start_height, end_height);
+#endif
 
 		slot++;
 		if (slot >= 32) slot = 0;

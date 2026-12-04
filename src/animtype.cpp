@@ -58,7 +58,9 @@
 // _$E41
 
 extern char Global_EmptyString[];
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern bool ArmageddonMode; }
+#endif
 
 #include "filesystem.h"
 
@@ -209,7 +211,11 @@ void AnimTypeClass::Init_Theater(TheaterType theater)
 {
 	char fullname[_MAX_FNAME+_MAX_EXT];
 
+#ifdef RA2_MODERN_BUILD
+	if (Debug_Map || theater != LastTheater) {
+#else
 	if (Unsorted::ArmageddonMode || theater != LastTheater) {
+#endif
 		if (IsTheater && !DemandLoad) {
 			if (ImageData != NULL && ImageAllocated) {
 				delete (ShapeSet *)ImageData;

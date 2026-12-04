@@ -31,7 +31,9 @@
 namespace UI {
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#ifndef RA2_MODERN_BUILD
 	void __fastcall FocusOnWindow(HWND window);
+#endif
 	void __fastcall EndDialog(HWND window);
 	bool Updated(void);
 }
@@ -369,7 +371,11 @@ bool LoadOptionsClass::Dialog(void)
 			EnableWindow(button, bool(ListBox_GetCount(list) > 0));
 		}
 
+#ifdef RA2_MODERN_BUILD
+		OwnerDraw::Display_Dialog(dialog);
+#else
 		UI::FocusOnWindow(dialog);
+#endif
 
 		do {
 			while (State == STATE_PENDING) {

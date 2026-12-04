@@ -79,7 +79,11 @@ OverlayClass::OverlayClass(OverlayTypeClass const * ttype, Cell const & pos, Hou
 {
 	Create_ID();
 
+#ifdef RA2_MODERN_BUILD
+	Overlays.Add(this);
+#else
 	Array.Add(this);
+#endif
 
 	if (pos != CELL_NONE) {
 		ToOwn = house;
@@ -97,7 +101,11 @@ OverlayClass::OverlayClass(OverlayTypeClass const * ttype, Cell const & pos, Hou
 OverlayClass::~OverlayClass(void)
 {
 	Detach_This_From_All(this, true);
+#ifdef RA2_MODERN_BUILD
+	Overlays.Delete(this);
+#else
 	Array.Delete(this);
+#endif
 
 	if (GameActive) {
 		OverlayClass::Limbo();

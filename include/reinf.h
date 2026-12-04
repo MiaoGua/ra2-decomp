@@ -31,3 +31,9 @@ bool Do_Reinforcements(TeamTypeClass const * team, WAYPOINT wp=-1);
 bool Create_Reinforcement(TeamTypeClass const * teamtype, FootClass * object, Cell const & cell, bool atwaypoint);
 bool Create_Special_Reinforcement(HouseClass * house, TechnoTypeClass const * type, TechnoTypeClass const * another, TeamMissionType mission = TMISSION_NONE, int argument =0);
 int Create_Air_Reinforcement(HouseClass *house, AircraftType air, int number, MissionType mission, AbstractClass * tarcom, AbstractClass * navcom, InfantryType passenger=INFANTRY_NONE);
+#ifdef RA2_MODERN_BUILD
+
+class AirstrikeClass;
+int __fastcall Create_Airstrike_Planes(HouseClass * house, int air, int number, MissionType mission, AbstractClass * target, AbstractClass * destination, int passenger, int passengers, AirstrikeClass * sender);
+bool __fastcall Do_Chrono_Reinforcements(TeamTypeClass const * team, WAYPOINT waypoint);
+#endif

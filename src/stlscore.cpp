@@ -20,6 +20,11 @@
 #undef LoadString
 #include <stddef.h>
 #include "stringtable.h"
+#ifdef RA2_MODERN_BUILD
+
+#include "gscreen.h"
+#include "ownrdraw.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x006C8C60 SYMBOL
 // _$E41
@@ -54,13 +59,17 @@ extern int VideoModeWidth;
 extern int VideoModeHeight;
 
 extern Surface * HiddenSurface;
+#ifndef RA2_MODERN_BUILD
 void __fastcall Update_Visible_Surface_Call(bool flag, Surface * surface, bool other);
+#endif
 void __fastcall Load_Mission_Score_Art(int side);
 void Free_Mission_Score_Art(void);
 void __fastcall Draw_Mission_Score_Screen(Surface * surface, Rect const * rect);
 int __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus);
 int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#ifndef RA2_MODERN_BUILD
 int __fastcall UI_StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+#endif
 
 // SYNTHETIC: GAMEMD 0x006C8E50 SYMBOL
 // _$E38
@@ -83,10 +92,18 @@ void STLScoreScreen::Present(void)
 	Load_Mission_Score_Art(Scen->PlayerSideIndex);
 	Rect rect(0, 0, VideoModeWidth, VideoModeHeight);
 	Draw_Mission_Score_Screen(HiddenSurface, &rect);
+#ifdef RA2_MODERN_BUILD
+	Update_Visible_Surface(true, HiddenSurface, nullptr);
+#else
 	Update_Visible_Surface_Call(true, HiddenSurface, false);
+#endif
 	RunModalGameDialog(0x103, Score_Dialog_Proc, false);
 	Draw_Mission_Score_Screen(HiddenSurface, &rect);
+#ifdef RA2_MODERN_BUILD
+	Update_Visible_Surface(true, HiddenSurface, nullptr);
+#else
 	Update_Visible_Surface_Call(true, HiddenSurface, false);
+#endif
 	Free_Mission_Score_Art();
 }
 
@@ -118,7 +135,11 @@ extern int House_ArrayCount;
 // FUNCTION: GAMEMD 0x006C8FF0
 int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
+#ifdef RA2_MODERN_BUILD
+	int handled = UI::StandardWndProc(window, message, wparam, lparam);
+#else
 	int handled = UI_StandardWndProc(window, message, wparam, lparam);
+#endif
 	if (handled) {
 		return handled;
 	}

@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "_rand.h"
+#endif
 #include "geometry.h"
 #include "laser.h"
 #include "_map.h"
@@ -214,26 +217,54 @@ void LaserDrawClass::Draw_It(void)
 
 			if (Options.DetailLevel != 0) {
 				if (Blinks) {
+#ifdef RA2_MODERN_BUILD
+					LogicalSurface->Draw_Depth_Antialiased_Line(TacticalRect, start_pixel, end_pixel, InnerColor, start_z, end_z, false, true, true, true, current_intensity);
+#else
 					DSurface::Temp->Draw_Depth_Antialiased_Line(DSurface::ViewBounds, start_pixel, end_pixel, InnerColor, start_z, end_z, false, true, true, true, current_intensity);
+#endif
 					if (has_outer_glow) {
+#ifdef RA2_MODERN_BUILD
+						LogicalSurface->Draw_Depth_Antialiased_Line(TacticalRect, _glow_offsets[2 * facing] + start_pixel, _glow_offsets[2 * facing] + end_pixel, outer_color, start_z, end_z, false, true, true, true, 1.0f);
+						LogicalSurface->Draw_Depth_Antialiased_Line(TacticalRect, start_pixel + _glow_offsets[2 * facing + 1], _glow_offsets[2 * facing + 1] + end_pixel, outer_color, start_z, end_z, false, true, true, true, 1.0f);
+#else
 						DSurface::Temp->Draw_Depth_Antialiased_Line(DSurface::ViewBounds, _glow_offsets[2 * facing] + start_pixel, _glow_offsets[2 * facing] + end_pixel, outer_color, start_z, end_z, false, true, true, true, 1.0f);
 						DSurface::Temp->Draw_Depth_Antialiased_Line(DSurface::ViewBounds, start_pixel + _glow_offsets[2 * facing + 1], _glow_offsets[2 * facing + 1] + end_pixel, outer_color, start_z, end_z, false, true, true, true, 1.0f);
+#endif
 					}
 				} else if (has_outer_glow) {
+#ifdef RA2_MODERN_BUILD
+					LogicalSurface->DrawRGBMultiplyingLine(TacticalRect, _glow_offsets[2 * facing] + start_pixel, _glow_offsets[2 * facing] + end_pixel, outer_color, current_intensity, start_z, end_z);
+					LogicalSurface->DrawRGBMultiplyingLine(TacticalRect, _glow_offsets[2 * facing + 1] + start_pixel, _glow_offsets[2 * facing + 1] + end_pixel, outer_color, current_intensity, start_z, end_z);
+					LogicalSurface->DrawRGBMultiplyingLine(TacticalRect, start_pixel, end_pixel, InnerColor, current_intensity, start_z, end_z);
+#else
 					DSurface::Temp->DrawRGBMultiplyingLine(DSurface::ViewBounds, _glow_offsets[2 * facing] + start_pixel, _glow_offsets[2 * facing] + end_pixel, outer_color, current_intensity, start_z, end_z);
 					DSurface::Temp->DrawRGBMultiplyingLine(DSurface::ViewBounds, _glow_offsets[2 * facing + 1] + start_pixel, _glow_offsets[2 * facing + 1] + end_pixel, outer_color, current_intensity, start_z, end_z);
 					DSurface::Temp->DrawRGBMultiplyingLine(DSurface::ViewBounds, start_pixel, end_pixel, InnerColor, current_intensity, start_z, end_z);
+#endif
 				} else {
+#ifdef RA2_MODERN_BUILD
+					LogicalSurface->Draw_Depth_Antialiased_Line(TacticalRect, start_pixel, end_pixel, InnerColor, start_z, end_z, false, has_r, has_g, has_b, current_intensity);
+#else
 					DSurface::Temp->Draw_Depth_Antialiased_Line(DSurface::ViewBounds, start_pixel, end_pixel, InnerColor, start_z, end_z, false, has_r, has_g, has_b, current_intensity);
+#endif
 				}
 			} else {
+#ifdef RA2_MODERN_BUILD
+				LogicalSurface->Draw_Depth_Shaded_Line(TacticalRect, start_pixel, end_pixel,
+#else
 				DSurface::Temp->Draw_Depth_Shaded_Line(DSurface::ViewBounds, start_pixel, end_pixel,
+#endif
 					DSurface::Build_Hicolor_Pixel(InnerColor.Get_Red(), InnerColor.Get_Green(), InnerColor.Get_Blue()),
 					start_z, end_z, false);
 
 				if (has_outer_glow) {
+#ifdef RA2_MODERN_BUILD
+					LogicalSurface->Draw_Depth_Shaded_Line(TacticalRect, _glow_offsets[2 * facing] + start_pixel, _glow_offsets[2 * facing] + end_pixel, outer_hicolor, start_z, end_z);
+					LogicalSurface->Draw_Depth_Shaded_Line(TacticalRect, start_pixel + _glow_offsets[2 * facing + 1], _glow_offsets[2 * facing + 1] + end_pixel, outer_hicolor, start_z, end_z);
+#else
 					DSurface::Temp->Draw_Depth_Shaded_Line(DSurface::ViewBounds, _glow_offsets[2 * facing] + start_pixel, _glow_offsets[2 * facing] + end_pixel, outer_hicolor, start_z, end_z);
 					DSurface::Temp->Draw_Depth_Shaded_Line(DSurface::ViewBounds, start_pixel + _glow_offsets[2 * facing + 1], _glow_offsets[2 * facing + 1] + end_pixel, outer_hicolor, start_z, end_z);
+#endif
 				}
 			}
 		}
@@ -343,14 +374,24 @@ void LaserDrawClass::Draw_House_Color_Laser(void)
 
 		if (!Game::bDirect3DIsUseable) {
 			if (high_detail) {
+#ifdef RA2_MODERN_BUILD
+				LogicalSurface->DrawRGBMultiplyingLine(TacticalRect, start0, end0, color, current_intensity, start_z, end_z);
+				LogicalSurface->DrawRGBMultiplyingLine(TacticalRect, start1, end1, color, current_intensity, start_z, end_z);
+#else
 				DSurface::Temp->DrawRGBMultiplyingLine(DSurface::ViewBounds, start0, end0, color, current_intensity, start_z, end_z);
 				DSurface::Temp->DrawRGBMultiplyingLine(DSurface::ViewBounds, start1, end1, color, current_intensity, start_z, end_z);
+#endif
 			} else {
 				adjusted = color;
 				adjusted.Adjust(ratio, white);
 				int pixel = DSurface::Build_Hicolor_Pixel(adjusted);
+#ifdef RA2_MODERN_BUILD
+				LogicalSurface->Draw_Depth_Shaded_Line(TacticalRect, start0, end0, pixel, start_z, end_z);
+				LogicalSurface->Draw_Depth_Shaded_Line(TacticalRect, start1, end1, pixel, start_z, end_z);
+#else
 				DSurface::Temp->Draw_Depth_Shaded_Line(DSurface::ViewBounds, start0, end0, pixel, start_z, end_z);
 				DSurface::Temp->Draw_Depth_Shaded_Line(DSurface::ViewBounds, start1, end1, pixel, start_z, end_z);
+#endif
 			}
 
 			if (IsSupported && i == 1) {
@@ -369,9 +410,17 @@ void LaserDrawClass::Draw_House_Color_Laser(void)
 	}
 
 	if (Game::bDirect3DIsUseable && DSurf_TriangleCache != NULL && DepthBuffer != NULL) {
+#ifdef RA2_MODERN_BUILD
+		float start_depth = (((unsigned)(unsigned short)(DepthBuffer->Get_Scroll() + DepthBuffer->Bounds.Y - start_pixel.Y - TacticalRect.Y) + start_z) & 0xFFFF);
+#else
 		float start_depth = (((unsigned)(unsigned short)(DepthBuffer->Get_Scroll() + DepthBuffer->Bounds.Y - start_pixel.Y - DSurface::ViewBounds.Y) + start_z) & 0xFFFF);
+#endif
 		float start_zf = start_depth / 65535.0f;
+#ifdef RA2_MODERN_BUILD
+		float end_depth = (((unsigned)(unsigned short)(DepthBuffer->Get_Scroll() + DepthBuffer->Bounds.Y - end_pixel.Y - TacticalRect.Y) + end_z) & 0xFFFF);
+#else
 		float end_depth = (((unsigned)(unsigned short)(DepthBuffer->Get_Scroll() + DepthBuffer->Bounds.Y - end_pixel.Y - DSurface::ViewBounds.Y) + end_z) & 0xFFFF);
+#endif
 		float end_zf = end_depth / 65535.0f;
 
 		int red = bright.Get_Red() * ratio >> 8;
@@ -390,11 +439,19 @@ void LaserDrawClass::Draw_House_Color_Laser(void)
 		DSurf_TriangleCache->Add(tri[0]);
 		DSurf_TriangleCache->Add(tri[1]);
 	} else if (high_detail) {
+#ifdef RA2_MODERN_BUILD
+		LogicalSurface->DrawRGBMultiplyingLine(TacticalRect, start_pixel, end_pixel, bright, current_intensity, start_z, end_z);
+#else
 		DSurface::Temp->DrawRGBMultiplyingLine(DSurface::ViewBounds, start_pixel, end_pixel, bright, current_intensity, start_z, end_z);
+#endif
 	} else {
 		adjusted = bright;
 		adjusted.Adjust(ratio, white);
+#ifdef RA2_MODERN_BUILD
+		LogicalSurface->Draw_Depth_Shaded_Line(TacticalRect, start_pixel, end_pixel, DSurface::Build_Hicolor_Pixel(adjusted), start_z, end_z, false);
+#else
 		DSurface::Temp->Draw_Depth_Shaded_Line(DSurface::ViewBounds, start_pixel, end_pixel, DSurface::Build_Hicolor_Pixel(adjusted), start_z, end_z, false);
+#endif
 	}
 }
 

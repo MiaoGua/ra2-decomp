@@ -56,7 +56,9 @@
 // _$E84
 DynamicVectorClass<TEventClass *> Events;
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern bool ArmageddonMode; }
+#endif
 
 // FUNCTION: GAMEMD 0x0071E6A0
 TEventClass::TEventClass(void) :
@@ -195,7 +197,11 @@ bool TEventClass::operator () (TEventType event, HouseClass const * house, Objec
 		Event != TEVENT_BUILD_INFANTRY &&
 		Event != TEVENT_BUILD_AIRCRAFT &&
 		Is_Time_Based()) {
+#ifdef RA2_MODERN_BUILD
+		if ((event != Event) || ::Debug_Map) {
+#else
 		if ((event != Event) || Unsorted::ArmageddonMode) {
+#endif
 			return(false);
 		}
 	}

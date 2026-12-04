@@ -29,3 +29,8 @@ extern CCINIClass FSAIINI;
 extern CCINIClass *RuleINI;
 
 extern RulesClass *Rule;
+#ifdef RA2_MODERN_BUILD
+
+extern CCINIClass UIMDINI;
+extern CCINIClass StartupEditorINI;
+#endif

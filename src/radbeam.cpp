@@ -12,6 +12,10 @@
 #include "techno.h"
 #include "surface.h"
 #include "_tactica.h"
+#ifdef RA2_MODERN_BUILD
+
+#include "xsurface.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x00658E80 SYMBOL
 // _$E2
@@ -162,7 +166,9 @@ void RadBeam::Set_Segment_Length(int value)
 #include "tactical.h"
 #include "dsurface.h"
 
+#ifndef RA2_MODERN_BUILD
 extern bool __fastcall Line_In_Bounds(Point2D & start, Point2D & end, Rect const & bounds);
+#endif
 extern const double Rad_FullTurnDegrees;
 extern const double Rad_ZeroThreshold;
 extern const double DegreesToRadians;
@@ -175,11 +181,20 @@ void RadBeam::Draw_Line(Coord const & from, Coord const & to, short color)
 	TacticalMap->Coord_To_Pixel(from, p1);
 	Point2D p2;
 	TacticalMap->Coord_To_Pixel(to, p2);
+#ifdef RA2_MODERN_BUILD
+	Rect bounds = TacticalRect;
+	if (Clip_Line_To_Rect(p1, p2, bounds)) {
+#else
 	Rect bounds = DSurface::ViewBounds;
 	if (Line_In_Bounds(p1, p2, bounds)) {
+#endif
 		int d1 = ZAdjust - Tactical::Z_Lepton_To_Pixel(from.Z) - 2;
 		int d2 = -2 - Tactical::Z_Lepton_To_Pixel(to.Z);
+#ifdef RA2_MODERN_BUILD
+		LogicalSurface->Draw_Depth_Shaded_Line(TacticalRect, p1, p2, color, d1, d2, false);
+#else
 		DSurface::Temp->Draw_Depth_Shaded_Line(DSurface::ViewBounds, p1, p2, color, d1, d2, false);
+#endif
 	}
 }
 
@@ -386,7 +401,11 @@ void RadBeam::Update_All(void)
 			finished = beam->Draw_Wave();
 		} else if (beam->Type == 2) {
 			if (beam->IsVisible) {
+#ifdef RA2_MODERN_BUILD
+				if (Randomizer::Global(0, 99) < int(drop * 100.0)) {
+#else
 				if (NonCriticalRandomNumber(0, 99) < int(drop * 100.0)) {
+#endif
 					beam->Hide();
 				}
 			}

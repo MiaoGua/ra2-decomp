@@ -242,8 +242,6 @@ void Init_Buffers(MemDSurface & target, ZBuffer & zbuf, ABuffer & abuf, Rect con
 	a_surf->Unlock();
 
 	TacticalRect = view_rect;
-	DSurface::ViewBounds = view_rect;
-	DSurface::Temp = &target;
 	LogicalSurface = &target;
 }
 

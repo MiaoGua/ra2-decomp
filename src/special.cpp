@@ -12,7 +12,9 @@
 #include "session.h"
 #include "globals.h"
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern bool ArmageddonMode; }
+#endif
 
 
 // SYNTHETIC: GAMEMD 0x006B88D0 SYMBOL
@@ -152,7 +154,11 @@ void SpecialClass::Read_INI(CCINIClass & ini)
 	IsTiberiumMeteorites = ini.Get_Bool(SPECIAL, "Meteorites", IsTiberiumMeteorites);
 	IsVisceroid = ini.Get_Bool(SPECIAL, "Visceroids", IsVisceroid);
 
+#ifdef RA2_MODERN_BUILD
+	if (Session.Type == GAME_NORMAL || ::Debug_Map) {
+#else
 	if (Session.Type == GAME_NORMAL || Unsorted::ArmageddonMode) {
+#endif
 		IsTGrowth = ini.Get_Bool(SPECIAL, "TiberiumGrows", IsTGrowth);
 		IsTSpread = ini.Get_Bool(SPECIAL, "TiberiumSpreads", IsTSpread);
 		IsDestroyBridges = ini.Get_Bool(SPECIAL, "DestroyableBridges", IsDestroyBridges);

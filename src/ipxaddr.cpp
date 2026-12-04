@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "globals.h"
+#endif
 #include "ipxaddr.h"
 #include "wsproto.h"
 #include "_xmouse.h"
@@ -71,7 +74,9 @@ int Session_LastReplayWindowIndex;
 int Session_InputPlaybackRecordHeaderPending;
 
 extern int IPXProtocol;
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; }
+#endif
 
 struct MouseRecord {
 	int Frame;
@@ -422,7 +427,11 @@ int __fastcall Peek_Windows_Message(MSG * msg, HWND window, unsigned int filter_
 		if (Session_InputReplayCursorPositionX != Session_PreviousMousePositionX || Session_CursorYForInputReplay != Session_RecordingPreviousMouseY) {
 			rec.mouse.Type = 1;
 			rec.mouse.Counter = MessageLoopCount;
+#ifdef RA2_MODERN_BUILD
+			rec.mouse.Frame = Frame;
+#else
 			rec.mouse.Frame = Unsorted::CurrentFrame;
+#endif
 			EnterCriticalSection(&Session_RecordedMouseLock);
 			MouseCursor->Set_Mouse_Point(Session_InputReplayCursorPositionX, Session_CursorYForInputReplay);
 			rec.mouse.X = Session_InputReplayCursorPositionX;
@@ -487,7 +496,11 @@ top:
 		}
 		rec.message.Type = 0;
 		rec.message.Counter = MessageLoopCount;
+#ifdef RA2_MODERN_BUILD
+		rec.message.Frame = Frame;
+#else
 		rec.message.Frame = Unsorted::CurrentFrame;
+#endif
 		rec.message.Message = *msg;
 		rec.message.Message.hwnd = (HWND)index;
 		STM_AccessTransfer(Session_PlaybackInputStreamWriter, &rec, 0x28);

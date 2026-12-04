@@ -383,7 +383,9 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		virtual void SetLastFlightMapCoords(Cell coord);
 		virtual Cell Find_Exit_Cell(TechnoClass const * techno, unsigned) const;
 		virtual Coord Turret_Coord(int which=0) const;
+#ifndef RA2_MODERN_BUILD
 		void Create_Planning_Token(void);
+#endif
 		void Draw_Airstrike_Targeting_Laser(Coord start, Coord end);
 		void Draw_Shaded_Line(Coord src, Coord dst, RGBClass color, unsigned char shadow);
 		void Draw_A_Link_To(Coord src, Coord dst, RGBClass color);
@@ -544,7 +546,9 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		virtual void UpdateAttackMove(void);
 		virtual bool RefreshMegaMission(void);
 
+#ifndef RA2_MODERN_BUILD
 		bool ObjectClass_CanBeSelectedNow(void) const;
+#endif
 		EBolt * CreateEBolt(AbstractClass * target, WeaponTypeClass * weapon, Coord const & source_coord);
 		EBolt * FireEBolt(ObjectClass * target);
 		RadBeam * CreateRadBeam(ObjectClass * target, int type);
@@ -695,7 +699,9 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		virtual void Init(void) override;
 		virtual void Detach(AbstractClass const * target, bool all) override;
 
+#ifndef RA2_MODERN_BUILD
 		static DynamicVectorClass<TechnoClass *> Array;
+#endif
 
 		static CDTimerClass<FrameTimerClass> ActionLineTimer;
 

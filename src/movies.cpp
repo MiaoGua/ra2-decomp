@@ -686,12 +686,18 @@ MovieHandle * __fastcall OwnerDraw_InitMovieHandle(char const * name, Surface * 
 }
 
 
+#ifndef RA2_MODERN_BUILD
 extern int CurrentVQAMovie;
+#endif
 
 // FUNCTION: GAMEMD 0x005C0980
 bool __fastcall Game::IsMoviePlaying(void)
 {
+#ifdef RA2_MODERN_BUILD
+	return(CurrentVQ != 0 || CurrentMovieHandle != NULL);
+#else
 	return(CurrentVQAMovie != 0 || CurrentMovieHandle != NULL);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005C09A0
@@ -891,8 +897,10 @@ bool MultiplayerGameMode::AllowsObservers(void)
 // SYNTHETIC: GAMEMD 0x005C0FE0
 // ??_GMultiplayerBattle@@UAEPAXI@Z
 
+#ifndef RA2_MODERN_BUILD
 unsigned char __stdcall MultiplayerTeam_IsTeamIncluded(int index);
 unsigned char __stdcall MultiplayerTeam_SetPlayerTeam(int index);
+#endif
 WideWstring __fastcall WideWstring_FromInt(int value);
 
 class MultiplayerBattleTeam : public MultiplayerTeam
@@ -918,13 +926,21 @@ MultiplayerTeam * __fastcall Create_Battle_Team(int index)
 // FUNCTION: GAMEMD 0x005C1090
 bool MultiplayerBattleTeam::IsTeamIncluded(int index)
 {
+#ifdef RA2_MODERN_BUILD
+	return(MultiplayerTeam::IsTeamIncluded(index));
+#else
 	return(MultiplayerTeam_IsTeamIncluded(index) ? true : false);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005C10B0
 bool MultiplayerBattleTeam::SetPlayerTeam(int player)
 {
+#ifdef RA2_MODERN_BUILD
+	return(MultiplayerTeam::SetPlayerTeam(player));
+#else
 	return(MultiplayerTeam_SetPlayerTeam(player) ? true : false);
+#endif
 }
 
 // SYNTHETIC: GAMEMD 0x005C10D0

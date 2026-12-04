@@ -15,4 +15,8 @@
 
 class Random2Class;
 
+#ifdef RA2_MODERN_BUILD
+namespace Randomizer { extern Random2Class Global; }
+#else
 extern Random2Class NonCriticalRandomNumber;
+#endif

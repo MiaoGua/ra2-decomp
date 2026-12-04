@@ -44,9 +44,11 @@
 // SYNTHETIC: GAMEMD 0x005B47A0 SYMBOL
 // _$E9
 
+#ifndef RA2_MODERN_BUILD
 namespace OwnerDraw {
 char * __fastcall WideToCharString(char * dest, wchar_t const * src, int count);
 }
+#endif
 
 // SYNTHETIC: GAMEMD 0x005B47C0 SYMBOL
 // _$E44
@@ -90,7 +92,11 @@ bool ModemGuest::Dialog(void)
 	DebugString("ModemGuest.Dialog(enter)\n");
 
 	RC = -1;
+#ifdef RA2_MODERN_BUILD
+	_Dialog = UI::BeginDialog(IDD_MODEM_GUEST, Modem_Guest_Dialog_Proc, 0);
+#else
 	_Dialog = OwnerDraw::Begin_Dialog(IDD_MODEM_GUEST, Modem_Guest_Dialog_Proc, 0);
+#endif
 
 	if (_Dialog != NULL) {
 		SetWindowLong(_Dialog, DWL_USER, (LONG)this);
@@ -374,7 +380,11 @@ void ModemGuest::ReadDialog(void)
 	HWND handle = GetDlgItem(_Dialog, IDC_NAME);
 	if (handle) {
 		SendMessage(handle, 0x4b3, 0x14, (LPARAM)name);
+#ifdef RA2_MODERN_BUILD
+		::WideToCharString(Session.Handle, name, -1);
+#else
 		OwnerDraw::WideToCharString(Session.Handle, name, -1);
+#endif
 	}
 	DebugString("Name: %s\n", Session.Handle);
 
@@ -456,7 +466,11 @@ void ModemGuest::SetName(bool update)
 		if (!update) {
 			SendMessage(handle, 0x4b2, 0, (LPARAM)namebuf);
 		}
+#ifdef RA2_MODERN_BUILD
+		::WideToCharString(Session.Handle, namebuf, -1);
+#else
 		OwnerDraw::WideToCharString(Session.Handle, namebuf, -1);
+#endif
 		Transmit = true;
 		Changed = true;
 	}
@@ -918,7 +932,11 @@ void ModemGuest::SendGameOptions(void)
 	packet.ScenarioInfo.CheatCheck = CheatCheck;
 	packet.ScenarioInfo.ArtCheatCheck = ArtCheatCheck;
 	packet.ScenarioInfo.AICheatCheck = AICheatCheck;
+#ifdef RA2_MODERN_BUILD
+	packet.ScenarioInfo.BuildNumber = Channel_Version();
+#else
 	packet.ScenarioInfo.BuildNumber = Build_Number();
+#endif
 	packet.ScenarioInfo.MinVersion = VerNum.Min_Version();
 	packet.ScenarioInfo.MaxVersion = VerNum.Max_Version();
 	packet.ID = Session.ModemType;

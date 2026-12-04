@@ -65,3 +65,7 @@ ColorScheme * Fetch_Scheme_By_Name(const char * name, int intensity_levels = 1);
 int Fetch_Scheme_Index_By_Name(char const * name, int intensity_levels = 1);
 
 extern DynamicVectorClass<ColorScheme *> ColorSchemes;
+#ifdef RA2_MODERN_BUILD
+
+void __fastcall SchemeLibrary_Add(char const * name, HSVClass const & color);
+#endif

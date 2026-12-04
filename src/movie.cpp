@@ -4,6 +4,11 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "theme.h"
+#include "audlevel.h"
+#include "auddsnd.h"
+#endif
 #include "movie.h"
 #include "_keyboar.h"
 #include "_map.h"
@@ -54,14 +59,20 @@
 // _$E121
 
 extern bool GScreen_MovieAudioSuspended;
+#ifndef RA2_MODERN_BUILD
 extern void * AudioGroupAttribs1;
 extern void * AudioGroupAttribs2;
+#endif
 
 void __cdecl DebugString(char const *, ...);
+#ifndef RA2_MODERN_BUILD
 void Theme_Suspend(void);
+#endif
 void AudioStreamerLockAllStreams(void);
 void AudioStreamerPauseAllStreams(void);
+#ifndef RA2_MODERN_BUILD
 void __fastcall AudioLevelAdjust_Call(void *, int);
+#endif
 void Audio_Pause_Channels(void);
 void __fastcall AudioSetPrimaryFormat(int, int, int);
 void AudioSetDeviceFormat(void);
@@ -316,8 +327,13 @@ void Movie_Audio_Resume(void)
 		AudioStreamerUnlockAllStreams();
 		AudioStreamerResumeAllStreams();
 		AudioStreamerFadeInAllStreams();
+#ifdef RA2_MODERN_BUILD
+		AudioLevelAdjust(&AudioGroupAttribs1->VolumeLevel, 0x4000);
+		AudioLevelAdjust(&AudioGroupAttribs2->VolumeLevel, 0x4000);
+#else
 		AudioLevelAdjust_Call(AudioGroupAttribs1, 0x4000);
 		AudioLevelAdjust_Call(AudioGroupAttribs2, 0x4000);
+#endif
 		Theme_Resume();
 		GScreen_MovieAudioSuspended = false;
 	}
@@ -330,8 +346,13 @@ void Movie_Audio_Suspend(void)
 		Theme_Suspend();
 		AudioStreamerLockAllStreams();
 		AudioStreamerPauseAllStreams();
+#ifdef RA2_MODERN_BUILD
+		AudioLevelAdjust(&AudioGroupAttribs1->VolumeLevel, 0x2000);
+		AudioLevelAdjust(&AudioGroupAttribs2->VolumeLevel, 0x2000);
+#else
 		AudioLevelAdjust_Call(AudioGroupAttribs1, 0x2000);
 		AudioLevelAdjust_Call(AudioGroupAttribs2, 0x2000);
+#endif
 		GScreen_MovieAudioSuspended = true;
 	}
 }

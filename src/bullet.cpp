@@ -80,8 +80,10 @@
 
 DynamicVectorClass<BulletClass *> BulletClass::ScalableBullets;
 
+#ifndef RA2_MODERN_BUILD
 extern Cell Bullet_CellNone;
 extern int Bullet_LevelLeptonHeight;
+#endif
 extern int Bullet_FlatVoxelDepthAdjustment;
 extern ULONG COMRefCount;
 #include "airstrike.h"
@@ -138,7 +140,11 @@ BulletClass::BulletClass(void) :
 	TargetCoords.X = 0;
 	TargetCoords.Y = 0;
 	TargetCoords.Z = 0;
+#ifdef RA2_MODERN_BUILD
+	Bullets.Add(this);
+#else
 	Array.Add(this);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004664C0
@@ -170,7 +176,11 @@ BulletClass::~BulletClass(void)
 	Detach_This_From_All(this, true);
 
 	if (SpawnNextAnim) {
+#ifdef RA2_MODERN_BUILD
+		AnimPtrTracker.Delete(this);
+#else
 		PointerExpiredNotification::NotifyInvalidAnim.Delete(this);
+#endif
 	}
 
 	if (GameActive) {
@@ -180,7 +190,11 @@ BulletClass::~BulletClass(void)
 	Class = NULL;
 	Payback = NULL;
 	NextAnim = NULL;
+#ifdef RA2_MODERN_BUILD
+	Bullets.Delete(this);
+#else
 	Array.Delete(this);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00466660
@@ -612,7 +626,11 @@ void BulletClass::AI(void)
 						if (anim_type != NULL) {
 							NextAnim = new AnimClass(anim_type, PositionCoord, 0, 1, ShapeFlags_Type(0x2600), Get_Explosion_Z(PositionCoord));
 							SpawnNextAnim = true;
+#ifdef RA2_MODERN_BUILD
+							AnimPtrTracker.Add(this);
+#else
 							PointerExpiredNotification::NotifyInvalidAnim.Add(this);
+#endif
 							break;
 						}
 					}
@@ -694,7 +712,11 @@ void BulletClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 void BulletClass::LoseTarget(void)
 {
 	Cell cell = TarCom->Center_Coord();
+#ifdef RA2_MODERN_BUILD
+	if (!ScenarioInit && !TarCom->In_Air() && cell != CELL_NONE) {
+#else
 	if (!ScenarioInit && !TarCom->In_Air() && cell != Bullet_CellNone) {
+#endif
 		TarCom = &Map[cell];
 	} else {
 		TarCom = NULL;
@@ -818,7 +840,11 @@ bool BulletClass::Is_Forced_To_Explode(Coord & coord) const
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (HeightAGL <= -LEVEL_LEPTON_H * 4) {
+#else
 	if (HeightAGL <= -Bullet_LevelLeptonHeight * 4) {
+#endif
 		return(true);
 	}
 
@@ -928,8 +954,13 @@ void BulletClass::Detonate(Coord const & coord)
 			ObjectClass * object = Object_Of(TarCom);
 			bool player = (TarCom != NULL && (TarCom->AbstractFlags & 1) && ((TechnoClass *)TarCom)->House->Is_Player_Control());
 			if (object != NULL && object->IsActive && object->Tag != NULL) {
+#ifdef RA2_MODERN_BUILD
+				object->Tag->Spring(TEVENT_ATTACKED, object, CELL_NONE, false, Payback);
+				object->Tag->Spring(TEVENT_ATTACKED_BY, object, CELL_NONE, false, Payback);
+#else
 				object->Tag->Spring(TEVENT_ATTACKED, object, Bullet_CellNone, false, Payback);
 				object->Tag->Spring(TEVENT_ATTACKED_BY, object, Bullet_CellNone, false, Payback);
+#endif
 			}
 			if (Payback->CaptureManager->CaptureUnit(TarCom) && Rule->YuriMindControlSound != -1) {
 				if (Payback->House->Is_Player_Control() || player) {
@@ -1031,7 +1062,11 @@ void BulletClass::Detonate(Coord const & coord)
 		if (Payback != NULL) {
 			house = Payback->House;
 		}
+#ifdef RA2_MODERN_BUILD
+		result = Explosion_Damage(coord, damage, Payback, Warhead, true, house);
+#else
 		result = MapClass::DamageArea(coord, damage, Payback, Warhead, true, house);
+#endif
 		if (!IsActive) return;
 		if (result == 2) {
 			nullified = true;
@@ -1044,7 +1079,11 @@ void BulletClass::Detonate(Coord const & coord)
 	}
 
 	LandType land = LAND_NONE;
+#ifdef RA2_MODERN_BUILD
+	if (HeightAGL < LEVEL_LEPTON_H * 2) {
+#else
 	if (HeightAGL < Bullet_LevelLeptonHeight * 2) {
+#endif
 		land = Map[Get_Coord()].Land_Type();
 		if (land == LAND_WATER && result == 0) {
 			ObjectClass * occupier = Map[Get_Coord()].Cell_Occupier();
@@ -1133,7 +1172,9 @@ void BulletClass::Detonate(Coord const & coord)
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 extern int Map_CellSpreadRadiusCounts[];
+#endif
 namespace Unsorted { extern Cell CellSpreadTable[]; }
 
 // FUNCTION: GAMEMD 0x0046A310
@@ -1166,8 +1207,13 @@ void BulletClass::Shrapnel(void)
 	int fired = 0;
 	TVelocity3D<double> velocity;
 	for (int radius = 1; radius <= range; radius++) {
+#ifdef RA2_MODERN_BUILD
+		int end = MapClass::RadiusCount[radius];
+		for (int index = MapClass::RadiusCount[radius - 1]; index < end; index++) {
+#else
 		int end = Map_CellSpreadRadiusCounts[radius];
 		for (int index = Map_CellSpreadRadiusCounts[radius - 1]; index < end; index++) {
+#endif
 			CellClass * cellptr = &Map[center + Unsorted::CellSpreadTable[index]];
 			ObjectClass * object = cellptr->Cell_Occupier();
 			if (object != NULL && object != Payback && Payback != NULL &&
@@ -1246,7 +1292,11 @@ HRESULT STDMETHODCALLTYPE BulletClass::Load(IStream * stream)
 	if (SUCCEEDED(result)) {
 		new (this) BulletClass(NoInitClass());
 		if (NextAnim != NULL) {
+#ifdef RA2_MODERN_BUILD
+			AnimPtrTracker.Add(this);
+#else
 			PointerExpiredNotification::NotifyInvalidAnim.Add(this);
+#endif
 		}
 
 		Swizzle_Pointer(&Class);

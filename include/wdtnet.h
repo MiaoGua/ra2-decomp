@@ -15,6 +15,10 @@
 #include "refcount.h"
 
 class MSFont;
+#ifdef RA2_MODERN_BUILD
+struct AudioStreamer;
+Wstring & __fastcall WDT_Faction_Name(int side);
+#endif
 class ConvertClass;
 class MSAnimEntry;
 class MSSfxEntry;
@@ -567,11 +571,13 @@ namespace WorldDominationTour
 
 	typedef DynamicVectorClass<unsigned int> VOICEINDEX_LIST;
 
+#ifndef RA2_MODERN_BUILD
 	Wstring const * __fastcall WDT_Faction_Name_Out_Of_Line(int faction);
 
 	struct YRVoiceStream {
 		void AudioStreamerDestroy(void);
 	};
+#endif
 
 	class Voices {
 		public:
@@ -629,7 +635,11 @@ namespace WorldDominationTour
 			bool IsIdle;
 			int QueuedSampleCount;
 			DynamicVectorClass<Wstring> QueuedSamples;
+#ifdef RA2_MODERN_BUILD
+			AudioStreamer * Stream;
+#else
 			YRVoiceStream * Stream;
+#endif
 	};
 
 	rc_ptr<Map> __fastcall Create_Map(int map_id, int vq_anim, int faction);

@@ -21,6 +21,11 @@
 #include "techno.h"
 #include "techtype.h"
 #include "cast.h"
+#ifdef RA2_MODERN_BUILD
+
+#include "ion.h"
+#include "lightstorm.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x006B6A00 SYMBOL
 // _$E2
@@ -182,7 +187,11 @@ void SpawnManagerClass::AI()
 		switch (SpawnedNodes[i]->Status) {
 		case 0:
 			if (Target == 0 || SpawnTimer.Value() || Status == 2 ||
+#ifdef RA2_MODERN_BUILD
+				::IonSensitivesShouldBeOffline()) {
+#else
 				Owner->House->IonSensitivesShouldBeOffline()) {
+#endif
 				break;
 			}
 			if (SpawnedNodes[i]->IsSpawnMissile == 1) {

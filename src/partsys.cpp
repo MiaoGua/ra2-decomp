@@ -461,7 +461,9 @@ void ParticleSystemClass::Smoke_AI(void)
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; }
+#endif
 extern short SineTable[];
 
 static int _FireStepX[FACING_COUNT] = { 1,  1,  0, -1, -1, -1,  0,  1 };
@@ -617,8 +619,13 @@ void ParticleSystemClass::Fire_AI(void)
 		Delete_Me();
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (!IsMarkedForDeletion && (!(::Frame % Class->SpawnFrames) || (!(::Frame % 3) && reaimed))) {
+		int index = ::Frame % 500;
+#else
 	if (!IsMarkedForDeletion && (!(Unsorted::CurrentFrame % Class->SpawnFrames) || (!(Unsorted::CurrentFrame % 3) && reaimed))) {
 		int index = Unsorted::CurrentFrame % 500;
+#endif
 
 		Coord delta = Get_Coord() - SpawnCoord;
 		int distsq = delta.Dot_Product(delta);

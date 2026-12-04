@@ -100,7 +100,9 @@ void Chain_Reaction_Damage(Cell const & cell)
 {
 }
 
+#ifndef RA2_MODERN_BUILD
 extern int const Map_CellSpreadRadiusCounts[];
+#endif
 namespace Unsorted { extern Cell CellSpreadTable[]; }
 
 struct DamageGroup {
@@ -184,7 +186,11 @@ int __fastcall Explosion_Damage(
 
 	int rings = (int)(warhead->SpreadFactor + 0.99);
 
+#ifdef RA2_MODERN_BUILD
+	for (int m = 0; m < MapClass::RadiusCount[rings]; m++) {
+#else
 	for (int m = 0; m < Map_CellSpreadRadiusCounts[rings]; m++) {
+#endif
 		Cell tcell = cell + Unsorted::CellSpreadTable[m];
 		cptr = &Map[tcell];
 

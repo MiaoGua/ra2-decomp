@@ -32,3 +32,9 @@ class TextLabelClass : public GadgetClass
 		int AnimPos;
 		int AnimTiming;
 };
+#ifdef RA2_MODERN_BUILD
+
+#include "rect.h"
+class Surface;
+void __fastcall Fill_Surface_Rect(Surface * surface, Rect const * area, bool flag);
+#endif

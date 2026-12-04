@@ -89,7 +89,9 @@ const RadarEventInfo RadarEventTable[RADAREVENT_COUNT] = {
 // _$E49
 Cell Radar_RememberedEventCellRing[8];
 int Radar_MostRecentEventSlot;
+#ifndef RA2_MODERN_BUILD
 extern Cell Radar_NoEventCell;
+#endif
 int Radar_EventHistoryRecallSlot;
 void Remember_Radar_Event_Cell(Cell const & cell);
 
@@ -441,7 +443,11 @@ void Remember_Radar_Event_Cell(Cell const & cell)
 Cell Recall_Radar_Event_Cell(void)
 {
 	if (Radar_MostRecentEventSlot == -1) {
+#ifdef RA2_MODERN_BUILD
+		return(CELL_NONE);
+#else
 		return(Radar_NoEventCell);
+#endif
 	}
 	Radar_EventHistoryRecallSlot = Radar_MostRecentEventSlot;
 	return(Radar_RememberedEventCellRing[Radar_MostRecentEventSlot]);
@@ -453,7 +459,11 @@ void Reset_Radar_Event_Cells(void)
 	Radar_MostRecentEventSlot = -1;
 	Radar_EventHistoryRecallSlot = -1;
 	for (int i = 0; i < 8; i++) {
+#ifdef RA2_MODERN_BUILD
+		Radar_RememberedEventCellRing[i] = CELL_NONE;
+#else
 		Radar_RememberedEventCellRing[i] = Radar_NoEventCell;
+#endif
 	}
 }
 
@@ -501,10 +511,18 @@ template class DynamicVectorClass<RadarEventClass *>;
 // FUNCTION: GAMEMD 0x00660BE0
 Cell Recall_Previous_Radar_Event_Cell(void)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Radar_MostRecentEventSlot == -1) return CELL_NONE;
+#else
 	if (Radar_MostRecentEventSlot == -1) return Radar_NoEventCell;
+#endif
 	int previous = Radar_EventHistoryRecallSlot - 1;
 	if (previous < 0) previous += 8;
+#ifdef RA2_MODERN_BUILD
+	if (Radar_RememberedEventCellRing[previous] == CELL_NONE) {
+#else
 	if (Radar_RememberedEventCellRing[previous] == Radar_NoEventCell) {
+#endif
 		Cell result = Radar_RememberedEventCellRing[Radar_MostRecentEventSlot];
 		Radar_EventHistoryRecallSlot = Radar_MostRecentEventSlot;
 		return result;

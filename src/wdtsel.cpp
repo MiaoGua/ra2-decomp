@@ -202,7 +202,11 @@ void Selection::Init_Sounds(INIClass const & ini, Wstring const & section)
 void Selection::Init_Target(INIClass const & ini, Wstring const & section)
 {
 	Wstring buffer;
+#ifdef RA2_MODERN_BUILD
+	Wstring faction_name = WDT_Faction_Name(TourCampaign->Get_Faction());
+#else
 	Wstring faction_name = *WDT_Faction_Name_Out_Of_Line(TourCampaign->Get_Faction());
+#endif
 
 	bool found;
 	{
@@ -499,7 +503,9 @@ void Selection::Remove_Target_Anims2(void)
 	}
 }
 
+#ifndef RA2_MODERN_BUILD
 extern bool UserInputLocked;
+#endif
 
 // FUNCTION: GAMEMD 0x0076DFD0
 // WorldDominationTour::Selection::On_Map_Enter
@@ -826,7 +832,11 @@ bool __fastcall Select_WDT_Territory(rc_ptr<Campaign> * campaign, int theater)
 // WorldDominationTour::Selection::Start
 void Selection::Start(void)
 {
+#ifdef RA2_MODERN_BUILD
+	IgnoreInput = false;
+#else
 	UserInputLocked = false;
+#endif
 	if (ThemeName != (char const *)NULL) {
 		Theme.Play_Song(Theme.From_Name(ThemeName.get()));
 		Theme.Set_Repeat(true);

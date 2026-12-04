@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "ownrdraw.h"
+#endif
 #include "conquer.h"
 #include "_keyboar.h"
 #include "_map.h"
@@ -81,7 +84,11 @@ void __fastcall Audio_Update(void);
 struct CallBackObject { virtual void V0(); virtual void V1(); virtual void V2(); };
 class MovieHandle;
 extern DynamicVectorClass<MovieHandle *> IngameVQ;
+#ifdef RA2_MODERN_BUILD
+extern char g_ConnectionLost;
+#else
 extern bool g_ConnectionLost;
+#endif
 extern int g_SuspendChatPump;
 extern time_t Conquer_LastMessagePumpTime;
 
@@ -119,9 +126,13 @@ void Conquer_Nop(void)
 
 namespace Game { extern int ObserverMode; }
 void __fastcall Restate_Mission(ScenarioClass * scen);
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int ScenarioInit; extern bool ScenarioStarted; extern bool TacticalActive; }
+#endif
 namespace FPSCounter { extern unsigned TotalTimeElapsed; extern unsigned TotalFramesElapsed; }
+#ifndef RA2_MODERN_BUILD
 extern bool UserInputLocked;
+#endif
 extern int TeamEvent;
 extern int TeamNumber;
 extern bool GameStatisticsPacketSent;
@@ -258,7 +269,11 @@ void Main_Game(int argc, char * argv[])
 {
 	static bool fade = true;
 
+#ifdef RA2_MODERN_BUILD
+	int ret = Init_Game();
+#else
 	int ret = Init_Game(argc, argv);
+#endif
 	if (ret) {
 		if (ret < 0) {
 			char text[0x1400];
@@ -295,7 +310,11 @@ ret_addr:
 	DebugString("ExceptionReturnAddress = %08X\n", ExceptionReturnAddress);
 
 	while (Select_Game(fade)) {
+#ifdef RA2_MODERN_BUILD
+		::ScenarioInit = 0;
+#else
 		Unsorted::ScenarioInit = 0;
+#endif
 		fade = true;
 
 		Set_Palette(GamePalette, 15, NULL);
@@ -317,7 +336,11 @@ ret_addr:
 			ToolTips->Activate(Options.ToolTips);
 		}
 
+#ifdef RA2_MODERN_BUILD
+		IgnoreInput = Scen->IsInputLocked;
+#else
 		UserInputLocked = Scen->IsInputLocked;
+#endif
 		SpecialDialog = SDLG_NONE;
 		_special_dialog_flag = true;
 		Session.Resume();
@@ -335,8 +358,13 @@ ret_addr:
 		}
 		Reload_Art_Set();
 		Session.Pause();
+#ifdef RA2_MODERN_BUILD
+		ScenarioActive = false;
+		::TacticalActive = false;
+#else
 		Unsorted::ScenarioStarted = false;
 		Unsorted::TacticalActive = false;
+#endif
 
 		DebugString("Game loop finished. Average FPS = %d\n", FPSCounter::TotalTimeElapsed ? FPSCounter::TotalFramesElapsed / FPSCounter::TotalTimeElapsed : 0);
 
@@ -438,9 +466,11 @@ bool MapGen_Call_Back(void)
 #include "wspudp.h"
 #include "_timer.h"
 
+#ifndef RA2_MODERN_BUILD
 namespace OwnerDraw {
 	char * __fastcall WideToCharString(char * dest, wchar_t const * src, int count);
 }
+#endif
 char * __fastcall Wide_To_Narrow(wchar_t const * text);
 wchar_t * __fastcall Narrow_To_Wide(char const * narrow);
 void Windows_Message_Handler(void);
@@ -449,7 +479,9 @@ void __fastcall Stamp_Their_Timing(int index);
 unsigned int Compute_Name_CRC_W(wchar_t * name);
 void Destroy_Connection(int id, int error);
 bool Process_Global_Packet(GlobalPacketType * packet, IPXAddressClass * address);
+#ifndef RA2_MODERN_BUILD
 void __fastcall PlayTaunt(unsigned char taunt);
+#endif
 
 #include "ownertalk.h"
 extern int Conquer_PortProbeInterval;
@@ -476,7 +508,11 @@ void IPX_Call_Back(void)
 				GlobalPacketType packet;
 				memset(&packet, 0, 0x5b);
 				packet.Command = NET_PORT_PROBE;
+#ifdef RA2_MODERN_BUILD
+				::WideToCharString(packet.Name, Session.Players[0]->Name, -1);
+#else
 				OwnerDraw::WideToCharString(packet.Name, Session.Players[0]->Name, -1);
+#endif
 				Queue_Ipx_Clear();
 				DebugString("Sending NET_PORT_PROBE packets in Call_Back\n");
 

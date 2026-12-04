@@ -235,7 +235,11 @@ void STDMETHODCALLTYPE FlyLocomotionClass::Stop_Moving(void)
 			} else {
 				AbstractClass * target;
 				if (LinkedTo->Get_Mission() == MISSION_ATTACK) {
+#ifdef RA2_MODERN_BUILD
+					target = ((AircraftClass *)foot)->Good_LZ();
+#else
 					target = ((AircraftClass *)foot)->Good_LZ_Call();
+#endif
 				} else {
 					target = ((AircraftClass *)foot)->New_LZ(&Map[cell]);
 				}

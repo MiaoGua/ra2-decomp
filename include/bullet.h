@@ -127,7 +127,9 @@ class BulletClass : public ObjectClass
 
 		int Range;
 
+#ifndef RA2_MODERN_BUILD
 		static DynamicVectorClass<BulletClass *> Array;
+#endif
 		static DynamicVectorClass<BulletClass *> ScalableBullets;
 
 };

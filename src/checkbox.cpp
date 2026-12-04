@@ -22,9 +22,17 @@ int CheckBoxClass::Draw_Me(int forced)
 	if (BASECLASS::Draw_Me(forced)) {
 		MouseCursor->Hide_Mouse();
 		Draw_Box(Rect(X, Y, Width, Height), BOXSTYLE_DOWN, false);
+#ifdef RA2_MODERN_BUILD
+		LogicalSurface->Fill_Rect(Rect(X+1, Y+1, Width-1, Height-1), NormalDrawer->Convert_Pixel(GREY));
+#else
 		DSurface::Temp->Fill_Rect(Rect(X+1, Y+1, Width-1, Height-1), NormalDrawer->Convert_Pixel(GREY));
+#endif
 		if (IsOn) {
+#ifdef RA2_MODERN_BUILD
+			LogicalSurface->Fill_Rect(Rect(X+1, Y+1, Width-1, Height-1), NormalDrawer->Convert_Pixel(LTGREEN));
+#else
 			DSurface::Temp->Fill_Rect(Rect(X+1, Y+1, Width-1, Height-1), NormalDrawer->Convert_Pixel(LTGREEN));
+#endif
 		}
 		MouseCursor->Show_Mouse();
 		return(true);

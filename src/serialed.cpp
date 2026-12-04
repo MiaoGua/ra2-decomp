@@ -83,7 +83,11 @@ BOOL CALLBACK Com_Settings_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 bool SerialEdit::Dialog(SerialSettingsType *settings)
 {
 	RC = -1;
+#ifdef RA2_MODERN_BUILD
+	_Dialog = UI::BeginDialog(IDD_SERIAL_SETTINGS, (DLGPROC)Com_Settings_Dialog_Proc, 0);
+#else
 	_Dialog = OwnerDraw::Begin_Dialog(IDD_SERIAL_SETTINGS, (DLGPROC)Com_Settings_Dialog_Proc, 0);
+#endif
 	if (_Dialog) {
 
 		SetWindowLong(_Dialog, DWL_USER, (LONG)this);

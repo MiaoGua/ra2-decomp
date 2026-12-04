@@ -4,6 +4,10 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "audio.h"
+#include "wstring.h"
+#endif
 #include "rect.h"
 #include <windows.h>
 #include <string.h>
@@ -161,7 +165,9 @@ __declspec(dllimport) int __stdcall BinkCopyToBuffer(BinkInfo *, void *, int, un
 void __cdecl DebugString(char const *, ...);
 extern int MessageLoopCount;
 int Audio_Device_Available(void);
+#ifndef RA2_MODERN_BUILD
 unsigned int GetDirectSoundObject_Call(void);
+#endif
 extern float BinkVolume;
 
 int __fastcall Peek_Windows_Message(MSG * msg, HWND window, unsigned int filter_min, unsigned int filter_max, unsigned int remove);
@@ -232,7 +238,7 @@ bool BinkHandle::Open(char const * name)
 		return false;
 	}
 	if (Audio_Device_Available()) {
-		g_bink.SetSoundSystem(reinterpret_cast<void *>(g_bink.OpenDirectSound), GetDirectSoundObject_Call());
+		g_bink.SetSoundSystem(reinterpret_cast<void *>(g_bink.OpenDirectSound), reinterpret_cast<unsigned int>(GetDirectSoundObject()));
 	}
 	bool exists = (RawFileClass(name).Is_Available(0) == 1);
 	if (exists) {
@@ -892,6 +898,27 @@ unsigned int __fastcall Bit_Unstuff(unsigned char * source, unsigned char * dest
 // FUNCTION: GAMEMD 0x00433770
 unsigned int __fastcall Bit_Unstuff_String(unsigned char * source, wchar_t * dest, unsigned int count)
 {
+#ifdef RA2_MODERN_BUILD
+	if (count == 0) return 0;
+	unsigned int words = 0;
+	unsigned int pending = 0;
+	unsigned int bits = 0;
+	for (;;) {
+		unsigned int byte = *source++;
+		pending |= (byte & 0x7f) << bits;
+		bits += 7;
+		if (bits >= 16) {
+			wchar_t word = static_cast<wchar_t>(pending);
+			if (word == 0 || words + 1 == count) break;
+			dest[words++] = word;
+			pending >>= 16;
+			bits -= 16;
+		}
+		if ((byte & 0x80) == 0) break;
+	}
+	dest[words] = 0;
+	return words + 1;
+#else
 	BitCursor in;
 	BitCursor out;
 	Bits_Open_Write(&out, (unsigned char *)dest, Bits_Open_Read(&in, source));
@@ -909,6 +936,7 @@ unsigned int __fastcall Bit_Unstuff_String(unsigned char * source, wchar_t * des
 	}
 	dest[count - 1] = 0;
 	return words;
+#endif
 }
 
 float BinkVolume;

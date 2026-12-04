@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "side.h"
+#endif
 #include "geometry.h"
 #include "capmgr.h"
 #include "_rules.h"
@@ -22,7 +25,9 @@
 #include "voc.h"
 #include "ccrand.h"
 
+#ifndef RA2_MODERN_BUILD
 extern SideType SideClass_From_Name(char const * name);
+#endif
 extern "C" const CLSID CLSID_CaptureManagerClass;
 
 // SYNTHETIC: GAMEMD 0x00471540 SYMBOL
@@ -351,7 +356,11 @@ HouseClass * CaptureManagerClass::GetOriginalOwner(TechnoClass * techno) const
 bool CaptureManagerClass::Set_Civilian_Original_Owner(TechnoClass * techno)
 {
 	int count = Houses.Count();
+#ifdef RA2_MODERN_BUILD
+	SideType side = SideClass::From_Name("Civilian");
+#else
 	SideType side = SideClass_From_Name("Civilian");
+#endif
 	HouseClass * civilian = NULL;
 	for (int i = 0; i < count; i++) {
 		if (Houses[i]->Class->Side == side) {

@@ -21,6 +21,10 @@
 #include "hsv.h"
 #include "_convert.h"
 
+#ifdef RA2_MODERN_BUILD
+#include "windlg.h"
+
+#endif
 // SYNTHETIC: GAMEMD 0x00642770 SYMBOL
 // _$E41
 
@@ -30,11 +34,17 @@ struct FileSystem {
 void __fastcall Load_Title_Page(char const * name, bool visible);
 Surface * __fastcall GetPlayerFlagSurface(int index);
 Rect __fastcall Get_Title_Screen_Area(void);
+#ifndef RA2_MODERN_BUILD
 BitFont * __fastcall Font_From_TPF_Call(int flags);
+#endif
 wchar_t * __fastcall Narrow_To_Wide(char const * text);
+#ifndef RA2_MODERN_BUILD
 void __fastcall OwnerDraw_GetRectangle(HWND window, Rect * rect);
+#endif
 void __fastcall Inset_Rect_Uniformly(Rect * rect, int amount);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Update_Visible_Surface_Call(bool flag, Surface * surface, bool other);
+#endif
 extern Surface * AlternateSurface;
 extern wchar_t MP_EmptyWideString[];
 
@@ -275,7 +285,11 @@ void ProgressScreenClass::Dialog_Size(int * width, int * height)
 // Font_Cell_Size
 void __fastcall Font_Cell_Size(int * width, int * height)
 {
+#ifdef RA2_MODERN_BUILD
+	BitFont * font = Font_From_TPF(static_cast<TextPrintType>(0x46));
+#else
 	BitFont * font = Font_From_TPF_Call(0x46);
+#endif
 	wchar_t text[16];
 	for (int i = 0; i < 15; i++) {
 		text[i] = *Narrow_To_Wide("W");
@@ -488,10 +502,19 @@ void ProgressScreenClass::Display_Progress(Point2D xpt)
 	if (IsActive && Buffer != 0) {
 		Point2D pt;
 		if (Dialog != 0) {
+#ifdef RA2_MODERN_BUILD
+			RECT rect;
+#else
 			Rect rect;
+#endif
 			HWND item = GetDlgItem((HWND)Dialog, 0x639);
+#ifdef RA2_MODERN_BUILD
+			Get_Display_Rect(item, &rect);
+			pt = Point2D(rect.left, rect.top);
+#else
 			OwnerDraw_GetRectangle(item, &rect);
 			pt = Point2D(rect.X, rect.Y);
+#endif
 			Draw_Bar(pt, Get_Current_Progress(0), AlternateSurface, 0);
 			return;
 		}
@@ -520,7 +543,11 @@ void ProgressScreenClass::Display_Progress(Point2D xpt)
 				Draw_Player(scheme, Session.Players[i]->Name, &pt, i, Field70);
 			}
 		}
+#ifdef RA2_MODERN_BUILD
+		Update_Visible_Surface(true, HiddenSurface, nullptr);
+#else
 		Update_Visible_Surface_Call(true, HiddenSurface, false);
+#endif
 	}
 }
 

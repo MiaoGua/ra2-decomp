@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#ifdef RA2_MODERN_BUILD
+#include "audstrm.h"
+#endif
 #include <string.h>
 #include "always.h"
 #include "wwfile.h"
@@ -28,6 +31,11 @@
 #define STM_EOF 2
 
 void Call_Back(void);
+#ifdef RA2_MODERN_BUILD
+namespace Game { extern bool IsReadingAudioFile; }
+
+
+#else
 struct Game { static bool IsReadingAudioFile; };
 
 struct StmBlock
@@ -39,6 +47,7 @@ struct StmBlock
 
 struct StmStream;
 struct StmBuffer;
+#endif
 
 struct AudioChannel
 {
@@ -73,9 +82,15 @@ struct AudioStreamer
 	TimeStamp buffering;
 	TimeStamp end_time_stamp;
 	TimeStamp start_time_stamp;
+#ifdef RA2_MODERN_BUILD
+	STM_STREAM * stream;
+	STM_ACCESS * in;
+	STM_ACCESS * out;
+#else
 	StmStream * stream;
 	StmBlock * in;
 	StmBlock * out;
+#endif
 	AudioSample sample;
 	AudioFormat format;
 	FileClass * file;
@@ -111,6 +126,7 @@ void __fastcall AudioChannelResume(AudioChannel * chan);
 int __fastcall AudioChannelStart(AudioChannel * chan);
 void __fastcall AudioChannelSetSample(AudioChannel * chan, AudioSample * sample);
 
+#ifndef RA2_MODERN_BUILD
 StmStream * STM_StreamCreate_Call(void);
 void __fastcall STM_StreamDestroy_Call(StmStream * stream);
 void __fastcall STM_StreamDestroyBuffers_Call(StmStream * stream);
@@ -123,6 +139,7 @@ void __fastcall STM_AccessRelease_Call(StmBlock * access);
 int __fastcall STM_AccessFileTransfer_Call(StmBlock * access, FileClass * file, int bytes, int * transfered);
 void __fastcall STM_AccessAdvance_Call(StmBlock * access, int bytes);
 void __fastcall STM_AccessGetBlock_Call(StmBlock * access);
+#endif
 void __cdecl DebugString(const char * format, ...);
 
 static DWORD WINAPI streamerThread(void * data);
@@ -143,20 +160,39 @@ static int threadCreated;
 static __forceinline int recalcBuffering(AudioStreamer * as, TimeStamp buffering, AudioFormat * format)
 {
 	unsigned size;
+#ifdef RA2_MODERN_BUILD
+	STM_STREAM * stm;
+	STM_SBUFFER * buffer;
+#else
 	StmStream * stm;
 	StmBuffer * buffer;
+#endif
 
 	stm = as->stream;
 	size = AudioFormatBytes(format, buffering);
 	as->frame_size = AudioFormatBytes(format, as->channel->frameTime * 2);
+#ifdef RA2_MODERN_BUILD
+	if (STM_StreamTotalBytes(stm) != size) {
+		STM_StreamDestroyBuffers(stm);
+		buffer = STM_SBufferCreate(size, 0);
+#else
 	if (STM_StreamTotalBytes_Call(stm) != size) {
 		STM_StreamDestroyBuffers_Call(stm);
 		buffer = STM_SBufferCreate_Call(size, 0);
+#endif
 		if (buffer) {
+#ifdef RA2_MODERN_BUILD
+			STM_StreamAddSBuffer(stm, buffer);
+#else
 			STM_StreamAddSBuffer_Call(stm, buffer);
+#endif
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	return STM_StreamTotalBytes(stm) == size;
+#else
 	return STM_StreamTotalBytes_Call(stm) == size;
+#endif
 }
 
 static int streamFill(AudioStreamer * as, TimeStamp amount)
@@ -175,7 +211,11 @@ static int streamFill(AudioStreamer * as, TimeStamp amount)
 		bytes = as->bytes_left;
 	}
 	Game::IsReadingAudioFile = true;
+#ifdef RA2_MODERN_BUILD
+	result = STM_AccessFileTransfer(as->in, as->file, bytes, &transfered);
+#else
 	result = STM_AccessFileTransfer_Call(as->in, as->file, bytes, &transfered);
+#endif
 	Game::IsReadingAudioFile = false;
 	as->bytes_left -= transfered;
 	if (as->bytes_left <= 0 || result == STM_EOF || result == STM_FAIL) {
@@ -350,7 +390,11 @@ AudioStreamer * __fastcall AudioStreamerCreate(AudioDevice * dev, TimeStamp buff
 	as->channel->CB_NextFrame = streamNextFrame;
 	as->channel->CB_SampleDone = streamSampleDone;
 	as->channel->CB_Stop = streamStop;
+#ifdef RA2_MODERN_BUILD
+	as->stream = STM_StreamCreate();
+#else
 	as->stream = STM_StreamCreate_Call();
+#endif
 	if (!as->stream) {
 		goto error;
 	}
@@ -368,16 +412,27 @@ static int __fastcall streamNextFrame(AudioChannel * channel)
 {
 	AudioStreamer * as = (AudioStreamer *)channel->Data;
 
+#ifdef RA2_MODERN_BUILD
+	STM_AccessAdvance(as->out, as->pending_bytes);
+	STM_AccessGetBlock(as->out);
+	if (as->frame_size > as->out->Block.Bytes) {
+		as->pending_bytes = as->out->Block.Bytes;
+#else
 	STM_AccessAdvance_Call(as->out, as->pending_bytes);
 	STM_AccessGetBlock_Call(as->out);
 	if (as->frame_size > as->out->Bytes) {
 		as->pending_bytes = as->out->Bytes;
+#endif
 	} else {
 		as->pending_bytes = as->frame_size;
 	}
 	channel->bytesInFrame = as->pending_bytes;
 	channel->bytesRemaining = channel->bytesInFrame;
+#ifdef RA2_MODERN_BUILD
+	channel->frameData = reinterpret_cast<char *>(as->out->Block.Data);
+#else
 	channel->frameData = as->out->Data;
+#endif
 	return 0;
 }
 
@@ -417,15 +472,27 @@ void __fastcall AudioStreamerDestroy(AudioStreamer * as)
 	}
 	streamStopChannel(as);
 	if (as->in) {
+#ifdef RA2_MODERN_BUILD
+		STM_AccessRelease(as->in);
+#else
 		STM_AccessRelease_Call(as->in);
+#endif
 		as->in = NULL;
 	}
 	if (as->out) {
+#ifdef RA2_MODERN_BUILD
+		STM_AccessRelease(as->out);
+#else
 		STM_AccessRelease_Call(as->out);
+#endif
 		as->out = NULL;
 	}
 	if (as->stream) {
+#ifdef RA2_MODERN_BUILD
+		STM_StreamDestroy(as->stream);
+#else
 		STM_StreamDestroy_Call(as->stream);
+#endif
 	}
 	if (as->channel) {
 		AudioChannelRelease(as->channel);
@@ -487,19 +554,33 @@ int __fastcall AudioStreamerPlayWAV(AudioStreamer * as, const char * filename, i
 	as->bytes_left = as->total_bytes;
 	as->data_start = as->file->Seek(0, SEEK_CUR);
 	if (as->in) {
+#ifdef RA2_MODERN_BUILD
+		STM_AccessRelease(as->in);
+#else
 		STM_AccessRelease_Call(as->in);
+#endif
 		as->in = NULL;
 	}
 	if (as->out) {
+#ifdef RA2_MODERN_BUILD
+		STM_AccessRelease(as->out);
+#else
 		STM_AccessRelease_Call(as->out);
+#endif
 		as->out = NULL;
 	}
 	if (!recalcBuffering(as, as->buffering, &as->format)) {
 		goto cleanup;
 	}
+#ifdef RA2_MODERN_BUILD
+	STM_StreamReset(as->stream);
+	as->in = STM_StreamAcquireAccess(as->stream, 0);
+	as->out = STM_StreamAcquireAccess(as->stream, 1);
+#else
 	STM_StreamReset_Call(as->stream);
 	as->in = STM_StreamAcquireAccess_Call(as->stream, 0);
 	as->out = STM_StreamAcquireAccess_Call(as->stream, 1);
+#endif
 	if (!as->in || !as->out) {
 		goto cleanup;
 	}
@@ -509,11 +590,21 @@ int __fastcall AudioStreamerPlayWAV(AudioStreamer * as, const char * filename, i
 	if (!streamFill(as, time)) {
 		goto cleanup;
 	}
+#ifdef RA2_MODERN_BUILD
+	STM_AccessGetBlock(as->out);
+	as->sample.Data = reinterpret_cast<char *>(as->out->Block.Data);
+#else
 	STM_AccessGetBlock_Call(as->out);
 	as->sample.Data = as->out->Data;
+#endif
 	as->sample.Bytes = AudioFormatBytes(&as->format, as->channel->frameTime);
+#ifdef RA2_MODERN_BUILD
+	if (as->sample.Bytes > as->out->Block.Bytes) {
+		as->sample.Bytes = as->out->Block.Bytes;
+#else
 	if (as->sample.Bytes > as->out->Bytes) {
 		as->sample.Bytes = as->out->Bytes;
+#endif
 	}
 	as->sample.Format = &as->format;
 	as->pending_bytes = as->sample.Bytes;
@@ -522,9 +613,17 @@ int __fastcall AudioStreamerPlayWAV(AudioStreamer * as, const char * filename, i
 	as->flags |= AS_PLAYING;
 	if (AudioChannelStart(as->channel)) {
 		as->flags &= ~AS_PLAYING;
+#ifdef RA2_MODERN_BUILD
+		STM_AccessRelease(as->in);
+#else
 		STM_AccessRelease_Call(as->in);
+#endif
 		as->in = NULL;
+#ifdef RA2_MODERN_BUILD
+		STM_AccessRelease(as->out);
+#else
 		STM_AccessRelease_Call(as->out);
+#endif
 		as->out = NULL;
 		goto cleanup;
 	}
@@ -535,11 +634,19 @@ int __fastcall AudioStreamerPlayWAV(AudioStreamer * as, const char * filename, i
 cleanup:
 error:
 	if (as->in) {
+#ifdef RA2_MODERN_BUILD
+		STM_AccessRelease(as->in);
+#else
 		STM_AccessRelease_Call(as->in);
+#endif
 		as->in = NULL;
 	}
 	if (as->out) {
+#ifdef RA2_MODERN_BUILD
+		STM_AccessRelease(as->out);
+#else
 		STM_AccessRelease_Call(as->out);
+#endif
 		as->out = NULL;
 	}
 	return 0;

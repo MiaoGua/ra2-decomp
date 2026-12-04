@@ -63,16 +63,22 @@
 // SYNTHETIC: GAMEMD 0x004741D0 SYMBOL
 // _$E55
 
+#ifndef RA2_MODERN_BUILD
 namespace Powerups {
 extern char const * Effects[19];
 }
 int __fastcall HouseClass_FindIndexByName(char const * name);
+#endif
 int __fastcall GetPlayerAtFromString(char const * name);
 bool Index_IsMP(int index);
+#ifndef RA2_MODERN_BUILD
 char const * __fastcall Format_Player_Slot_Name(int index, char * buffer, int size);
+#endif
 char const * __fastcall Voc_Name(int index);
 char const * Name_From_BuildCat(int value);
+#ifndef RA2_MODERN_BUILD
 VoxType Vox_From_Name(char const * name);
+#endif
 char const * Name_From_Layer(LayerType layer);
 LayerType Layer_From_Name(char const * name);
 
@@ -535,7 +541,11 @@ VoxType CCINIClass::Get_VoxType(char const * section, char const * entry, VoxTyp
 
 	Get_String(section, entry, "", buffer, sizeof(buffer));
 	if (strlen(buffer) != 0) {
+#ifdef RA2_MODERN_BUILD
+		return(static_cast<VoxType>(Vox_From_Name(buffer)));
+#else
 		return(Vox_From_Name(buffer));
+#endif
 	}
 	return(defvalue);
 }
@@ -626,7 +636,11 @@ int CCINIClass::Get_Houses(char const * section, char const * entry, int defvalu
 		char * name = strtok(buffer, ",");
 
 		while (name) {
+#ifdef RA2_MODERN_BUILD
+			ownable |= (1 << HouseClass::FindIndexByName(name));
+#else
 			ownable |= (1 << HouseClass_FindIndexByName(name));
+#endif
 			name = strtok(NULL, ",");
 		}
 	}
@@ -853,7 +867,11 @@ CrateType CCINIClass::Get_CrateType(char const * section, char const * entry, Cr
 // FUNCTION: GAMEMD 0x00475A40
 bool CCINIClass::Put_CrateType(char const * section, char const * entry, CrateType value)
 {
+#ifdef RA2_MODERN_BUILD
+	return(Put_String(section, entry, ::CrateNames[value]));
+#else
 	return(Put_String(section, entry, ::Powerups::Effects[value]));
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00475A60

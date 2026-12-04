@@ -77,7 +77,11 @@ void TextButtonClass::Draw_Background(void)
 	if (IsNoBackground) return;
 
 	if (IsBlackBorder) {
+#ifdef RA2_MODERN_BUILD
+		LogicalSurface->Draw_Rect(Rect(X-1, Y-1, X+Width+2, Y+Height+2), ColorSchemes[Get_Color_Scheme()]->Converter->Convert_Pixel(BLACK));
+#else
 		DSurface::Temp->Draw_Rect(Rect(X-1, Y-1, X+Width+2, Y+Height+2), ColorSchemes[Get_Color_Scheme()]->Converter->Convert_Pixel(BLACK));
+#endif
 	}
 
 	BoxStyleEnum style;
@@ -121,8 +125,8 @@ void TextButtonClass::Draw_Text(wchar_t const * text)
 			if (colors) {
 				Point2D pt(X+(Width>>1)-1, Y+1);
 #ifdef RA2_MODERN_BUILD
-				auto bounds = DSurface::Temp->Get_Rect();
-				Simple_Text_Print_Wide(text, DSurface::Temp, &bounds, &pt, colors, TBLACK, TextPrintType(PrintFlags|flags|TPF_CENTER), true);
+				auto bounds = LogicalSurface->Get_Rect();
+				Simple_Text_Print_Wide(text, LogicalSurface, &bounds, &pt, colors, TBLACK, TextPrintType(PrintFlags|flags|TPF_CENTER), true);
 #else
 				Simple_Text_Print_Wide(text, DSurface::Temp, &DSurface::Temp->Get_Rect(), &pt, colors, TBLACK, TextPrintType(PrintFlags|flags|TPF_CENTER), true);
 #endif

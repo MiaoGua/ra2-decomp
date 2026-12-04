@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "wonline.h"
+#endif
 #include "windlg.h"
 #include "arraylist.h"
 #include "data.h"
@@ -26,7 +29,9 @@ int g_DialogCount;
 
 BOOL CALLBACK Resize_Dialog(HWND window, LPARAM lParam);
 
+#ifndef RA2_MODERN_BUILD
 extern bool g_PlayingNetGame;
+#endif
 extern int MessageLoopCount;
 int __fastcall Peek_Windows_Message(MSG *msg, HWND wnd, UINT min, UINT max, UINT flags);
 bool RunCloseAnimationIfNeeded(HWND dialog);
@@ -229,7 +234,11 @@ int WS_Wait_Dialog(HWND window, bool (*callback)(void), bool, bool place_on_top,
 				WS_Destroy_Dialog(window, IDCANCEL);
 			}
 		}
+#ifdef RA2_MODERN_BUILD
+		if (!WOL_LobbyMultiplayerSessionRunning) {
+#else
 		if (!g_PlayingNetGame) {
+#endif
 			Title_Screen_Restore(false);
 		}
 

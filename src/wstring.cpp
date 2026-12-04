@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "ownrdraw.h"
+#endif
 #include "widewstring.h"
 #include <wchar.h>
 #include "wstring.h"
@@ -1362,7 +1365,9 @@ WideWstring __fastcall Wstring_To_Wide(Wstring const & text)
 }
 
 namespace OwnerDraw {
+#ifndef RA2_MODERN_BUILD
 char * __fastcall WideToCharString(char * dest, wchar_t const * src, int count);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x007B7F90
@@ -1370,7 +1375,11 @@ Wstring __fastcall Wstring_Narrow(WideWstring const & string)
 {
 	int len = string.length();
 	char * narrow = new char[len + 1];
+#ifdef RA2_MODERN_BUILD
+	::WideToCharString(narrow, string.get(), len);
+#else
 	OwnerDraw::WideToCharString(narrow, string.get(), len);
+#endif
 	Wstring tmp(narrow);
 	delete[](narrow);
 	return(tmp);
@@ -1399,7 +1408,9 @@ bool WideWstring::containsAny(wchar_t const* chars) const
 	return(wcscspn(str, chars) < len);
 }
 
+#ifndef RA2_MODERN_BUILD
 void __fastcall Bit_Stuff(wchar_t const * source, char * dest, int count);
+#endif
 
 // FUNCTION: GAMEMD 0x007B8290
 bool WideWstring::containsAny(WideWstring const & chars) const
@@ -1413,21 +1424,34 @@ Wstring __fastcall Wide_To_7_Bit(WideWstring const & string)
 	int len = string.length();
 	int count = (len + 1) * 16;
 	char * narrow = new char[(count + 6) / 7];
+#ifdef RA2_MODERN_BUILD
+	Bit_Stuff(reinterpret_cast<unsigned char *>(string.get()), reinterpret_cast<unsigned char *>(narrow), count);
+#else
 	Bit_Stuff(string.get(), narrow, count);
+#endif
 	Wstring tmp(narrow);
 	delete[](narrow);
 	return(tmp);
 }
 
+#ifndef RA2_MODERN_BUILD
 void __fastcall Bit_Unstuff_String(char const * source, wchar_t * dest, int count);
+#endif
 
 // FUNCTION: GAMEMD 0x007B83E0
 WideWstring __fastcall Wide_From_7_Bit(Wstring const & text)
 {
 	unsigned int len = text.length();
+#ifdef RA2_MODERN_BUILD
+	if (len == 0) return WideWstring();
+#endif
 	int count = (int)(((len + 1) * 7 >> 3) + 1) / 2;
 	wchar_t * wide = new wchar_t[count + 1];
+#ifdef RA2_MODERN_BUILD
+	Bit_Unstuff_String(reinterpret_cast<unsigned char *>(text.get()), wide, count);
+#else
 	Bit_Unstuff_String(text.get(), wide, count);
+#endif
 	WideWstring tmp(wide);
 	delete[](wide);
 	return(tmp);

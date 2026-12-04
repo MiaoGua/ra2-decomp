@@ -86,8 +86,10 @@ void Shutdown_Network(void)
 	PacketTransport = NULL;
 }
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; }
 namespace Game { namespace Network { extern int Tournament; } }
+#endif
 extern void __cdecl DebugString(char const *, ...);
 extern NodeNameType * LobbyOpenEntry;
 
@@ -125,13 +127,21 @@ void __fastcall Destroy_Connection(int id, int error)
 	Ipx.Delete_Connection(id);
 
 	if (error) {
+#ifdef RA2_MODERN_BUILD
+		if (Frame == 0) {
+#else
 		if (Unsorted::CurrentFrame == 0) {
+#endif
 			housep->Flag_To_Die();
 		} else {
 			OutList.Add(EventClass(PlayerPtr->HeapID, (unsigned char)EventClass::REMOVEPLAYER, id));
 		}
 	} else if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+		if (WestwoodOnline_Tournament) {
+#else
 		if (Game::Network::Tournament) {
+#endif
 			housep->Flag_To_Die();
 		}
 		if (Session.Type == GAME_INTERNET && Session.ViaPacketRouter) {

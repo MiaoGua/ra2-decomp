@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "ftimer.h"
+#endif
 #include "geometry.h"
 #include "bomb.h"
 #include "_map.h"
@@ -55,7 +58,9 @@
 // SYNTHETIC: GAMEMD 0x00438530 SYMBOL
 // _$E47
 
+#ifndef RA2_MODERN_BUILD
 namespace Unsorted { extern int CurrentFrame; }
+#endif
 
 AudioEvent * __fastcall UpdatePositionalSound(Coord const & coord, AudioController * controller);
 
@@ -108,7 +113,11 @@ void BombClass::Detonate(void)
 			Target->BombVisible = false;
 			Harmless = true;
 			Coord coord = Target->Position;
+#ifdef RA2_MODERN_BUILD
+			Explosion_Damage(coord, Rule->IvanDamage, Owner, Rule->IvanWarhead, true, NULL);
+#else
 			MapClass::DamageArea(coord, Rule->IvanDamage, Owner, Rule->IvanWarhead, true, NULL);
+#endif
 			new AnimClass(Combat_Anim(Rule->IvanDamage, Rule->IvanWarhead, Map[Cell(coord)].Land_Type(), coord), coord, 0, 1, ShapeFlags_Type(0x2600), Get_Explosion_Z(coord));
 			if (Target != NULL && Target->Fetch_RTTI() == RTTI_BUILDING && ((BuildingClass *)Target)->Class->IsBridgeRepairHut) {
 				bool found = false;
@@ -162,9 +171,17 @@ int BombClass::Get_Current_Flicker_Frame(void) const
 {
 	if (DeathBomb == 1) return(12);
 	int rate = Rule->IvanIconFlickerRate;
+#ifdef RA2_MODERN_BUILD
+	int stage = (::Frame - PlantingFrame) / (Rule->IvanTimedDelay / 6);
+#else
 	int stage = (Unsorted::CurrentFrame - PlantingFrame) / (Rule->IvanTimedDelay / 6);
+#endif
 	stage *= 2;
+#ifdef RA2_MODERN_BUILD
+	if (::Frame % (rate * 2) >= rate) stage++;
+#else
 	if (Unsorted::CurrentFrame % (rate * 2) >= rate) stage++;
+#endif
 	if (stage >= 12) stage = 11;
 	return(stage);
 }
@@ -172,7 +189,11 @@ int BombClass::Get_Current_Flicker_Frame(void) const
 // FUNCTION: GAMEMD 0x00438A70
 bool BombClass::Time_To_Explode(void) const
 {
+#ifdef RA2_MODERN_BUILD
+	if (DeathBomb == 0 && ::Frame > DetonationFrame && !Harmless) return(true);
+#else
 	if (DeathBomb == 0 && Unsorted::CurrentFrame > DetonationFrame && !Harmless) return(true);
+#endif
 	return(false);
 }
 
@@ -292,7 +313,11 @@ void BombListClass::Plant(TechnoClass * source, ObjectClass * target)
 			bomb->OwnerHouse = source->Owner_HouseClass();
 			bomb->Owner = source;
 			bomb->Target = target;
+#ifdef RA2_MODERN_BUILD
+			bomb->PlantingFrame = ::Frame;
+#else
 			bomb->PlantingFrame = Unsorted::CurrentFrame;
+#endif
 			bomb->DetonationFrame = Rule->IvanTimedDelay + bomb->PlantingFrame;
 			bomb->DeathBomb = false;
 			target->AttachedBomb = bomb;

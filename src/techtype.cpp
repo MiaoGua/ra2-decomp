@@ -413,8 +413,13 @@ TechnoTypeClass::TechnoTypeClass(char const * ininame, SpeedType speed) :
 		TurretWeapon[i] = -1;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	AbstractTypePtrTracker.Add(this);
+	TechnoTypes.Add(this);
+#else
 	PointerExpiredNotification::NotifyInvalidType.Add(this);
 	Array.Add(this);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00711840
@@ -472,7 +477,11 @@ TechnoTypeClass::~TechnoTypeClass(void)
 		AltCameoData = NULL;
 		AltCameoAllocated = false;
 	}
+#ifdef RA2_MODERN_BUILD
+	AbstractTypePtrTracker.Delete(this);
+#else
 	PointerExpiredNotification::NotifyInvalidType.Delete(this);
+#endif
 	TechnoTypes.Delete(this);
 }
 

@@ -34,6 +34,10 @@
 #include "color.hh"
 
 #include <math.h>
+#ifdef RA2_MODERN_BUILD
+
+#include "filesystem.h"
+#endif
 
 // SYNTHETIC: GAMEMD 0x006404D0 SYMBOL
 // _$E2
@@ -80,7 +84,9 @@ MapPreviewClass::~MapPreviewClass(void)
 }
 
 static inline Point2D * Scratch(Point2D const & p) { return (Point2D *)&p; }
+#ifndef RA2_MODERN_BUILD
 void * __fastcall FileSystem_LoadWholeFileEx(char const * name, bool & loaded);
+#endif
 ConvertClass * Get_Shell_Convert(void);
 
 static inline int Min_Ref(int a, int b) { return (b < a) ? b : a; }
@@ -112,7 +118,11 @@ void MapPreviewClass::Blit_Preview(HWND window)
 		AlternateSurface->Blit_From(destrect, *SurfacePtr, SurfacePtr->Get_Rect(), false, false);
 
 		bool allocated = false;
+#ifdef RA2_MODERN_BUILD
+		static ShapeSet * button = (ShapeSet *)FileSystem::LoadWholeFileEx("STARTBUT.SHP", allocated);
+#else
 		static ShapeSet * button = (ShapeSet *)FileSystem_LoadWholeFileEx("STARTBUT.SHP", allocated);
+#endif
 		ConvertClass * convert = Get_Shell_Convert();
 		ColorScheme * scheme = Fetch_Scheme_By_Name("Yellow", 1);
 
@@ -213,7 +223,11 @@ void MapPreviewClass::DrawMap(XSurface & surface)
 		surf->Blit_From(destrect, *SurfacePtr, SurfacePtr->Get_Rect(), false, false);
 
 		bool allocated = false;
+#ifdef RA2_MODERN_BUILD
+		ShapeSet * shape = (ShapeSet *)FileSystem::LoadWholeFileEx("mmpb.shp", allocated);
+#else
 		ShapeSet * shape = (ShapeSet *)FileSystem_LoadWholeFileEx("mmpb.shp", allocated);
+#endif
 
 		for (int k = 0; k < count; k++) {
 			if (k == 0 || k <= i) {

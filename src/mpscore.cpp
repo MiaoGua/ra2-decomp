@@ -4,6 +4,11 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "wonline.h"
+#include "gscreen.h"
+#include "windlg.h"
+#endif
 #include "geometry.h"
 #include "rect.h"
 #include "house.h"
@@ -58,7 +63,9 @@ extern Surface * HiddenSurface;
 void __fastcall Load_Multiplayer_Score_Art(int side);
 void Free_Multiplayer_Score_Art(void);
 void __fastcall Draw_Multiplayer_Score_Screen(Surface * surface, Rect const * rect);
+#ifndef RA2_MODERN_BUILD
 void __fastcall Update_Visible_Surface_Call(bool flag, Surface * surface, bool other);
+#endif
 int __fastcall RunModalGameDialog(int resource, DLGPROC proc, bool focus);
 int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
@@ -88,10 +95,18 @@ void MPScoreScreen::Present(void)
 	Load_Multiplayer_Score_Art(Scen->PlayerSideIndex);
 	Rect rect(0, 0, VideoModeWidth, VideoModeHeight);
 	Draw_Multiplayer_Score_Screen(HiddenSurface, &rect);
+#ifdef RA2_MODERN_BUILD
+	Update_Visible_Surface(true, HiddenSurface, nullptr);
+#else
 	Update_Visible_Surface_Call(true, HiddenSurface, false);
+#endif
 	RunModalGameDialog(0x108, Multiplayer_Score_Dialog_Proc, false);
 	Draw_Multiplayer_Score_Screen(HiddenSurface, &rect);
+#ifdef RA2_MODERN_BUILD
+	Update_Visible_Surface(true, HiddenSurface, nullptr);
+#else
 	Update_Visible_Surface_Call(true, HiddenSurface, false);
+#endif
 	Free_Multiplayer_Score_Art();
 }
 
@@ -208,10 +223,12 @@ int __cdecl Sort_Scores(void const * a, void const * b)
 namespace UI {
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 }
+#ifndef RA2_MODERN_BUILD
 struct OwnerDraw {
 	static void __fastcall GetRectangle(HWND window, RECT * rect);
 };
 extern int WestwoodOnline_GameID;
+#endif
 extern Surface * AlternateSurface;
 void __fastcall SetStaticControlImage(HWND item, Surface * surface);
 void __fastcall Inset_Rect_By_Axis(Rect * rect, int dx, int dy);
@@ -248,7 +265,11 @@ int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wpa
 		case 0x497:
 			Theme.Play_Song(Theme.From_Name("SCORE"));
 			if (Session.Type == GAME_INTERNET) {
+#ifdef RA2_MODERN_BUILD
+				swprintf(text, StringTable::LoadString("TXT_GAME", NULL, "D:\\ra2mdpost\\MPScore.cpp", 0x174), Game::Network::WOLGameID);
+#else
 				swprintf(text, StringTable::LoadString("TXT_GAME", NULL, "D:\\ra2mdpost\\MPScore.cpp", 0x174), WestwoodOnline_GameID);
+#endif
 			} else {
 				swprintf(text, StringTable::LoadString("TXT_GAME", NULL, "D:\\ra2mdpost\\MPScore.cpp", 0x176), Session.GamesPlayed);
 			}
@@ -325,10 +346,18 @@ int CALLBACK Multiplayer_Score_Dialog_Proc(HWND window, UINT message, WPARAM wpa
 
 		case WM_PAINT:
 			item = GetDlgItem(window, 0x6d2);
+#ifdef RA2_MODERN_BUILD
+			Get_Display_Rect(item, &first);
+#else
 			OwnerDraw::GetRectangle(item, &first);
+#endif
 			int last_id = MPScore_PlayerRowControlIDs[Session.NumScores - 1][4];
 			item = GetDlgItem(window, last_id);
+#ifdef RA2_MODERN_BUILD
+			Get_Display_Rect(item, &last);
+#else
 			OwnerDraw::GetRectangle(item, &last);
+#endif
 			Rect rect(first.left, first.top, last.right - first.left, last.bottom - first.top);
 			Inset_Rect_By_Axis(&rect, -4, -8);
 			ODFillRectTrans(&rect, AlternateSurface, 0, 0x9f);

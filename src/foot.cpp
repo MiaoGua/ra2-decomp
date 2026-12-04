@@ -174,7 +174,11 @@ FootClass::FootClass(HouseClass * house) :
 	MoveSoundAudioController.Init();
 	Feet.Add(this);
 	AbstractFlags |= 4;
+#ifdef RA2_MODERN_BUILD
+	TeamPtrTracker.Add(this);
+#else
 	PointerExpiredNotification::NotifyInvalidTeam.Add(this);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004D3540
@@ -198,7 +202,11 @@ FootClass::~FootClass(void)
 	}
 
 	Feet.Delete(this);
+#ifdef RA2_MODERN_BUILD
+	TeamPtrTracker.Delete(this);
+#else
 	PointerExpiredNotification::NotifyInvalidTeam.Delete(this);
+#endif
 
 	if (ParasiteImUsing != NULL) {
 		delete ParasiteImUsing;
@@ -241,12 +249,20 @@ bool FootClass::Mark(MarkType mark)
 
 			switch (mark) {
 				case MARK_UP:
+#ifdef RA2_MODERN_BUILD
+					Map.RemoveContentAt(&cell, this);
+#else
 					Map.Pick_Up(cell, this);
+#endif
 					break;
 
 				case MARK_DOWN:
 				case MARK_DOWN_FORCED:
+#ifdef RA2_MODERN_BUILD
+					Map.AddContentAt(&cell, this);
+#else
 					Map.Place_Down(cell, this);
+#endif
 					break;
 			}
 		}
@@ -1554,7 +1570,9 @@ bool FootClass::Active_Click_With(ActionType action, ObjectClass * object, bool 
 	return(true);
 }
 
+#ifndef RA2_MODERN_BUILD
 extern bool MoveFeedback;
+#endif
 
 // FUNCTION: GAMEMD 0x004D7D50
 bool FootClass::Active_Click_With(ActionType action, Cell const & cell, Cell const & cell2, bool is_waypoint)
@@ -1594,7 +1612,11 @@ bool FootClass::Active_Click_With(ActionType action, Cell const & cell, Cell con
 
 		case ACTION_MOVE:
 		case 62:
+#ifdef RA2_MODERN_BUILD
+			if (AllowVoice) {
+#else
 			if (MoveFeedback) {
+#endif
 				Coord coord = cell;
 				coord.Z = Map.Get_Height_GL(coord);
 				if (Map[coord].IsUnderBridge) {
@@ -2168,7 +2190,9 @@ AbstractClass * FootClass::Greatest_Threat(ThreatType method, Coord const & coor
 	return(target);
 }
 
+#ifndef RA2_MODERN_BUILD
 extern bool ScenarioStarted;
+#endif
 
 // FUNCTION: GAMEMD 0x004D9960
 void FootClass::Detach(AbstractClass const * target, bool all)
@@ -2182,7 +2206,11 @@ void FootClass::Detach(AbstractClass const * target, bool all)
 	}
 
 	if (ParasiteEatingMe == target) {
+#ifdef RA2_MODERN_BUILD
+		if (ParasiteEatingMe->Strength == 0 || !ScenarioActive) {
+#else
 		if (ParasiteEatingMe->Strength == 0 || !ScenarioStarted) {
+#endif
 			ParasiteEatingMe = NULL;
 		}
 	}
@@ -2617,7 +2645,11 @@ walked:
 					MoveSoundAudioController.Stop();
 					Coord coord = PositionCoord;
 					TypeList<int> const & sounds = Techno_Type_Class()->MoveSound;
+#ifdef RA2_MODERN_BUILD
+					unsigned int rnd = Randomizer::Global();
+#else
 					unsigned int rnd = NonCriticalRandomNumber();
+#endif
 					VocClass::PlayAt(sounds[rnd % (unsigned int)sounds.Count()], coord, &MoveSoundAudioController);
 					IsMoveSoundPlaying = true;
 				}
@@ -3158,16 +3190,28 @@ void FootClass::Draw_Psychic_Detection_Line(void)
 	TacticalMap->Coord_To_Pixel(start_coord, start_point);
 	TacticalMap->Coord_To_Pixel(end_coord, end_point);
 
+#ifdef RA2_MODERN_BUILD
+	start_point.Y += TacticalRect.Y;
+	end_point.Y += TacticalRect.Y;
+#else
 	start_point.Y += DSurface::ViewBounds.Y;
 	end_point.Y += DSurface::ViewBounds.Y;
+#endif
 
 	color = House->RemapColorRGB;
 	int pixel = DSurface::Build_Hicolor_Pixel(color.Get_Red(), color.Get_Green(), color.Get_Blue());
 
+#ifdef RA2_MODERN_BUILD
+	CompositeSurface->Fill_Rect(Intersect(TacticalRect, Rect(-2, -2, 3, 3) + start_point), pixel);
+	CompositeSurface->Fill_Rect(Intersect(TacticalRect, Rect(-2, -2, 3, 3) + end_point), pixel);
+
+	Rect bounds = TacticalRect;
+#else
 	DSurface::Composite->Fill_Rect(Intersect(DSurface::ViewBounds, Rect(-2, -2, 3, 3) + start_point), pixel);
 	DSurface::Composite->Fill_Rect(Intersect(DSurface::ViewBounds, Rect(-2, -2, 3, 3) + end_point), pixel);
 
 	Rect bounds = DSurface::ViewBounds;
+#endif
 	if (Clip_Line_To_Rect(start_point, end_point, bounds)) {
 		unsigned int now = timeGetTime();
 		int phase = now & 0x3ff;
@@ -3178,7 +3222,11 @@ void FootClass::Draw_Psychic_Detection_Line(void)
 			color.Adjust(phase & 0xff, white);
 		}
 		int offset = (-(int)now >> 5) & 0xf;
+#ifdef RA2_MODERN_BUILD
+		CompositeSurface->Draw_Masked_Dashed_Line(start_point, end_point, DSurface::Build_Hicolor_Pixel(color.Get_Red(), color.Get_Green(), color.Get_Blue()), Foot_PsychicDetectionDashMask, offset, false);
+#else
 		DSurface::Composite->Draw_Masked_Dashed_Line(start_point, end_point, DSurface::Build_Hicolor_Pixel(color.Get_Red(), color.Get_Green(), color.Get_Blue()), Foot_PsychicDetectionDashMask, offset, false);
+#endif
 	}
 }
 
@@ -4207,7 +4255,9 @@ bool FootClass::RefreshMegaMission(void)
 	return(result);
 }
 
+#ifndef RA2_MODERN_BUILD
 extern int Foot_BridgeLeptonHeight;
+#endif
 
 // FUNCTION: GAMEMD 0x004DF510
 bool FootClass::ForceCreate(Coord & coord, unsigned unk)
@@ -4270,7 +4320,11 @@ bool FootClass::ChronoWarpTo(Coord dest)
 	ILocomotionPtr teleport(CLSID_TeleportLocomotion);
 	IPiggybackPtr piggy(teleport);
 	if (Map[dest].IsUnderBridge) {
+#ifdef RA2_MODERN_BUILD
+		dest.Z += BRIDGE_LEPTON_HEIGHT;
+#else
 		dest.Z += Foot_BridgeLeptonHeight;
+#endif
 	}
 	if (RTTI == RTTI_UNIT) {
 		Locomotion->Mark_All_Occupation_Bits(0);

@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "misc.h"
+#endif
 
 #include "worlddom.h"
 
@@ -207,7 +210,11 @@ BOOL CALLBACK Faction_Select_Dialog_Proc(HWND window, UINT message, WPARAM wpara
 				return TRUE;
 
 			case WM_PAINT:
+#ifdef RA2_MODERN_BUILD
+				OwnerDraw::Paint(window);
+#else
 				OwnerDraw::Draw_Dialog_Back(window);
+#endif
 				control->Draw(0);
 				DrawPendingCloseAnimation(window);
 				ValidateRect(window, NULL);
@@ -280,7 +287,7 @@ int __fastcall WDT_Theater_Choice_Menu(int side)
 	char buffer[128];
 
 #ifdef RA2_MODERN_BUILD
-	snprintf(buffer, sizeof(buffer), "TheaterChoice%sMenu", WorldDominationTour::WDT_Faction_Name_Out_Of_Line(side)->get());
+	snprintf(buffer, sizeof(buffer), "TheaterChoice%sMenu", WDT_Faction_Name(side).get());
 #else
 	sprintf(buffer, "TheaterChoice%sMenu", *WorldDominationTour::WDT_Faction_Name_Out_Of_Line(side));
 #endif
@@ -301,7 +308,9 @@ int __fastcall WDT_Theater_Choice_Menu(int side)
 
 #include "goptions.h"
 
+#ifndef RA2_MODERN_BUILD
 namespace Drawing { extern int RenderWidth; }
+#endif
 int ODMessageBox(const wchar_t * text, int type, bool (*callback)(void), bool large);
 bool WOL_Wait_Callback(void);
 bool Test_Display_Mode_Dialog(int width, int height);
@@ -319,7 +328,11 @@ int __fastcall WDT_Setup_Game(bool first_time)
 {
 	using namespace WorldDominationTour;
 
+#ifdef RA2_MODERN_BUILD
+	if (VideoModeWidth > 640) {
+#else
 	if (Drawing::RenderWidth > 640) {
+#endif
 		WideWstring query(StringTable::LoadString("WOL:WDTResolutionQuery", NULL, "D:\\ra2mdpost\\WorldDom.cpp", 0x181));
 		if (ODMessageBox(query.get(), 4, WOL_Wait_Callback, true) != 6) {
 			return 0;

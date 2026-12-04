@@ -4,6 +4,11 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "vox.h"
+#include "audplay.h"
+#include "auddsnd.h"
+#endif
 
 #include "_mixfile.h"
 #include "ccfile.h"
@@ -52,7 +57,9 @@ using namespace WorldDominationTour;
 
 Wstring operator+(Wstring const & a, Wstring const & b);
 extern void __fastcall Speech_Stop(bool stop);
+#ifndef RA2_MODERN_BUILD
 extern void * AudioGetDevice(void);
+#endif
 
 void __fastcall Parse_Index_List(Wstring const & text, VOICEINDEX_LIST & list);
 bool __fastcall WDT_Make_Sound_Filename(int side, int index, Wstring & out);
@@ -85,7 +92,11 @@ Voices::~Voices(void)
 	}
 	Timer = 0;
 	if (Stream != NULL) {
+#ifdef RA2_MODERN_BUILD
+		AudioStreamerDestroy(Stream);
+#else
 		Stream->AudioStreamerDestroy();
+#endif
 	}
 }
 
@@ -107,7 +118,11 @@ void Voices::Init(INIClass const & ini, Wstring const & section)
 // WorldDominationTour::Voices::Init_Standalone
 void Voices::Init_Standalone(INIClass const & ini, Wstring const & section, int voice, Wstring const & name)
 {
+#ifdef RA2_MODERN_BUILD
+	Wstring entry = operator+(WDT_Faction_Name(Side), name);
+#else
 	Wstring entry = operator+(*WDT_Faction_Name_Out_Of_Line(Side), name);
+#endif
 	Wstring result;
 	{
 		Wstring none("");
@@ -145,7 +160,11 @@ bool __fastcall WDT_Random_Pick_Sound_Filename(int side, VOICEINDEX_LIST & list,
 	if (count <= 0) {
 		return(false);
 	}
+#ifdef RA2_MODERN_BUILD
+	return(WDT_Make_Sound_Filename(side, list[count == 1 ? 0 : Randomizer::Global(0, count - 1)], out));
+#else
 	return(WDT_Make_Sound_Filename(side, list[count == 1 ? 0 : NonCriticalRandomNumber(0, count - 1)], out));
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00770CE0
@@ -208,9 +227,11 @@ bool Voices::Category::Pick_Emphasis_Sound(int side, int outcome, Wstring & out)
 	return(WDT_Random_Pick_Sound_Filename(side, VoiceIndexes[outcome][1], out));
 }
 
+#ifndef RA2_MODERN_BUILD
 extern bool IsSpeechPlayingOrQueued(void);
 extern int __fastcall Vox_From_Name(char const * name);
 extern void __fastcall VoxClass_PlayIndex(int index, int position, int flags);
+#endif
 
 extern char Global_EmptyString[];
 
@@ -218,7 +239,11 @@ extern char Global_EmptyString[];
 // WorldDominationTour::Voices::Category::Read_Voiceover
 void Voices::Category::Read_Voiceover(INIClass const & ini, Wstring const & section, int side, int outcome, Wstring const & name)
 {
+#ifdef RA2_MODERN_BUILD
+	Wstring entry = operator+(WDT_Faction_Name(side), Name).operator+(name);
+#else
 	Wstring entry = operator+(*WDT_Faction_Name_Out_Of_Line(side), Name).operator+(name);
+#endif
 	Wstring result;
 	{
 		Wstring none(Global_EmptyString);
@@ -287,7 +312,11 @@ void Voices::Advance(void)
 			}
 		}
 		if (QueuedSamples.Count() > 0) {
+#ifdef RA2_MODERN_BUILD
+			VoxClass::PlayIndex(Vox_From_Name(QueuedSamples[0].get()), -1, -1);
+#else
 			VoxClass_PlayIndex(Vox_From_Name(QueuedSamples[0].get()), -1, -1);
+#endif
 			IsIdle = false;
 		} else {
 			QueuedSampleCount = 0;

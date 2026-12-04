@@ -30,12 +30,16 @@ FirewallHelperClass FirewallHelper;
 #include "session.h"
 #include "wspudp.h"
 
+#ifndef RA2_MODERN_BUILD
 extern CCINIClass INI_RA2MD;
+#endif
 extern WinsockInterfaceClass * PacketTransport;
 extern IPXManagerClass Ipx;
 void __cdecl DebugString(char const * format, ...);
+#ifndef RA2_MODERN_BUILD
 hostent * __stdcall gethostbyname_Thunk(char const * name);
 int __stdcall WSAGetLastError_Thunk(void);
+#endif
 extern int WOL_ReportedManglerEndpointTotal;
 extern int WOL_ManglerActiveServerTableIndex;
 extern int Init_NATRouterOverride;
@@ -185,16 +189,27 @@ unsigned short FirewallHelperClass::Find_Mangled_Port(int packet_id, int time)
 void FirewallHelperClass::Write_Settings(void)
 {
 	RawFileClass file("RA2MD.INI");
+#ifdef RA2_MODERN_BUILD
+	RA2MDINI.Put_Int("MultiPlayer", "FirewallSettings", Detected, 0);
+	RA2MDINI.Put_Int("MultiPlayer", "FirewallDelta", Delta, 0);
+	RA2MDINI.Save(file, false);
+#else
 	INI_RA2MD.Put_Int("MultiPlayer", "FirewallSettings", Detected, 0);
 	INI_RA2MD.Put_Int("MultiPlayer", "FirewallDelta", Delta, 0);
 	INI_RA2MD.Save(file, false);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005D93D0
 void FirewallHelperClass::Read_Settings(void)
 {
+#ifdef RA2_MODERN_BUILD
+	Settings = RA2MDINI.Get_Int("MultiPlayer", "FirewallSettings", 0);
+	ReadDelta = RA2MDINI.Get_Int("MultiPlayer", "FirewallDelta", 1);
+#else
 	Settings = INI_RA2MD.Get_Int("MultiPlayer", "FirewallSettings", 0);
 	ReadDelta = INI_RA2MD.Get_Int("MultiPlayer", "FirewallDelta", 1);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x005D9410
@@ -252,10 +267,18 @@ int FirewallHelperClass::Detect(bool * detected)
 
 		char temp_name[256];
 		strcpy(temp_name, mangler_name_ptr);
+#ifdef RA2_MODERN_BUILD
+		hostent * host_info = ::gethostbyname(temp_name);
+#else
 		hostent * host_info = gethostbyname_Thunk(temp_name);
+#endif
 
 		if (!host_info) {
+#ifdef RA2_MODERN_BUILD
+			DebugString("gethostbyname failed! Error code %d\n", ::WSAGetLastError());
+#else
 			DebugString("gethostbyname failed! Error code %d\n", WSAGetLastError_Thunk());
+#endif
 			break;
 		}
 
@@ -633,9 +656,17 @@ unsigned short FirewallHelperClass::Get_Next_Mangled_Source_Port(unsigned short 
 	}
 
 	DebugString("Firewall helper - About to call gethostbyname for %s\n", mangler_name);
+#ifdef RA2_MODERN_BUILD
+	hostent * host_info = ::gethostbyname(mangler_name);
+#else
 	hostent * host_info = gethostbyname_Thunk(mangler_name);
+#endif
 	if (!host_info) {
+#ifdef RA2_MODERN_BUILD
+		DebugString("gethostbyname failed! Error code %d\n", ::WSAGetLastError());
+#else
 		DebugString("gethostbyname failed! Error code %d\n", WSAGetLastError_Thunk());
+#endif
 		return(source_port);
 	}
 	memcpy(maddress, &host_info->h_addr_list[0][0], 4);

@@ -4,6 +4,9 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "_timer.h"
+#endif
 #include "geometry.h"
 #include "_script.h"
 #include "vector.h"
@@ -89,4 +92,8 @@ CDTimerClass<MillisecondSystemTimerClass> NetFrameTimer;
 // _$E58
 // SYNTHETIC: GAMEMD 0x0040EC00 SYMBOL
 // _$E56
+#ifdef RA2_MODERN_BUILD
+TTimerClass<SystemTimerClass> TickCount;
+#else
 CDTimerClass<SystemTimerClass> Global_SystemTickCountState;
+#endif

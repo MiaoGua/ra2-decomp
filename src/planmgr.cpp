@@ -31,6 +31,13 @@
 #include "queue.h"
 #include "mission.h"
 
+#ifdef RA2_MODERN_BUILD
+#include "_convert.h"
+#include "fastmath.h"
+#include "mouse.h"
+#include "xsurface.h"
+
+#endif
 void __fastcall Planning_Draw_Node(PlanningNodeClass * node);
 void __fastcall Planning_Draw_Filled_Node(PlanningNodeClass * node);
 static inline PlanningNodeClass * Hover_Node_At(Point2D point);
@@ -38,11 +45,15 @@ PlanningNodeClass * __fastcall Planning_Get_Selected_Node(void);
 void __fastcall Planning_Set_Selected_Node(PlanningNodeClass * node);
 void __fastcall Planning_Connect_Selection(void);
 
+#ifndef RA2_MODERN_BUILD
 extern double __cdecl Fast_Math_Sqrt(double);
+#endif
 extern Rect __fastcall Get_Title_Screen_Area(void);
 Coord __fastcall Planning_Event_Coord(EventClass const & event);
+#ifndef RA2_MODERN_BUILD
 extern ConvertClass * FileSystem_MOUSE_PAL;
 extern ShapeSet * Plan_MouseShapes;
+#endif
 
 static inline void Shrink_Rect(Rect & r)
 {
@@ -128,8 +139,13 @@ Point2D __fastcall Planning_Coord_Pixel(Coord const & coord)
 {
 	Point2D pixel;
 	TacticalMap->Coord_To_Pixel(coord, pixel);
+#ifdef RA2_MODERN_BUILD
+	pixel.X += TacticalRect.X;
+	pixel.Y += TacticalRect.Y;
+#else
 	pixel.X += DSurface::ViewBounds.X;
 	pixel.Y += DSurface::ViewBounds.Y;
+#endif
 	return pixel;
 }
 
@@ -193,7 +209,11 @@ void __fastcall Planning_Draw_Midpoint_Shape(Point2D a, Point2D b, int outline, 
 		Point2D d(a.X - b.X, a.Y - b.Y);
 		double dx = d.X;
 		double dy = d.Y;
+#ifdef RA2_MODERN_BUILD
+		if ((int)fastmath::sqrt(dx * dx + dy * dy) < 37) {
+#else
 		if ((int)Fast_Math_Sqrt(dx * dx + dy * dy) < 37) {
+#endif
 			return;
 		}
 	}
@@ -202,14 +222,30 @@ void __fastcall Planning_Draw_Midpoint_Shape(Point2D a, Point2D b, int outline, 
 	Point2D tl(cx - 10, cy - 10);
 	Rect clip = Get_Title_Screen_Area();
 	Rect rect(tl.X + 1, tl.Y + 1, 19, 19);
+#ifdef RA2_MODERN_BUILD
+	CompositeSurface->Draw_Rect(clip, rect, outline);
+#else
 	DSurface::Composite->Draw_Rect(clip, rect, outline);
+#endif
 	Shrink_Rect(rect);
+#ifdef RA2_MODERN_BUILD
+	CompositeSurface->Fill_Rect(clip, rect, fill);
+#else
 	DSurface::Composite->Fill_Rect(clip, rect, fill);
+#endif
 	Point2D pos = tl;
 	Rect bounds = clip;
+#ifdef RA2_MODERN_BUILD
+	Point2D size(MouseClass::MouseShapes->Get_Width(), MouseClass::MouseShapes->Get_Height());
+#else
 	Point2D size(Plan_MouseShapes->Get_Width(), Plan_MouseShapes->Get_Height());
+#endif
 	pos = Point2D(cx - size.X / 2 - 1, cy - size.Y / 2);
+#ifdef RA2_MODERN_BUILD
+	Draw_Shape(*CompositeSurface, *MouseDrawer, MouseClass::MouseShapes, frame, pos, bounds, (ShapeFlags_Type)0x400);
+#else
 	Draw_Shape(*DSurface::Composite, *FileSystem_MOUSE_PAL, Plan_MouseShapes, frame, pos, bounds, (ShapeFlags_Type)0x400);
+#endif
 }
 
 // SYNTHETIC: GAMEMD 0x0063D9C0
@@ -897,7 +933,11 @@ void PlanningNodeClass::Draw_Lead_Box(int color)
 {
 	Rect clip = Get_Title_Screen_Area();
 	Rect const & rect = Lead_Rect();
+#ifdef RA2_MODERN_BUILD
+	CompositeSurface->Draw_Rect(clip, rect, color);
+#else
 	DSurface::Composite->Draw_Rect(clip, rect, color);
+#endif
 	if (clip.Is_Overlapping(rect)) {
 		Planning_Register_Drawn_Node(this);
 	}
@@ -910,7 +950,11 @@ void PlanningNodeClass::Fill_Lead_Box(int color)
 	Rect clip = Get_Title_Screen_Area();
 	rect = Lead_Rect();
 	Shrink_Rect(rect);
+#ifdef RA2_MODERN_BUILD
+	CompositeSurface->Fill_Rect(clip, rect, color);
+#else
 	DSurface::Composite->Fill_Rect(clip, rect, color);
+#endif
 }
 
 static inline Rect Inflated(Rect const & r, int n)
@@ -929,7 +973,11 @@ void PlanningNodeClass::Frame_Lead_Box(int color)
 	Rect clip = Get_Title_Screen_Area();
 	Rect rect = Lead_Box_Rect();
 	for (int i = 0; i < 3; i++) {
+#ifdef RA2_MODERN_BUILD
+		CompositeSurface->Draw_Rect(clip, rect, color);
+#else
 		DSurface::Composite->Draw_Rect(clip, rect, color);
+#endif
 		Shrink_Rect(rect);
 	}
 }
@@ -940,7 +988,11 @@ void PlanningNodeClass::Frame_Lead_Box_Outer(int color)
 	Rect clip = Get_Title_Screen_Area();
 	Rect rect = Lead_Box_Rect2();
 	for (int i = 0; i < 3; i++) {
+#ifdef RA2_MODERN_BUILD
+		CompositeSurface->Draw_Rect(clip, rect, color);
+#else
 		DSurface::Composite->Draw_Rect(clip, rect, color);
+#endif
 		Shrink_Rect(rect);
 	}
 }
@@ -963,6 +1015,7 @@ void __fastcall Planning_Inflate(Rect * rect, int amount)
 }
 
 extern RGBClass WhiteColor;
+#ifndef RA2_MODERN_BUILD
 struct Drawing {
 	static unsigned char RedShiftRight;
 	static unsigned char GreenShiftRight;
@@ -971,15 +1024,22 @@ struct Drawing {
 	static int GreenShiftLeft;
 	static int BlueShiftLeft;
 };
+#endif
 
 // FUNCTION: GAMEMD 0x0063D070
 int __fastcall Planning_Adjusted_Pixel(RGBClass const & color, RGBClass const & other, int ratio)
 {
 	RGBClass mixed = color;
 	mixed.Adjust(ratio, other);
+#ifdef RA2_MODERN_BUILD
+	return (mixed.Get_Red() >> DSurface::RedLeft << DSurface::RedRight)
+		| (mixed.Get_Green() >> DSurface::GreenLeft << DSurface::GreenRight)
+		| (mixed.Get_Blue() >> DSurface::BlueLeft << DSurface::BlueRight);
+#else
 	return (mixed.Get_Red() >> Drawing::RedShiftRight << Drawing::RedShiftLeft)
 		| (mixed.Get_Green() >> Drawing::GreenShiftRight << Drawing::GreenShiftLeft)
 		| (mixed.Get_Blue() >> Drawing::BlueShiftRight << Drawing::BlueShiftLeft);
+#endif
 }
 
 enum WaypointTint { WAYPOINT_NORMAL, WAYPOINT_BRIGHT };
@@ -1544,7 +1604,11 @@ void __fastcall Planning_Free_Nodes(void)
 {
 	for (int i = PlanningTokenClass::Events.Count() - 1; i >= 0; i--) {
 		EventClass * event = PlanningTokenClass::Events[i];
+#ifdef RA2_MODERN_BUILD
+		Schedule_Event_At_Head(event);
+#else
 		event->Schedule_Event_At_Head();
+#endif
 		PlanningTokenClass::Events.Delete_Index(i);
 		delete event;
 	}
@@ -2998,7 +3062,11 @@ void __fastcall Planning_Fill_Node(PlanningNodeClass * node)
 	Rect clip = Get_Title_Screen_Area();
 	Rect rect = Planning_Centered_Rect(node->Lead_Pixel(), 8);
 	Shrink_Rect(rect);
+#ifdef RA2_MODERN_BUILD
+	CompositeSurface->Fill_Rect(clip, rect, color);
+#else
 	DSurface::Composite->Fill_Rect(clip, rect, color);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0063CF10
@@ -3007,15 +3075,23 @@ int __fastcall Planning_Dark_Color(TechnoClass * techno)
 	int slot = Planning_House(techno);
 	RGBClass mixed = Houses[slot]->RemapColorRGB;
 	mixed.Adjust(0x50, BlackColor);
+#ifdef RA2_MODERN_BUILD
+	return (mixed.Get_Green() >> DSurface::GreenLeft << DSurface::GreenRight)
+		| (mixed.Get_Red() >> DSurface::RedLeft << DSurface::RedRight)
+		| (mixed.Get_Blue() >> DSurface::BlueLeft << DSurface::BlueRight);
+#else
 	return (mixed.Get_Green() >> Drawing::GreenShiftRight << Drawing::GreenShiftLeft)
 		| (mixed.Get_Red() >> Drawing::RedShiftRight << Drawing::RedShiftLeft)
 		| (mixed.Get_Blue() >> Drawing::BlueShiftRight << Drawing::BlueShiftLeft);
+#endif
 }
 
 
 extern "C" __declspec(dllimport) unsigned long __stdcall timeGetTime(void);
 extern bool Plan_WaypointDashPattern[];
+#ifndef RA2_MODERN_BUILD
 extern bool __fastcall Line_In_Bounds(Point2D & start, Point2D & end, Rect const & bounds);
+#endif
 
 // FUNCTION: GAMEMD 0x0063CFC0
 int __fastcall Planning_Bright_Color(TechnoClass * techno)
@@ -3023,9 +3099,15 @@ int __fastcall Planning_Bright_Color(TechnoClass * techno)
 	int slot = Planning_House(techno);
 	RGBClass mixed = Houses[slot]->RemapColorRGB;
 	mixed.Adjust(0x64, WhiteColor);
+#ifdef RA2_MODERN_BUILD
+	return (mixed.Get_Green() >> DSurface::GreenLeft << DSurface::GreenRight)
+		| (mixed.Get_Red() >> DSurface::RedLeft << DSurface::RedRight)
+		| (mixed.Get_Blue() >> DSurface::BlueLeft << DSurface::BlueRight);
+#else
 	return (mixed.Get_Green() >> Drawing::GreenShiftRight << Drawing::GreenShiftLeft)
 		| (mixed.Get_Red() >> Drawing::RedShiftRight << Drawing::RedShiftLeft)
 		| (mixed.Get_Blue() >> Drawing::BlueShiftRight << Drawing::BlueShiftLeft);
+#endif
 }
 
 int __fastcall Planning_Pixel(RGBClass const & c);
@@ -3074,7 +3156,11 @@ void __fastcall Planning_Draw_Dot(Point2D p, int color)
 {
 	Rect clip = Get_Title_Screen_Area();
 	Rect rect = Planning_Centered_Rect(p, 6);
+#ifdef RA2_MODERN_BUILD
+	CompositeSurface->Draw_Rect(clip, rect, color);
+#else
 	DSurface::Composite->Draw_Rect(clip, rect, color);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0063D480
@@ -3083,7 +3169,11 @@ void __fastcall Planning_Fill_Dot(Point2D p, int color)
 	Rect clip = Get_Title_Screen_Area();
 	Rect rect = Planning_Centered_Rect(p, 6);
 	Planning_Inflate(&rect, -1);
+#ifdef RA2_MODERN_BUILD
+	CompositeSurface->Fill_Rect(clip, rect, color);
+#else
 	DSurface::Composite->Fill_Rect(clip, rect, color);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0063D500
@@ -3127,7 +3217,11 @@ void __fastcall Planning_Draw_Midpoint(Point2D a, Point2D b, int color)
 	int y = (a.Y + b.Y) / 2 - 10;
 	Rect clip = Get_Title_Screen_Area();
 	Rect rect(x, y, 0x15, 0x15);
+#ifdef RA2_MODERN_BUILD
+	CompositeSurface->Draw_Rect(clip, rect, color);
+#else
 	DSurface::Composite->Draw_Rect(clip, rect, color);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x0063D810
@@ -3140,13 +3234,26 @@ void __fastcall Planning_Draw_Line(Point2D p1, Point2D p2, int spread, int color
 	p1.Y += shiftY;
 	p2.X += shiftX;
 	p2.Y += shiftY;
+#ifdef RA2_MODERN_BUILD
+	Rect bounds = TacticalRect;
+	if (Clip_Line_To_Rect(p1, p2, bounds)) {
+#else
 	Rect bounds = DSurface::ViewBounds;
 	if (Line_In_Bounds(p1, p2, bounds)) {
+#endif
 		if (dashed) {
 			int phase = -(int)timeGetTime() >> 5;
+#ifdef RA2_MODERN_BUILD
+			CompositeSurface->Draw_Dashed_Line(p1, p2, color, Plan_WaypointDashPattern, phase & 0xf);
+#else
 			DSurface::Composite->Draw_Dashed_Line(p1, p2, color, Plan_WaypointDashPattern, phase & 0xf);
+#endif
 		} else {
+#ifdef RA2_MODERN_BUILD
+			CompositeSurface->Draw_Line(p1, p2, color);
+#else
 			DSurface::Composite->Draw_Line(p1, p2, color);
+#endif
 		}
 	}
 }

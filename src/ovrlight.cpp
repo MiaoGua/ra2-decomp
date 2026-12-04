@@ -315,9 +315,17 @@ void SpotLightClass::Draw_It(void)
 	Point2D drawpoint;
 	if (TacticalMap->Coord_To_Pixel(Position, drawpoint)) {
 		if (!Scen->Special.IsFogOfWar || !Map.Is_Fogged(Position)) {
+#ifdef RA2_MODERN_BUILD
+			Surface *dsurf = LogicalSurface;
+#else
 			Surface *dsurf = DSurface::Temp;
+#endif
 			Rect drect(drawpoint.X - 128, drawpoint.Y - 64, 255, 127);
+#ifdef RA2_MODERN_BUILD
+			Rect dcliprect = TacticalRect;
+#else
 			Rect dcliprect = DSurface::ViewBounds;
+#endif
 			int index = _index_table[Radius];
 			if (index < SpotLightClass::SPOTLIGHT_SURFACE_COUNT) {
 				index = index * Size / SpotLightClass::SPOTLIGHT_SURFACE_COUNT;

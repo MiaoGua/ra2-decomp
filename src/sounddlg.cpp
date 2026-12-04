@@ -24,7 +24,9 @@ extern int Audio_Device_Available(void);
 
 namespace UI {
 	HWND __fastcall BeginDialog(int resource, DLGPROC proc, int param);
+#ifndef RA2_MODERN_BUILD
 	void __fastcall FocusOnWindow(HWND window);
+#endif
 	void __fastcall EndDialog(HWND window);
 	bool Updated(void);
 }
@@ -45,7 +47,11 @@ void SoundControlsClass::Dialog(void)
 
 	if (dialog) {
 		SetWindowLong(dialog, DWL_USER, (LONG)&rc);
+#ifdef RA2_MODERN_BUILD
+		OwnerDraw::Display_Dialog(dialog);
+#else
 		UI::FocusOnWindow(dialog);
+#endif
 		while (rc == -1) {
 			if (UI::Updated() == true) {
 				rc = 2;

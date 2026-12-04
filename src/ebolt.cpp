@@ -91,7 +91,11 @@ void __stdcall Draw_Bolt_Segment(Coord start, Coord end, int color, int start_de
 	TacticalMap->Coord_To_Pixel(end, p2);
 	int d1 = start_depth - Tactical::Z_Lepton_To_Pixel(start.Z) - 2;
 	int d2 = end_depth - Tactical::Z_Lepton_To_Pixel(end.Z) - 2;
+#ifdef RA2_MODERN_BUILD
+	CompositeSurface->Draw_Depth_Shaded_Line(TacticalRect, p1, p2, NormalDrawer->Convert_Pixel(color), d1, d2);
+#else
 	DSurface::Composite->Draw_Depth_Shaded_Line(DSurface::ViewBounds, p1, p2, NormalDrawer->Convert_Pixel(color), d1, d2);
+#endif
 }
 
 struct BoltSegment
@@ -148,9 +152,15 @@ void EBolt::Draw_Bolt(Coord start, Coord end, int color)
 					}
 				}
 				if (length <= 128) {
+#ifdef RA2_MODERN_BUILD
+					mids[0].X += Randomizer::Global(-1, 1) * deviation * 2;
+					mids[0].Y += Randomizer::Global(-1, 1) * deviation * 2;
+					mids[0].Z += Randomizer::Global(-1, 1) * deviation * 2;
+#else
 					mids[0].X += NonCriticalRandomNumber(-1, 1) * deviation * 2;
 					mids[0].Y += NonCriticalRandomNumber(-1, 1) * deviation * 2;
 					mids[0].Z += NonCriticalRandomNumber(-1, 1) * deviation * 2;
+#endif
 				} else {
 					mids[0].X += Sim_Random_Pick(-deviation, deviation);
 					mids[0].Y += Sim_Random_Pick(-deviation, deviation);
@@ -209,7 +219,11 @@ void EBolt::Draw(void)
 		Point2D p2;
 		TacticalMap->Coord_To_Pixel(Point1, p1);
 		TacticalMap->Coord_To_Pixel(Point2, p2);
+#ifdef RA2_MODERN_BUILD
+		if (Clip_Line_To_Rect(p1, p2, TacticalRect)) {
+#else
 		if (Clip_Line_To_Rect(p1, p2, DSurface::ViewBounds)) {
+#endif
 			Draw_Bolt(Point1, Point2, AlternateColor ? 5 : 10);
 		}
 		Random++;
@@ -251,7 +265,11 @@ void EBolt::Fire(Coord start, Coord end, int zadjust)
 	Point1 = start;
 	Point2 = end;
 	unknown_18 = zadjust;
+#ifdef RA2_MODERN_BUILD
+	Random = Randomizer::Global(0, 0x100);
+#else
 	Random = NonCriticalRandomNumber(0, 0x100);
+#endif
 	EBoltArray.Add(this);
 	new ParticleSystemClass(Rule->DefaultSparkSystem, end, NULL, NULL, COORD_NONE, NULL);
 }

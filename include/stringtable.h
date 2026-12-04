@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2026 ra2-decomp contributors
 #pragma once
+#ifdef RA2_MODERN_BUILD
+
+#include "win.h"
+#undef LoadString
+#endif
 
 // The game's localised text, keyed by label; the source file and line of each lookup
 // are passed for its error report.

@@ -56,9 +56,8 @@ HANDLE MouseThread;
 DWORD Mouse_ThreadId;
 #include "_surface.h"
 #include "_rect.h"
-extern ConvertClass * FileSystem_MOUSE_PAL;
-
 #ifdef RA2_MODERN_BUILD
+
 int __fastcall Get_Message_Recording_Mode(void);
 namespace {
 bool Pointer_In_Client(HWND window)
@@ -143,6 +142,8 @@ void __cdecl Stop_Mouse_Thread(void)
 	ModernPresenter::Set_Cursor_Hook(nullptr);
 }
 #else
+extern ConvertClass * FileSystem_MOUSE_PAL;
+
 #line 1274 "D:\\ra2mdpost\\wwmous.cpp"
 static inline void Block_Mouse(void)
 {
@@ -531,15 +532,27 @@ void WWMouseClass::Erase_Mouse(::Surface * surface, bool issidebarsurface)
 // FUNCTION: GAMEMD 0x007B93F0
 void WWMouseClass::Raw_Draw_Mouse(DSurface * surface, int xoffset, int yoffset)
 {
+#ifdef RA2_MODERN_BUILD
+	if (Image != 0 && surface != 0 && MouseDrawer != 0) {
+#else
 	if (Image != 0 && surface != 0 && FileSystem_MOUSE_PAL != 0) {
+#endif
 		Rect rect = Rect1;
 		rect.X += xoffset;
 		rect.Y += yoffset;
 		BSurface mdata(rect.Width, rect.Height, 1, Image->GetPixels(ImageFrameIndex));
 		if (surface == Surface) {
+#ifdef RA2_MODERN_BUILD
+			Blit_Block(*surface, *MouseDrawer, mdata, Rect(0, 0, rect.Width, rect.Height), Point2D(rect.X, rect.Y), Rect0);
+#else
 			Blit_Block(*surface, *FileSystem_MOUSE_PAL, mdata, Rect(0, 0, rect.Width, rect.Height), Point2D(rect.X, rect.Y), Rect0);
+#endif
 		} else {
+#ifdef RA2_MODERN_BUILD
+			Blit_Block(*surface, *MouseDrawer, mdata, Rect(0, 0, rect.Width, rect.Height), Point2D(rect.X, rect.Y), surface->Get_Rect());
+#else
 			Blit_Block(*surface, *FileSystem_MOUSE_PAL, mdata, Rect(0, 0, rect.Width, rect.Height), Point2D(rect.X, rect.Y), surface->Get_Rect());
+#endif
 		}
 	}
 }

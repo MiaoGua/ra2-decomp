@@ -17,6 +17,11 @@
 #include "mstimer.h"
 #include "swizzle.h"
 #include "volinfo.h"
+#ifdef RA2_MODERN_BUILD
+#include "wstring.h"
+#include "widewstring.h"
+#include <cwchar>
+#endif
 
 #include <atomic>
 #include <cfloat>
@@ -498,6 +503,32 @@ bool Test_Com_Map_Identity_And_Lifetime(void)
 	return true;
 }
 
+
+#ifdef RA2_MODERN_BUILD
+bool Test_Packed_Wide_Strings(void)
+{
+	std::printf("[TEST 9] Packed lobby names...\n");
+	unsigned char encoded[] = {0xc1, 0x80, 0x88, 0x82, 0xb0, 0x88, 0x80, 0xa2,
+	                           0x80, 0x8a, 0x81, 0xb0, 0x84, 0x80, 0x80, 0};
+	Wstring packed = Wide_To_7_Bit(WideWstring(L"ABCDEF"));
+	TEST_CHECK(packed.length() + 1 == sizeof(encoded), "Packed name length");
+	TEST_CHECK(std::memcmp(packed.get(), encoded, sizeof(encoded)) == 0, "Packed name representation");
+	wchar_t bounded[8] = {};
+	bounded[7] = 0x1234;
+	TEST_CHECK(Bit_Unstuff_String(encoded, bounded, 7) == 7, "Decoder word count includes terminator");
+	TEST_CHECK(std::wcscmp(bounded, L"ABCDEF") == 0 && bounded[7] == 0x1234, "Decoder crossed word boundary");
+	TEST_CHECK(Bit_Unstuff_String(encoded, bounded, 2) == 2 && bounded[0] == L'A' && bounded[1] == 0,
+		"Short output must be terminated");
+	TEST_CHECK(Bit_Unstuff_String(nullptr, nullptr, 0) == 0, "Zero capacity must not access either buffer");
+	TEST_CHECK(Wide_From_7_Bit(Wstring()).length() == 0, "Empty packed input");
+	for (wchar_t const * value : {L"", L"A", L"A\u6c34\u03a9", L"ABCDEFG"}) {
+		TEST_CHECK(Wide_From_7_Bit(Wide_To_7_Bit(WideWstring(value))) == value, "Packed name round trip");
+	}
+	std::printf("  PASS\n");
+	return true;
+}
+#endif
+
 }
 
 int main(void)
@@ -511,6 +542,9 @@ int main(void)
 	ok = Test_LAA_HighBit_Pointer_Safety() && ok;
 	ok = Test_Audio_Streamer_Lifecycle() && ok;
 	ok = Test_Com_Map_Identity_And_Lifetime() && ok;
+#ifdef RA2_MODERN_BUILD
+	ok = Test_Packed_Wide_Strings() && ok;
+#endif
 
 	if (!ok) {
 		std::fprintf(stderr, "\nWIN RUNTIME TEST SUITE FAILED.\n");

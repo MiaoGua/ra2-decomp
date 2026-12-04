@@ -4,6 +4,10 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#ifdef RA2_MODERN_BUILD
+#include "auddsnd.h"
+#include "audlevel.h"
+#endif
 #include "geometry.h"
 #include "options.h"
 #include "_command.h"
@@ -94,11 +98,13 @@ MovieUnlockableInfo MovieUnlockableInfo::Soviet[] = {
 	{NULL, NULL, 0},
 };
 
+#ifndef RA2_MODERN_BUILD
 extern CCINIClass INI_RA2MD;
 extern void * AudioVoiceAttribs;
 extern void * AudioScoreAttribs;
 extern void * AudioSoundAttribs;
 void __fastcall AudioLevelSet_Call(void * p, int value);
+#endif
 void __fastcall Set_Speech_Volume(int volume);
 
 // FUNCTION: GAMEMD 0x005FA2E0
@@ -208,7 +214,11 @@ void OptionsClass::Set_Repeat(bool on)
 void OptionsClass::Set_Score_Volume(float volume, bool feedback)
 {
 	ScoreVolume = MIN(volume, 1.0);
+#ifdef RA2_MODERN_BUILD
+	AudioLevelSet(&AudioScoreAttribs->VolumeLevel, ScoreVolume * 16384.0f);
+#else
 	AudioLevelSet_Call(AudioScoreAttribs, ScoreVolume * 16384.0f);
+#endif
 	Theme.Set_Volume(ScoreVolume * 255.0);
 	DebugString("ScoreVolume = %f\n", ScoreVolume);
 }
@@ -217,7 +227,11 @@ void OptionsClass::Set_Score_Volume(float volume, bool feedback)
 void OptionsClass::Set_Sound_Volume(float volume, bool feedback)
 {
 	SoundVolume = MIN(volume, 1.0);
+#ifdef RA2_MODERN_BUILD
+	AudioLevelSet(&AudioSoundAttribs->VolumeLevel, SoundVolume * 16384.0f);
+#else
 	AudioLevelSet_Call(AudioSoundAttribs, SoundVolume * 16384.0f);
+#endif
 	if (feedback) {
 		VocClass::PlayGlobal(Rule->GenericBeep, 1.0f, 0x2000, NULL);
 	}
@@ -229,7 +243,11 @@ void OptionsClass::Set_Voice_Volume(float volume, bool feedback)
 {
 	VoiceVolume = MIN(volume, 1.0);
 	Set_Speech_Volume(VoiceVolume * 255.0);
+#ifdef RA2_MODERN_BUILD
+	AudioLevelSet(&AudioVoiceAttribs->VolumeLevel, VoiceVolume * 16384.0f);
+#else
 	AudioLevelSet_Call(AudioVoiceAttribs, VoiceVolume * 16384.0f);
+#endif
 	if (feedback) {
 		VocClass::PlayGlobal(Rule->GenericBeep, VoiceVolume, 0x2000, NULL);
 	}
@@ -244,29 +262,57 @@ void OptionsClass::Load_Settings(void)
 {
 	DebugString("--------- Loading SUN.INI settings ---------------\n");
 
+#ifdef RA2_MODERN_BUILD
+	GameSpeed = RA2MDINI.Get_Int("Options", "GameSpeed", GameSpeed);
+#else
 	GameSpeed = INI_RA2MD.Get_Int("Options", "GameSpeed", GameSpeed);
+#endif
 	DebugString("GameSpeed = %d\n", GameSpeed);
 
+#ifdef RA2_MODERN_BUILD
+	Difficulty = RA2MDINI.Get_Int("Options", "Difficulty", Difficulty);
+#else
 	Difficulty = INI_RA2MD.Get_Int("Options", "Difficulty", Difficulty);
+#endif
 	Difficulty = MIN(Difficulty, 4);
 	Difficulty = MAX(Difficulty, 0);
 	DebugString("Difficulty = %d\n", Difficulty);
 
+#ifdef RA2_MODERN_BUILD
+	CampDifficulty = RA2MDINI.Get_Int("Options", "CampDifficulty", CampDifficulty);
+#else
 	CampDifficulty = INI_RA2MD.Get_Int("Options", "CampDifficulty", CampDifficulty);
+#endif
 	CampDifficulty = MIN(CampDifficulty, 2);
 	CampDifficulty = MAX(CampDifficulty, 0);
 	DebugString("CampDifficulty = %d\n", CampDifficulty);
 
+#ifdef RA2_MODERN_BUILD
+	ScrollMethod = RA2MDINI.Get_Int("Options", "ScrollMethod", ScrollMethod);
+#else
 	ScrollMethod = INI_RA2MD.Get_Int("Options", "ScrollMethod", ScrollMethod);
+#endif
 	DebugString("ScrollMethod = %d\n", ScrollMethod);
 
+#ifdef RA2_MODERN_BUILD
+	ScrollRate = RA2MDINI.Get_Int("Options", "ScrollRate", ScrollRate);
+#else
 	ScrollRate = INI_RA2MD.Get_Int("Options", "ScrollRate", ScrollRate);
+#endif
 	DebugString("ScrollRate = %d\n", ScrollRate);
 
+#ifdef RA2_MODERN_BUILD
+	AutoScroll = RA2MDINI.Get_Bool("Options", "AutoScroll", AutoScroll);
+#else
 	AutoScroll = INI_RA2MD.Get_Bool("Options", "AutoScroll", AutoScroll);
+#endif
 	DebugString("AutoScroll is %s\n", AutoScroll == true ? "ON" : "OFF");
 
+#ifdef RA2_MODERN_BUILD
+	DetailLevel = RA2MDINI.Get_Int("Options", "DetailLevel", DetailLevel);
+#else
 	DetailLevel = INI_RA2MD.Get_Int("Options", "DetailLevel", DetailLevel);
+#endif
 	DetailLevel = MIN(DetailLevel, 2);
 	DetailLevel = MAX(DetailLevel, 0);
 	DebugString("DetailLevel = %d\n", DetailLevel);
@@ -274,29 +320,72 @@ void OptionsClass::Load_Settings(void)
 	IsSidebarOnRight = true;
 	DebugString("SideBar on %s\n", IsSidebarOnRight == true ? "RIGHT" : "LEFT");
 
+#ifdef RA2_MODERN_BUILD
+	SidebarCameoText = RA2MDINI.Get_Bool("Options", "SidebarCameoText", SidebarCameoText);
+#else
 	SidebarCameoText = INI_RA2MD.Get_Bool("Options", "SidebarCameoText", SidebarCameoText);
+#endif
 	DebugString("Sidebar Text is %s\n", SidebarCameoText == true ? "ON" : "OFF");
 
+#ifdef RA2_MODERN_BUILD
+	ActionLines = RA2MDINI.Get_Bool("Options", "UnitActionLines", ActionLines);
+#else
 	ActionLines = INI_RA2MD.Get_Bool("Options", "UnitActionLines", ActionLines);
+#endif
 	DebugString("ActionLines are %s\n", ActionLines == true ? "ON" : "OFF");
 
+#ifdef RA2_MODERN_BUILD
+	ShowHidden = RA2MDINI.Get_Bool("Options", "ShowHidden", ShowHidden);
+#else
 	ShowHidden = INI_RA2MD.Get_Bool("Options", "ShowHidden", ShowHidden);
+#endif
 	DebugString("ShowHidden is %s\n", ShowHidden == true ? "ON" : "OFF");
 
+#ifdef RA2_MODERN_BUILD
+	ToolTips = RA2MDINI.Get_Bool("Options", "ToolTips", ToolTips);
+#else
 	ToolTips = INI_RA2MD.Get_Bool("Options", "ToolTips", ToolTips);
+#endif
 	DebugString("ToolTips are %s\n", ToolTips == true ? "ON" : "OFF");
 
+#ifdef RA2_MODERN_BUILD
+	ScreenWidth = RA2MDINI.Get_Int("Video", "ScreenWidth", ScreenWidth);
+	ScreenHeight = RA2MDINI.Get_Int("Video", "ScreenHeight", ScreenHeight);
+#else
 	ScreenWidth = INI_RA2MD.Get_Int("Video", "ScreenWidth", ScreenWidth);
 	ScreenHeight = INI_RA2MD.Get_Int("Video", "ScreenHeight", ScreenHeight);
+#endif
 	DebugString("Resolution = %d X %d\n", ScreenWidth, ScreenHeight);
 
+#ifdef RA2_MODERN_BUILD
+	StretchMovies = RA2MDINI.Get_Bool("Video", "StretchMovies", StretchMovies);
+#else
 	StretchMovies = INI_RA2MD.Get_Bool("Video", "StretchMovies", StretchMovies);
+#endif
 	StretchMovies = StretchMovies == true && DSurface::AllowStretchBlits == true;
 	DebugString("StretchMovies is %s\n", StretchMovies == true ? "ON" : "OFF");
 
+#ifdef RA2_MODERN_BUILD
+	AllowHiResModes = RA2MDINI.Get_Bool("Video", "AllowHiResModes", AllowHiResModes);
+#else
 	AllowHiResModes = INI_RA2MD.Get_Bool("Video", "AllowHiResModes", AllowHiResModes);
+#endif
 	DebugString("AllowHiRes is %s\n", AllowHiResModes == true ? "ON" : "OFF");
 
+#ifdef RA2_MODERN_BUILD
+	Debug_IngameModeChange = RA2MDINI.Get_Bool("Video", "AllowModeToggle", Debug_IngameModeChange);
+
+	AllowVRAMSidebar = RA2MDINI.Get_Bool("Video", "AllowVRAMSidebar", AllowVRAMSidebar);
+
+	Set_Sound_Volume(RA2MDINI.Get_Float("Audio", "SoundVolume", SoundVolume), false);
+	Set_Voice_Volume(RA2MDINI.Get_Float("Audio", "VoiceVolume", VoiceVolume), false);
+	Set_Score_Volume(RA2MDINI.Get_Float("Audio", "ScoreVolume", ScoreVolume), false);
+
+	Set_Repeat(RA2MDINI.Get_Bool("Audio", "IsScoreRepeat", IsScoreRepeat));
+	Set_Shuffle(RA2MDINI.Get_Bool("Audio", "IsScoreShuffle", IsScoreShuffle));
+
+	InGameMusic = RA2MDINI.Get_Bool("Audio", "InGameMusic", InGameMusic);
+#else
 	Debug_IngameModeChange = INI_RA2MD.Get_Bool("Video", "AllowModeToggle", Debug_IngameModeChange);
 
 	AllowVRAMSidebar = INI_RA2MD.Get_Bool("Video", "AllowVRAMSidebar", AllowVRAMSidebar);
@@ -309,11 +398,16 @@ void OptionsClass::Load_Settings(void)
 	Set_Shuffle(INI_RA2MD.Get_Bool("Audio", "IsScoreShuffle", IsScoreShuffle));
 
 	InGameMusic = INI_RA2MD.Get_Bool("Audio", "InGameMusic", InGameMusic);
+#endif
 
 	LastUnlockedSovMovie = -1;
 	LastUnlockedAllMovie = -1;
 	wchar_t netid[200];
+#ifdef RA2_MODERN_BUILD
+	RA2MDINI.Get_UnicodeString("Network", "NetID", MP_EmptyWideString, netid, 200);
+#else
 	INI_RA2MD.Get_UnicodeString("Network", "NetID", MP_EmptyWideString, netid, 200);
+#endif
 	if (netid[0] != 0) {
 		for (wchar_t * c = netid; *c; c++) {
 			*c = ~*c;
@@ -337,12 +431,22 @@ void OptionsClass::Load_Settings(void)
 		LastUnlockedAllMovie = -1;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	SoundLatency = RA2MDINI.Get_Int("Audio", "SoundLatency", SoundLatency);
+#else
 	SoundLatency = INI_RA2MD.Get_Int("Audio", "SoundLatency", SoundLatency);
+#endif
 	DebugString("Emulated sound card latency default = %d\n", SoundLatency);
 
+#ifdef RA2_MODERN_BUILD
+	Socket = RA2MDINI.Get_Int("Network", "Socket", Socket);
+	NetCard = RA2MDINI.Get_Int("Network", "NetCard", NetCard);
+	RA2MDINI.Get_String("Network", "DestNet", Global_EmptyString, DestNet, sizeof(DestNet));
+#else
 	Socket = INI_RA2MD.Get_Int("Network", "Socket", Socket);
 	NetCard = INI_RA2MD.Get_Int("Network", "NetCard", NetCard);
 	INI_RA2MD.Get_String("Network", "DestNet", Global_EmptyString, DestNet, sizeof(DestNet));
+#endif
 
 	DebugString("--------- Complete -------------------------------\n");
 
@@ -377,6 +481,32 @@ void OptionsClass::Save_Settings(void)
 
 	DebugString("Saving game settings\n");
 
+#ifdef RA2_MODERN_BUILD
+	RA2MDINI.Put_Int("Options", "GameSpeed", GameSpeed);
+	RA2MDINI.Put_Int("Options", "Difficulty", Difficulty);
+	RA2MDINI.Put_Int("Options", "CampDifficulty", CampDifficulty);
+	RA2MDINI.Put_Int("Options", "ScrollMethod", ScrollMethod);
+	RA2MDINI.Put_Int("Options", "ScrollRate", ScrollRate);
+	RA2MDINI.Put_Bool("Options", "AutoScroll", AutoScroll);
+	RA2MDINI.Put_Int("Options", "DetailLevel", DetailLevel);
+	RA2MDINI.Put_Bool("Options", "SidebarCameoText", SidebarCameoText);
+	RA2MDINI.Put_Bool("Options", "UnitActionLines", ActionLines);
+	RA2MDINI.Put_Bool("Options", "ShowHidden", ShowHidden);
+	RA2MDINI.Put_Bool("Options", "ToolTips", ToolTips);
+	RA2MDINI.Put_Int("Video", "ScreenWidth", ScreenWidth);
+	RA2MDINI.Put_Int("Video", "ScreenHeight", ScreenHeight);
+	RA2MDINI.Put_Bool("Video", "StretchMovies", StretchMovies);
+	RA2MDINI.Put_Float("Audio", "SoundVolume", SoundVolume);
+	RA2MDINI.Put_Float("Audio", "VoiceVolume", VoiceVolume);
+	RA2MDINI.Put_Float("Audio", "ScoreVolume", ScoreVolume);
+	RA2MDINI.Put_Bool("Audio", "IsScoreRepeat", IsScoreRepeat);
+	RA2MDINI.Put_Bool("Audio", "IsScoreShuffle", IsScoreShuffle);
+	RA2MDINI.Put_Int("Audio", "SoundLatency", SoundLatency);
+	RA2MDINI.Put_Bool("Audio", "InGameMusic", InGameMusic);
+	RA2MDINI.Put_Int("Network", "Socket", Socket);
+	RA2MDINI.Put_Int("Network", "NetCard", NetCard);
+	RA2MDINI.Put_String("Network", "DestNet", DestNet);
+#else
 	INI_RA2MD.Put_Int("Options", "GameSpeed", GameSpeed);
 	INI_RA2MD.Put_Int("Options", "Difficulty", Difficulty);
 	INI_RA2MD.Put_Int("Options", "CampDifficulty", CampDifficulty);
@@ -401,6 +531,7 @@ void OptionsClass::Save_Settings(void)
 	INI_RA2MD.Put_Int("Network", "Socket", Socket);
 	INI_RA2MD.Put_Int("Network", "NetCard", NetCard);
 	INI_RA2MD.Put_String("Network", "DestNet", DestNet);
+#endif
 
 	wchar_t netid[200];
 	swprintf(netid, L"%d %d", LastUnlockedSovMovie + 1, LastUnlockedAllMovie + 1);
@@ -410,9 +541,15 @@ void OptionsClass::Save_Settings(void)
 			*c = 0xFFFF;
 		}
 	}
+#ifdef RA2_MODERN_BUILD
+	RA2MDINI.Put_UnicodeString("Network", "NetID", netid);
+
+	RA2MDINI.Save(file, false);
+#else
 	INI_RA2MD.Put_UnicodeString("Network", "NetID", netid);
 
 	INI_RA2MD.Save(file, false);
+#endif
 
 	Setup_Dest_Net();
 }
@@ -704,7 +841,11 @@ bool OptionsClass::Hotkey_Dialog(void)
 {
 	int res = -1;
 
+#ifdef RA2_MODERN_BUILD
+	HWND handle = UI::BeginDialog(163, Hotkey_Dialog_Proc, 0);
+#else
 	HWND handle = OwnerDraw::Begin_Dialog(163, Hotkey_Dialog_Proc, 0);
+#endif
 	if (handle != NULL) {
 		SetWindowLong(handle, DWL_USER, (LONG)&res);
 		OwnerDraw::Display_Dialog(handle);

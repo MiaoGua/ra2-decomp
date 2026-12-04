@@ -3,6 +3,11 @@
 // Copyright 2025 Electronic Arts Inc.; 2026 OpenTS contributors
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 #pragma once
+#ifdef RA2_MODERN_BUILD
+
+void __fastcall Format_Player_Slot_Name(int index, char * buffer, int size);
+bool IonSensitivesShouldBeOffline(void);
+#endif
 
 #include "_house.h"
 #include "base.h"
@@ -402,8 +407,12 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 		virtual LONG STDMETHODCALLTYPE Apparent_Category_Power(CategoryType category) override;
 		virtual CellStruct STDMETHODCALLTYPE Apparent_Base_Center() override;
 		Cell Get_Base_Center(void) const;
+#ifdef RA2_MODERN_BUILD
+		bool IonSensitivesShouldBeOffline(void) const { return ::IonSensitivesShouldBeOffline(); }
+#else
 		Coord Get_Base_Coord(void);
 		bool IonSensitivesShouldBeOffline(void) const;
+#endif
 		virtual bool STDMETHODCALLTYPE Is_Powered() override;
 
 		virtual HRESULT STDMETHODCALLTYPE EnumConnectionPoints(IEnumConnectionPoints **ppEnum) override;
@@ -631,7 +640,9 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 
 		void Invalidate_Base_Node_Position(BuildingClass * building);
 		SourceType Update_Base_Edge(BuildingClass * building);
+#ifndef RA2_MODERN_BUILD
 		bool Is_Build_Limited(TechnoTypeClass const * type) const;
+#endif
 
 		bool Is_Player_Control(void) const;
 		SourceType Get_Control_Edge(void) const;
