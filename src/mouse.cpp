@@ -329,9 +329,15 @@ HRESULT MouseClass::Load(IStream * stream)
 
 		Free_Cells();
 
+#ifdef RA2_MODERN_BUILD
+		delete [] CellSubzones;
+		delete [] CellZones;
+		CellSubzones = NULL;
+#else
 		delete CellSubzones;
 		CellSubzones = NULL;
 		delete CellZones;
+#endif
 		CellZones = NULL;
 		delete ZoneAdjacency;
 		ZoneAdjacency = NULL;
@@ -341,7 +347,11 @@ HRESULT MouseClass::Load(IStream * stream)
 		}
 
 		for (i = 0; i < MZONE_COUNT; i++) {
+#ifdef RA2_MODERN_BUILD
+			delete [] Zones[i];
+#else
 			delete Zones[i];
+#endif
 			Zones[i] = NULL;
 		}
 
@@ -380,11 +390,19 @@ HRESULT MouseClass::Load(IStream * stream)
 		Set_Map_Dimensions(PlayRect, 1, 0, false);
 
 		if (CellSubzones) {
+#ifdef RA2_MODERN_BUILD
+			delete [] CellSubzones;
+#else
 			delete CellSubzones;
+#endif
 			CellSubzones = NULL;
 		}
 		if (CellZones) {
+#ifdef RA2_MODERN_BUILD
+			delete [] CellZones;
+#else
 			delete CellZones;
+#endif
 			CellZones = NULL;
 		}
 
@@ -441,7 +459,12 @@ HRESULT MouseClass::Load(IStream * stream)
 		}
 		for (i = 0; i < count; i++) {
 			LPVOID ptr;
+#ifdef RA2_MODERN_BUILD
+			result = OleLoadFromStream(stream, IID_IUnknown, &ptr);
+			if (FAILED(result)) return result;
+#else
 			OleLoadFromStream(stream, IID_IUnknown, &ptr);
+#endif
 		}
 
 		result = stream->Read(&count, sizeof(count), NULL);
@@ -552,7 +575,12 @@ HRESULT MouseClass::Save(IStream * stream)
 		while (cptr != NULL) {
 			Cell cell = cptr->CellID;
 			if (Is_Valid(cell)) {
+#ifdef RA2_MODERN_BUILD
+				result = OleSaveToStream(cptr, stream);
+				if (FAILED(result)) return result;
+#else
 				OleSaveToStream(cptr, stream);
+#endif
 				count--;
 			}
 			cptr = Iterate();

@@ -16,7 +16,9 @@
 #include <math.h>
 
 // Other translation units read these display dimensions through external int declarations.
+#ifndef RA2_MODERN_BUILD
 #pragma data_seg(".rdata")
+#endif
 int Display_SmallLayoutWidth = 640;
 int Display_MediumLayoutWidth = 800;
 int WideScreenThreshold = 1024;
@@ -25,7 +27,9 @@ int Display_MediumLayoutHeight = 600;
 int Shell_WideScreenHeight = 768;
 int SidebarWidth = 168;
 int GScreen_TabBarHeight = 32;
+#ifndef RA2_MODERN_BUILD
 #pragma data_seg()
+#endif
 #ifdef RA2_MODERN_BUILD
 
 #include "filesystem.h"

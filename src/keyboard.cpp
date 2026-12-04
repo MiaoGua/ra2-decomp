@@ -7,6 +7,7 @@
 #ifdef RA2_MODERN_BUILD
 #include "globals.h"
 #include "lightstorm.h"
+#include "wwmous.h"
 #endif
 #include "keyboard.h"
 #include "_xmouse.h"
@@ -361,6 +362,14 @@ int WWKeyboardClass::Message_Handler(HWND window, UINT message, UINT wParam, LON
 {
 	bool processed = false;
 
+#ifdef RA2_MODERN_BUILD
+	Point2D point(0, 0);
+	if (message >= WM_LBUTTONDOWN && message <= WM_MBUTTONDBLCLK) {
+		point = Mouse_Message_Point(window, lParam, MouseCursor);
+	}
+	int x = point.X;
+	int y = point.Y;
+#else
 	POINT point;
 	point.x = LOWORD(lParam);
 	point.y = HIWORD(lParam);
@@ -368,6 +377,7 @@ int WWKeyboardClass::Message_Handler(HWND window, UINT message, UINT wParam, LON
 	LONG x = point.x;
 	LONG y = point.y;
 	if (MouseCursor != NULL) MouseCursor->Convert_Coordinate((int &)x, (int &)y);
+#endif
 
 	switch (message) {
 		case WM_SYSKEYDOWN:

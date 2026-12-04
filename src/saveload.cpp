@@ -130,7 +130,41 @@
 #define	SAVE_BLOCK_SIZE	4096
 #define	SAVEGAME_VERSION		(DESCRIP_MAX + 0x01000006)
 #ifdef RA2_MODERN_BUILD
-static constexpr unsigned Native64SaveVersion = 0x6402B898;
+static constexpr unsigned TruncatedLayerSaveVersion = 0x6402B898;
+static constexpr unsigned Native64SaveVersion = 0x6402B899;
+
+namespace {
+class PendingSaveFile {
+public:
+	HRESULT Create(const WCHAR *name, IStorage **storage)
+	{
+		WCHAR directory[MAX_PATH];
+		WCHAR *filename = nullptr;
+		DWORD length = GetFullPathNameW(name, ARRAY_SIZE(directory), directory, &filename);
+		if (!length || length >= ARRAY_SIZE(directory) || !filename) return STG_E_INVALIDNAME;
+		wcscpy(Target, directory);
+		*filename = L'\0';
+		if (!GetTempFileNameW(directory, L"RA2", 0, Temporary)) return HRESULT_FROM_WIN32(GetLastError());
+		return StgCreateDocfile(Temporary, STGM_CREATE | STGM_READWRITE | STGM_SHARE_EXCLUSIVE, 0, storage);
+	}
+
+	bool Publish()
+	{
+		if (!MoveFileExW(Temporary, Target, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) return false;
+		Temporary[0] = L'\0';
+		return true;
+	}
+
+	~PendingSaveFile()
+	{
+		if (Temporary[0]) DeleteFileW(Temporary);
+	}
+
+private:
+	WCHAR Target[MAX_PATH]{};
+	WCHAR Temporary[MAX_PATH]{};
+};
+}
 #endif
 
 
@@ -251,8 +285,14 @@ HRESULT Save_Vector(IStream * stream, const DynamicVectorClass<T> &list)
 	for (index = 0; index < count; index++) {
 		lpPS = NULL;
 		if (FAILED(result = list[index]->QueryInterface(IID_IPersistStream, (LPVOID *)&lpPS))) return(result);
+#ifdef RA2_MODERN_BUILD
+		result = OleSaveToStream(lpPS, stream);
+		lpPS->Release();
+		if (FAILED(result)) return result;
+#else
 		if (FAILED(result = OleSaveToStream(lpPS, stream))) return(result);
 		if (FAILED(result = lpPS->Release())) return(result);
+#endif
 	}
 	return(S_OK);
 }
@@ -268,19 +308,34 @@ bool Put_All(IStream * stream, int save_net);
 // FUNCTION: GAMEMD 0x0067CEF0
 bool Save_Game(char const * file_name, wchar_t const * descr, bool bargraph)
 {
+#ifdef RA2_MODERN_BUILD
+	WCHAR name[MAX_PATH];
+#else
 	WCHAR name[64];
+#endif
 
 	DebugString("\nSAVING GAME [%s - %s]\n", file_name, descr);
 
+#ifdef RA2_MODERN_BUILD
+	PendingSaveFile pending;
+#endif
 	IStoragePtr storage;
+#ifdef RA2_MODERN_BUILD
+	if (!MultiByteToWideChar(CP_ACP, 0, file_name, -1, name, ARRAY_SIZE(name))) return false;
+#else
 	MultiByteToWideChar(
 		0, 0, file_name, -1, name,
 		sizeof(name) / sizeof(WCHAR));
+#endif
 
+#ifdef RA2_MODERN_BUILD
+	HRESULT error = pending.Create(name, &storage);
+#else
 	HRESULT error = StgCreateDocfile(
 		name,
 		STGM_CREATE | STGM_READWRITE | STGM_SHARE_EXCLUSIVE,
 		0, &storage);
+#endif
 	if (SUCCEEDED(error) == false) {
 		return false;
 	}
@@ -300,7 +355,11 @@ bool Save_Game(char const * file_name, wchar_t const * descr, bool bargraph)
 	info.Set_Last_Time(time);
 	info.Set_Start_Time(time);
 	info.Set_Play_Time(time);
+#ifdef RA2_MODERN_BUILD
+	if (FAILED(info.Save(storage))) return false;
+#else
 	info.Save(storage);
+#endif
 
 	IStreamPtr content;
 	error = storage->CreateStream(
@@ -312,7 +371,7 @@ bool Save_Game(char const * file_name, wchar_t const * descr, bool bargraph)
 	}
 
 	ILinkStreamPtr link;
-#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+#ifdef RA2_MODERN_BUILD
 	if (FAILED(link.CreateInstance(CLSID_CompressStream, NULL, CLSCTX_INPROC | CLSCTX_LOCAL_SERVER))) return false;
 #else
 	link.CreateInstance(
@@ -328,6 +387,9 @@ bool Save_Game(char const * file_name, wchar_t const * descr, bool bargraph)
 
 	IStreamPtr stream(link);
 	bool result = Put_All(stream, 0);
+#ifdef RA2_MODERN_BUILD
+	if (!result) return false;
+#endif
 
 	error = link->Unlink_Stream(NULL);
 	if (SUCCEEDED(error) == false) {
@@ -341,6 +403,11 @@ bool Save_Game(char const * file_name, wchar_t const * descr, bool bargraph)
 		return false;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	storage.Release();
+	if (!pending.Publish()) return false;
+#endif
+
 	DebugString(
 		"SAVING GAME [%s] - Complete\n\n",
 		file_name, descr);
@@ -353,7 +420,11 @@ bool Put_All(IStream * stream, int save_net)
 	HRESULT res;
 
 	Scen->Save(stream);
+#ifdef RA2_MODERN_BUILD
+	if (FAILED(Environment.Save(stream))) return false;
+#else
 	Environment.Save(stream);
+#endif
 	Rule->Save(stream);
 
 	res = Save_Vector(stream, AnimTypes);
@@ -361,7 +432,11 @@ bool Put_All(IStream * stream, int save_net)
 		return(false);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (FAILED(Map.Save(stream))) return false;
+#else
 	Map.Save(stream);
+#endif
 
 	res = Save_Vector(stream, Tubes);
 	if (FAILED(res)) {
@@ -372,7 +447,11 @@ bool Put_All(IStream * stream, int save_net)
 		return(false);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (FAILED(Logic.Save(stream))) return false;
+#else
 	Logic.Save(stream);
+#endif
 
 	if (FAILED(OleSaveToStream(TacticalMap, stream))) {
 		return(false);
@@ -458,8 +537,12 @@ bool Put_All(IStream * stream, int save_net)
 	if (FAILED(res)) {
 		return(false);
 	}
+#ifdef RA2_MODERN_BUILD
+	if (FAILED(Save_Vector(stream, AITriggerTypes)) || FAILED(Save_Vector(stream, Actions))) return false;
+#else
 	Save_Vector(stream, AITriggerTypes);
 	Save_Vector(stream, Actions);
+#endif
 	res = Save_Vector(stream, Events);
 	if (FAILED(res)) {
 		return(false);
@@ -685,7 +768,11 @@ bool Get_All(IStream * stream, bool save_net);
 // FUNCTION: GAMEMD 0x0067E440
 bool Load_Game(const char * file_name)
 {
+#ifdef RA2_MODERN_BUILD
+	WCHAR name[MAX_PATH];
+#else
 	WCHAR name[64];
+#endif
 
 	DebugString("\nLOADING GAME [%s]\n", file_name);
 
@@ -698,18 +785,23 @@ bool Load_Game(const char * file_name)
 #ifdef _WIN64
 	if (info.Get_Internal_Version() != ExpectedGameVersion) return false;
 #else
-	if (info.Get_Internal_Version() == Native64SaveVersion) return false;
+	if (info.Get_Internal_Version() == Native64SaveVersion ||
+		info.Get_Internal_Version() == TruncatedLayerSaveVersion) return false;
 #endif
 #endif
 	Session.Type = (GameType)info.Get_Game_Type();
-#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+#ifdef RA2_MODERN_BUILD
 	Swizzler.Discard();
 #else
 	Swizzler.Reset();
 #endif
 
 	IStoragePtr storage = NULL;
+#ifdef RA2_MODERN_BUILD
+	if (!MultiByteToWideChar(CP_ACP, 0, file_name, -1, name, ARRAY_SIZE(name))) return false;
+#else
 	MultiByteToWideChar(0, 0, file_name, -1, name, (sizeof(name) / sizeof(WCHAR)));
+#endif
 
 	if (FAILED(StgOpenStorage(name, 0, STGM_SHARE_DENY_WRITE, 0, 0, &storage))) {
 		return(false);
@@ -721,7 +813,7 @@ bool Load_Game(const char * file_name)
 	}
 
 	ILinkStreamPtr link;
-#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+#ifdef RA2_MODERN_BUILD
 	if (FAILED(link.CreateInstance(CLSID_CompressStream, NULL, CLSCTX_INPROC | CLSCTX_LOCAL_SERVER)) ||
 		FAILED(link->Link_Stream(content))) return false;
 #else
@@ -731,7 +823,7 @@ bool Load_Game(const char * file_name)
 	IStreamPtr stream(link);
 
 	Progress.Initialize(100.0, 0, 0);
-#if defined(RA2_MODERN_BUILD) && defined(_WIN64)
+#ifdef RA2_MODERN_BUILD
 	bool loaded = stream && Get_All(stream, false);
 	HRESULT unlinked = link->Unlink_Stream(NULL);
 	if (!loaded || FAILED(unlinked)) {
@@ -791,7 +883,11 @@ bool Get_All(IStream * stream, bool save_net)
 
 	Map.Set_View_Dimensions(temp);
 
+#ifdef RA2_MODERN_BUILD
+	if (FAILED(Environment.Load(stream))) return false;
+#else
 	Environment.Load(stream);
+#endif
 
 	Init_Theater(Scen->Theater);
 
@@ -802,7 +898,11 @@ bool Get_All(IStream * stream, bool save_net)
 		return(false);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (FAILED(Map.Load(stream))) return false;
+#else
 	Map.Load(stream);
+#endif
 
 	res = Load_Vector(stream);
 	if (FAILED(res)) {
@@ -814,7 +914,11 @@ bool Get_All(IStream * stream, bool save_net)
 	}
 
 	Map.Reset_All_Subzones();
+#ifdef RA2_MODERN_BUILD
+	if (FAILED(Logic.Load(stream))) return false;
+#else
 	Logic.Load(stream);
+#endif
 
 	if (TacticalMap != NULL) {
 		delete TacticalMap;
@@ -1390,11 +1494,23 @@ int Load_Misc_Values(IStream * stream)
 bool Get_Savefile_Info(char const * name, SaveVersionInfo * info)
 {
 	IStoragePtr storage;
+#ifdef RA2_MODERN_BUILD
+	WCHAR wname[MAX_PATH];
+#else
 	WCHAR wname[64];
+#endif
 
+#ifdef RA2_MODERN_BUILD
+	if (!MultiByteToWideChar(CP_ACP, 0, name, -1, wname, ARRAY_SIZE(wname))) return false;
+#else
 	MultiByteToWideChar(0, 0, name, -1, wname, sizeof(wname) / sizeof(WCHAR));
+#endif
 
+#ifdef RA2_MODERN_BUILD
+	HRESULT result = StgOpenStorage(wname, NULL, STGM_READ | STGM_SHARE_DENY_WRITE, NULL, 0, &storage);
+#else
 	HRESULT result = StgOpenStorage(wname, NULL, STGM_SHARE_EXCLUSIVE|STGM_READWRITE, NULL, 0, &storage);
+#endif
 	if (FAILED(result)) {
 		return(false);
 	}

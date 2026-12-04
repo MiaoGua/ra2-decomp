@@ -1643,6 +1643,14 @@ restart:
 	return(true);
 }
 
+#ifdef RA2_MODERN_BUILD
+static HWND Child_At(HWND window, LPARAM lparam, bool screen = false)
+{
+	POINT pt{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
+	if (screen && !ScreenToClient(window, &pt)) return nullptr;
+	return ChildWindowFromPointEx(window, pt, CWP_SKIPINVISIBLE);
+}
+#else
 static inline HWND Child_At(HWND window, LPARAM lparam)
 {
 	POINT pt = { LOWORD(lparam), HIWORD(lparam) };
@@ -1652,6 +1660,7 @@ static inline HWND Child_At(HWND window, LPARAM lparam)
 	pt.y -= rect.top;
 	return ChildWindowFromPointEx(window, pt, CWP_SKIPINVISIBLE);
 }
+#endif
 
 // FUNCTION: GAMEMD 0x0052EC00
 #ifdef RA2_MODERN_BUILD
@@ -1721,7 +1730,11 @@ BOOL CALLBACK Campaign_Choice_Dialog_Proc(HWND window, UINT message, WPARAM wpar
 
 		case WM_NCHITTEST:
 			if (Init_PressedCampaignControl == NULL) {
+#ifdef RA2_MODERN_BUILD
+				HWND child = Child_At(window, lparam, true);
+#else
 				HWND child = Child_At(window, lparam);
+#endif
 				if (child) {
 					int id = GetDlgCtrlID(child);
 					if (Init_HoveredCampaignControl != id) {
@@ -2425,7 +2438,11 @@ bool Init_Secondary_Mixfiles(void)
 	DebugStringNoPrefix(" CAMEO.MIX");
 	if (Mix_Cameo == NULL) return false;
 
+#ifdef RA2_MODERN_BUILD
+	int cd = CD::Is_Override_Swap() ? 0 : CD::Get_Current_Disk(60) + 1;
+#else
 	int cd = CD::Get_Current_Disk(60) + 1;
+#endif
 	char name[260];
 	if (CD::Is_Override_Swap() == true) {
 		strcpy(name, "MAPSMD*.MIX");
@@ -6212,6 +6229,8 @@ static bool Init_CDROM_Access(void)
 			RawFileClass("RA2.MIX").Is_Available(0) ||
 			RawFileClass("MAIN.MIX").Is_Available(0)) {
 			DebugString("Using local game archives without optical CD-ROM.\n");
+			// Local map and movie archives use wildcard discovery instead of the optical disk number.
+			CD::Override_Swap(true);
 			CD::Set_Required_Disk(DISK_LOCAL);
 			return true;
 		}

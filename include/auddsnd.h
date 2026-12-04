@@ -12,6 +12,10 @@
 #include <mmsystem.h>
 #include <dsound.h>
 
+#ifdef RA2_MODERN_BUILD
+#include "auddev.h"
+#define mAUDIO_CTRL_ACTIVE (mAUDIO_CTRL_PLAYING | mAUDIO_CTRL_PAUSED)
+#else
 #define vNO_ERROR 0
 #define ERROR_CODE_FAIL 0x80040000
 #define AUDIO_COMPRESS_NONE 0
@@ -136,6 +140,7 @@ struct AudioSystemMaster
 	AudioDriver * driver;
 };
 
+#endif
 void __cdecl DebugString(const char * fmt, ...);
 void __fastcall AudioServiceSetInterval(AudioServiceInfo * info, TimeStamp interval);
 void __fastcall AudioServiceSetMustServiceInterval(AudioServiceInfo * info, TimeStamp interval);

@@ -445,6 +445,9 @@ void SidebarClass::Init_IO(void)
 				}
 
 				DiplomacyNumHouses++;
+#ifdef RA2_MODERN_BUILD
+				if (DiplomacyNumHouses == ARRAY_SIZE(DiplomacyHouses)) break;
+#endif
 				DiplomacyHouses[DiplomacyNumHouses] = Nth_Valid_House(DiplomacyNumHouses);
 			}
 		}
@@ -874,6 +877,13 @@ void SidebarClass::DisableTabIfEmpty(int tab)
 
 static inline int Max_Visible_Cameos(void)
 {
+#ifdef RA2_MODERN_BUILD
+	int const reserved = Scen->PlayerSideIndex == 0 ? 26 : 18;
+	int const rows = (SidebarRect.Y - Sidebar_CameoStripY - reserved + SidebarRect.Height - 7) / 50;
+	// Scrolling draws one extra row from the same tab's button array.
+	constexpr int max_rows = SidebarClass::StripClass::SELECT_BUTTONS / SidebarClass::STRIPS / SidebarClass::COLUMNS - 1;
+	return max(0, min(rows, max_rows));
+#else
 	int side = Scen->PlayerSideIndex;
 	int reserved;
 	if (side == 0) {
@@ -884,6 +894,7 @@ static inline int Max_Visible_Cameos(void)
 		reserved = 0x12;
 	}
 	return (SidebarRect.Y - Sidebar_CameoStripY - reserved + SidebarRect.Height - 7) / 50;
+#endif
 }
 
 extern CCToolTip * ToolTips;
@@ -1519,7 +1530,11 @@ compare_names:
 // FUNCTION: GAMEMD 0x006A87F0
 bool SidebarClass::StripClass::Add(RTTIType type, int id)
 {
+#ifdef RA2_MODERN_BUILD
+	if (BuildableCount < MAX_BUILDABLES) {
+#else
 	if (BuildableCount <= MAX_BUILDABLES) {
+#endif
 		for (int index = 0; index < BuildableCount; index++) {
 			if (Buildables[index].BuildableType == type && Buildables[index].BuildableID == id) {
 				return false;
@@ -1996,7 +2011,11 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 						Draw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::DARKEN_SHP, 0, Point2D(x, y), rect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_DARKEN));
 					}
 
+#ifdef RA2_MODERN_BUILD
+					if (index < BuildableCount && Buildables[index].FlashEndFrame > Frame && Frame % 16 > 8) {
+#else
 					if (Buildables[index].FlashEndFrame > Frame && Frame % 16 > 8) {
+#endif
 						Draw_Shape(*SidebarSurface, *SidebarDrawer, (ShapeSet const *)FileSystem::DARKEN_SHP, 0, Point2D(x, y), rect, ShapeFlags_Type(SHAPE_WIN_REL|SHAPE_TRANSLUCENT50));
 					}
 
@@ -2190,7 +2209,12 @@ bool SidebarClass::StripClass::Recalc(void)
 	}
 
 	bool scroll = false;
+#ifdef RA2_MODERN_BUILD
+	int const page_slots = Map.GetVisibleCameoCount();
+	int const max_visible = max(0, min(page_slots, BuildableCount - 2 * TopIndex));
+#else
 	int max_visible = Map.GetVisibleCameoCount();
+#endif
 	SmartPtr<BuildType> unshifted(new BuildType[max_visible]);
 
 	for (int i = 0; i < max_visible; i++) {
@@ -2285,7 +2309,11 @@ bool SidebarClass::StripClass::Recalc(void)
 
 		if (got_old && got_new) {
 			TopIndex -= (oldpos - newpos) / 2;
+#ifdef RA2_MODERN_BUILD
+			TopIndex = max(0, min(TopIndex, (BuildableCount - page_slots + 1) / 2));
+#else
 			TopIndex = MAX(0, MIN(TopIndex, (BuildableCount - max_visible) / 2));
+#endif
 		} else {
 			TopIndex = 0;
 		}
@@ -2309,6 +2337,13 @@ int SidebarClass::StripClass::SelectClass::Action(
 	int spc = -1;
 
 	int index = Strip->TopIndex * 2 + Index;
+#ifdef RA2_MODERN_BUILD
+	if (index >= Strip->BuildableCount) {
+		Map.Override_Mouse_Shape(MOUSE_NORMAL, false);
+		ControlClass::Action(0, key, 0);
+		return 1;
+	}
+#endif
 	RTTIType kind = Strip->Buildables[index].BuildableType;
 	int id = Strip->Buildables[index].BuildableID;
 	int arg = Strip->Buildables[index].IsAlt;
@@ -2849,6 +2884,9 @@ void SidebarClass::Reposition_Sidebar(void)
 // FUNCTION: GAMEMD 0x006AC3E0
 int SidebarClass::Max_Visible(void)
 {
+#ifdef RA2_MODERN_BUILD
+	return Max_Visible_Cameos();
+#else
 	int side = Scen->PlayerSideIndex;
 	int reserved;
 	if (side == 0) {
@@ -2859,11 +2897,15 @@ int SidebarClass::Max_Visible(void)
 		reserved = 0x12;
 	}
 	return (SidebarRect.Y - Sidebar_CameoStripY - reserved + SidebarRect.Height - 7) / 50;
+#endif
 }
 
 // FUNCTION: GAMEMD 0x006AC430
 int SidebarClass::GetVisibleCameoCount(void)
 {
+#ifdef RA2_MODERN_BUILD
+	return Max_Visible() * COLUMNS;
+#else
 	int side = Scen->PlayerSideIndex;
 	int reserved;
 	if (side == 0) {
@@ -2874,6 +2916,7 @@ int SidebarClass::GetVisibleCameoCount(void)
 		reserved = 0x12;
 	}
 	return (SidebarRect.Y - Sidebar_CameoStripY - reserved + SidebarRect.Height - 7) / 50 * 2;
+#endif
 }
 
 #include "bitfont.h"

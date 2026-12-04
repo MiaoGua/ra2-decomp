@@ -106,15 +106,17 @@ HRESULT STDMETHODCALLTYPE SwizzleManagerClass::Here_I_Am(LONG id, void *pointer)
 }
 
 #ifdef RA2_MODERN_BUILD
-#ifdef _WIN64
 void SwizzleManagerClass::Discard()
 {
 	RequestTable.Clear();
 	PointerTable.Clear();
+#ifdef _WIN64
 	CompactIDs.clear();
 	FailedRequest = false;
+#endif
 }
 
+#ifdef _WIN64
 HRESULT SwizzleManagerClass::Queue_Request(uintptr_t id, void **pointer, bool compact)
 {
 	if (!id) return S_OK;

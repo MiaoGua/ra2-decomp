@@ -213,6 +213,8 @@ namespace OwnerDraw { int __fastcall ServiceIMEMessage(HWND window, UINT message
 namespace {
 int WindowModeWidth;
 int WindowModeHeight;
+constexpr UINT RestoreMenuWindow = WM_APP + 379;
+RECT BeforeMenu{}, WithMenu{};
 
 RECT Window_Frame(HWND hwnd, int width, int height)
 {
@@ -227,6 +229,48 @@ RECT Window_Frame(HWND hwnd, int width, int height)
 	}
 	return frame;
 }
+
+SIZE Menu_Frame(HWND window, SIZE menu)
+{
+	if (menu.cx <= 0 || menu.cy <= 0) return {};
+	RECT frame = Window_Frame(window, menu.cx, menu.cy);
+	SIZE size{frame.right - frame.left, frame.bottom - frame.top};
+	MONITORINFO monitor{sizeof(monitor)};
+	if (GetMonitorInfo(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor)) {
+		size.cx = min(size.cx, monitor.rcWork.right - monitor.rcWork.left);
+		size.cy = min(size.cy, monitor.rcWork.bottom - monitor.rcWork.top);
+	}
+	return size;
+}
+}
+
+void Fit_Window_To_Menu(HWND dialog, RECT & area)
+{
+	if (!WindowedMode || !ModernPresenter::Is_Surface_Dialog(dialog)) return;
+	RECT menu, outer;
+	if (!GetWindowRect(dialog, &menu) || !GetWindowRect(MainWindow, &outer)) return;
+	SIZE minimum = Menu_Frame(MainWindow, {menu.right - menu.left, menu.bottom - menu.top});
+	LONG width = max(outer.right - outer.left, minimum.cx);
+	LONG height = max(outer.bottom - outer.top, minimum.cy);
+	if (!IsZoomed(MainWindow) && (width > outer.right - outer.left || height > outer.bottom - outer.top)) {
+		if (IsRectEmpty(&WithMenu)) BeforeMenu = outer;
+		MONITORINFO monitor{sizeof(monitor)};
+		if (GetMonitorInfo(MonitorFromWindow(MainWindow, MONITOR_DEFAULTTONEAREST), &monitor)) {
+			outer.left = max(monitor.rcWork.left, min(outer.left, monitor.rcWork.right - width));
+			outer.top = max(monitor.rcWork.top, min(outer.top, monitor.rcWork.bottom - height));
+		}
+		if (SetWindowPos(MainWindow, nullptr, outer.left, outer.top, width, height, SWP_NOZORDER | SWP_NOACTIVATE)) {
+			GetWindowRect(MainWindow, &WithMenu);
+			GetClientRect(MainWindow, &area);
+		}
+	}
+	area.right = min<LONG>(area.right, VideoModeWidth);
+	area.bottom = min<LONG>(area.bottom, VideoModeHeight);
+}
+
+void Restore_Window_After_Menu(void)
+{
+	if (!IsRectEmpty(&WithMenu) && MainWindow) PostMessage(MainWindow, RestoreMenuWindow, 0, 0);
 }
 
 #endif
@@ -251,12 +295,8 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 	LPARAM map_param = lParam;
 	if (MouseCursor && (message == WM_LBUTTONDOWN || message == WM_LBUTTONUP ||
 		message == WM_RBUTTONDOWN || message == WM_RBUTTONUP)) {
-		POINT screen{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
-		ClientToScreen(hwnd, &screen);
-		int x = screen.x;
-		int y = screen.y;
-		MouseCursor->Convert_Coordinate(x, y);
-		map_param = MAKELPARAM(x, y);
+		Point2D point = Mouse_Message_Point(hwnd, lParam, MouseCursor);
+		map_param = MAKELPARAM(point.X, point.Y);
 	}
 	Map.Message_Handler(hwnd, message, wParam, map_param);
 #else
@@ -273,6 +313,73 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 	}
 
 	switch (message) {
+#ifdef RA2_MODERN_BUILD
+		case RestoreMenuWindow: {
+			if (hwnd != MainWindow || IsRectEmpty(&WithMenu) || ModernPresenter::Surface_Dialog_Size(hwnd).cx) return 0;
+			RECT current, previous = BeforeMenu;
+			bool restore = GetWindowRect(hwnd, &current) && EqualRect(&current, &WithMenu);
+			SetRectEmpty(&WithMenu);
+			if (restore) SetWindowPos(hwnd, nullptr, previous.left, previous.top, previous.right - previous.left,
+				previous.bottom - previous.top, SWP_NOZORDER | SWP_NOACTIVATE);
+			return 0;
+		}
+
+		case WM_GETMINMAXINFO:
+			if (hwnd == MainWindow && WindowedMode) {
+				SIZE size = Menu_Frame(hwnd, ModernPresenter::Surface_Dialog_Size(hwnd));
+				if (size.cx) {
+					DefWindowProc(hwnd, message, wParam, lParam);
+					auto & minimum = reinterpret_cast<MINMAXINFO *>(lParam)->ptMinTrackSize;
+					minimum.x = max(minimum.x, size.cx);
+					minimum.y = max(minimum.y, size.cy);
+					return 0;
+				}
+			}
+			break;
+
+		case WM_NCCALCSIZE:
+			if (!WindowedMode && WindowModeWidth > 0 && WindowModeHeight > 0) {
+				// Dialog HWNDs and the software surfaces share a pixel coordinate system.
+				// Center the game client inside the monitor-sized borderless window.
+				RECT & client = wParam ? reinterpret_cast<NCCALCSIZE_PARAMS *>(lParam)->rgrc[0] :
+					*reinterpret_cast<RECT *>(lParam);
+				LONG width = min<LONG>(client.right - client.left, WindowModeWidth);
+				LONG height = min<LONG>(client.bottom - client.top, WindowModeHeight);
+				client.left += (client.right - client.left - width) / 2;
+				client.top += (client.bottom - client.top - height) / 2;
+				client.right = client.left + width;
+				client.bottom = client.top + height;
+				return 0;
+			}
+			break;
+
+		case WM_NCPAINT:
+			if (!WindowedMode) {
+				RECT outer, client;
+				if (GetWindowRect(hwnd, &outer) && GetClientRect(hwnd, &client)) {
+					MapWindowPoints(hwnd, NULL, reinterpret_cast<POINT *>(&client), 2);
+					OffsetRect(&client, -outer.left, -outer.top);
+					OffsetRect(&outer, -outer.left, -outer.top);
+					HDC dc = GetWindowDC(hwnd);
+					if (dc) {
+						ExcludeClipRect(dc, client.left, client.top, client.right, client.bottom);
+						FillRect(dc, &outer, static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
+						ReleaseDC(hwnd, dc);
+					}
+				}
+				return 0;
+			}
+			break;
+
+		case WM_NCHITTEST:
+			if (!WindowedMode) {
+				POINT pt{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+				RECT client;
+				if (ScreenToClient(hwnd, &pt) && GetClientRect(hwnd, &client))
+					return PtInRect(&client, pt) ? HTCLIENT : HTBORDER;
+			}
+			break;
+#endif
 		case WM_SHOWWINDOW:
 			return(0);
 
@@ -328,7 +435,7 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 		{
 			TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, hwnd, 0};
 			TrackMouseEvent(&track);
-			Process_Mouse_Unthreaded();
+			Process_Mouse_Unthreaded(hwnd, lParam);
 			break;
 		}
 
@@ -342,6 +449,12 @@ LRESULT CALLBACK Windows_Procedure(HWND hwnd, UINT message, UINT wParam, LONG lP
 			if (hwnd != MainWindow || (pos.flags & SWP_NOSIZE) || IsIconic(hwnd)) break;
 			if (!WindowedMode && (pos.flags & SWP_NOMOVE)) {
 				// A logical mode change must keep the borderless window covering its monitor.
+				if (VideoModeWidth > 0 && VideoModeHeight > 0 &&
+					(WindowModeWidth != VideoModeWidth || WindowModeHeight != VideoModeHeight)) {
+					WindowModeWidth = VideoModeWidth;
+					WindowModeHeight = VideoModeHeight;
+					pos.flags |= SWP_FRAMECHANGED;
+				}
 				MONITORINFO monitor{sizeof(monitor)};
 				if (GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &monitor)) {
 					pos.cx = monitor.rcMonitor.right - monitor.rcMonitor.left;

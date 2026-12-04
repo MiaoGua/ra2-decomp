@@ -546,7 +546,11 @@ void ScrollClass::Message_Handler(HWND hwnd, UINT & message, UINT & wParam, LONG
 			Planning_Right_Button_Up(pos.X, pos.Y);
 #endif
 			if (IsMouseDown) {
+#ifdef RA2_MODERN_BUILD
+				Map.Mouse_Right_Release(pos);
+#else
 				Map.Mouse_Right_Release(point);
+#endif
 				BASECLASS::Abort_Drag_Select();
 				IsMouseDown = false;
 				ReleaseCapture();

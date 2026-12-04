@@ -26,6 +26,8 @@ void Build_Info(void);
 void Build_Date_String(char * buffer, int buflen);
 char *Build_Number_String(char * buffer, int buflen);
 #ifdef RA2_MODERN_BUILD
+void Fit_Window_To_Menu(HWND dialog, RECT & area);
+void Restore_Window_After_Menu(void);
 int Channel_Version(void);
 #else
 unsigned int Build_Number(void);

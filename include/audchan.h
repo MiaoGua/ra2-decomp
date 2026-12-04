@@ -42,6 +42,20 @@ typedef int (__fastcall * AudioChannelCB)(AudioChannel * chan);
 struct AudioChannelDriver
 {
 	void * unknown0;
+#ifdef RA2_MODERN_BUILD
+	using Action = int (__fastcall *)(AudioChannel *);
+	Action openChannel;
+	Action closeChannel;
+	Action start;
+	Action stop;
+	Action pause;
+	Action resume;
+	Action check;
+	Action update;
+	Action queueIt;
+	Action lock;
+	Action unlock;
+#else
 	int (__fastcall * openChannel)(AudioChannel * chan);
 	void (__fastcall * closeChannel)(AudioChannel * chan);
 	int (__fastcall * start)(AudioChannel * chan);
@@ -53,6 +67,7 @@ struct AudioChannelDriver
 	void (__fastcall * queueIt)(AudioChannel * chan);
 	void (__fastcall * lock)(AudioChannel * chan);
 	void (__fastcall * unlock)(AudioChannel * chan);
+#endif
 };
 
 struct AudioChannel
@@ -74,7 +89,11 @@ struct AudioChannel
 	char padC4[0x10];
 	AudioChannelDriver * driver;
 	AudioAttribs attribs;
+#ifdef RA2_MODERN_BUILD
+	struct AudioDriverChannel * drvData;
+#else
 	unsigned AudioChannelReserved;
+#endif
 	AudioChannelCB drvCBNextFrame;
 	AudioChannelCB drvCBNextSample;
 	AudioChannelCB drvCBSampleDone;
@@ -86,7 +105,12 @@ struct AudioChannel
 	AudioFormat current_format;
 	int format_changed;
 	int drv_format_changed;
+#ifdef RA2_MODERN_BUILD
+	TimeStamp frameTime;
+	TimeStamp bufferTime;
+#else
 	char pad1A4[0x1c];
+#endif
 };
 
 extern AudioAttribs * audioStdChannelAttribs;

@@ -137,6 +137,27 @@ void __cdecl Process_Mouse_Unthreaded(void)
 	if (GetCurrentThreadId() == Mouse_ThreadId && _Mouse) _Mouse->Process_Mouse();
 }
 
+Point2D Mouse_Message_Point(HWND window, LPARAM position, Mouse const *cursor)
+{
+	POINT pt{GET_X_LPARAM(position), GET_Y_LPARAM(position)};
+	if (cursor && ClientToScreen(window, &pt)) {
+		Point2D point(pt.x, pt.y);
+		cursor->Convert_Coordinate(point.X, point.Y);
+		return point;
+	}
+	return Point2D(pt.x, pt.y);
+}
+
+void __cdecl Process_Mouse_Unthreaded(HWND window, LPARAM position)
+{
+	if (GetCurrentThreadId() != Mouse_ThreadId || !_Mouse || !_Mouse->Surface) return;
+	if (!Get_Message_Recording_Mode()) {
+		Point2D point = Mouse_Message_Point(window, position, _Mouse);
+		_Mouse->Set_Mouse_Point(point.X, point.Y);
+	}
+	_Mouse->Update_Mouse_Position(_Mouse->Get_Mouse_X(), _Mouse->Get_Mouse_Y(), false);
+}
+
 void __cdecl Stop_Mouse_Thread(void)
 {
 	ModernPresenter::Set_Cursor_Hook(nullptr);
@@ -696,8 +717,13 @@ void WWMouseClass::Convert_Coordinate(int & x, int & y) const
 	}
 	int const width = Surface->Get_Width();
 	int const height = Surface->Get_Height();
-	x = static_cast<int>((int64_t(x) - Rect0.X) * width / Rect0.Width);
-	y = static_cast<int>((int64_t(y) - Rect0.Y) * height / Rect0.Height);
+	if ((Rect0.Width == width && Rect0.Height == height) || ModernPresenter::Uses_Native_Menu_Pixels(hWnd)) {
+		x -= Rect0.X;
+		y -= Rect0.Y;
+	} else {
+		x = static_cast<int>((int64_t(x) - Rect0.X) * width / Rect0.Width);
+		y = static_cast<int>((int64_t(y) - Rect0.Y) * height / Rect0.Height);
+	}
 	x = MAX(0, MIN(x, width - 1));
 	y = AllowNegativeY ? MIN(y, height - 1) : MAX(0, MIN(y, height - 1));
 #else

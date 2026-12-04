@@ -6,6 +6,7 @@
 #include <windows.h>
 #ifdef RA2_MODERN_BUILD
 #include "audstrm.h"
+#include "audchan.h"
 #endif
 #include <string.h>
 #include "always.h"
@@ -49,6 +50,7 @@ struct StmStream;
 struct StmBuffer;
 #endif
 
+#ifndef RA2_MODERN_BUILD
 struct AudioChannel
 {
 	ListNode nd;
@@ -72,6 +74,7 @@ struct AudioChannel
 	TimeStamp frameTime;
 	TimeStamp bufferTime;
 };
+#endif
 
 struct AudioStreamer
 {

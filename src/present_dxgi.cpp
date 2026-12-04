@@ -17,6 +17,70 @@ namespace ModernPresenter {
 namespace {
 
 using Microsoft::WRL::ComPtr;
+constexpr wchar_t SurfaceDialogProperty[] = L"RA2.SurfaceDialog";
+
+LRESULT CALLBACK Canvas_Procedure(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+{
+	switch (message) {
+		case WM_NCHITTEST: return HTTRANSPARENT;
+		case WM_ERASEBKGND: return TRUE;
+		case WM_PAINT: {
+			PAINTSTRUCT paint;
+			BeginPaint(window, &paint);
+			Repaint();
+			EndPaint(window, &paint);
+			return 0;
+		}
+	}
+	return DefWindowProcW(window, message, wparam, lparam);
+}
+
+struct Canvas {
+	HWND Window = nullptr;
+	SIZE Client = {};
+
+	bool Open(HWND parent)
+	{
+		WNDCLASSW cls = {};
+		cls.lpfnWndProc = Canvas_Procedure;
+		cls.hInstance = GetModuleHandleW(nullptr);
+		cls.lpszClassName = L"RA2.Presenter";
+		if (!RegisterClassW(&cls) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
+		Window = CreateWindowExW(WS_EX_NOPARENTNOTIFY | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT, cls.lpszClassName,
+			nullptr, WS_CHILD | WS_DISABLED | WS_CLIPSIBLINGS, 0, 0, 1, 1, parent, nullptr, cls.hInstance, nullptr);
+		return Window != nullptr;
+	}
+
+	bool Position(HWND after, RECT const & client)
+	{
+		bool in_place = after == HWND_BOTTOM ? GetWindow(Window, GW_HWNDNEXT) == nullptr :
+			GetWindow(Window, GW_HWNDPREV) == after;
+		if (in_place && client.right == Client.cx && client.bottom == Client.cy) return true;
+		if (!SetWindowPos(Window, after, 0, 0, client.right, client.bottom, SWP_NOACTIVATE | SWP_SHOWWINDOW)) return false;
+		Client = {client.right, client.bottom};
+		return true;
+	}
+
+	void Close()
+	{
+		if (Window) DestroyWindow(Window);
+		Window = nullptr;
+		Client = {};
+	}
+};
+
+// Keep native child windows above the renderer. Owner-drawn child dialogs instead
+// provide the input geometry for pixels already in the frame.
+HWND Canvas_Position(HWND parent, HWND canvas)
+{
+	HWND previous = HWND_TOP;
+	for (HWND sibling = GetTopWindow(parent); sibling; sibling = GetWindow(sibling, GW_HWNDNEXT)) {
+		if (sibling == canvas) continue;
+		if (IsWindowVisible(sibling) && GetPropW(sibling, SurfaceDialogProperty)) return previous;
+		previous = sibling;
+	}
+	return HWND_BOTTOM;
+}
 
 bool Fits_Surface(int width, int height, int pitch, int bytes_per_pixel)
 {
@@ -62,8 +126,7 @@ uint64_t Adapter_Memory(IDXGIAdapter1 * adapter)
 struct DxgiOutput {
 	HMODULE D3D11 = nullptr;
 	HMODULE DXGI = nullptr;
-	HWND Child = nullptr;
-	SIZE Client = {};
+	Canvas Target;
 	SwapEffect Effect = SwapEffect::None;
 	ComPtr<IDXGIAdapter1> Adapter;
 	ComPtr<ID3D11Device> Device;
@@ -82,9 +145,7 @@ struct DxgiOutput {
 			nullptr, 0, D3D11_SDK_VERSION, Device.GetAddressOf(), nullptr, Context.GetAddressOf()))) return false;
 
 		// A flip HWND cannot resume GDI painting after its first flip. Keep the game HWND available for DIB fallback.
-		Child = CreateWindowExW(WS_EX_NOPARENTNOTIFY | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT, L"STATIC", nullptr,
-			WS_CHILD | WS_DISABLED | WS_CLIPSIBLINGS, 0, 0, 1, 1, window, nullptr, GetModuleHandleW(nullptr), nullptr);
-		if (!Child) return false;
+		if (!Target.Open(window)) return false;
 
 		DXGI_SWAP_CHAIN_DESC desc = {};
 		desc.BufferDesc.Width = width;
@@ -92,7 +153,7 @@ struct DxgiOutput {
 		desc.BufferDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
 		desc.SampleDesc.Count = 1;
 		desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-		desc.OutputWindow = Child;
+		desc.OutputWindow = Target.Window;
 		desc.Windowed = TRUE;
 		for (auto effect : {DXGI_SWAP_EFFECT_FLIP_DISCARD, DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL, DXGI_SWAP_EFFECT_DISCARD}) {
 			desc.SwapEffect = effect;
@@ -116,12 +177,9 @@ struct DxgiOutput {
 			SUCCEEDED(Chain->GetBuffer(0, IID_PPV_ARGS(Buffer.GetAddressOf())));
 	}
 
-	bool Display(RECT const & client, uint32_t const * pixels, int pitch)
+	bool Display(HWND after, RECT const & client, uint32_t const * pixels, int pitch)
 	{
-		if (client.right != Client.cx || client.bottom != Client.cy) {
-			if (!SetWindowPos(Child, HWND_BOTTOM, 0, 0, client.right, client.bottom, SWP_NOACTIVATE | SWP_SHOWWINDOW)) return false;
-			Client = {client.right, client.bottom};
-		}
+		if (!Target.Position(after, client)) return false;
 		Context->UpdateSubresource(Buffer.Get(), 0, nullptr, pixels, pitch, 0);
 		return SUCCEEDED(Chain->Present(0, 0));
 	}
@@ -137,9 +195,7 @@ struct DxgiOutput {
 		Context.Reset();
 		Device.Reset();
 		Adapter.Reset();
-		if (Child) DestroyWindow(Child);
-		Child = nullptr;
-		Client = {};
+		Target.Close();
 		Effect = SwapEffect::None;
 		if (D3D11) FreeLibrary(D3D11);
 		if (DXGI) FreeLibrary(DXGI);
@@ -148,6 +204,7 @@ struct DxgiOutput {
 };
 
 DxgiOutput Output;
+Canvas GdiCanvas;
 HWND Window;
 Backend Active;
 int Width, Height;
@@ -161,6 +218,7 @@ void Release_Presenter()
 	Active = Backend::None;
 	LastFrame = nullptr;
 	Output.Close();
+	GdiCanvas.Close();
 	Scene.reset();
 	Composited.reset();
 	Width = Height = 0;
@@ -199,22 +257,49 @@ bool Resize_Frame(int width, int height)
 	return !ShutdownPending;
 }
 
+void Clear_Menu_Margins(RECT const & draw, RECT const & client)
+{
+	if (draw.right < client.right || draw.bottom < client.bottom) {
+		HDC dc = GetDC(Window);
+		if (dc) {
+			HBRUSH black = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
+			RECT right{draw.right, 0, client.right, client.bottom};
+			RECT bottom{0, draw.bottom, min(draw.right, client.right), client.bottom};
+			if (!IsRectEmpty(&right)) FillRect(dc, &right, black);
+			if (!IsRectEmpty(&bottom)) FillRect(dc, &bottom, black);
+			ReleaseDC(Window, dc);
+		}
+	}
+}
+
 bool Display_Frame(uint32_t const * frame)
 {
 	if (!Window) return true;
 	RECT client;
 	if (!GetClientRect(Window, &client)) return false;
 	if (IsRectEmpty(&client) || IsIconic(Window)) return true;
+	HWND after = Canvas_Position(Window, Active == Backend::DXGI ? Output.Target.Window : GdiCanvas.Window);
+	RECT draw = after == HWND_BOTTOM ? client : RECT{0, 0, Width, Height};
 	if (Active == Backend::DXGI) {
-		if (Output.Display(client, frame, Width * 4)) return true;
+		if (Output.Display(after, draw, frame, Width * 4)) {
+			Clear_Menu_Margins(draw, client);
+			return true;
+		}
 		Active = Backend::GDI;
 		Output.Close();
 	}
-	HDC dc = GetDC(Window);
+	HWND target = Window;
+	if (after != HWND_BOTTOM || GdiCanvas.Window) {
+		if (!GdiCanvas.Window && !GdiCanvas.Open(Window)) return false;
+		if (!GdiCanvas.Position(after, draw)) return false;
+		target = GdiCanvas.Window;
+	}
+	Clear_Menu_Margins(draw, client);
+	HDC dc = GetDC(target);
 	if (!dc) return false;
 	RECT clip;
 	if (GetClipBox(dc, &clip) == NULLREGION) {
-		ReleaseDC(Window, dc);
+		ReleaseDC(target, dc);
 		return true;
 	}
 	BITMAPINFO dib = {};
@@ -224,8 +309,8 @@ bool Display_Frame(uint32_t const * frame)
 	dib.bmiHeader.biPlanes = 1;
 	dib.bmiHeader.biBitCount = 32;
 	dib.bmiHeader.biCompression = BI_RGB;
-	int rows = StretchDIBits(dc, 0, 0, client.right, client.bottom, 0, 0, Width, Height, frame, &dib, DIB_RGB_COLORS, SRCCOPY);
-	ReleaseDC(Window, dc);
+	int rows = StretchDIBits(dc, 0, 0, draw.right, draw.bottom, 0, 0, Width, Height, frame, &dib, DIB_RGB_COLORS, SRCCOPY);
+	ReleaseDC(target, dc);
 	return rows != GDI_ERROR && rows != 0;
 }
 
@@ -327,6 +412,31 @@ bool Repaint()
 }
 
 void Set_Cursor_Hook(CursorHook hook) { Cursor = hook; }
+void Set_Surface_Dialog(HWND dialog, bool enabled)
+{
+	if (enabled) SetPropW(dialog, SurfaceDialogProperty, reinterpret_cast<HANDLE>(1));
+	else RemovePropW(dialog, SurfaceDialogProperty);
+}
+bool Is_Surface_Dialog(HWND dialog)
+{
+	return GetPropW(dialog, SurfaceDialogProperty) != nullptr;
+}
+bool Uses_Native_Menu_Pixels(HWND parent)
+{
+	return parent && Canvas_Position(parent, nullptr) != HWND_BOTTOM;
+}
+SIZE Surface_Dialog_Size(HWND parent)
+{
+	SIZE size{};
+	for (HWND child = GetTopWindow(parent); child; child = GetWindow(child, GW_HWNDNEXT)) {
+		RECT rect;
+		if (Is_Surface_Dialog(child) && GetWindowRect(child, &rect)) {
+			size.cx = max(size.cx, rect.right - rect.left);
+			size.cy = max(size.cy, rect.bottom - rect.top);
+		}
+	}
+	return size;
+}
 Backend Active_Backend() { return Active; }
 SwapEffect Active_Swap_Effect() { return Output.Effect; }
 uint32_t const * Pixels() { return LastFrame; }

@@ -5,6 +5,9 @@
 
 #include "always.h"
 #include "winfix.h"
+#ifdef RA2_MODERN_BUILD
+#include "winstub.h"
+#endif
 #include "ini.h"
 #include "misc.h"
 #include "ownrdraw.h"
@@ -654,6 +657,7 @@ void Center_Window_Within_Window(HWND window, HWND parent)
 #ifdef RA2_MODERN_BUILD
 	RECT area, dialog;
 	if (!GetClientRect(parent, &area) || !GetWindowRect(window, &dialog)) return;
+	if (parent == MainWindow) Fit_Window_To_Menu(window, area);
 	POINT center{
 		max<LONG>(0, (area.right - (dialog.right - dialog.left)) / 2),
 		max<LONG>(0, (area.bottom - (dialog.bottom - dialog.top)) / 2)

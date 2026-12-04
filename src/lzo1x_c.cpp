@@ -7,6 +7,9 @@
 #include "lzo1x.h"
 #include "lzo_conf.h"
 #include <assert.h>
+#ifdef RA2_MODERN_BUILD
+#include <cstring>
+#endif
 #if !defined(LZO1X) && !defined(LZO1Y)
 #  define LZO1X
 #endif
@@ -31,8 +34,13 @@
 #define DVAL_FIRST(dv,p)	dv = _DV((p),5)
 #define _DINDEX(dv,p)		((40799u * (dv)) >> 5)
 #define DINDEX(dv,p)		(((_DINDEX(dv,p)) & 0x3fff) << 0)
+#ifdef RA2_MODERN_BUILD
+#define UPDATE_D(dict,cycle,dv,p) UPDATE_I(dict,cycle,DINDEX(dv,p),p)
+#define UPDATE_I(dict,cycle,index,p) dict[index] = static_cast<lzo_uint>((p) - in)
+#else
 #define UPDATE_D(dict,cycle,dv,p)		dict[ DINDEX(dv,p) ] = (p)
 #define UPDATE_I(dict,cycle,index,p)	dict[index] = (p)
+#endif
 
 static int do_compress(const lzo_byte * in, lzo_uint  in_len,
 	lzo_byte *out, lzo_uint *out_len,
@@ -84,7 +92,13 @@ static int do_compress(const lzo_byte * in, lzo_uint  in_len,
 	const lzo_byte * const in_end = in + in_len;
 	const lzo_byte * const ip_end = in_end - 9 - 4;
 	const lzo_byte *ii;
+#ifdef RA2_MODERN_BUILD
+	// Each dictionary entry addresses a byte within the current input block.
+	auto *dict = static_cast<lzo_uint *>(wrkmem);
+	std::memset(dict, 0, LZO1X_MEM_COMPRESS);
+#else
 	const lzo_bytepp const dict = (const lzo_bytepp) wrkmem;
+#endif
 
 	op = out;
 	ip = in;
@@ -106,7 +120,11 @@ static int do_compress(const lzo_byte * in, lzo_uint  in_len,
 		lzo_uint lit;
 
 		lzo_uint dindex = DINDEX(dv,ip);
+#ifdef RA2_MODERN_BUILD
+		m_pos = in + dict[dindex];
+#else
 		m_pos = dict[dindex];
+#endif
 		UPDATE_I(dict,cycle,dindex,ip);
 
 		if (LZO_CHECK_MPOS_NON_DET(m_pos,m_off,in,ip,M4_MAX_OFFSET)) {

@@ -6,6 +6,8 @@
 #include "always.h"
 #include "ownrdraw.h"
 #ifdef RA2_MODERN_BUILD
+#include "present_dxgi.h"
+#include "winstub.h"
 class SHPStruct;
 extern SHPStruct *MenuUI_CachedSmallButtonAnimSpriteData;
 extern int VideoModeWidth;
@@ -5637,6 +5639,9 @@ BOOL CALLBACK InitializeCtrl(HWND window, LPARAM lparam);
 // OwnerDraw::PrepareDialogChildControls
 bool __fastcall PrepareDialogChildControls(HWND dialog, int mode)
 {
+#ifdef RA2_MODERN_BUILD
+	ModernPresenter::Set_Surface_Dialog(dialog, true);
+#endif
 	UI::RegisterComboDropAndNewEditClasses();
 	CurrentDialogHwnd = dialog;
 	EnumChildWindows(dialog, SetUserData2, 1);
@@ -5823,6 +5828,12 @@ BOOL __fastcall ODCleanupDicts(HWND window)
 // FUNCTION: GAMEMD 0x00610570
 BOOL CALLBACK ODRemoveFromDict(HWND window, LPARAM lparam)
 {
+#ifdef RA2_MODERN_BUILD
+	if (ModernPresenter::Is_Surface_Dialog(window)) {
+		ModernPresenter::Set_Surface_Dialog(window, false);
+		Restore_Window_After_Menu();
+	}
+#endif
 	OwnerDraw::DialogProcs.remove(window);
 	OwnerDraw::Dialogs.remove(window);
 	OwnerDraw::SubclassProcs.remove(window);
@@ -6010,6 +6021,9 @@ LRESULT CALLBACK OwnerDraw::DefaultHandler(HWND window, UINT message, WPARAM wpa
 	static char in_programmatic_reorder;
 
 	if (message == WM_SETCURSOR) {
+#ifdef RA2_MODERN_BUILD
+		if (LOWORD(lparam) == HTCLIENT) SetCursor(LoadCursor(NULL, IDC_ARROW));
+#endif
 		return(1);
 	}
 
@@ -10975,8 +10989,13 @@ int __fastcall UI::StandardWndProc(HWND window, UINT message, WPARAM wparam, LPA
 		case WM_NCHITTEST: {
 			HWND tip = GetDlgItem(window, 0x695);
 			if (tip != NULL) {
+#ifdef RA2_MODERN_BUILD
+				int x = GET_X_LPARAM(lparam);
+				int y = GET_Y_LPARAM(lparam);
+#else
 				int x = LOWORD(lparam);
 				int y = HIWORD(lparam);
+#endif
 				RECT rect;
 				GetWindowRect(window, &rect);
 				POINT pt;

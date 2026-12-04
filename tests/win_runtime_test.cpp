@@ -12,7 +12,6 @@
 #include "zbuffer.h"
 #include "event.h"
 #include "fly.h"
-#include <memory>
 LRESULT CALLBACK Windows_Procedure(HWND, UINT, WPARAM, LPARAM);
 #endif
 #include "cd.h"
@@ -26,9 +25,30 @@ LRESULT CALLBACK Windows_Procedure(HWND, UINT, WPARAM, LPARAM);
 #include "swizzle.h"
 #include "volinfo.h"
 #ifdef RA2_MODERN_BUILD
+#include "_map.h"
+#include "_rect.h"
+#include "_rules.h"
+#include "classfactory.h"
+#include "cstream.h"
+#include "house.h"
+#include "houstype.h"
+#include "isun.h"
+#include "layer.h"
+#include "rules.h"
+#include "saveload.h"
+#include "savever.h"
+#include "scenario.h"
+#include "session.h"
+#include "tactical.h"
+#include "vein.h"
 #include "wstring.h"
 #include "widewstring.h"
+#include <algorithm>
+#include <crtdbg.h>
 #include <cwchar>
+#include <memory>
+bool Put_All(IStream * stream, int save_net);
+extern ListHead Voc_StaticSoundListHead;
 #endif
 
 #include <atomic>
@@ -229,6 +249,9 @@ bool Test_AudLock_And_Channel_Safety(void)
 		}
 		++drv_lock_depth;
 		++drv_lock_calls;
+#ifdef RA2_MODERN_BUILD
+		return 0;
+#endif
 	};
 	mock_drv.unlock = [](AudioChannel *) {
 		if (locked_dev && Locked(&locked_dev->channelAccess)) {
@@ -236,6 +259,9 @@ bool Test_AudLock_And_Channel_Safety(void)
 		}
 		--drv_lock_depth;
 		++drv_unlock_calls;
+#ifdef RA2_MODERN_BUILD
+		return 0;
+#endif
 	};
 
 	AudioDevice dev;
@@ -266,6 +292,22 @@ bool Test_AudLock_And_Channel_Safety(void)
 	TEST_CHECK(drv_lock_depth == 0 && drv_lock_calls == 4 && drv_unlock_calls == 4 && !drv_order_bad,
 		"audioRemoveChannel driver lock ordering mismatch");
 	locked_dev = NULL;
+
+#ifdef RA2_MODERN_BUILD
+	dev.driver = AudioSystemDSD->driver;
+	dev.DefaultFormat.Rate = 22050;
+	AudioChannel * channel = audioChannelCreate(&dev);
+	TEST_CHECK(channel && channel->drvData && channel->current_format.Rate == dev.DefaultFormat.Rate &&
+		channel->frameTime && channel->bufferTime == channel->frameTime * 4,
+		"DirectSound channel ownership, format and streamer timing");
+	audioChannelDestroy(channel);
+	AudioSetUp();
+	if (AudioSystem *system = AudioLoadSystem(AudioSystemDSD)) {
+		TEST_CHECK(system->master == AudioSystemDSD && system->numUnits == 1 && AudioNumberOfDevices() == 1,
+			"DirectSound enumeration must preserve the system's driver pointer");
+	}
+	AudioCloseDown();
+#endif
 
 	std::printf("  PASS\n");
 	return true;
@@ -661,6 +703,219 @@ bool Test_Com_Map_Identity_And_Lifetime(void)
 
 
 #ifdef RA2_MODERN_BUILD
+bool Test_Sidebar_Rows()
+{
+	std::printf("[TEST 12] Sidebar visible rows and button ownership...\n");
+	auto scenario = std::make_unique<ScenarioClass>();
+	Scen = scenario.get();
+	const Rect saved = SidebarRect;
+	struct Layout { int width, height, rows; };
+	for (const auto layout : {Layout{800, 600, 6}, {3840, 2160, 29}, {6144, 2560, 29}, {640, 180, 0}}) {
+		SidebarRect = Rect(layout.width - 168, 158, 168, layout.height - 158);
+		for (int side = 0; side < 3; ++side) {
+			Scen->PlayerSideIndex = side;
+			Map.SetControlSpacing();
+			TEST_CHECK(Map.Max_Visible() == layout.rows && Map.GetVisibleCameoCount() == 2 * layout.rows,
+				"Visible row and button counts fit the tab");
+			for (int tab = 0; tab < SidebarClass::STRIPS; ++tab) {
+				auto &buttons = SidebarClass::StripClass::SelectButton;
+				auto &strip = Map.Column[tab];
+				strip.Init_IO(tab);
+				for (int i = 0; i < 2 * layout.rows; ++i) {
+					const auto &button = buttons[60 * tab + i];
+					TEST_CHECK(button.Strip == &strip && button.Index == i, "Button belongs to its tab and slot");
+				}
+				TEST_CHECK(!buttons[60 * tab + 58].Strip && !buttons[60 * tab + 59].Strip,
+					"The scrolling row remains outside the clickable slots");
+			}
+		}
+	}
+	SidebarRect = saved;
+	Scen = nullptr;
+	return true;
+}
+
+bool Test_Save_Compression()
+{
+	std::printf("[TEST 13] Save compression across full blocks and a short final block...\n");
+	std::vector<unsigned char> bytes(2 * CStreamClass::BUFFER_SIZE + 37);
+	uint32_t state = 1;
+	for (auto &b : bytes) {
+		state = state * 1664525u + 1013904223u;
+		b = static_cast<unsigned char>(state >> 24);
+	}
+	IStreamPtr backing;
+	TEST_CHECK(CreateStreamOnHGlobal(nullptr, TRUE, &backing) == S_OK, "Create compression backing stream");
+	{
+		CStreamClass writer;
+		TEST_CHECK(writer.Link_Stream(backing) == S_OK && writer.Write(bytes.data(), 17, nullptr) == S_OK &&
+			writer.Write(bytes.data() + 17, static_cast<ULONG>(bytes.size() - 17), nullptr) == S_OK &&
+			writer.Unlink_Stream(nullptr) == S_OK, "Write and flush incompressible blocks");
+	}
+	TEST_CHECK(_CrtCheckMemory(), "Heap after compressor destruction");
+	TEST_CHECK(backing->Seek({}, STREAM_SEEK_SET, nullptr) == S_OK, "Rewind compressed data");
+	CStreamClass reader;
+	std::vector<unsigned char> decoded(bytes.size());
+	ULONG count = 0;
+	TEST_CHECK(reader.Link_Stream(backing) == S_OK &&
+		reader.Read(decoded.data(), static_cast<ULONG>(decoded.size()), &count) == S_OK &&
+		count == decoded.size() && decoded == bytes, "Decode full blocks and the exact tail");
+	unsigned char past_end = 0;
+	TEST_CHECK(reader.Read(&past_end, 1, &count) != S_OK && count == 0, "No padding after the final byte");
+	TEST_CHECK(reader.Unlink_Stream(nullptr) == S_OK && backing->Seek({}, STREAM_SEEK_SET, nullptr) == S_OK,
+		"Rewind to the first block header");
+	for (int i = 0; i < 2; ++i) {
+		ULONG header[2] = {};
+		TEST_CHECK(backing->Read(header, sizeof(header), &count) == S_OK && count == sizeof(header) &&
+			header[0] > CStreamClass::BUFFER_SIZE && header[1] == CStreamClass::BUFFER_SIZE, "Full blocks expanded");
+		LARGE_INTEGER distance = {};
+		distance.QuadPart = header[0];
+		TEST_CHECK(backing->Seek(distance, STREAM_SEEK_CUR, nullptr) == S_OK, "Advance to next block");
+	}
+	ULONG compressed = 0, legacy_size = CStreamClass::BUFFER_SIZE;
+	TEST_CHECK(backing->Read(&compressed, sizeof(compressed), &count) == S_OK &&
+		backing->Write(&legacy_size, sizeof(legacy_size), &count) == S_OK && backing->Seek({}, STREAM_SEEK_SET, nullptr) == S_OK,
+		"Use the older full-size header on the short final block");
+	TEST_CHECK(reader.Link_Stream(backing) == S_OK && reader.Read(decoded.data(), static_cast<ULONG>(decoded.size()), &count) == S_OK &&
+		decoded == bytes && reader.Read(&past_end, 1, &count) != S_OK, "Legacy tail header decodes to its real length");
+	return _CrtCheckMemory() != 0;
+}
+
+bool Test_Campaign_Save()
+{
+	std::printf("[TEST 14] Campaign Save_Game, Put_All and structured storage...\n");
+	LayerClass layer;
+	IStreamPtr layer_stream;
+	STATSTG layer_size = {};
+	TEST_CHECK(layer.Add(nullptr) && layer.Add(nullptr) && CreateStreamOnHGlobal(nullptr, TRUE, &layer_stream) == S_OK &&
+		layer.Save(layer_stream) == S_OK && layer_stream->Stat(&layer_size, STATFLAG_NONAME) == S_OK &&
+		layer_size.cbSize.QuadPart == sizeof(int) + 2 * sizeof(ObjectClass *), "Layer slots use native pointer width");
+	LayerClass restored;
+	TEST_CHECK(layer_stream->Seek({}, STREAM_SEEK_SET, nullptr) == S_OK && restored.Load(layer_stream) == S_OK &&
+		restored.Count() == 2 && !restored[0] && !restored[1], "Read native layer slots");
+	struct SaveFile {
+		char path[MAX_PATH] = {};
+		DWORD cookie = 0;
+		HRESULT com = CoInitialize(nullptr);
+		~SaveFile() {
+			if (cookie) CoRevokeClassObject(cookie);
+			if (*path) {
+				SetFileAttributesA(path, FILE_ATTRIBUTE_NORMAL);
+				DeleteFileA(path);
+			}
+			if (SUCCEEDED(com)) CoUninitialize();
+		}
+	} file;
+	TEST_CHECK(SUCCEEDED(file.com) && GetTempFileNameA(".", "ra2", 0, file.path), "Reserve a unique save file");
+	IClassFactoryPtr factory(new TClassFactory<CStreamClass>);
+	TEST_CHECK(CoRegisterClassObject(CLSID_CompressStream, factory, CLSCTX_INPROC_SERVER,
+		REGCLS_MULTIPLEUSE, &file.cookie) == S_OK, "Register the game compression stream");
+
+	auto scenario = std::make_unique<ScenarioClass>();
+	Scen = scenario.get();
+	auto rules = std::make_unique<RulesClass>();
+	Rule = rules.get();
+	auto tactical = std::make_unique<Tactical>();
+	auto country = std::make_unique<HouseTypeClass>("TestCountry");
+	auto house = std::make_unique<HouseClass>(country.get());
+	PlayerPtr = house.get();
+	Session.Type = GAME_NORMAL;
+	Frame = 0;
+	Map.PlayRect = Rect(0, 0, 2, 2);
+	TEST_CHECK(Map.Array.Resize(MAP_CELL_W * MAP_CELL_H), "Allocate the cell lookup table");
+	std::fill_n(&Map.Array[0], Map.Array.Length(), nullptr);
+	Map.CellZoneCount = Map.ZoneCount = 1;
+	Map.CellZones = new CellZoneStruct[1]{};
+	for (auto &zone : Map.Zones) zone = new unsigned short[1]{};
+	VeinholeMonsterClass::Init_Vein_Growth_System(true);
+	ListInit(&Voc_StaticSoundListHead);
+
+	IStreamPtr raw;
+	STATSTG size = {};
+	TEST_CHECK(CreateStreamOnHGlobal(nullptr, TRUE, &raw) == S_OK && Put_All(raw, 0) &&
+		raw->Stat(&size, STATFLAG_NONAME) == S_OK && size.cbSize.QuadPart > CStreamClass::BUFFER_SIZE,
+		"Write the uncompressed campaign object graph");
+	TEST_CHECK(_CrtCheckMemory(), "Heap after Put_All");
+	TEST_CHECK(Save_Game(file.path, L"Frame zero", false), "Save a frame-zero campaign");
+	TEST_CHECK(_CrtCheckMemory(), "Heap after Save_Game and storage commit");
+	CellZoneStruct *zones = Map.CellZones;
+	Map.CellZones = nullptr;
+	bool overwritten = Save_Game(file.path, L"Incomplete", false);
+	Map.CellZones = zones;
+	TEST_CHECK(!overwritten, "An unwritable map rejects the replacement save");
+	SaveVersionInfo info;
+	TEST_CHECK(SetFileAttributesA(file.path, FILE_ATTRIBUTE_READONLY) && Get_Savefile_Info(file.path, &info) &&
+		info.Get_Game_Type() == GAME_NORMAL &&
+		std::wcscmp(info.Get_Scenario_Description(), L"Frame zero") == 0, "Reopen committed campaign metadata");
+	wchar_t name[MAX_PATH];
+	IStoragePtr storage;
+	IStreamPtr contents;
+	TEST_CHECK(MultiByteToWideChar(CP_ACP, 0, file.path, -1, name, MAX_PATH) &&
+		StgOpenStorage(name, nullptr, STGM_READ | STGM_SHARE_DENY_WRITE, nullptr, 0, &storage) == S_OK &&
+		storage->OpenStream(L"CONTENTS", nullptr, STGM_READ | STGM_SHARE_EXCLUSIVE, 0, &contents) == S_OK,
+		"Open the saved campaign contents read-only");
+	CStreamClass reader;
+	std::vector<unsigned char> decoded(size.cbSize.LowPart);
+	ULONG read = 0;
+	TEST_CHECK(reader.Link_Stream(contents) == S_OK &&
+		reader.Read(decoded.data(), size.cbSize.LowPart, &read) == S_OK && read == decoded.size(),
+		"Read the entire Put_All payload through the game decompressor");
+	unsigned char trailer[16];
+	LARGE_INTEGER end = {};
+	end.QuadPart = -static_cast<LONGLONG>(sizeof(trailer));
+	TEST_CHECK(raw->Seek(end, STREAM_SEEK_END, nullptr) == S_OK && raw->Read(trailer, sizeof(trailer), &read) == S_OK &&
+		read == sizeof(trailer) && std::memcmp(trailer, decoded.data() + decoded.size() - sizeof(trailer), sizeof(trailer)) == 0 &&
+		reader.Read(trailer, 1, &read) != S_OK && reader.Unlink_Stream(nullptr) == S_OK, "Speech and theme end at EOF");
+	TEST_CHECK(_CrtCheckMemory(), "Heap after decoding the committed campaign");
+	CStreamClass writer;
+	TEST_CHECK(writer.Link_Stream(contents) == S_OK, "Link compressor to read-only storage");
+	HRESULT denied = writer.Write(decoded.data(), CStreamClass::BUFFER_SIZE, nullptr);
+	TEST_CHECK(FAILED(denied) && writer.Write(trailer, sizeof(trailer), nullptr) == denied &&
+		writer.Unlink_Stream(nullptr) == denied, "A failed backing write reaches subsequent writes and the final flush");
+	TEST_CHECK(writer.Link_Stream(raw) == S_OK && writer.Write(nullptr, 0, &read) == S_OK && read == 0 &&
+		writer.Write(trailer, sizeof(trailer), nullptr) == S_OK && writer.Unlink_Stream(nullptr) == S_OK,
+		"A new stream starts with a clean writer");
+	PlayerPtr = nullptr;
+	house.reset();
+	country.reset();
+	Rule = nullptr;
+	Scen = nullptr;
+	return true;
+}
+
+bool Test_Named_Save_Metadata()
+{
+	IStoragePtr storage;
+	TEST_CHECK(StgCreateDocfile(nullptr, STGM_CREATE | STGM_READWRITE | STGM_SHARE_EXCLUSIVE | STGM_DELETEONRELEASE,
+		0, &storage) == S_OK, "Create temporary structured storage");
+	SaveVersionInfo source;
+	char executable[260];
+	std::memset(executable, 'x', sizeof(executable) - 1);
+	executable[sizeof(executable) - 1] = 0;
+	source.Set_Executable_Name(executable);
+	source.Set_Scenario_Description(L"Named streams");
+	source.Set_Player_House(L"Allies");
+	source.Set_Internal_Version(42);
+	TEST_CHECK(source.Save(storage) == S_OK, "Write both sets of save metadata");
+	IPropertySetStoragePtr properties(storage);
+	TEST_CHECK(properties && properties->Delete(FMTID_SummaryInformation) == S_OK, "Keep only legacy named streams");
+	SaveVersionInfo restored;
+	TEST_CHECK(restored.Load(storage) == S_OK && restored.Get_Internal_Version() == 42 &&
+		std::wcscmp(restored.Get_Scenario_Description(), L"Named streams") == 0 &&
+		std::wcscmp(restored.Get_Player_House(), L"Allies") == 0 &&
+		std::strcmp(restored.Get_Executable_Name(), executable) == 0, "Read named UTF-16 streams and full executable name");
+	IStreamPtr truncated;
+	TEST_CHECK(storage->OpenStream(Stream_Name_From_ID(PIDSI_PLAYER_HOUSE), nullptr,
+		STGM_READWRITE | STGM_SHARE_EXCLUSIVE, 0, &truncated) == S_OK, "Open the house-name stream");
+	ULARGE_INTEGER one = {};
+	one.QuadPart = 1;
+	TEST_CHECK(truncated->SetSize(one) == S_OK, "Truncate the final UTF-16 character");
+	truncated.Release();
+	TEST_CHECK(FAILED(restored.Load(storage)) && std::wcscmp(restored.Get_Player_House(), L"Allies") == 0,
+		"Short metadata leaves the last good values intact");
+	return true;
+}
+
 bool Test_Packed_Wide_Strings(void)
 {
 	std::printf("[TEST 9] Packed lobby names...\n");
@@ -704,6 +959,10 @@ int main(void)
 	ok = Test_Native64_Pointers() && ok;
 	ok = Test_Native64_Object_Stream() && ok;
 #endif
+	ok = Test_Sidebar_Rows() && ok;
+	ok = Test_Save_Compression() && ok;
+	ok = Test_Campaign_Save() && ok;
+	ok = Test_Named_Save_Metadata() && ok;
 #endif
 
 	if (!ok) {

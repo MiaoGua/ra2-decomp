@@ -72,7 +72,11 @@
  * When the required size is 0, you can also pass a NULL pointer.
  */
 
+#ifdef RA2_MODERN_BUILD
+#define LZO1X_MEM_COMPRESS      ((lzo_uint) (16384L * sizeof(lzo_uint)))
+#else
 #define LZO1X_MEM_COMPRESS      ((lzo_uint) (16384L * sizeof(lzo_byte *)))
+#endif
 #define LZO1X_MEM_DECOMPRESS    (0)
 
 

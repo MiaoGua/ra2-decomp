@@ -83,8 +83,8 @@ class SwizzleManagerClass : public ISwizzle
 		virtual HRESULT STDMETHODCALLTYPE Get_Save_Size(int *size) override;
 
 #ifdef RA2_MODERN_BUILD
-#ifdef _WIN64
 		void Discard();
+#ifdef _WIN64
 		HRESULT Swizzle_Native(void **pointer);
 		HRESULT Announce_INI(const char *name, void *pointer);
 		HRESULT Announce_Native(uintptr_t saved_address, void *pointer);

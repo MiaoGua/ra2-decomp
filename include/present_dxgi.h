@@ -31,6 +31,11 @@ bool Resize(int width, int height);
 void Shutdown();
 bool Present(void const * rgb565, int pitch, RECT const * dirty = nullptr);
 bool Repaint();
+// These dialogs receive input, but their visuals are composited into the game surface.
+void Set_Surface_Dialog(HWND dialog, bool enabled);
+bool Is_Surface_Dialog(HWND dialog);
+SIZE Surface_Dialog_Size(HWND parent);
+bool Uses_Native_Menu_Pixels(HWND parent);
 void Set_Cursor_Hook(CursorHook hook);
 Backend Active_Backend();
 SwapEffect Active_Swap_Effect();

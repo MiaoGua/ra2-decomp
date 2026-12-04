@@ -16,7 +16,9 @@ class BSurface;
 #ifdef RA2_MODERN_BUILD
 
 void __cdecl Process_Mouse_Unthreaded(void);
+void __cdecl Process_Mouse_Unthreaded(HWND window, LPARAM position);
 void __cdecl Stop_Mouse_Thread(void);
+Point2D Mouse_Message_Point(HWND window, LPARAM position, Mouse const *cursor);
 #endif
 
 class WWMouseClass : public Mouse {

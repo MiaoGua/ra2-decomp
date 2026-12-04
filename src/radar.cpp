@@ -51,6 +51,7 @@
 #include "filesystem.h"
 #include "globals.h"
 #include "ownrdraw.h"
+#include "scenario.h"
 #include "sidebar.h"
 #endif
 
@@ -338,7 +339,11 @@ void RadarClass::Init_For_House(void)
 	DebugString("RadarClass::Init_For_House()\n");
 	DisposeOfArt();
 
+#ifdef RA2_MODERN_BUILD
+	int side = Scen->PlayerSideIndex;
+#else
 	int side = *(int *)((char *)Scen + 0x34b8);
+#endif
 	if (side == 0) {
 		RadHeight = (SidebarWidth - 144) / 2 + 4;
 		BriefingButtonRect.X = RadX + 11;
@@ -1953,6 +1958,12 @@ void RadarClass::Render_Radar(void)
 	RadarViewRect.Height = ((2 * TacticalRect.Height) / (30 / ZoomFactor));
 	RadarViewRect -= Point2D(TacticalRect.Width / (60 / ZoomFactor), (2 * TacticalRect.Height) / (30 / ZoomFactor) * 0.5f);
 
+#ifdef RA2_MODERN_BUILD
+	RadarViewRect.Width = min(RadarViewRect.Width, RadarRect.Width);
+	RadarViewRect.Height = min(RadarViewRect.Height, RadarRect.Height);
+	RadarViewRect.X = max(RadarRect.X, min(RadarViewRect.X, RadarRect.X + RadarRect.Width - RadarViewRect.Width));
+	RadarViewRect.Y = max(RadarRect.Y, min(RadarViewRect.Y, RadarRect.Y + RadarRect.Height - RadarViewRect.Height));
+#else
 	if (RadarViewRect.X < RadarRect.X) {
 		RadarViewRect.X = RadarRect.X;
 	} else {
@@ -1968,6 +1979,7 @@ void RadarClass::Render_Radar(void)
 			RadarViewRect.Y = RadarRect.Y - (RadarViewRect.Height - RadarRect.Height) - 1;
 		}
 	}
+#endif
 
 	if (FullRedraw) {
 		OldRadarViewRect = RadarViewRect;

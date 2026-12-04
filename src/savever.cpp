@@ -9,6 +9,9 @@
 #include "dbgprint.h"
 #include <comdef.h>
 #include "fastmath.h"
+#ifdef RA2_MODERN_BUILD
+#include <cwchar>
+#endif
 
 // FUNCTION: GAMEMD 0x00680FF0
 SaveVersionInfo::SaveVersionInfo(void)
@@ -340,9 +343,122 @@ HRESULT SaveVersionInfo::Save(IStorage *storage)
 	return(S_OK);
 }
 
+#ifdef RA2_MODERN_BUILD
+namespace {
+template<size_t N>
+HRESULT Copy_Metadata_Text(const wchar_t *value, wchar_t (&dest)[N])
+{
+	if (!value) return STG_E_INVALIDHEADER;
+	size_t length = wcsnlen(value, N);
+	if (length == N) return HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER);
+	wmemcpy(dest, value, length + 1);
+	return S_OK;
+}
+
+template<size_t N>
+HRESULT Copy_Metadata_Text(const wchar_t *value, char (&dest)[N])
+{
+	if (!value) return STG_E_INVALIDHEADER;
+	return WideCharToMultiByte(CP_ACP, 0, value, -1, dest, N, nullptr, nullptr)
+		? S_OK : HRESULT_FROM_WIN32(GetLastError());
+}
+
+template<class C, size_t N>
+HRESULT Read_Metadata_Property(const PROPVARIANT &value, C (&dest)[N])
+{
+	return value.vt == VT_LPWSTR ? Copy_Metadata_Text(value.pwszVal, dest) : STG_E_INVALIDHEADER;
+}
+
+HRESULT Read_Metadata_Property(const PROPVARIANT &value, int &dest)
+{
+	if (value.vt != VT_I4) return STG_E_INVALIDHEADER;
+	dest = value.lVal;
+	return S_OK;
+}
+
+HRESULT Read_Metadata_Property(const PROPVARIANT &value, FILETIME &dest)
+{
+	if (value.vt != VT_FILETIME) return STG_E_INVALIDHEADER;
+	dest = value.filetime;
+	return S_OK;
+}
+
+template<class T>
+HRESULT Read_Metadata_Stream(IStream *stream, T &dest)
+{
+	ULONG got = 0;
+	HRESULT hr = stream->Read(&dest, sizeof(dest), &got);
+	if (FAILED(hr)) return hr;
+	return got == sizeof(dest) ? S_OK : STG_E_READFAULT;
+}
+
+template<size_t N>
+HRESULT Read_Metadata_Stream(IStream *stream, wchar_t (&dest)[N])
+{
+	ULONG got = 0;
+	HRESULT hr = stream->Read(dest, sizeof(dest), &got);
+	if (FAILED(hr)) return hr;
+	if (got % sizeof(wchar_t) || !wmemchr(dest, L'\0', got / sizeof(wchar_t))) return STG_E_READFAULT;
+	return S_OK;
+}
+
+template<size_t N>
+HRESULT Read_Metadata_Stream(IStream *stream, char (&dest)[N])
+{
+	wchar_t wide[N];
+	HRESULT hr = Read_Metadata_Stream(stream, wide);
+	return FAILED(hr) ? hr : Copy_Metadata_Text(wide, dest);
+}
+}
+#endif
+
 // FUNCTION: GAMEMD 0x00681840
 HRESULT SaveVersionInfo::Load(IStorage *storage)
 {
+#ifdef RA2_MODERN_BUILD
+	if (!storage) return E_POINTER;
+	IPropertySetStoragePtr set;
+	IPropertyStoragePtr properties;
+	if (SUCCEEDED(storage->QueryInterface(IID_IPropertySetStorage, reinterpret_cast<void **>(&set)))) {
+		set->Open(FMTID_SummaryInformation, STGM_READ | STGM_SHARE_EXCLUSIVE, &properties);
+	}
+
+	SaveVersionInfo loaded;
+	loaded.Set_Unknown_String(UnknownString);
+	HRESULT hr = S_OK;
+	auto read = [&](int id, auto &dest) {
+		if (FAILED(hr)) return;
+		if (properties) {
+			PROPSPEC spec{};
+			spec.ulKind = PRSPEC_PROPID;
+			spec.propid = id;
+			PROPVARIANT value{};
+			hr = properties->ReadMultiple(1, &spec, &value);
+			if (hr == S_OK) hr = Read_Metadata_Property(value, dest);
+			PropVariantClear(&value);
+			if (hr == S_OK) return;
+		}
+
+		IStreamPtr stream;
+		hr = storage->OpenStream(Stream_Name_From_ID(id), nullptr, STGM_READ | STGM_SHARE_EXCLUSIVE, 0, &stream);
+		if (SUCCEEDED(hr)) hr = Read_Metadata_Stream(stream, dest);
+	};
+
+	read(PIDSI_SCEN_DESCRIP, loaded.ScenarioDescription);
+	read(PIDSI_PLAYER_HOUSE, loaded.PlayerHouse);
+	read(PIDSI_G_VERSION, loaded.Version);
+	read(PIDSI_INTERNAL_VER, loaded.InternalVersion);
+	read(PIDSI_G_START_TIME, loaded.StartTime);
+	read(PIDSI_LAST_SAVE_TIME, loaded.LastSaveTime);
+	read(PIDSI_G_PLAY_TIME, loaded.PlayTime);
+	read(PIDSI_EXEC_NAME, loaded.ExecutableName);
+	read(PIDSI_PLAYER_NAME1, loaded.PlayerName);
+	read(PIDSI_SCENARIO_NUM, loaded.ScenarioNumber);
+	read(PIDSI_CAMPAIGN_NUM, loaded.CampaignNumber);
+	read(PIDSI_GAME_TYPE, loaded.GameType);
+	if (SUCCEEDED(hr)) *this = loaded;
+	return hr;
+#else
 	char buf[256];
 	wchar_t wbuf[256];
 
@@ -484,8 +600,10 @@ HRESULT SaveVersionInfo::Load(IStorage *storage)
 	}
 
 	return(S_OK);
+#endif
 }
 
+#ifndef RA2_MODERN_BUILD
 // FUNCTION: GAMEMD 0x00682150
 HRESULT SaveVersionInfo::Load_String(IStorage *storage, int id, char *string)
 {
@@ -652,12 +770,19 @@ HRESULT SaveVersionInfo::Load_Int_Set(IPropertySetStorage *storageset, int id, i
 	return(res);
 }
 
+#endif
+
 // FUNCTION: GAMEMD 0x00682640
 HRESULT SaveVersionInfo::Save_String(IStorage *storage, int id, char *string)
 {
+#ifdef RA2_MODERN_BUILD
+	WCHAR buf[sizeof(ExecutableName)];
+	if (!MultiByteToWideChar(CP_ACP, 0, string, -1, buf, ARRAY_SIZE(buf))) return HRESULT_FROM_WIN32(GetLastError());
+#else
 	WCHAR buf[128];
 
 	MultiByteToWideChar(CP_ACP, 0, string, -1, buf, ARRAY_SIZE(buf));
+#endif
 
 	IStreamPtr stm(NULL);
 
@@ -703,9 +828,14 @@ HRESULT SaveVersionInfo::Save_String(IStorage *storage, int id, const wchar_t *s
 // FUNCTION: GAMEMD 0x00682880
 HRESULT SaveVersionInfo::Save_String_Set(IPropertySetStorage *storageset, int id, const char *string)
 {
+#ifdef RA2_MODERN_BUILD
+	WCHAR buf[sizeof(ExecutableName)];
+	if (!MultiByteToWideChar(CP_ACP, 0, string, -1, buf, ARRAY_SIZE(buf))) return HRESULT_FROM_WIN32(GetLastError());
+#else
 	WCHAR buf[128];
 
 	MultiByteToWideChar(CP_ACP, 0, string, -1, buf, ARRAY_SIZE(buf));
+#endif
 
 	HRESULT res;
 	IPropertyStoragePtr storage;
@@ -816,6 +946,7 @@ HRESULT SaveVersionInfo::Save_Int_Set(IPropertySetStorage *storageset, int id, i
 	return(res);
 }
 
+#ifndef RA2_MODERN_BUILD
 // FUNCTION: GAMEMD 0x00682C70
 HRESULT SaveVersionInfo::Load_Time(IStorage *storage, int id, FILETIME *time)
 {
@@ -868,6 +999,8 @@ HRESULT SaveVersionInfo::Load_Time_Set(IPropertySetStorage *storageset, int id, 
 
 	return(res);
 }
+
+#endif
 
 // FUNCTION: GAMEMD 0x00682E10
 HRESULT SaveVersionInfo::Save_Time(IStorage *storage, int id, FILETIME *time)

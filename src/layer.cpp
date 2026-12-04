@@ -101,7 +101,11 @@ HRESULT LayerClass::Save(IStream * stream)
 	HRESULT result = stream->Write(&count, sizeof(count), NULL);
 	if (SUCCEEDED(result)) {
 		for (int index = 0; index < count; index++) {
+#ifdef RA2_MODERN_BUILD
+			result = stream->Write(&Vector[index], sizeof(Vector[index]), NULL);
+#else
 			result = stream->Write(&Vector[index], sizeof(int), NULL);
+#endif
 			if (FAILED(result)) {
 				return(result);
 			}

@@ -104,7 +104,11 @@ struct AudioThread
 };
 
 static AudioThread thread;
+#ifdef RA2_MODERN_BUILD
+static Lock drv_ref;
+#else
 static AudioLock drv_ref;
+#endif
 static CRITICAL_SECTION thread_access;
 static int thread_created;
 #ifdef RA2_MODERN_BUILD
@@ -127,7 +131,11 @@ static int __fastcall audioQueueIt(AudioChannel * chan);
 static int __fastcall audioLock(AudioChannel * chan);
 static int __fastcall audioUnlock(AudioChannel * chan);
 
+#ifdef RA2_MODERN_BUILD
+static AudioChannelDriver _AUD_driver = {
+#else
 static AudioDriver _AUD_driver = {
+#endif
 	NULL,
 	audioOpenChannel,
 	audioCloseChannel,
@@ -476,7 +484,7 @@ static int AUD_service_device(AudioDevice * dev)
 		AudioServicePerform(&dev->mixerUpdate, now);
 		AudioChannel * chan = AudioDeviceFirstChannel(dev, &sh);
 		while (chan) {
-			if ((chan->Status & mAUDIO_CTRL_PLAYING) && chan->drvData) {
+			if ((chan->Control.Status & mAUDIO_CTRL_PLAYING) && chan->drvData) {
 				if (audioCheck(chan)) {
 					chan->drvData->poll_interval = now - chan->drvData->last_poll;
 					chan->drvData->last_poll = now;
@@ -920,9 +928,9 @@ static int __fastcall audioOpen(AudioDevice * dev)
 		caps.dwSize = sizeof(caps);
 		AUD_sound_object->GetCaps(&caps);
 	}
-	dev->frames = vAUD_DRV_FRAMES;
-	dev->over_sample = vAUD_DRV_OVER_SAMPLE;
-	dev->frame_lag = vAUD_DRV_LAG_FRAMES;
+	dev->Frames = vAUD_DRV_FRAMES;
+	dev->Oversample = vAUD_DRV_OVER_SAMPLE;
+	dev->Lag = vAUD_DRV_LAG_FRAMES;
 	if (thread_access_init) {
 		EnterCriticalSection(&thread_access);
 		thread.data = dev;
@@ -998,8 +1006,13 @@ static int __fastcall audioOpenChannel(AudioChannel * chan)
 	memset(ci, 0, sizeof(AUD_DRV_CHAN));
 	chan->drvData = ci;
 	ci->chan = chan;
+#ifdef RA2_MODERN_BUILD
+	chan->frameTime = vAUD_DRV_POLL_INTERVAL * vAUD_DRV_OVER_SAMPLE;
+	chan->bufferTime = vAUD_DRV_FRAMES * chan->frameTime;
+#else
 	chan->time_min_frame = vAUD_DRV_POLL_INTERVAL * vAUD_DRV_OVER_SAMPLE;
 	chan->time_buffer = vAUD_DRV_FRAMES * chan->time_min_frame;
+#endif
 	transfer_init(&ci->transfer_data);
 	AudioChannelSetFormat(ci->chan, &ci->chan->Device->DefaultFormat);
 	return vNO_ERROR;
@@ -1067,7 +1080,11 @@ static int __fastcall audioStart(AudioChannel * chan)
 // FUNCTION: GAMEMD 0x0040A610
 static int __fastcall audioStop(AudioChannel * chan)
 {
+#ifdef RA2_MODERN_BUILD
+	if (chan->Control.Status & mAUDIO_CTRL_ACTIVE) {
+#else
 	if (chan->Status & mAUDIO_CTRL_ACTIVE) {
+#endif
 		AUD_channel_stop(chan);
 	}
 	return vNO_ERROR;

@@ -8,6 +8,13 @@
 #include "dsurface.h"
 #include "present_dxgi.h"
 #include "wwmous.h"
+#ifdef RA2_MODERN_BUILD
+#include "_keyboar.h"
+#include "keyboard.h"
+#include "windlg.h"
+#include "winfix.h"
+#include "winstub.h"
+#endif
 
 #include <imm.h>
 #include <array>
@@ -24,6 +31,10 @@ DWORD GetVideoMemory(void);
 extern bool WindowedMode;
 extern bool GameInFocus;
 extern int VideoModeWidth, VideoModeHeight;
+#ifdef RA2_MODERN_BUILD
+LRESULT CALLBACK Windows_Procedure(HWND, UINT, WPARAM, LPARAM);
+void __cdecl Start_Mouse_Thread(void);
+#endif
 void __fastcall IME_Get_Candidate_Text(void *, unsigned, char *, int);
 void __fastcall Read_IME_Candidate_Text(void *, unsigned, char *, int,
 	decltype(&ImmGetCandidateListA));
@@ -129,6 +140,41 @@ void Test_Window()
 			CHECK(GetPixel(dc, 10, 62) == RGB(0, 0, 255));
 			ReleaseDC(window.Handle, dc);
 		}
+#ifdef RA2_MODERN_BUILD
+		// Real menus are child dialogs whose drawing is already in the CPU frame.
+		// A new menu can move above an existing swap chain without a client resize.
+		constexpr int menu_width = 81, menu_height = 63;
+		std::array<uint16_t, menu_width * menu_height> menu_frame;
+		menu_frame.fill(0xf800);
+		CHECK(Resize(menu_width, menu_height) && Present(menu_frame.data(), menu_width * 2));
+		HWND menu = CreateWindowW(L"BUTTON", L"menu", WS_CHILD | WS_VISIBLE, 0, 0, menu_width, menu_height,
+			window.Handle, nullptr, GetModuleHandleW(nullptr), nullptr);
+		CHECK(menu);
+		Set_Surface_Dialog(menu, true);
+		CHECK(SetWindowPos(menu, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE));
+		CHECK(Repaint());
+		HWND canvas = GetTopWindow(window.Handle);
+		CHECK(canvas && canvas != menu && GetWindow(canvas, GW_HWNDNEXT) == menu);
+		RECT canvas_rect;
+		CHECK(GetClientRect(canvas, &canvas_rect) && canvas_rect.right == menu_width && canvas_rect.bottom == menu_height);
+		CHECK(SendMessageW(canvas, WM_NCHITTEST, 0, 0) == HTTRANSPARENT);
+		if (Active_Backend() == Backend::GDI) {
+			HDC dc = GetDC(canvas);
+			CHECK(dc && GetPixel(dc, 10, 10) == RGB(255, 0, 0));
+			ReleaseDC(canvas, dc);
+			dc = GetDC(window.Handle);
+			CHECK(dc && GetPixel(dc, 90, 70) == RGB(0, 0, 0));
+			ReleaseDC(window.Handle, dc);
+		}
+		HWND native = CreateWindowW(L"EDIT", L"", WS_CHILD | WS_VISIBLE, 0, 0, 12, 12,
+			window.Handle, nullptr, GetModuleHandleW(nullptr), nullptr);
+		CHECK(native && SetWindowPos(native, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE));
+		CHECK(Repaint() && GetTopWindow(window.Handle) == native && GetWindow(native, GW_HWNDNEXT) == canvas);
+		DestroyWindow(native);
+		Set_Surface_Dialog(menu, false);
+		DestroyWindow(menu);
+		CHECK(Repaint() && GetClientRect(canvas, &canvas_rect) && canvas_rect.right == 101 && canvas_rect.bottom == 75);
+#endif
 		CHECK(Resize(4, 1) && Present(colors, 8));
 		char const *effect = "GDI";
 		switch (Active_Swap_Effect()) {
@@ -234,6 +280,119 @@ void Test_Engine()
 	std::puts("PASS engine RGB565 surfaces, primary blits and GDI locks, indexed and RLE cursor composition");
 }
 
+#ifdef RA2_MODERN_BUILD
+void Test_Mouse_Window(bool windowed)
+{
+	constexpr int width = 800, height = 600;
+	POINT pointer{-789, 456};
+	DWORD style = windowed ? WS_OVERLAPPEDWINDOW : WS_POPUP;
+	RECT frame{0, 0, width, height};
+	CHECK(AdjustWindowRectEx(&frame, style, FALSE, 0));
+	if (!windowed) frame = {-(6144 - width) / 2, -(2560 - height) / 2, (6144 + width) / 2, (2560 + height) / 2};
+	HWND window = CreateWindowExA(0, "STATIC", "", style, 0, 0, 1, 1, nullptr, nullptr, nullptr, nullptr);
+	CHECK(window);
+	auto original = SetWindowLongPtrA(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(Windows_Procedure));
+	CHECK(original);
+	MainWindow = window;
+	WindowedMode = windowed;
+	VideoModeWidth = width;
+	VideoModeHeight = height;
+	WINDOWPOS mode{window, nullptr, 0, 0, width, height, SWP_NOMOVE};
+	SendMessageA(window, WM_WINDOWPOSCHANGING, 0, reinterpret_cast<LPARAM>(&mode));
+	CHECK(SetWindowPos(window, nullptr, pointer.x - 107 + frame.left, pointer.y - 83 + frame.top,
+		frame.right - frame.left, frame.bottom - frame.top, SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_NOZORDER));
+	RECT client;
+	CHECK(GetClientRect(window, &client) && client.right == width && client.bottom == height);
+	POINT origin{};
+	CHECK(ClientToScreen(window, &origin) && origin.x == pointer.x - 107 && origin.y == pointer.y - 83);
+	if (!windowed) {
+		CHECK(SendMessageA(window, WM_NCHITTEST, 0, MAKELPARAM(origin.x, origin.y)) == HTCLIENT);
+		CHECK(SendMessageA(window, WM_NCHITTEST, 0, MAKELPARAM(origin.x - 1, origin.y)) == HTBORDER);
+	}
+	HWND button = CreateWindowExA(0, "BUTTON", "", WS_CHILD, 90, 70, 45, 35, window, nullptr, nullptr, nullptr);
+	RECT drawn;
+	CHECK(button && Get_Display_Rect(button, &drawn));
+	CHECK(drawn.left == 90 && drawn.top == 70 && drawn.right == 135 && drawn.bottom == 105);
+	CHECK(ChildWindowFromPoint(window, POINT{107, 83}) == button);
+
+	DSurface scene(width, height);
+	WWMouseClass mouse(&scene, window);
+	KeyboardClass keyboard;
+	MouseCursor = &mouse;
+	Keyboard = &keyboard;
+	Start_Mouse_Thread();
+	for (POINT click : {POINT{107, 83}, POINT{799, 599}, POINT{-1, -7}}) {
+		SendMessageA(window, WM_MOUSEMOVE, 0, MAKELPARAM(click.x, click.y));
+		SendMessageA(window, WM_LBUTTONUP, 0, MAKELPARAM(click.x, click.y));
+		CHECK(keyboard.Check() && (keyboard.Get() & 0xff) == VK_LBUTTON);
+		CHECK(keyboard.MouseQX == max(0, int(click.x)) && keyboard.MouseQY == max(0, int(click.y)));
+		CHECK(mouse.MouseX == keyboard.MouseQX && mouse.MouseY == keyboard.MouseQY);
+	}
+	mouse.Update_Mouse_Position(107, 83, true);
+	for (int attempt = 0; attempt < 8; ++attempt) {
+		POINT before{}, after{};
+		BOOL available = GetCursorPos(&before);
+		int x, y;
+		mouse.Get_Bounded_Position(x, y);
+		Process_Mouse_Unthreaded();
+		if (!GetCursorPos(&after)) {
+			if (!available) CHECK(x == 107 && y == 83 && mouse.MouseX == x && mouse.MouseY == y);
+			break;
+		}
+		if (!available || before.x != after.x || before.y != after.y) continue;
+		CHECK(ScreenToClient(window, &before));
+		CHECK(x == max(0, min(int(before.x), width - 1)) && y == max(0, min(int(before.y), height - 1)));
+		CHECK(mouse.MouseX == x && mouse.MouseY == y);
+		break;
+	}
+	if (windowed) {
+		CHECK(SetWindowPos(window, nullptr, 0, 0, 500, 400, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE));
+		RECT original_frame;
+		CHECK(GetWindowRect(window, &original_frame));
+		HWND menu = CreateWindowExA(0, "STATIC", "", WS_CHILD | WS_VISIBLE, 0, 0, width, height, window, nullptr, nullptr, nullptr);
+		CHECK(menu);
+		Set_Surface_Dialog(menu, true);
+		Center_Window_Within_Window(menu, window);
+		CHECK(GetClientRect(window, &client) && client.right >= width && client.bottom >= height);
+		MINMAXINFO limits{};
+		SendMessageA(window, WM_GETMINMAXINFO, 0, reinterpret_cast<LPARAM>(&limits));
+		CHECK(limits.ptMinTrackSize.x >= width && limits.ptMinTrackSize.y >= height);
+		ShowWindow(window, SW_SHOWNOACTIVATE);
+		CHECK(SetWindowPos(window, nullptr, 0, 0, 1220, 960, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE));
+		Center_Window_Within_Window(menu, window);
+		CHECK(Get_Display_Rect(menu, &drawn) && drawn.left == 0 && drawn.top == 0);
+		CHECK(Mouse_Message_Point(window, MAKELPARAM(107, 83), &mouse) == Point2D(107, 83));
+		Set_Surface_Dialog(menu, false);
+		DestroyWindow(menu);
+		Restore_Window_After_Menu();
+		Windows_Message_Handler();
+		RECT resized;
+		CHECK(GetWindowRect(window, &resized) && resized.right - resized.left == 1220);
+		CHECK(Mouse_Message_Point(window, MAKELPARAM(107, 83), &mouse).X < 107);
+		CHECK(SetWindowPos(window, nullptr, original_frame.left, original_frame.top,
+			original_frame.right - original_frame.left, original_frame.bottom - original_frame.top,
+			SWP_NOZORDER | SWP_NOACTIVATE));
+		menu = CreateWindowExA(0, "STATIC", "", WS_CHILD, 0, 0, width, height, window, nullptr, nullptr, nullptr);
+		CHECK(menu);
+		Set_Surface_Dialog(menu, true);
+		Center_Window_Within_Window(menu, window);
+		Set_Surface_Dialog(menu, false);
+		DestroyWindow(menu);
+		Restore_Window_After_Menu();
+		Windows_Message_Handler();
+		CHECK(GetWindowRect(window, &resized) && EqualRect(&original_frame, &resized));
+	}
+	Stop_Mouse_Thread();
+	Keyboard = nullptr;
+	MouseCursor = nullptr;
+	MainWindow = nullptr;
+	SetWindowLongPtrA(window, GWLP_WNDPROC, original);
+	DestroyWindow(window);
+	std::printf("PASS %s client origin, menu hit rectangle, cursor polling and button queue\n",
+		windowed ? "windowed" : "6144x2560 centered fullscreen");
+}
+#endif
+
 struct CandidateReply {
 	std::array<DWORD, 12> Words{};
 	unsigned Returned = sizeof(Words);
@@ -296,6 +455,10 @@ int __cdecl main()
 	Test_Offscreen();
 	Test_Window();
 	Test_Engine();
+#ifdef RA2_MODERN_BUILD
+	Test_Mouse_Window(true);
+	Test_Mouse_Window(false);
+#endif
 	CHECK(ModernPresenter::Clamp_Video_Memory(0) == 0);
 	CHECK(ModernPresenter::Clamp_Video_Memory(0xfffffffeull) == 0xfffffffeu);
 	CHECK(ModernPresenter::Clamp_Video_Memory(0x100000000ull) == 0xffffffffu);

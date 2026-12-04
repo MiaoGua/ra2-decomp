@@ -44,7 +44,10 @@ class CStreamClass : public IStream, public ILinkStream
 		};
 
 	private:
-
+#ifdef RA2_MODERN_BUILD
+		HRESULT Write_Blocks(const void *pv, ULONG cb, ULONG *pcbWritten);
+		HRESULT WriteError = S_OK;
+#endif
 		IStreamPtr StreamPtr;
 
 		LONG RefCount;
