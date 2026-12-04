@@ -269,14 +269,8 @@ bool BinkHandle::Open(char const * name)
 			draw.Y = (DrawSurface->Get_Height() - draw.Height) / 2;
 		} else if (VisibleSurface != NULL) {
 			DrawSurface = VisibleSurface;
-			RECT rc = {};
-			if (MainWindow != NULL && GetClientRect(MainWindow, &rc)) {
-				draw.X = (rc.right - rc.left - draw.Width) / 2;
-				draw.Y = (rc.bottom - rc.top - draw.Height) / 2;
-			} else {
-				draw.X = (DrawSurface->Get_Width() - draw.Width) / 2;
-				draw.Y = (DrawSurface->Get_Height() - draw.Height) / 2;
-			}
+			draw.X = (DrawSurface->Get_Width() - draw.Width) / 2;
+			draw.Y = (DrawSurface->Get_Height() - draw.Height) / 2;
 		}
 	}
 	if (DrawSurface != NULL) {
@@ -464,16 +458,7 @@ void BinkHandle::Play(void)
 		}
 		if (DrawSurface == VisibleSurface) {
 #ifdef RA2_MODERN_BUILD
-			int px = DestRect.X;
-			int py = DestRect.Y;
-			if (MainWindow != NULL) {
-				RECT rc = {};
-				GetClientRect(MainWindow, &rc);
-				ClientToScreen(MainWindow, (POINT *)&rc);
-				px += rc.left;
-				py += rc.top;
-			}
-			if (!Draw_Frame(DrawSurface, px, py)) {
+			if (!Draw_Frame(DrawSurface, DestRect.X, DestRect.Y)) {
 				Sleep(1);
 			}
 #else
@@ -487,15 +472,7 @@ void BinkHandle::Play(void)
 		} else if (Draw_Frame(DrawSurface, DestRect.X, DestRect.Y)) {
 #ifdef RA2_MODERN_BUILD
 			if (VisibleSurface != NULL) {
-				Rect dest = DestRect;
-				if (MainWindow != NULL) {
-					RECT rc = {};
-					GetClientRect(MainWindow, &rc);
-					ClientToScreen(MainWindow, (POINT *)&rc);
-					dest.X += rc.left;
-					dest.Y += rc.top;
-				}
-				VisibleSurface->Blit_From(dest, *DrawSurface, DestRect, false, true);
+				VisibleSurface->Blit_From(DestRect, *DrawSurface, DestRect, false, true);
 			}
 #else
 			RECT rc;
@@ -542,16 +519,7 @@ bool BinkHandle::Draw_Frame(Surface * surface, int x, int y)
 		DebugString("Resume bink movie\n");
 		Playing = true;
 		g_bink.Pause(Bink, 0);
-		if (DrawSurface == VisibleSurface && MainWindow != NULL) {
-			RECT rc;
-			GetClientRect(MainWindow, &rc);
-			ClientToScreen(MainWindow, (POINT *)&rc);
-			int px = DestRect.X + rc.left;
-			int py = DestRect.Y + rc.top;
-			Copy_Frame(DrawSurface, px, py, true);
-		} else {
-			Copy_Frame(DrawSurface, DestRect.X, DestRect.Y, true);
-		}
+		Copy_Frame(DrawSurface, DestRect.X, DestRect.Y, true);
 	}
 	bool ready = Finished;
 	if (!ready) {
@@ -684,16 +652,7 @@ void BinkHandle::Redraw(void)
 	if (Bink == NULL || DrawSurface == NULL) {
 		return;
 	}
-	if (DrawSurface == VisibleSurface && MainWindow != NULL) {
-		RECT rc;
-		GetClientRect(MainWindow, &rc);
-		ClientToScreen(MainWindow, (POINT *)&rc);
-		int x = DestRect.X + rc.left;
-		int y = DestRect.Y + rc.top;
-		Redraw_Frame(DrawSurface, x, y);
-	} else {
-		Redraw_Frame(DrawSurface, DestRect.X, DestRect.Y);
-	}
+	Redraw_Frame(DrawSurface, DestRect.X, DestRect.Y);
 #else
 	if (DrawSurface == VisibleSurface) {
 		RECT rc;

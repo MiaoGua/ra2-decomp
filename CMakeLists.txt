@@ -313,6 +313,7 @@ if(RA2_BUILD_MT_TESTS)
     ra2_add_console_test(mt_determinism_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/mt_determinism_test.cpp")
     ra2_add_console_test(win_runtime_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/win_runtime_test.cpp")
     ra2_add_console_test(mt_render_ext_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/mt_render_ext_test.cpp")
+    ra2_add_console_test(present_dxgi_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/present_dxgi_test.cpp")
 endif()
 
 if(RA2_BUILD_ASM_DIFF_TESTS)

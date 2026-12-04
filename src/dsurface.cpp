@@ -492,6 +492,7 @@ inline bool Restore_Surface(DSurface const * surface)
 HDC DSurface::GetDC(void)
 {
 #ifdef RA2_MODERN_BUILD
+	if (MTRenderQueue::Should_Auto_Flush(this)) MTRenderQueue::Flush();
 	auto &cpu = *static_cast<CpuSurface *>(Description);
 	if (Is_Locked() || !cpu.Bitmap) return nullptr;
 	HDC dc = CreateCompatibleDC(nullptr);
