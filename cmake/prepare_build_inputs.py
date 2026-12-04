@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright 2026 ra2-decomp contributors
 """Generate standalone build inputs for modern MSVC/CMake builds:
-1. binkw32.lib (exact NAME-type COFF import library from tools/exelink/binkw32.def)
+1. Staged header overlay in include/ (include/ over reference/tibsun/code)
 2. Win32 icon/cursor art in resources/ (extracted from orig/gamemd.exe when present,
    or synthesized minimal valid .ico/.cur placeholders when absent)
-3. De-duplicated archived MASM sources in asm/ (retiring routines replaced by src/ra2asm/)
+3. Optional de-duplicated archived MASM sources in asm/ (--with-asm)
+4. Optional binkw32.lib COFF import library (--with-bink-lib)
 """
 
 from __future__ import annotations
@@ -215,6 +216,8 @@ def main() -> int:
     ap.add_argument("--repo-root", type=Path, required=True)
     ap.add_argument("--gen-dir", type=Path, required=True)
     ap.add_argument("--headers-only", action="store_true")
+    ap.add_argument("--with-asm", action="store_true")
+    ap.add_argument("--with-bink-lib", action="store_true")
     args = ap.parse_args()
 
     repo_root = args.repo_root.resolve()
@@ -225,9 +228,11 @@ def main() -> int:
     if args.headers_only:
         return 0
 
-    generate_bink_lib(repo_root, gen_dir / "binkw32.lib")
     prepare_resources(repo_root, gen_dir / "resources")
-    prepare_asm(repo_root, gen_dir / "asm")
+    if args.with_bink_lib:
+        generate_bink_lib(repo_root, gen_dir / "binkw32.lib")
+    if args.with_asm:
+        prepare_asm(repo_root, gen_dir / "asm")
     return 0
 
 

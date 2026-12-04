@@ -77,7 +77,8 @@ def qualified(sym: str) -> str:
 
 def build_drectve_coff_obj(directives: list[str]) -> bytes:
     raw = (" " + " ".join(directives) + " ").encode("ascii") if directives else b" "
-    file_hdr = struct.pack("<HHIIIHH", IMAGE_FILE_MACHINE_I386, 1, 0, 0, 0, 0, 0)
+    sym_table_off = 20 + 40 + len(raw)
+    file_hdr = struct.pack("<HHIIIHH", IMAGE_FILE_MACHINE_I386, 1, 0, sym_table_off, 1, 0, 0)
     sec_hdr = struct.pack(
         "<8sIIIIIIHHI",
         b".drectve",
@@ -91,7 +92,10 @@ def build_drectve_coff_obj(directives: list[str]) -> bytes:
         0,
         DRECTVE_CHARACTERISTICS,
     )
-    return file_hdr + sec_hdr + raw
+    # Mark this linker-directive object SafeSEH-compatible via @feat.00 = 1.
+    safeseh_sym = struct.pack("<8sIhHBB", b"@feat.00", 1, -1, 0, 3, 0)
+    str_table = struct.pack("<I", 4)
+    return file_hdr + sec_hdr + raw + safeseh_sym + str_table
 
 
 def ensure_yrpp_symbols_csv(repo_root: Path) -> None:
