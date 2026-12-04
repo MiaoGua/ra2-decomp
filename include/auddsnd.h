@@ -14,6 +14,15 @@
 
 #ifdef RA2_MODERN_BUILD
 #include "auddev.h"
+class AudioServiceGuard
+{
+public:
+	AudioServiceGuard();
+	~AudioServiceGuard();
+	AudioServiceGuard(AudioServiceGuard const &) = delete;
+	AudioServiceGuard & operator=(AudioServiceGuard const &) = delete;
+};
+
 #define mAUDIO_CTRL_ACTIVE (mAUDIO_CTRL_PLAYING | mAUDIO_CTRL_PAUSED)
 #else
 #define vNO_ERROR 0

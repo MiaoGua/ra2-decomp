@@ -32,7 +32,7 @@ public:
 
 	static bool Is_Recording(Surface const * surface);
 	static bool In_Internal_Lock(void);
-	static bool Should_Auto_Flush(Surface const * surface);
+	static bool Should_Auto_Flush(Surface const * surface, void const * storage = nullptr, int bytes = 0);
 
 	static void Set_Band_Height_For_Test(int band_height);
 	static int Band_Height(void);

@@ -10,6 +10,7 @@
 #include "always.h"
 #ifdef RA2_MODERN_BUILD
 #include "globals.h"
+#include "present_dxgi.h"
 #endif
 #include <d3d.h>
 #include "geometry.h"
@@ -211,6 +212,9 @@ extern void Multiplayer_Debug_Print(bool);
 // FUNCTION: GAMEMD 0x004F4480
 void GScreenClass::Render(void)
 {
+#ifdef RA2_MODERN_BUILD
+	ModernPresenter::FrameBatch batch;
+#endif
 	Surface * oldpage = LogicalSurface;
 	LogicalSurface = CompositeSurface;
 

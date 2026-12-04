@@ -361,9 +361,17 @@ bool CoopCampaignClass::Get_Scores(DynamicVectorClass<MPlayerScoreType *> * list
 		operator delete((*list)[0]);
 		list->Delete_Index(0);
 	}
+#ifdef RA2_MODERN_BUILD
+	MPlayerScoreType * a = (MPlayerScoreType *)operator new(sizeof(MPlayerScoreType));
+#else
 	MPlayerScoreType * a = (MPlayerScoreType *)operator new(0x70);
+#endif
 	Collect_Coop_Player_Score(a, false);
+#ifdef RA2_MODERN_BUILD
+	MPlayerScoreType * b = (MPlayerScoreType *)operator new(sizeof(MPlayerScoreType));
+#else
 	MPlayerScoreType * b = (MPlayerScoreType *)operator new(0x70);
+#endif
 	Collect_Coop_Player_Score(b, true);
 	if (strcmp(Name, Wide_To_Narrow(a->Name)) != 0) {
 		MPlayerScoreType * t = a;
@@ -449,7 +457,11 @@ bool CoopCampaignClass::Load_Saved_Campaign(void)
 	{
 	CoopCampEntry * entry = &Coop_CampaignCatalog.Entries[campaign];
 	ItemCount = entry->MapCount;
+#ifdef RA2_MODERN_BUILD
+	Items = (void **)operator new(entry->MapCount * sizeof(void *));
+#else
 	Items = (void **)operator new(entry->MapCount << 2);
+#endif
 	for (int n = 0; n < ItemCount; n++) {
 		sprintf(key, "Map%d", n + 1);
 		Items[n] = operator new(0x104);

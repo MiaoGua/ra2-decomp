@@ -14,6 +14,9 @@
 #include "audcache.h"
 #include "auddev.h"
 #include "audmem.h"
+#ifdef RA2_MODERN_BUILD
+#include "auddsnd.h"
+#endif
 
 namespace Randomizer { extern Random2Class Global; }
 
@@ -154,6 +157,9 @@ static void eventLoadItem(AudioEvent * event, int sampleIndex)
 // FUNCTION: GAMEMD 0x00403ED0
 int __fastcall AudioEventSetUp(AudioDevice * device, AudioIDXData * idx)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	ListInit(&audioEvents);
 	ListInit(&audioEventClasses);
 	AudioIDXData::Instance = idx;
@@ -187,6 +193,9 @@ static void eventDestroyAllClasses(void)
 // FUNCTION: GAMEMD 0x00403FA0
 void AudioEventCloseDown(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioKillAllEvents();
 	AudioFlushAllDeadEvents();
 
@@ -199,6 +208,10 @@ void AudioEventCloseDown(void)
 		MemoryPoolDestroy(audioEventPool);
 		audioEventPool = NULL;
 	}
+#ifdef RA2_MODERN_BUILD
+	AudioIDXData::Instance = nullptr;
+	audioDevice = nullptr;
+#endif
 	eventsOK = 0;
 	initialized = 0;
 }
@@ -292,6 +305,10 @@ static void bucketAdd(AudioEvent * event)
 	eclass = event->eclass;
 	pri = eclass->Priority + event->adjustPriority;
 	vol = AudioAttribsGetVolume(&event->attribs) / VOLUME_QUANTIZE;
+#ifdef RA2_MODERN_BUILD
+	pri = pri < 0 ? 0 : (pri >= NUM_BUCKETS_PRI ? NUM_BUCKETS_PRI - 1 : pri);
+	if (vol >= NUM_BUCKETS_VOL) vol = NUM_BUCKETS_VOL - 1;
+#endif
 	ecb = &eClassBucket[pri];
 
 	if (eclass->lastBucketStamp == bucketStamp) {
@@ -343,6 +360,9 @@ static int eventClassSacrifice(AudioEvent * newEvent)
 // FUNCTION: GAMEMD 0x004041D0
 void AudioServiceAllEvents(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioEvent * event, * next, * head;
 	enum { AVERAGE_LOUDNESS = 20, FULL_LOUDNESS = 100 };
 	int loudness;
@@ -648,6 +668,9 @@ AudioEventClass * __fastcall bucketGetWeaker(int pri)
 	ListNode * node;
 	int i, v;
 
+#ifdef RA2_MODERN_BUILD
+	if (pri >= NUM_BUCKETS_PRI) pri = NUM_BUCKETS_PRI - 1;
+#endif
 	for (i = 0, ecb = eClassBucket; i < pri; i++, ecb++) {
 		for (v = 0; v < NUM_BUCKETS_VOL; v++) {
 			node = ListFirstItem(&ecb->bucketVol[v]);
@@ -668,6 +691,9 @@ AudioEventClass * __fastcall bucketGetWeaker(int pri)
 // FUNCTION: GAMEMD 0x00404E70
 void AudioKillAllEvents(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioEvent * event, * next, * head;
 
 	if (!initialized) {
@@ -686,6 +712,9 @@ void AudioKillAllEvents(void)
 // FUNCTION: GAMEMD 0x00404FD0
 void AudioPauseAllEvents(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioEvent * event, * head;
 
 	if (!initialized) {
@@ -707,6 +736,9 @@ void AudioPauseAllEvents(void)
 // FUNCTION: GAMEMD 0x00405040
 void AudioResumeAllEvents(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioEvent * event, * head;
 
 	if (!initialized) {
@@ -730,6 +762,9 @@ void AudioResumeAllEvents(void)
 // FUNCTION: GAMEMD 0x004050C0
 void AudioFlushAllDeadEvents(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioEvent * event, * next, * head;
 
 	if (!initialized) {
@@ -785,6 +820,9 @@ char const * AudioEventClass::Audio_Event_Type_Name(void)
 // FUNCTION: GAMEMD 0x00405190
 AudioEvent * __fastcall AudioEventCreate(AudioEventClass * eclass)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioEvent * event;
 
 	if (!eventsOn || !eventsOK) {
@@ -819,12 +857,18 @@ AudioEvent * __fastcall AudioEventCreate(AudioEventClass * eclass)
 // FUNCTION: GAMEMD 0x004052E0
 void AudioEvent::Audio_Event_Set_Flag_8(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	flags |= mAUDIO_EVENT_NO_ATTACK;
 }
 
 // FUNCTION: GAMEMD 0x004052F0
 void __fastcall AudioEventKill(AudioEvent * event)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	if (event->flags & mAUDIO_EVENT_DEAD) {
 		return;
 	}
@@ -839,6 +883,9 @@ void __fastcall AudioEventKill(AudioEvent * event)
 // FUNCTION: GAMEMD 0x004053E0
 void AudioEvent::Audio_Event_Pause(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	if (!AudioEventIsPaused(this)) {
 		if (state == AUDIO_EVENT_WAITING) {
 			timeOut -= AudioGetTime();
@@ -850,6 +897,9 @@ void AudioEvent::Audio_Event_Pause(void)
 // FUNCTION: GAMEMD 0x00405430
 void AudioEvent::Audio_Event_Resume(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	if (AudioEventIsPaused(this)) {
 		LockRelease(&paused);
 		if (!AudioEventIsPaused(this)) {
@@ -902,6 +952,9 @@ int __fastcall audioEventStart(AudioEvent * event)
 // FUNCTION: GAMEMD 0x00405580
 void __fastcall AudioEventEnd(AudioEvent * event)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	if (event->flags & mAUDIO_EVENT_END) {
 		return;
 	}
@@ -920,6 +973,10 @@ static int audioEventPrep(AudioEvent * event)
 	int delay;
 
 	eclass = event->eclass;
+#ifdef RA2_MODERN_BUILD
+	if (eclass->NumSamples > MAX_AUDIO_EVENT_SAMPLES || eclass->Attack < 0 || eclass->Decay < 0 ||
+		eclass->Attack >= eclass->NumSamples || eclass->Decay >= eclass->NumSamples - eclass->Attack) return 0;
+#endif
 	if (eclass->NumSamples == 0 || !eclass->SamplesOK) {
 		return 0;
 	}
@@ -1227,6 +1284,9 @@ static unsigned eventCalcVolume(AudioEvent * event, int volume)
 // FUNCTION: GAMEMD 0x00406190
 void __fastcall AudioEventSetVolume(AudioEvent * event, int volume)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioLevelSet(&event->attribs.VolumeLevel, eventCalcVolume(event, volume));
 	AudioLevelUpdate(&event->attribs.VolumeLevel);
 }
@@ -1234,6 +1294,9 @@ void __fastcall AudioEventSetVolume(AudioEvent * event, int volume)
 // FUNCTION: GAMEMD 0x004061D0
 void __fastcall AudioController::AdjustAudioEventVolume(AudioEvent * event, unsigned volume)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	if (event->state == AUDIO_EVENT_PLAYING) {
 		AudioLevelAdjust(&event->attribs.VolumeLevel, eventCalcVolume(event, volume));
 	} else {
@@ -1244,6 +1307,9 @@ void __fastcall AudioController::AdjustAudioEventVolume(AudioEvent * event, unsi
 // FUNCTION: GAMEMD 0x00406250
 void __fastcall AudioEventSetPan(AudioEvent * event, int pan)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	if (pan > AUDIO_PAN_RIGHT) {
 		pan = AUDIO_PAN_RIGHT;
 	} else if (pan < AUDIO_PAN_LEFT) {
@@ -1255,6 +1321,9 @@ void __fastcall AudioEventSetPan(AudioEvent * event, int pan)
 // FUNCTION: GAMEMD 0x00406270
 void __fastcall AudioController::AdjustAudioEventPanning(AudioEvent * event, unsigned panning)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	int pan = panning;
 
 	if (event->state == AUDIO_EVENT_PLAYING) {
@@ -1272,6 +1341,9 @@ void __fastcall AudioController::AdjustAudioEventPanning(AudioEvent * event, uns
 // FUNCTION: GAMEMD 0x004062C0
 void __fastcall AudioEventSetAdjustDuration(AudioEvent * event, TimeStamp time)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioLevelSetDuration(&event->attribs.VolumeLevel, time, AUDIO_LEVEL_MAX);
 	AudioLevelSetDuration(&event->attribs.PitchLevel, time, AUDIO_LEVEL_MAX);
 	AudioLevelSetDuration(&event->attribs.PanPosition, time, AUDIO_LEVEL_MAX);

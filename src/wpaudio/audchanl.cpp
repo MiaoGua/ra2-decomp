@@ -6,6 +6,9 @@
 #include <new.h>
 #include "audchan.h"
 #include "auddev.h"
+#ifdef RA2_MODERN_BUILD
+#include "auddsnd.h"
+#endif
 
 static int __fastcall audioChannelSampleDone(AudioChannel * chan);
 static int __fastcall audioChannelNextSample(AudioChannel * chan);
@@ -189,6 +192,9 @@ int __fastcall AudioChannelTaken(AudioChannel * chan)
 // FUNCTION: GAMEMD 0x00402440
 void __fastcall AudioChannelReserve(AudioChannel * chan, AudioChannelType type)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	chan->Type = type;
 
 	AudioChannelStop(chan);
@@ -198,6 +204,9 @@ void __fastcall AudioChannelReserve(AudioChannel * chan, AudioChannelType type)
 // FUNCTION: GAMEMD 0x004024A0
 void __fastcall AudioChannelRelease(AudioChannel * chan)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	if (chan->Control.Status & mAUDIO_CTRL_ALLOCATED) {
 		chan->Control.Status &= ~mAUDIO_CTRL_ALLOCATED;
 		chan->Type = AUDIO_CHANNEL_TYPE_STD;
@@ -208,6 +217,9 @@ void __fastcall AudioChannelRelease(AudioChannel * chan)
 // FUNCTION: GAMEMD 0x00402550
 void __fastcall AudioChannelDestroy(AudioChannel * chan)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioChannelStop(chan);
 
 	audioRemoveChannel(chan);
@@ -218,6 +230,9 @@ void __fastcall AudioChannelDestroy(AudioChannel * chan)
 // FUNCTION: GAMEMD 0x004025B0
 void __fastcall AudioChannelStop(AudioChannel * chan)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	chan->driver->lock(chan);
 	if (chan->Control.Status & (mAUDIO_CTRL_PLAYING | mAUDIO_CTRL_PAUSED)) {
 		chan->driver->stop(chan);
@@ -286,6 +301,9 @@ void __fastcall AudioChannelNoUse(AudioChannel * chan)
 // FUNCTION: GAMEMD 0x00402720
 int __fastcall AudioChannelStart(AudioChannel * chan)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	int err;
 
 	if ((chan->Control.Status & (mAUDIO_CTRL_PAUSED | mAUDIO_CTRL_PLAYING))) {
@@ -310,6 +328,9 @@ int __fastcall AudioChannelStart(AudioChannel * chan)
 // FUNCTION: GAMEMD 0x00402790
 void __fastcall AudioChannelSetSample(AudioChannel * chan, AudioSample * sample)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	if ((chan->sample = sample)) {
 		if ((chan->frame = AudioSampleFirstFrame(sample))) {
 			chan->frameData = (char *)chan->frame->Data;

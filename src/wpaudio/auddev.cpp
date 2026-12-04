@@ -7,6 +7,9 @@
 #include <stdio.h>
 #include <string.h>
 #include "auddev.h"
+#ifdef RA2_MODERN_BUILD
+#include "auddsnd.h"
+#endif
 
 struct AudioData
 {
@@ -186,6 +189,9 @@ void __fastcall audioRemoveChannel(AudioChannel * chan)
 // FUNCTION: GAMEMD 0x00402900
 void AudioServiceAllDevices(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioDevice * dev;
 	AudioDevice * head;
 	AudioData * data = audioData;
@@ -361,6 +367,9 @@ error:
 // FUNCTION: GAMEMD 0x00402EF0
 void __fastcall audioDestroyDevice(AudioDevice * dev)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioDeviceDestroyAllChannels(dev, AUDIO_CHANNEL_TYPE_ALL);
 	dev->system->master->close(dev);
 	dev->system->unit[dev->systemUnit] = 0;
@@ -371,6 +380,9 @@ void __fastcall audioDestroyDevice(AudioDevice * dev)
 // FUNCTION: GAMEMD 0x00402F60
 int __fastcall audioDeviceHandler(AudioDevice * dev)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioChannel * chan;
 	AudioChannel * next;
 	AudioChannel * head;
@@ -482,12 +494,18 @@ int __fastcall AudioDeviceSetFormat(AudioDevice * dev, AudioFormat * format)
 // FUNCTION: GAMEMD 0x00403470
 void __fastcall AudioDeviceSetVolume(AudioDevice * dev, int newVolume)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioLevelSet(&dev->Attribs.VolumeLevel, newVolume);
 }
 
 // FUNCTION: GAMEMD 0x00403480
 void __fastcall AudioDeviceAdjustVolume(AudioDevice * dev, int newVolume)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioLevelAdjust(&dev->Attribs.VolumeLevel, newVolume);
 }
 
@@ -506,6 +524,9 @@ int __fastcall AudioDeviceChannels(AudioDevice * dev)
 // FUNCTION: GAMEMD 0x004034B0
 AudioChannel * __fastcall AudioDeviceCreateChannel(AudioDevice * dev)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioChannel * channel = 0;
 
 	if (dev->channels >= dev->maxChannels) {
@@ -617,6 +638,9 @@ AudioChannel * __fastcall AudioDeviceGetChannel(AudioDevice * dev, int type)
 // FUNCTION: GAMEMD 0x004036C0
 AudioChannel * __fastcall AudioDeviceReserveChannel(AudioDevice * dev, int newType)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioChannel * chan;
 
 	chan = AudioDeviceGetChannel(dev, AUDIO_CHANNEL_TYPE_STD);
@@ -628,6 +652,9 @@ AudioChannel * __fastcall AudioDeviceReserveChannel(AudioDevice * dev, int newTy
 
 static inline void audioForEachChannel(AudioDevice * dev, int type, void (__fastcall * action)(AudioChannel *))
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioSearch sh;
 	AudioChannel * channel = AudioDeviceFirstChannel(dev, &sh);
 	while (channel) {
@@ -656,6 +683,9 @@ void __fastcall AudioDeviceStopAllChannels(AudioDevice * dev, int type)
 // FUNCTION: GAMEMD 0x00403770
 void __fastcall AudioDevicePauseAllChannels(AudioDevice * dev, int type)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioChannel * channel;
 	AudioSearch sh;
 
@@ -673,6 +703,9 @@ void __fastcall AudioDevicePauseAllChannels(AudioDevice * dev, int type)
 // FUNCTION: GAMEMD 0x004037C0
 void __fastcall AudioDeviceResumeAllChannels(AudioDevice * dev, int type)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioChannel * channel;
 	AudioSearch sh;
 

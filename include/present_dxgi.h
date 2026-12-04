@@ -13,6 +13,19 @@ enum class Backend { None, Offscreen, GDI, DXGI };
 enum class SwapEffect { None, FlipDiscard, FlipSequential, Discard };
 using CursorHook = void (*)(uint32_t * bgra, int width, int height);
 
+class FrameBatch {
+public:
+	FrameBatch();
+	~FrameBatch();
+	FrameBatch(FrameBatch const &) = delete;
+	FrameBatch & operator=(FrameBatch const &) = delete;
+};
+
+struct DisplayCounts {
+	uint64_t Frames, TextureUploads, SwapChainPresents, CursorPixelsSaved;
+};
+DisplayCounts Display_Counts();
+
 inline constexpr uint32_t Expand_RGB565(uint16_t pixel)
 {
 	uint32_t red = ((pixel >> 11) * 527u + 23u) >> 6;
@@ -25,7 +38,7 @@ inline constexpr uint32_t Expand_RGB565(uint16_t pixel)
 void Convert_RGB565(void const * src, int src_pitch, void * dst, int dst_pitch,
 	int width, int height, RECT const * dirty = nullptr);
 
-// The window thread owns the presenter and runs the cursor hook on a private copy of the frame.
+// The window thread owns the presenter and composites the cursor inside the game cursor's bounds.
 bool Initialize(HWND window, int width, int height, bool force_gdi = false);
 bool Resize(int width, int height);
 void Shutdown();

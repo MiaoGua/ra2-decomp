@@ -181,6 +181,9 @@ int __fastcall STM_StreamCreateSBuffers(STM_STREAM * stm, int num_buffers, int b
 	int bcount = 0;
 	STM_SBUFFER * buf;
 
+#ifdef RA2_MODERN_BUILD
+	if (num_buffers <= 0 || buf_size <= 0 || num_buffers > (INT_MAX - stm->bytes) / buf_size) return 0;
+#endif
 	while (num_buffers--) {
 		if (!(buf = STM_SBufferCreate(buf_size, align))) {
 			break;
@@ -197,6 +200,9 @@ STM_ACCESS * __fastcall STM_StreamAcquireAccess(STM_STREAM * stm, int access_id)
 {
 	STM_ACCESS * access;
 
+#ifdef RA2_MODERN_BUILD
+	if (access_id < 0 || access_id >= vSTM_MAX_ACCESSORS) return NULL;
+#endif
 	access = &stm->access[access_id];
 
 	if (access->ref) {
@@ -337,6 +343,9 @@ int __fastcall STM_AccessTransfer(STM_ACCESS * access, void * data, int bytes)
 	int transfered = 0;
 	unsigned char * data8;
 
+#ifdef RA2_MODERN_BUILD
+	if (!data || bytes <= 0) return 0;
+#endif
 	data8 = (unsigned char *)data;
 	STM_AccessGetBlock(access);
 
@@ -380,6 +389,9 @@ int __fastcall STM_AccessFileTransfer(STM_ACCESS * access, FileClass * file, int
 	}
 	*transfered = 0;
 
+#ifdef RA2_MODERN_BUILD
+	if (bytes < 0) return STM_FAIL;
+#endif
 	do {
 		if ((transfer = access->Block.Bytes) > bytes) {
 			transfer = bytes;
@@ -408,7 +420,11 @@ int __fastcall STM_AccessFileTransfer(STM_ACCESS * access, FileClass * file, int
 			return STM_EOF;
 		}
 
+#ifdef RA2_MODERN_BUILD
+		if (transfer < 0) {
+#else
 		if (transfer == -1) {
+#endif
 			return STM_FAIL;
 		}
 
@@ -433,6 +449,9 @@ int __fastcall STM_AccessCRTFileTransfer(STM_ACCESS * access, FILE * file, int b
 	}
 	*transfered = 0;
 
+#ifdef RA2_MODERN_BUILD
+	if (bytes < 0) return STM_FAIL;
+#endif
 	do {
 		if ((transfer = access->Block.Bytes) > bytes) {
 			transfer = bytes;
@@ -526,6 +545,9 @@ int __fastcall STM_AccessAdvance(STM_ACCESS * access, int bytes_to_advance)
 	int bytes_advanced = 0;
 	int available = STM_AccessTotalBytes(access) - access->access_pos;
 
+#ifdef RA2_MODERN_BUILD
+	if (bytes_to_advance < 0) return 0;
+#endif
 	if (!available) {
 		access->Block.Bytes = 0;
 		return 0;

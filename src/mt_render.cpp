@@ -16,7 +16,9 @@
 #include "_zbuffer.h"
 #include "abuffer.h"
 #include "alphalighting.h"
+#include "blit.h"
 #include "blitter.h"
+#include "bsurface.h"
 #include "convert.h"
 #include "dsurface.h"
 #include "facing.h"
@@ -24,6 +26,7 @@
 #include "isotype.h"
 #include "lightcon.h"
 #include "rgb.h"
+#include "rlerle.h"
 #include "rules.h"
 #include "surface.h"
 #include "xsurface.h"
@@ -311,11 +314,7 @@ struct RenderCommand {
 		WaveDistortPayload WaveDistort;
 	};
 
-	RenderCommand(void)
-	{
-		std::memset(this, 0, sizeof(*this));
-		Kind = RenderCmdKind::IsoDiamond;
-	}
+	RenderCommand(RenderCmdKind kind, int y0, int y1) : Kind(kind), Y0(y0), Y1(y1) {}
 };
 
 struct RenderViewState {
@@ -400,13 +399,26 @@ struct MTRenderState {
 	std::vector<std::vector<int>> BandBuckets;
 	std::vector<int> CrossBandIndices;
 	std::vector<std::uint8_t> ScratchArena;
+	std::size_t ScratchUsed{0};
 	std::vector<AlphaLightingRemapClass *> RetainedLightRemaps;
 
 	std::atomic<std::uint64_t> StatEnqueued{0};
+	std::atomic<std::uint64_t> EnqueuedAtReset{0};
+	std::uint64_t OwnerEnqueued{0};
 	std::atomic<std::uint64_t> StatFlushes{0};
 	std::atomic<std::uint64_t> StatMidPassFlushes{0};
 	std::atomic<std::uint64_t> StatVoxelCacheResetFlushes{0};
 	std::atomic<std::uint64_t> StatCrossBandCommands{0};
+
+	std::size_t Allocate_Scratch(std::size_t bytes)
+	{
+		std::size_t const offset = ScratchUsed;
+		if (offset + bytes > ScratchArena.size()) {
+			ScratchArena.resize(offset + bytes);
+		}
+		ScratchUsed += bytes;
+		return offset;
+	}
 
 	int Intern_Remap(unsigned char const * remap)
 	{
@@ -414,12 +426,10 @@ struct MTRenderState {
 			return -1;
 		}
 		if (LastRemapOffset >= 0
-			&& static_cast<std::size_t>(LastRemapOffset) + 256u <= ScratchArena.size()
 			&& std::memcmp(ScratchArena.data() + static_cast<std::size_t>(LastRemapOffset), remap, 256u) == 0) {
 			return LastRemapOffset;
 		}
-		int const off = static_cast<int>(ScratchArena.size());
-		ScratchArena.resize(ScratchArena.size() + 256u);
+		int const off = static_cast<int>(Allocate_Scratch(256u));
 		std::memcpy(ScratchArena.data() + static_cast<std::size_t>(off), remap, 256u);
 		LastRemapOffset = off;
 		return off;
@@ -483,38 +493,26 @@ struct MTRenderState {
 			|| (lo < AMemHi && AMemLo < hi);
 	}
 
-	void Push_Command(RenderCommand const & cmd)
+	RenderCommand & Record_Command(RenderCmdKind kind, int y0, int y1, bool cross_band = false)
 	{
-		int const y0 = std::max(cmd.Y0, Viewport.Y);
-		int const y1 = std::min(cmd.Y1, Viewport.Y + Viewport.Height);
-		if (y0 >= y1) {
-			return;
-		}
+		assert(y0 >= Viewport.Y && y0 < y1 && y1 <= Viewport.Y + Viewport.Height);
 		if (Commands.empty()) {
 			Refresh_Ring_Origins();
 		}
 		int const cmd_idx = static_cast<int>(Commands.size());
-		Commands.push_back(cmd);
-
-		int const b0 = (y0 - Viewport.Y) / BandHeight;
-		int const b1 = (y1 - 1 - Viewport.Y) / BandHeight;
-		for (int b = b0; b <= b1; ++b) {
-			BandBuckets[static_cast<std::size_t>(b)].push_back(cmd_idx);
+		RenderCommand & cmd = Commands.emplace_back(kind, y0, y1);
+		if (cross_band) {
+			CrossBandIndices.push_back(cmd_idx);
+			StatCrossBandCommands.fetch_add(1, std::memory_order_relaxed);
+		} else {
+			int const b0 = (y0 - Viewport.Y) / BandHeight;
+			int const b1 = (y1 - 1 - Viewport.Y) / BandHeight;
+			for (int b = b0; b <= b1; ++b) {
+				BandBuckets[static_cast<std::size_t>(b)].push_back(cmd_idx);
+			}
 		}
-		StatEnqueued.fetch_add(1, std::memory_order_relaxed);
-	}
-
-	// Records a command that reads or writes across band boundaries for ordered in-flush execution.
-	void Push_Cross_Band_Command(RenderCommand const & cmd)
-	{
-		if (Commands.empty()) {
-			Refresh_Ring_Origins();
-		}
-		int const cmd_idx = static_cast<int>(Commands.size());
-		Commands.push_back(cmd);
-		CrossBandIndices.push_back(cmd_idx);
-		StatEnqueued.fetch_add(1, std::memory_order_relaxed);
-		StatCrossBandCommands.fetch_add(1, std::memory_order_relaxed);
+		StatEnqueued.store(++OwnerEnqueued, std::memory_order_relaxed);
+		return cmd;
 	}
 };
 
@@ -1691,7 +1689,7 @@ void Flush_Internal(MTRenderState & st, bool count_as_mid_pass)
 	}
 	st.CrossBandIndices.clear();
 	st.Commands.clear();
-	st.ScratchArena.clear();
+	st.ScratchUsed = 0;
 	st.LastRemapOffset = -1;
 	st.HasVoxelCacheRefs = false;
 	st.Release_Light_Remaps();
@@ -1814,10 +1812,12 @@ void MTRenderQueue::Begin_Pass(Surface * target, Rect const & viewport)
 	st.NumBands = (clamped.Height + st.BandHeight - 1) / st.BandHeight;
 	st.Commands.clear();
 	st.CrossBandIndices.clear();
-	st.ScratchArena.clear();
+	st.ScratchUsed = 0;
 	st.LastRemapOffset = -1;
 	st.HasVoxelCacheRefs = false;
-	st.BandBuckets.resize(static_cast<std::size_t>(st.NumBands));
+	if (st.BandBuckets.size() < static_cast<std::size_t>(st.NumBands)) {
+		st.BandBuckets.resize(static_cast<std::size_t>(st.NumBands));
+	}
 	for (int b = 0; b < st.NumBands; ++b) {
 		st.BandBuckets[static_cast<std::size_t>(b)].clear();
 	}
@@ -1840,7 +1840,7 @@ void MTRenderQueue::End_Pass(void)
 	Flush_Internal(st, false);
 	st.Release_Light_Remaps();
 	st.CrossBandIndices.clear();
-	st.ScratchArena.clear();
+	st.ScratchUsed = 0;
 	st.LastRemapOffset = -1;
 	st.HasVoxelCacheRefs = false;
 	st.ActiveOwnerToken.store(0u, std::memory_order_release);
@@ -1887,7 +1887,7 @@ bool MTRenderQueue::In_Internal_Lock(void)
 	return g_InInternalLock;
 }
 
-bool MTRenderQueue::Should_Auto_Flush(Surface const * surface)
+bool MTRenderQueue::Should_Auto_Flush(Surface const * surface, void const * storage, int bytes)
 {
 	if (g_InInternalLock || MTRuntime::In_Parallel_Region() || surface == nullptr) {
 		return false;
@@ -1899,7 +1899,60 @@ bool MTRenderQueue::Should_Auto_Flush(Surface const * surface)
 	if (!st.Recording || st.Commands.empty()) {
 		return false;
 	}
-	return surface == st.TargetSurface || surface == st.ZSurface || surface == st.ASurface;
+	if (surface == st.TargetSurface || surface == st.ZSurface || surface == st.ASurface) {
+		return true;
+	}
+	auto const begin = reinterpret_cast<std::uintptr_t>(storage);
+	return storage != nullptr && bytes > 0 && st.Overlaps_Pass_Storage(begin, begin + bytes);
+}
+
+bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect,
+	BSurface const & source, Rect const & scliprect, Rect const & ssrect, RLEBlitter const & blitter,
+	int zdepth, ZGradientType zgrad, int alpha, int warp, Surface * zshape, Point2D zpoint, unsigned short tint)
+{
+	if (dynamic_cast<ColorOnlyRLEBlitter const *>(&blitter) == nullptr) {
+		return RLE_Blit(dest, dcliprect, ddrect, static_cast<Surface const &>(source), scliprect, ssrect,
+			blitter, zdepth, zgrad, alpha, warp, zshape, zpoint, tint);
+	}
+
+	Rect drect = ddrect;
+	Rect srect = ssrect;
+	if (!Blit_Clip(drect, dcliprect, srect, scliprect)) {
+		return false;
+	}
+	auto * out = static_cast<unsigned char *>(dest.Lock(dcliprect.Top_Left() + drect.Top_Left()));
+	if (out == nullptr) {
+		return false;
+	}
+	auto const * row = static_cast<unsigned char const *>(source.Lock());
+	if (row == nullptr) {
+		dest.Unlock();
+		return false;
+	}
+	auto row_size = [](unsigned char const * data) {
+		unsigned short size;
+		std::memcpy(&size, data, sizeof(size));
+		return size;
+	};
+	for (int skip = srect.Y - scliprect.Y; skip > 0; --skip) {
+		row += row_size(row);
+	}
+	int const lead = srect.X - scliprect.X;
+	int const stride = dest.Stride();
+	int const height = std::min(srect.Height, drect.Height);
+	for (int y = 0; y < height; ++y) {
+		if (tint != 0) {
+			blitter.Blit_Copy_Tinted(out, row + sizeof(unsigned short), srect.Width, lead,
+				0, nullptr, nullptr, alpha, 0, nullptr, tint);
+		} else {
+			blitter.Blit(out, row + sizeof(unsigned short), srect.Width, lead);
+		}
+		row += row_size(row);
+		out += stride;
+	}
+	dest.Unlock();
+	source.Unlock();
+	return true;
 }
 
 void MTRenderQueue::Set_Band_Height_For_Test(int band_height)
@@ -2011,10 +2064,7 @@ bool MTRenderQueue::Try_Enqueue_Iso_Tile(
 				clip_top = ISO_H - 1;
 			}
 
-			RenderCommand cmd;
-			cmd.Kind = RenderCmdKind::IsoDiamond;
-			cmd.Y0 = lock_y;
-			cmd.Y1 = lock_y + span_h;
+			RenderCommand & cmd = st.Record_Command(RenderCmdKind::IsoDiamond, lock_y, lock_y + span_h);
 			cmd.IsoDiamond.ImageBase = reinterpret_cast<unsigned char const *>(record + 1);
 			cmd.IsoDiamond.DepthBase = diamond_use_z
 				? (reinterpret_cast<unsigned char const *>(record) + record->ZDataOffset)
@@ -2037,11 +2087,11 @@ bool MTRenderQueue::Try_Enqueue_Iso_Tile(
 			cmd.IsoDiamond.DepthOnly = depth_only;
 			cmd.IsoDiamond.Fog = fog;
 			cmd.IsoDiamond.BlendedFog = (Rule != nullptr) ? Rule->IsBlendedFog : false;
-			st.Push_Command(cmd);
 		}
 	}
 
-	if (!skip_extra && record->IsHasExtraData && !fill && !depth_only && !fog) {
+	if (!skip_extra && record->IsHasExtraData && record->ExtraWidth > 0 && record->ExtraHeight > 0
+		&& !fill && !depth_only && !fog) {
 		int ex_x = record->ExtraX - record->X + x;
 		int ex_y = record->ExtraY - record->Y + y;
 		int ex_w = record->ExtraWidth;
@@ -2081,10 +2131,7 @@ bool MTRenderQueue::Try_Enqueue_Iso_Tile(
 
 		if (extra_ok && ex_x >= 0 && ex_y >= 0) {
 			bool const extra_use_z = clipped_out ? use_z : diamond_use_z;
-			RenderCommand cmd;
-			cmd.Kind = RenderCmdKind::IsoExtra;
-			cmd.Y0 = ex_y;
-			cmd.Y1 = ex_y + ex_h;
+			RenderCommand & cmd = st.Record_Command(RenderCmdKind::IsoExtra, ex_y, ex_y + ex_h);
 			cmd.IsoExtra.SrcPixel0 = reinterpret_cast<unsigned char const *>(record)
 				+ record->ExtraOffset + ex_clip_left + ex_clip_top * record->ExtraWidth;
 			cmd.IsoExtra.SrcDepth0 = extra_use_z
@@ -2099,7 +2146,6 @@ bool MTRenderQueue::Try_Enqueue_Iso_Tile(
 			cmd.IsoExtra.ExtraWidth = record->ExtraWidth;
 			cmd.IsoExtra.BaseDepth = base_depth;
 			cmd.IsoExtra.UseZ = extra_use_z;
-			st.Push_Command(cmd);
 		}
 	}
 
@@ -2212,13 +2258,11 @@ bool MTRenderQueue::Try_Enqueue_Shape(
 			--topmargin;
 		}
 
-		RenderCommand cmd;
-		cmd.Kind = RenderCmdKind::RleSprite;
-		cmd.Y0 = abs_y;
-		cmd.Y1 = abs_y + height;
+		int const remap_offset = st.Intern_Remap(remap);
+		RenderCommand & cmd = st.Record_Command(RenderCmdKind::RleSprite, abs_y, abs_y + height, cross_band);
 		cmd.RleSprite.BlitterPtr = blitter;
 		cmd.RleSprite.Row0Src = sbuffer;
-		cmd.RleSprite.RemapOffset = st.Intern_Remap(remap);
+		cmd.RleSprite.RemapOffset = remap_offset;
 		cmd.RleSprite.ZShapeRow0 = zshape_row0;
 		cmd.RleSprite.AbsX = abs_x;
 		cmd.RleSprite.AbsY = abs_y;
@@ -2235,11 +2279,6 @@ bool MTRenderQueue::Try_Enqueue_Shape(
 		cmd.RleSprite.Alpha = intensity;
 		cmd.RleSprite.Tint = tint_color;
 		cmd.RleSprite.HasZShape = (z_pixels != nullptr);
-		if (cross_band) {
-			st.Push_Cross_Band_Command(cmd);
-		} else {
-			st.Push_Command(cmd);
-		}
 		return true;
 	}
 
@@ -2274,14 +2313,12 @@ bool MTRenderQueue::Try_Enqueue_Shape(
 
 	unsigned char const * sbuffer = static_cast<unsigned char const *>(pixels) + srect.Y * src_stride + srect.X;
 
-	RenderCommand cmd;
-	cmd.Kind = RenderCmdKind::BitSprite;
-	cmd.Y0 = abs_y;
-	cmd.Y1 = abs_y + height;
+	int const remap_offset = st.Intern_Remap(remap);
+	RenderCommand & cmd = st.Record_Command(RenderCmdKind::BitSprite, abs_y, abs_y + height, cross_band);
 	cmd.BitSprite.BlitterPtr = blitter;
 	cmd.BitSprite.SrcRow0 = sbuffer;
 	cmd.BitSprite.ArenaOffset = -1;
-	cmd.BitSprite.RemapOffset = st.Intern_Remap(remap);
+	cmd.BitSprite.RemapOffset = remap_offset;
 	cmd.BitSprite.AbsX = abs_x;
 	cmd.BitSprite.AbsY = abs_y;
 	cmd.BitSprite.Width = width;
@@ -2295,11 +2332,6 @@ bool MTRenderQueue::Try_Enqueue_Shape(
 	cmd.BitSprite.Row0Warp = warp;
 	cmd.BitSprite.Alpha = intensity;
 	cmd.BitSprite.Tint = tint_color;
-	if (cross_band) {
-		st.Push_Cross_Band_Command(cmd);
-	} else {
-		st.Push_Command(cmd);
-	}
 	return true;
 }
 
@@ -2413,11 +2445,15 @@ bool MTRenderQueue::Try_Enqueue_Bit_Blit(
 		if (!st.Commands.empty() && st.Overlaps_Pass_Storage(s_lo, s_hi)) {
 			aliased_pass_storage = true;
 		} else {
-			arena_offset = static_cast<int>(st.ScratchArena.size());
-			st.ScratchArena.resize(st.ScratchArena.size() + static_cast<std::size_t>(copy_row_bytes * height));
+			std::size_t const bytes = static_cast<std::size_t>(copy_row_bytes) * height;
+			arena_offset = static_cast<int>(st.Allocate_Scratch(bytes));
 			std::uint8_t * dst_copy = st.ScratchArena.data() + static_cast<std::size_t>(arena_offset);
-			for (int r = 0; r < height; ++r) {
-				std::memcpy(dst_copy + r * copy_row_bytes, src_row + r * src_stride, static_cast<std::size_t>(copy_row_bytes));
+			if (src_stride == copy_row_bytes) {
+				std::memcpy(dst_copy, src_row, bytes);
+			} else {
+				for (int r = 0; r < height; ++r) {
+					std::memcpy(dst_copy + r * copy_row_bytes, src_row + r * src_stride, static_cast<std::size_t>(copy_row_bytes));
+				}
 			}
 		}
 		source.Unlock();
@@ -2454,14 +2490,13 @@ bool MTRenderQueue::Try_Enqueue_Bit_Blit(
 		}
 	}
 
-	RenderCommand cmd;
-	cmd.Kind = RenderCmdKind::BitSprite;
-	cmd.Y0 = abs_y;
-	cmd.Y1 = abs_y + height;
+	bool const cross_band = is_predator && !Predator_Row_Safe(st.View, abs_x, width);
+	int const remap_offset = st.Intern_Remap(remap);
+	RenderCommand & cmd = st.Record_Command(RenderCmdKind::BitSprite, abs_y, abs_y + height, cross_band);
 	cmd.BitSprite.BlitterPtr = &blitter;
 	cmd.BitSprite.SrcRow0 = nullptr;
 	cmd.BitSprite.ArenaOffset = arena_offset;
-	cmd.BitSprite.RemapOffset = st.Intern_Remap(remap);
+	cmd.BitSprite.RemapOffset = remap_offset;
 	cmd.BitSprite.AbsX = abs_x;
 	cmd.BitSprite.AbsY = abs_y;
 	cmd.BitSprite.Width = width;
@@ -2475,13 +2510,6 @@ bool MTRenderQueue::Try_Enqueue_Bit_Blit(
 	cmd.BitSprite.Row0Warp = warp;
 	cmd.BitSprite.Alpha = alpha;
 	cmd.BitSprite.Tint = tint;
-
-	bool const cross_band = is_predator && !Predator_Row_Safe(st.View, abs_x, width);
-	if (cross_band) {
-		st.Push_Cross_Band_Command(cmd);
-	} else {
-		st.Push_Command(cmd);
-	}
 	return true;
 }
 
@@ -2571,10 +2599,8 @@ bool MTRenderQueue::Try_Enqueue_Rle_Blit(
 		st.HasVoxelCacheRefs = true;
 	}
 
-	RenderCommand cmd;
-	cmd.Kind = RenderCmdKind::RleSprite;
-	cmd.Y0 = abs_y;
-	cmd.Y1 = abs_y + height;
+	bool const cross_band = is_predator && !Predator_Row_Safe(st.View, abs_x, width);
+	RenderCommand & cmd = st.Record_Command(RenderCmdKind::RleSprite, abs_y, abs_y + height, cross_band);
 	cmd.RleSprite.BlitterPtr = &blitter;
 	cmd.RleSprite.Row0Src = sbuffer;
 	cmd.RleSprite.RemapOffset = -1;
@@ -2594,13 +2620,6 @@ bool MTRenderQueue::Try_Enqueue_Rle_Blit(
 	cmd.RleSprite.Alpha = alpha;
 	cmd.RleSprite.Tint = tint;
 	cmd.RleSprite.HasZShape = false;
-
-	bool const cross_band = is_predator && !Predator_Row_Safe(st.View, abs_x, width);
-	if (cross_band) {
-		st.Push_Cross_Band_Command(cmd);
-	} else {
-		st.Push_Command(cmd);
-	}
 	return true;
 }
 
@@ -2637,17 +2656,13 @@ bool MTRenderQueue::Try_Enqueue_Depth_Alpha_Pixel(
 		return false;
 	}
 
-	RenderCommand cmd;
-	cmd.Kind = RenderCmdKind::DepthAlphaPixel;
-	cmd.Y0 = pixel.Y;
-	cmd.Y1 = pixel.Y + 1;
+	RenderCommand & cmd = st.Record_Command(RenderCmdKind::DepthAlphaPixel, pixel.Y, pixel.Y + 1);
 	cmd.DepthAlphaPixel.X = pixel.X;
 	cmd.DepthAlphaPixel.Y = pixel.Y;
 	cmd.DepthAlphaPixel.ZDepth = zdepth;
 	cmd.DepthAlphaPixel.Red = red;
 	cmd.DepthAlphaPixel.Green = green;
 	cmd.DepthAlphaPixel.Blue = blue;
-	st.Push_Command(cmd);
 	return true;
 }
 
@@ -2726,10 +2741,7 @@ bool MTRenderQueue::Try_Enqueue_Depth_Shaded_Line(
 		return false;
 	}
 
-	RenderCommand cmd;
-	cmd.Kind = RenderCmdKind::DepthShadedLine;
-	cmd.Y0 = min_y;
-	cmd.Y1 = max_y + 1;
+	RenderCommand & cmd = st.Record_Command(RenderCmdKind::DepthShadedLine, min_y, max_y + 1);
 	cmd.DepthShadedLine.StartX = start.X;
 	cmd.DepthShadedLine.StartY = start.Y;
 	cmd.DepthShadedLine.EndX = end.X;
@@ -2740,7 +2752,6 @@ bool MTRenderQueue::Try_Enqueue_Depth_Shaded_Line(
 		zstart + static_cast<short>(DepthBuffer->Get_Scroll_Delta(start.Y + clipped_rect.Y - DepthBuffer->Get_Bounds().Y)));
 	cmd.DepthShadedLine.Color = static_cast<unsigned short>(color);
 	cmd.DepthShadedLine.WriteDepth = write_depth;
-	st.Push_Command(cmd);
 	return true;
 }
 
@@ -2762,10 +2773,7 @@ bool MTRenderQueue::Try_Enqueue_Depth_Antialiased_Line(
 		return false;
 	}
 	MTRenderState & st = State();
-	RenderCommand cmd;
-	cmd.Kind = RenderCmdKind::DepthAntialiasedLine;
-	cmd.Y0 = st.Viewport.Y;
-	cmd.Y1 = st.Viewport.Y + st.Viewport.Height;
+	RenderCommand & cmd = st.Record_Command(RenderCmdKind::DepthAntialiasedLine, st.Viewport.Y, st.Viewport.Y + st.Viewport.Height, true);
 	cmd.DepthAntialiasedLine.ClipX = cliprect.X;
 	cmd.DepthAntialiasedLine.ClipY = cliprect.Y;
 	cmd.DepthAntialiasedLine.ClipW = cliprect.Width;
@@ -2784,7 +2792,6 @@ bool MTRenderQueue::Try_Enqueue_Depth_Antialiased_Line(
 	cmd.DepthAntialiasedLine.BlendRed = blend_red;
 	cmd.DepthAntialiasedLine.BlendGreen = blend_green;
 	cmd.DepthAntialiasedLine.BlendBlue = blend_blue;
-	st.Push_Cross_Band_Command(cmd);
 	return true;
 }
 
@@ -2807,16 +2814,12 @@ bool MTRenderQueue::Try_Enqueue_Fill_Rect(
 		return false;
 	}
 
-	RenderCommand cmd;
-	cmd.Kind = RenderCmdKind::FillRect;
-	cmd.Y0 = clipped.Y;
-	cmd.Y1 = clipped.Y + clipped.Height;
+	RenderCommand & cmd = st.Record_Command(RenderCmdKind::FillRect, clipped.Y, clipped.Y + clipped.Height);
 	cmd.FillRect.X = clipped.X;
 	cmd.FillRect.Y = clipped.Y;
 	cmd.FillRect.Width = clipped.Width;
 	cmd.FillRect.Height = clipped.Height;
 	cmd.FillRect.Color = color;
-	st.Push_Command(cmd);
 	return true;
 }
 
@@ -2862,10 +2865,7 @@ bool MTRenderQueue::Try_Enqueue_Dashed_Line(
 		}
 	}
 
-	RenderCommand cmd;
-	cmd.Kind = RenderCmdKind::DashedLine;
-	cmd.Y0 = min_y;
-	cmd.Y1 = max_y + 1;
+	RenderCommand & cmd = st.Record_Command(RenderCmdKind::DashedLine, min_y, max_y + 1);
 	cmd.DashedLine.StartX = start.X;
 	cmd.DashedLine.StartY = start.Y;
 	cmd.DashedLine.EndX = end.X;
@@ -2874,7 +2874,6 @@ bool MTRenderQueue::Try_Enqueue_Dashed_Line(
 	cmd.DashedLine.InitialOffset = initial_offset;
 	cmd.DashedLine.Color = color;
 	cmd.DashedLine.PatternMask = mask;
-	st.Push_Command(cmd);
 	return true;
 }
 
@@ -2901,10 +2900,7 @@ bool MTRenderQueue::Try_Enqueue_Ellipse(
 		return true;
 	}
 
-	RenderCommand cmd;
-	cmd.Kind = RenderCmdKind::Ellipse;
-	cmd.Y0 = y0;
-	cmd.Y1 = y1;
+	RenderCommand & cmd = st.Record_Command(RenderCmdKind::Ellipse, y0, y1);
 	cmd.Ellipse.CenterX = point.X;
 	cmd.Ellipse.CenterY = point.Y;
 	cmd.Ellipse.RadX = radx;
@@ -2914,7 +2910,6 @@ bool MTRenderQueue::Try_Enqueue_Ellipse(
 	cmd.Ellipse.ClipW = cliprect.Width;
 	cmd.Ellipse.ClipH = cliprect.Height;
 	cmd.Ellipse.Color = color;
-	st.Push_Command(cmd);
 	return true;
 }
 
@@ -2981,15 +2976,11 @@ bool MTRenderQueue::Try_Enqueue_Wave_Laser(
 		return true;
 	}
 
-	int const arena_offset = static_cast<int>(st.ScratchArena.size());
 	std::size_t const span_bytes = static_cast<std::size_t>(span_count) * sizeof(Point2D);
-	st.ScratchArena.resize(st.ScratchArena.size() + span_bytes);
+	int const arena_offset = static_cast<int>(st.Allocate_Scratch(span_bytes));
 	std::memcpy(st.ScratchArena.data() + static_cast<std::size_t>(arena_offset), spans, span_bytes);
 
-	RenderCommand cmd;
-	cmd.Kind = RenderCmdKind::WaveLaser;
-	cmd.Y0 = active_y0;
-	cmd.Y1 = active_y1;
+	RenderCommand & cmd = st.Record_Command(RenderCmdKind::WaveLaser, active_y0, active_y1);
 	cmd.WaveLaser.ArenaOffset = arena_offset;
 	cmd.WaveLaser.SpanCount = span_count;
 	cmd.WaveLaser.StartY = start_y;
@@ -3004,7 +2995,6 @@ bool MTRenderQueue::Try_Enqueue_Wave_Laser(
 	cmd.WaveLaser.Row0Depth = static_cast<unsigned short>(
 		static_cast<unsigned short>(DepthBuffer->Get_Scroll_Delta(start_y)) - static_cast<unsigned short>(zpix) - 2);
 	cmd.WaveLaser.ZUnwrapped = z_unwrapped;
-	st.Push_Command(cmd);
 	return true;
 }
 
@@ -3092,9 +3082,8 @@ bool MTRenderQueue::Try_Enqueue_Wave_Distort(
 		&& (active_min_x + min_off) >= 0
 		&& (active_max_x + max_off + 1) * st.View.TargetBpp <= st.View.TargetPitch;
 
-	int const arena_offset = static_cast<int>(st.ScratchArena.size());
 	std::size_t const span_bytes = static_cast<std::size_t>(span_count) * sizeof(Point2D);
-	st.ScratchArena.resize(st.ScratchArena.size() + span_bytes);
+	int const arena_offset = static_cast<int>(st.Allocate_Scratch(span_bytes));
 	std::memcpy(st.ScratchArena.data() + static_cast<std::size_t>(arena_offset), spans, span_bytes);
 
 	bool const top_down = (direction > FACING_NE && direction < FACING_W);
@@ -3102,10 +3091,7 @@ bool MTRenderQueue::Try_Enqueue_Wave_Distort(
 		? static_cast<unsigned short>(static_cast<unsigned short>(DepthBuffer->Get_Scroll_Delta(zpix)) - static_cast<unsigned short>(start_y) - 2)
 		: static_cast<unsigned short>(static_cast<unsigned short>(DepthBuffer->Get_Scroll_Delta(end_y)) - static_cast<unsigned short>(zpix) - 2);
 
-	RenderCommand cmd;
-	cmd.Kind = RenderCmdKind::WaveDistort;
-	cmd.Y0 = active_y0;
-	cmd.Y1 = active_y1;
+	RenderCommand & cmd = st.Record_Command(RenderCmdKind::WaveDistort, active_y0, active_y1, !row_local);
 	cmd.WaveDistort.ArenaOffset = arena_offset;
 	cmd.WaveDistort.SpanCount = span_count;
 	cmd.WaveDistort.StartY = start_y;
@@ -3125,12 +3111,6 @@ bool MTRenderQueue::Try_Enqueue_Wave_Distort(
 	std::memcpy(cmd.WaveDistort.IntensityOffsets, intensity_offsets, sizeof(cmd.WaveDistort.IntensityOffsets));
 	cmd.WaveDistort.ZUnwrapped = z_unwrapped;
 	cmd.WaveDistort.IsMagnetic = is_magnetic;
-
-	if (row_local) {
-		st.Push_Command(cmd);
-	} else {
-		st.Push_Cross_Band_Command(cmd);
-	}
 	return true;
 }
 
@@ -3286,7 +3266,9 @@ bool MTRenderQueue::Try_Parallel_Blit_Plain(
 
 std::uint64_t MTRenderQueue::Stat_Enqueued_Commands(void)
 {
-	return State().StatEnqueued.load(std::memory_order_relaxed);
+	MTRenderState & st = State();
+	std::uint64_t const baseline = st.EnqueuedAtReset.load(std::memory_order_acquire);
+	return st.StatEnqueued.load(std::memory_order_relaxed) - baseline;
 }
 
 std::uint64_t MTRenderQueue::Stat_Flush_Count(void)
@@ -3312,7 +3294,7 @@ std::uint64_t MTRenderQueue::Stat_Cross_Band_Commands(void)
 void MTRenderQueue::Reset_Stats(void)
 {
 	MTRenderState & st = State();
-	st.StatEnqueued.store(0, std::memory_order_relaxed);
+	st.EnqueuedAtReset.store(st.StatEnqueued.load(std::memory_order_relaxed), std::memory_order_release);
 	st.StatFlushes.store(0, std::memory_order_relaxed);
 	st.StatMidPassFlushes.store(0, std::memory_order_relaxed);
 	st.StatVoxelCacheResetFlushes.store(0, std::memory_order_relaxed);

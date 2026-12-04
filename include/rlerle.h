@@ -8,6 +8,8 @@
 #include "blitter.h"
 #ifdef RA2_MODERN_BUILD
 #include "mt_render.h"
+// These blitters consume only source and destination colors, including tinted copies.
+class ColorOnlyRLEBlitter : public RLEBlitter {};
 #define RA2_RLE_RESOLVE_REMAP(slot) MT_Resolve_Blit_Remap(slot)
 #else
 #define RA2_RLE_RESOLVE_REMAP(slot) *slot
@@ -30,7 +32,11 @@ inline int Skip_Leading_Pixels(unsigned char const * & sptr, int skipper)
 }
 
 template<class T>
+#ifdef RA2_MODERN_BUILD
+class RLEBlitTransXlat : public ColorOnlyRLEBlitter {
+#else
 class RLEBlitTransXlat : public RLEBlitter {
+#endif
 	public:
 		RLEBlitTransXlat(T const * translator) : TranslateTable(translator) {assert(TranslateTable != NULL);}
 
@@ -339,7 +345,11 @@ class RLEBlitTransXlatZReadWrite : public RLEBlitter
 };
 
 template<class T>
+#ifdef RA2_MODERN_BUILD
+class RLEBlitTransRemapXlat : public ColorOnlyRLEBlitter {
+#else
 class RLEBlitTransRemapXlat : public RLEBlitter {
+#endif
 	public:
 		RLEBlitTransRemapXlat(unsigned char const * remapper, T const * translator) : RemapTable(remapper), TranslateTable(translator) {assert(TranslateTable != NULL);assert(RemapTable != NULL);}
 
@@ -478,7 +488,11 @@ class RLEBlitTransRemapXlatZReadWrite : public RLEBlitter
 };
 
 template<class T>
+#ifdef RA2_MODERN_BUILD
+class RLEBlitTransZRemapXlat : public ColorOnlyRLEBlitter {
+#else
 class RLEBlitTransZRemapXlat : public RLEBlitter {
+#endif
 	public:
 		RLEBlitTransZRemapXlat(unsigned char const * const * remapper, T const * translator) : RemapTable(remapper), TranslateTable(translator) {assert(TranslateTable != NULL);assert(RemapTable != NULL);}
 
@@ -798,7 +812,11 @@ class RLEBlitTransZRemapXlatZReadWrite : public RLEBlitter
 };
 
 template<class T>
+#ifdef RA2_MODERN_BUILD
+class RLEBlitTransRemapDest : public ColorOnlyRLEBlitter {
+#else
 class RLEBlitTransRemapDest : public RLEBlitter {
+#endif
 	public:
 		RLEBlitTransRemapDest(T const * remap) : RemapTable(remap) {}
 
@@ -938,7 +956,11 @@ class RLEBlitTransRemapDestZReadWrite : public RLEBlitter
 };
 
 template<class T>
+#ifdef RA2_MODERN_BUILD
+class RLEBlitTransDarken : public ColorOnlyRLEBlitter {
+#else
 class RLEBlitTransDarken : public RLEBlitter {
+#endif
 	public:
 		RLEBlitTransDarken(T mask) : Mask(mask) {}
 
@@ -1076,7 +1098,11 @@ class RLEBlitTransDarkenZReadWrite : public RLEBlitter
 };
 
 template<class T>
+#ifdef RA2_MODERN_BUILD
+class RLEBlitTransLucent50 : public ColorOnlyRLEBlitter {
+#else
 class RLEBlitTransLucent50 : public RLEBlitter {
+#endif
 	public:
 		RLEBlitTransLucent50(T const * translator, T mask) : TranslateTable(translator), Mask(mask) {}
 
@@ -1503,7 +1529,11 @@ class RLEBlitTransLucent50ZReadWrite : public RLEBlitter
 };
 
 template<class T>
+#ifdef RA2_MODERN_BUILD
+class RLEBlitTransLucent25 : public ColorOnlyRLEBlitter {
+#else
 class RLEBlitTransLucent25 : public RLEBlitter {
+#endif
 	public:
 		RLEBlitTransLucent25(T const * translator, T mask) : TranslateTable(translator), Mask(mask) {}
 
@@ -1936,7 +1966,11 @@ class RLEBlitTransLucent25ZReadWrite : public RLEBlitter
 };
 
 template<class T>
+#ifdef RA2_MODERN_BUILD
+class RLEBlitTransLucent75 : public ColorOnlyRLEBlitter {
+#else
 class RLEBlitTransLucent75 : public RLEBlitter {
+#endif
 	public:
 		RLEBlitTransLucent75(T const * translator, T mask) : TranslateTable(translator), Mask(mask) {}
 

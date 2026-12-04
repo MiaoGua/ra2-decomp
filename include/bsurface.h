@@ -26,7 +26,7 @@ class BSurface : public XSurface
 		virtual void * Lock(Point2D point = Point2D(0, 0)) const override
 		{
 #ifdef RA2_MODERN_BUILD
-			if (MTRenderQueue::Should_Auto_Flush(this)) {
+			if (MTRenderQueue::Should_Auto_Flush(this, Buff.Get_Buffer(), Buff.Get_Size())) {
 				MTRenderQueue::Flush();
 			}
 #endif
@@ -43,3 +43,16 @@ class BSurface : public XSurface
 
 		Buffer Buff;
 };
+
+#ifdef RA2_MODERN_BUILD
+bool RLE_Blit(Surface & dest, Rect const & dcliprect, Rect const & ddrect,
+	BSurface const & source, Rect const & scliprect, Rect const & ssrect, RLEBlitter const & blitter,
+	int zdepth = 0, ZGradientType zgrad = ZGRAD_135DEG, int alpha = 1000, int warp = 0,
+	Surface * zshape = nullptr, Point2D zpoint = Point2D(0, 0), unsigned short tint = 0);
+
+inline bool RLE_Blit(Surface & dest, Rect const & ddrect, BSurface const & source, Rect const & ssrect,
+	RLEBlitter const & blitter, int zdepth = 0, ZGradientType zgrad = ZGRAD_135DEG, int alpha = 1000, int warp = 0)
+{
+	return RLE_Blit(dest, dest.Get_Rect(), ddrect, source, source.Get_Rect(), ssrect, blitter, zdepth, zgrad, alpha, warp);
+}
+#endif

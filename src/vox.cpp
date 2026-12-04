@@ -261,10 +261,11 @@ void VoxClass::PlayIndex(int index, int a, int b)
 // FUNCTION: GAMEMD 0x00752590
 void __fastcall Speech_Enqueue(VoxClass * vox, int type, int priority)
 {
-	VoxNode * node = (VoxNode *)operator new(0x20);
 #ifdef RA2_MODERN_BUILD
+	VoxNode * node = new VoxNode;
 	ListNodeInit(node);
 #else
+	VoxNode * node = (VoxNode *)operator new(0x20);
 	node->ListNodeInit();
 #endif
 	node->Vox = vox;

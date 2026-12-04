@@ -5,19 +5,25 @@
 #ifdef RA2_MODERN_BUILD
 
 #include "present_dxgi.h"
+#include "mt_runtime.h"
+#include "wwmous.h"
 #include <d3d11.h>
 #include <dxgi1_4.h>
 #include <emmintrin.h>
 #include <wrl/client.h>
+#include <algorithm>
 #include <climits>
 #include <cstring>
 #include <memory>
+
+extern WWMouseClass * _Mouse;
 
 namespace ModernPresenter {
 namespace {
 
 using Microsoft::WRL::ComPtr;
 constexpr wchar_t SurfaceDialogProperty[] = L"RA2.SurfaceDialog";
+DisplayCounts Counts{};
 
 LRESULT CALLBACK Canvas_Procedure(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
@@ -180,7 +186,9 @@ struct DxgiOutput {
 	bool Display(HWND after, RECT const & client, uint32_t const * pixels, int pitch)
 	{
 		if (!Target.Position(after, client)) return false;
+		++Counts.TextureUploads;
 		Context->UpdateSubresource(Buffer.Get(), 0, nullptr, pixels, pitch, 0);
+		++Counts.SwapChainPresents;
 		return SUCCEEDED(Chain->Present(0, 0));
 	}
 
@@ -208,19 +216,63 @@ Canvas GdiCanvas;
 HWND Window;
 Backend Active;
 int Width, Height;
-std::unique_ptr<uint32_t[]> Scene, Composited;
-uint32_t const * LastFrame;
+std::unique_ptr<uint32_t[]> Scene;
+bool FrameReady, RepaintPending;
+unsigned BatchDepth;
 CursorHook Cursor;
 bool Busy, ShutdownPending;
+
+struct CursorPatch {
+	RECT Area{};
+	std::unique_ptr<uint32_t[]> Background;
+	size_t Capacity = 0;
+
+	bool Save()
+	{
+		if (!_Mouse || !_Mouse->Is_Captured() || _Mouse->Is_Hidden()) return true;
+		RECT frame{0, 0, Width, Height};
+		Rect bounds = _Mouse->Matching_Rect();
+		RECT cursor{bounds.X, bounds.Y, bounds.X + bounds.Width, bounds.Y + bounds.Height};
+		if (!IntersectRect(&Area, &frame, &cursor)) return true;
+		int width = Area.right - Area.left;
+		size_t count = size_t(width) * (Area.bottom - Area.top);
+		if (count > Capacity) {
+			std::unique_ptr<uint32_t[]> pixels(new (std::nothrow) uint32_t[count]);
+			if (!pixels) {
+				Area = {};
+				return false;
+			}
+			Background = std::move(pixels);
+			Capacity = count;
+		}
+		for (int y = Area.top; y < Area.bottom; ++y) {
+			std::copy_n(Scene.get() + ptrdiff_t(y) * Width + Area.left, width,
+				Background.get() + size_t(y - Area.top) * width);
+		}
+		Counts.CursorPixelsSaved += count;
+		return true;
+	}
+
+	// Keep the displayed cursor available for readback until the next repaint or scene update.
+	void Restore()
+	{
+		int width = Area.right - Area.left;
+		for (int y = Area.top; y < Area.bottom; ++y) {
+			std::copy_n(Background.get() + size_t(y - Area.top) * width, width,
+				Scene.get() + ptrdiff_t(y) * Width + Area.left);
+		}
+		Area = {};
+	}
+} Patch;
 
 void Release_Presenter()
 {
 	Active = Backend::None;
-	LastFrame = nullptr;
+	FrameReady = RepaintPending = false;
 	Output.Close();
 	GdiCanvas.Close();
 	Scene.reset();
-	Composited.reset();
+	Patch = {};
 	Width = Height = 0;
 	Window = nullptr;
 }
@@ -243,15 +295,14 @@ bool Resize_Frame(int width, int height)
 	if (width == Width && height == Height) return true;
 	size_t count = size_t(width) * height;
 	std::unique_ptr<uint32_t[]> scene(new (std::nothrow) uint32_t[count]);
-	std::unique_ptr<uint32_t[]> composed(new (std::nothrow) uint32_t[count]);
-	if (!scene || !composed) return false;
+	if (!scene) return false;
 	if (Active == Backend::DXGI && !Output.Resize(width, height)) {
 		Active = Backend::GDI;
 		Output.Close();
 	}
 	Scene = std::move(scene);
-	Composited = std::move(composed);
-	LastFrame = nullptr;
+	Patch = {};
+	FrameReady = RepaintPending = false;
 	Width = width;
 	Height = height;
 	return !ShutdownPending;
@@ -274,6 +325,7 @@ void Clear_Menu_Margins(RECT const & draw, RECT const & client)
 
 bool Display_Frame(uint32_t const * frame)
 {
+	++Counts.Frames;
 	if (!Window) return true;
 	RECT client;
 	if (!GetClientRect(Window, &client)) return false;
@@ -314,21 +366,17 @@ bool Display_Frame(uint32_t const * frame)
 	return rows != GDI_ERROR && rows != 0;
 }
 
-}
-
-void Convert_RGB565(void const * src, int src_pitch, void * dst, int dst_pitch, int width, int height, RECT const * dirty)
+void Convert_Rows(void const * src, int src_pitch, void * dst, int dst_pitch,
+	int left, int right, int top, int bottom)
 {
-	if (!src || !dst || !Fits_Surface(width, height, src_pitch, 2) || !Fits_Surface(width, height, dst_pitch, 4)) return;
-	RECT clip = {0, 0, width, height};
-	if (dirty && !IntersectRect(&clip, &clip, dirty)) return;
 	const __m128i mask5 = _mm_set1_epi16(31), mask6 = _mm_set1_epi16(63);
 	const __m128i scale5 = _mm_set1_epi16(527), scale6 = _mm_set1_epi16(259);
 	const __m128i round5 = _mm_set1_epi16(23), round6 = _mm_set1_epi16(33);
-	for (int y = clip.top; y < clip.bottom; ++y) {
+	for (int y = top; y < bottom; ++y) {
 		auto in = static_cast<uint8_t const *>(src) + ptrdiff_t(y) * src_pitch;
 		auto out = static_cast<uint8_t *>(dst) + ptrdiff_t(y) * dst_pitch;
-		int x = clip.left;
-		for (; x <= clip.right - 8; x += 8) {
+		int x = left;
+		for (; x <= right - 8; x += 8) {
 			__m128i p = _mm_loadu_si128(reinterpret_cast<__m128i const *>(in + x * 2));
 			__m128i r = _mm_srli_epi16(p, 11);
 			__m128i g = _mm_and_si128(_mm_srli_epi16(p, 5), mask6);
@@ -341,7 +389,7 @@ void Convert_RGB565(void const * src, int src_pitch, void * dst, int dst_pitch, 
 			_mm_storeu_si128(reinterpret_cast<__m128i *>(out + x * 4), _mm_unpacklo_epi16(bg, ra));
 			_mm_storeu_si128(reinterpret_cast<__m128i *>(out + x * 4 + 16), _mm_unpackhi_epi16(bg, ra));
 		}
-		for (; x < clip.right; ++x) {
+		for (; x < right; ++x) {
 			uint16_t pixel;
 			memcpy(&pixel, in + x * 2, sizeof(pixel));
 			uint32_t bgra = Expand_RGB565(pixel);
@@ -349,6 +397,43 @@ void Convert_RGB565(void const * src, int src_pitch, void * dst, int dst_pitch, 
 		}
 	}
 }
+
+}
+
+void Convert_RGB565(void const * src, int src_pitch, void * dst, int dst_pitch, int width, int height, RECT const * dirty)
+{
+	if (!src || !dst || !Fits_Surface(width, height, src_pitch, 2) || !Fits_Surface(width, height, dst_pitch, 4)) return;
+	RECT clip{0, 0, width, height};
+	if (dirty && !IntersectRect(&clip, &clip, dirty)) return;
+	int rows = clip.bottom - clip.top;
+	int columns = clip.right - clip.left;
+	if (int64_t(rows) * columns >= 131072 && MTRuntime::Is_Render_Active()) {
+		if (rows == 1) {
+			MTRuntime::Parallel_For(columns, 32768, [&](int begin, int end, int) {
+				Convert_Rows(src, src_pitch, dst, dst_pitch, clip.left + begin, clip.left + end, clip.top, clip.bottom);
+			});
+			return;
+		}
+		int grain = max(1, min(32, 32768 / columns));
+		MTRuntime::Parallel_For(rows, grain, [&](int begin, int end, int) {
+			Convert_Rows(src, src_pitch, dst, dst_pitch, clip.left, clip.right, clip.top + begin, clip.top + end);
+		});
+	} else {
+		Convert_Rows(src, src_pitch, dst, dst_pitch, clip.left, clip.right, clip.top, clip.bottom);
+	}
+}
+
+FrameBatch::FrameBatch() { ++BatchDepth; }
+
+FrameBatch::~FrameBatch()
+{
+	if (--BatchDepth == 0 && RepaintPending) {
+		RepaintPending = false;
+		Repaint();
+	}
+}
+
+DisplayCounts Display_Counts() { return Counts; }
 
 bool Initialize(HWND window, int width, int height, bool force_gdi)
 {
@@ -393,22 +478,28 @@ void Shutdown()
 bool Present(void const * rgb565, int pitch, RECT const * dirty)
 {
 	if (!Scene || !rgb565 || Busy || !Fits_Surface(Width, Height, pitch, 2)) return false;
-	Convert_RGB565(rgb565, pitch, Scene.get(), Width * 4, Width, Height, LastFrame ? dirty : nullptr);
-	LastFrame = Scene.get();
+	Patch.Restore();
+	Convert_RGB565(rgb565, pitch, Scene.get(), Width * 4, Width, Height, FrameReady ? dirty : nullptr);
+	FrameReady = true;
 	return Repaint();
 }
 
 bool Repaint()
 {
-	if (!LastFrame || Busy) return false;
-	PresenterOperation operation;
-	LastFrame = Scene.get();
-	if (Cursor) {
-		memcpy(Composited.get(), Scene.get(), size_t(Width) * Height * 4);
-		Cursor(Composited.get(), Width, Height);
-		LastFrame = Composited.get();
+	if (!FrameReady || Busy) return false;
+	if (BatchDepth) {
+		RepaintPending = true;
+		return true;
 	}
-	return !ShutdownPending && Display_Frame(LastFrame) && !ShutdownPending;
+	PresenterOperation operation;
+	Patch.Restore();
+	if (Cursor) {
+		if (!Patch.Save()) return false;
+		if (!IsRectEmpty(&Patch.Area)) {
+			Cursor(Scene.get(), Width, Height);
+		}
+	}
+	return !ShutdownPending && Display_Frame(Scene.get()) && !ShutdownPending;
 }
 
 void Set_Cursor_Hook(CursorHook hook) { Cursor = hook; }
@@ -439,7 +530,10 @@ SIZE Surface_Dialog_Size(HWND parent)
 }
 Backend Active_Backend() { return Active; }
 SwapEffect Active_Swap_Effect() { return Output.Effect; }
-uint32_t const * Pixels() { return LastFrame; }
+uint32_t const * Pixels()
+{
+	return FrameReady ? Scene.get() : nullptr;
+}
 
 uint64_t Video_Memory()
 {

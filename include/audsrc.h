@@ -59,3 +59,6 @@ void __fastcall AudioFormatUpdate(AudioFormat * format);
 void __fastcall AudioFrameInit(AudioFrame * frame, void * data, int bytes);
 void __fastcall AudioFrameDeinit(AudioFrame * frame);
 int __fastcall AudioFormatReadWaveFile(FileClass * file, AudioFormat * format, int * bytes);
+#ifdef RA2_MODERN_BUILD
+int AudioDecodeIMABlock(unsigned char const * input, int bytes, int channels, short * output, int capacity_samples);
+#endif

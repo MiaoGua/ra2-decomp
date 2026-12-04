@@ -10,7 +10,12 @@
 #include "wwmous.h"
 #ifdef RA2_MODERN_BUILD
 #include "_keyboar.h"
+#include "_map.h"
+#include "_rect.h"
+#include "globals.h"
+#include "goptions.h"
 #include "keyboard.h"
+#include "mt_runtime.h"
 #include "windlg.h"
 #include "winfix.h"
 #include "winstub.h"
@@ -34,6 +39,7 @@ extern int VideoModeWidth, VideoModeHeight;
 #ifdef RA2_MODERN_BUILD
 LRESULT CALLBACK Windows_Procedure(HWND, UINT, WPARAM, LPARAM);
 void __cdecl Start_Mouse_Thread(void);
+extern int Ion_ChronoEffectStage;
 #endif
 void __fastcall IME_Get_Candidate_Text(void *, unsigned, char *, int);
 void __fastcall Read_IME_Candidate_Text(void *, unsigned, char *, int,
@@ -93,6 +99,54 @@ void Test_Conversion()
 	std::puts("PASS RGB565 conversion (65536 colors, odd widths, signed pitches, clipped writes and guards)");
 }
 
+#ifdef RA2_MODERN_BUILD
+void Test_Parallel_Conversion()
+{
+	constexpr int width = 517, height = 269, stride = 525;
+	RECT dirty{3, 2, width - 1, height - 1};
+	std::vector<uint16_t> src(stride * height);
+	std::vector<uint32_t> expected(stride * height, 0xa5a5a5a5);
+	for (int y = 0; y < height; ++y) {
+		for (int x = 0; x < width; ++x) {
+			uint16_t value = static_cast<uint16_t>((y * width + x) * 1237);
+			src[(height - 1 - y) * stride + x] = value;
+			if (x >= dirty.left && x < dirty.right && y >= dirty.top && y < dirty.bottom) {
+				expected[y * stride + x] = Reference(value);
+			}
+		}
+	}
+	for (int workers : {1, 4, 8}) {
+		MTRuntime::Configure(workers, true, false);
+		std::vector<uint32_t> dst(stride * height, 0xa5a5a5a5);
+		Convert_RGB565(src.data() + (height - 1) * stride, -stride * 2, dst.data(), stride * 4, width, height, &dirty);
+		CHECK(dst == expected);
+	}
+	constexpr int wide = 131072;
+	std::vector<uint32_t> row(wide);
+	Convert_RGB565(src.data(), wide * 2, row.data(), wide * 4, wide, 1);
+	for (int x = 0; x < wide; ++x) CHECK(row[x] == Reference(src[x]));
+	MTRuntime::Configure(0, true, true);
+	std::puts("PASS parallel RGB565 conversion: 1/4/8 workers match scalar pixels, including a 131072-pixel row");
+}
+
+void Test_Cursor_Without_Mouse()
+{
+	constexpr int width = 3840, height = 2160;
+	std::vector<uint16_t> frame(size_t(width) * height, 0xf800);
+	CHECK(Initialize(nullptr, width, height));
+	Set_Cursor_Hook([](uint32_t *, int, int) { CHECK(false); });
+	auto before = Display_Counts();
+	CHECK(Present(frame.data(), width * 2));
+	auto pixels = Pixels();
+	CHECK(pixels && pixels[0] == Reference(0xf800));
+	CHECK(Repaint() && Pixels() == pixels && pixels[frame.size() - 1] == Reference(0xf800));
+	auto after = Display_Counts();
+	CHECK(after.CursorPixelsSaved == before.CursorPixelsSaved && after.Frames - before.Frames == 2);
+	Shutdown();
+	std::puts("PASS 3840x2160 present and repaint with no mouse: 0 cursor pixels saved");
+}
+#endif
+
 void Test_Offscreen()
 {
 	CHECK(Initialize(nullptr, 3, 2));
@@ -107,6 +161,19 @@ void Test_Offscreen()
 	CHECK(Present(frame, 6, &dirty));
 	CHECK(Pixels()[0] == Reference(0xf800) && Pixels()[1] == Reference(0xffff));
 	CHECK(!Resize(-1, 2) && Pixels()[1] == Reference(0xffff));
+#ifdef RA2_MODERN_BUILD
+	auto before = Display_Counts();
+	{
+		FrameBatch outer;
+		{
+			FrameBatch inner;
+			CHECK(Present(frame, 6, &dirty));
+		}
+		CHECK(Display_Counts().Frames == before.Frames);
+		CHECK(Resize(2, 3));
+	}
+	CHECK(Display_Counts().Frames == before.Frames);
+#endif
 	CHECK(Resize(2, 3) && !Pixels());
 	CHECK(Present(frame, 4) && Pixels()[5] == Reference(1));
 	Shutdown();
@@ -190,6 +257,66 @@ void Test_Window()
 	}
 }
 
+#ifdef RA2_MODERN_BUILD
+void Test_Render_Batch(DSurface & primary)
+{
+	DSurface tactical(7, 5), sidebar(2, 5);
+	CHECK(tactical.Fill(0x001f) && sidebar.Fill(0x07e0));
+	// The chrono override suppresses map painting. Submit the normal sidebar blit from the cursor draw callback.
+	struct SidebarMouse : WWMouseClass {
+		using WWMouseClass::WWMouseClass;
+		void Draw_Mouse(::Surface *, bool) override {
+			auto before = Display_Counts();
+			Map.Blit_Sidebar(true);
+			CHECK(Repaint());
+			CHECK(Display_Counts().Frames == before.Frames);
+		}
+	} mouse(&primary, nullptr);
+	auto *old_mouse = MouseCursor;
+	auto *old_composite = CompositeSurface;
+	auto *old_sidebar = SidebarSurface;
+	auto old_tactical = TacticalRect;
+	bool old_active = Map.IsSidebarActive, old_right = Options.IsSidebarOnRight;
+	bool old_game = GameActive, old_scenario = ScenarioActive;
+	int old_stage = Ion_ChronoEffectStage;
+	MouseCursor = &mouse;
+	CompositeSurface = &tactical;
+	SidebarSurface = &sidebar;
+	TacticalRect = tactical.Get_Rect();
+	Map.IsSidebarActive = Options.IsSidebarOnRight = GameActive = ScenarioActive = true;
+	Ion_ChronoEffectStage = 1;
+	auto verify_display = [](DisplayCounts before) {
+		auto after = Display_Counts();
+		CHECK(after.Frames - before.Frames == 1);
+		auto swaps = Active_Backend() == Backend::DXGI ? 1u : 0u;
+		CHECK(after.TextureUploads - before.TextureUploads == swaps);
+		CHECK(after.SwapChainPresents - before.SwapChainPresents == swaps);
+	};
+	auto before = Display_Counts();
+	Map.GScreenClass::Render();
+	verify_display(before);
+	for (int y = 0; y < 5; ++y) for (int x = 0; x < 9; ++x) {
+		CHECK(Pixels()[y * 9 + x] == Reference(x < 7 ? 0x001f : 0x07e0));
+	}
+	CHECK(sidebar.Fill(0xf800));
+	before = Display_Counts();
+	Map.Blit_Sidebar(true);
+	verify_display(before);
+	CHECK(Pixels()[7] == Reference(0xf800) && Pixels()[6] == Reference(0x001f));
+	Ion_ChronoEffectStage = old_stage;
+	Map.IsSidebarActive = old_active;
+	Options.IsSidebarOnRight = old_right;
+	GameActive = old_game;
+	ScenarioActive = old_scenario;
+	TacticalRect = old_tactical;
+	MouseCursor = old_mouse;
+	CompositeSurface = old_composite;
+	SidebarSurface = old_sidebar;
+	std::printf("PASS GScreen::Render sidebar + tactical + repaint: one display; standalone sidebar: one immediate display (%s)\n",
+		Active_Backend() == Backend::DXGI ? "DXGI, one upload and one swap each" : "GDI fallback");
+}
+#endif
+
 void Test_Engine()
 {
 	TestWindow window;
@@ -219,6 +346,9 @@ void Test_Engine()
 	HDC dc = primary->GetDC();
 	CHECK(dc && SetPixelV(dc, 8, 4, RGB(0, 255, 0)));
 	CHECK(primary->ReleaseDC(dc) && Pixels()[44] == Reference(0x07e0));
+#ifdef RA2_MODERN_BUILD
+	Test_Render_Batch(*primary);
+#endif
 	VideoModeWidth = 11;
 	VideoModeHeight = 7;
 	DSurface resized_scene(11, 7);
@@ -258,20 +388,53 @@ void Test_Engine()
 		mouse.Capture_Mouse();
 		mouse.Show_Mouse();
 		mouse.Update_Mouse_Position(1, 1, true);
+#ifdef RA2_MODERN_BUILD
+		auto before_cursor = Display_Counts().CursorPixelsSaved;
+#endif
 		CHECK(Repaint());
+#ifdef RA2_MODERN_BUILD
+		CHECK(Display_Counts().CursorPixelsSaved - before_cursor == 6);
+#endif
 		CHECK(Pixels()[9] == Reference(0xf800) && Pixels()[10] == Reference(0x001f));
 		CHECK(Pixels()[11] == Reference(0x07e0));
 		CHECK(primary->Get_Pixel(Point2D(0, 1)) == 0x001f);
+#ifdef RA2_MODERN_BUILD
+		std::array<uint16_t, 45> update{};
+		update[11] = 0xffff;
+		RECT under_cursor{2, 1, 3, 2};
+		CHECK(Present(update.data(), 18, &under_cursor) && Repaint());
+		CHECK(Pixels()[11] == Reference(0x07e0));
+#endif
 		mouse.Update_Mouse_Position(0, 0, true);
+#ifdef RA2_MODERN_BUILD
+		before_cursor = Display_Counts().CursorPixelsSaved;
+#endif
 		CHECK(Repaint());
+#ifdef RA2_MODERN_BUILD
+		CHECK(Display_Counts().CursorPixelsSaved - before_cursor == 4);
+#endif
 		CHECK(Pixels()[0] == Reference(0x001f) && Pixels()[1] == Reference(0x07e0));
+#ifdef RA2_MODERN_BUILD
+		CHECK(Pixels()[11] == Reference(0xffff));
+#else
 		CHECK(Pixels()[11] == Reference(0x001f));
+#endif
 		sprite.Flags = 2;
 		uint8_t rle[] = {6, 0, 1, 0, 1, 2, 6, 0, 0, 1, 2, 1};
 		std::memcpy(shape.indices, rle, sizeof(rle));
 		CHECK(Repaint() && Pixels()[1] == Reference(0x07e0) && Pixels()[9] == Reference(0x07e0));
 		mouse.Hide_Mouse();
+#ifdef RA2_MODERN_BUILD
+		before_cursor = Display_Counts().CursorPixelsSaved;
+#endif
 		CHECK(Repaint() && Pixels()[9] == Reference(0x001f));
+#ifdef RA2_MODERN_BUILD
+		mouse.Update_Mouse_Position(100, 100, true);
+		mouse.Show_Mouse();
+		CHECK(Repaint() && Display_Counts().CursorPixelsSaved == before_cursor);
+		CHECK(Pixels()[9] == Reference(0x001f) && Pixels()[11] == Reference(0xffff));
+		std::puts("PASS cursor patch: 6 visible pixels, 4 clipped, 0 hidden or off-screen; dirty background restored");
+#endif
 	}
 	MouseDrawer = nullptr;
 	MainWindow = nullptr;
@@ -452,6 +615,10 @@ void Test_IME()
 int __cdecl main()
 {
 	Test_Conversion();
+#ifdef RA2_MODERN_BUILD
+	Test_Parallel_Conversion();
+	Test_Cursor_Without_Mouse();
+#endif
 	Test_Offscreen();
 	Test_Window();
 	Test_Engine();

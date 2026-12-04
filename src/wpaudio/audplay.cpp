@@ -7,6 +7,7 @@
 #ifdef RA2_MODERN_BUILD
 #include "audstrm.h"
 #include "audchan.h"
+#include "auddsnd.h"
 #endif
 #include <string.h>
 #include "always.h"
@@ -230,6 +231,9 @@ static int streamFill(AudioStreamer * as, TimeStamp amount)
 
 static void streamStopChannel(AudioStreamer * as)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	if (NotLocked(&as->lock) && as->channel) {
 		EnterCriticalSection(&streamLock);
 		AudioChannelStop(as->channel);
@@ -285,13 +289,14 @@ static DWORD WINAPI streamerThread(void * data)
 	_InterlockedExchange(reinterpret_cast<volatile long *>(&t->done), 0);
 	while (!_InterlockedCompareExchange(reinterpret_cast<volatile long *>(&t->quit), 0, 0)) {
 		AudioServicePerform(&t->info, AudioGetTime());
-		EnterCriticalSection(&streamLock);
-		for (as = (AudioStreamer *)ListFirstItem(&streams); as; as = (AudioStreamer *)ListNextItem(&as->nd)) {
-			if (as->flags & AS_FILL) {
-				streamFill(as, 0);
+		{
+			AudioServiceGuard guard;
+			for (as = (AudioStreamer *)ListFirstItem(&streams); as; as = (AudioStreamer *)ListNextItem(&as->nd)) {
+				if (as->flags & AS_FILL) {
+					streamFill(as, 0);
+				}
 			}
 		}
-		LeaveCriticalSection(&streamLock);
 		DWORD remaining = (DWORD)t->interval;
 		while (remaining > 0 && !_InterlockedCompareExchange(reinterpret_cast<volatile long *>(&t->quit), 0, 0)) {
 			DWORD step = (remaining > 50U) ? 50U : remaining;
@@ -333,7 +338,7 @@ void AudioStreamerDeinit(void)
 	if (threadCreated) {
 #ifdef RA2_MODERN_BUILD
 		_InterlockedExchange(reinterpret_cast<volatile long *>(&thread.quit), 1);
-		WaitForSingleObject(threadHandle, 5000);
+		WaitForSingleObject(threadHandle, INFINITE);
 		CloseHandle(threadHandle);
 		threadHandle = NULL;
 		threadCreated = 0;
@@ -347,6 +352,9 @@ void AudioStreamerDeinit(void)
 		threadCreated = 0;
 #endif
 	}
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	while ((as = (AudioStreamer *)ListFirstItem(&streams))) {
 		streamStopChannel(as);
 		AudioStreamerDestroy(as);
@@ -358,6 +366,9 @@ void AudioStreamerDeinit(void)
 // FUNCTION: GAMEMD 0x00407860
 AudioStreamer * __fastcall AudioStreamerCreate(AudioDevice * dev, TimeStamp buffering)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioStreamer * as;
 
 	if (!dev) {
@@ -468,12 +479,19 @@ static int __fastcall streamStop(AudioChannel * channel)
 // FUNCTION: GAMEMD 0x00407A90
 void __fastcall AudioStreamerDestroy(AudioStreamer * as)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	if (as->nd.prev != &as->nd) {
 		EnterCriticalSection(&streamLock);
 		ListNodeRemove(&as->nd);
 		LeaveCriticalSection(&streamLock);
 	}
+#ifdef RA2_MODERN_BUILD
+	if (as->channel) AudioChannelStop(as->channel);
+#else
 	streamStopChannel(as);
+#endif
 	if (as->in) {
 #ifdef RA2_MODERN_BUILD
 		STM_AccessRelease(as->in);
@@ -509,18 +527,27 @@ void __fastcall AudioStreamerDestroy(AudioStreamer * as)
 // FUNCTION: GAMEMD 0x00407B40
 void __fastcall AudioStreamerSetAttribs(AudioStreamer * as, AudioAttribs * attribs)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	as->channel->GroupAttribs = attribs;
 }
 
 // FUNCTION: GAMEMD 0x00407B50
 void __fastcall AudioStreamerSetFadeAttribs(AudioStreamer * as, AudioAttribs * attribs)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	as->channel->FadeAttribs = attribs;
 }
 
 // FUNCTION: GAMEMD 0x00407B60
 int __fastcall AudioStreamerPlayWAV(AudioStreamer * as, const char * filename, int flag)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	TimeStamp time;
 	TimeStamp buf;
 
@@ -676,6 +703,9 @@ void __fastcall AudioStreamerUnlock(AudioStreamer * as)
 // FUNCTION: GAMEMD 0x00407FB0
 void __fastcall AudioStreamerPause(AudioStreamer * as)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	if (NotLocked(&as->pause) && as->channel) {
 		EnterCriticalSection(&streamLock);
 		AudioChannelPause(as->channel);
@@ -690,6 +720,9 @@ void __fastcall AudioStreamerPause(AudioStreamer * as)
 // FUNCTION: GAMEMD 0x00408000
 void __fastcall AudioStreamerResume(AudioStreamer * as)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	if (Locked(&as->pause)) {
 		LockRelease(&as->pause);
 		if (NotLocked(&as->pause) && as->channel) {
@@ -706,6 +739,9 @@ void __fastcall AudioStreamerResume(AudioStreamer * as)
 // FUNCTION: GAMEMD 0x00408070
 int __fastcall AudioStreamerIsPlaying(AudioStreamer * as)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	return as->flags & AS_PLAYING;
 }
 
@@ -725,18 +761,27 @@ const char * __fastcall AudioStreamerName(AudioStreamer * as)
 // FUNCTION: GAMEMD 0x004080B0
 void __fastcall AudioStreamerFadeIn(AudioStreamer * as)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioLevelAdjust(&as->channel->ChannelAttribs.VolumeLevel, AUDIO_VOLUME_MAX);
 }
 
 // FUNCTION: GAMEMD 0x004080C0
 void __fastcall AudioStreamerFadeOut(AudioStreamer * as)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioLevelAdjust(&as->channel->ChannelAttribs.VolumeLevel, 0);
 }
 
 // FUNCTION: GAMEMD 0x004080D0
 int __fastcall AudioStreamerIsFading(AudioStreamer * as)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	return (as->flags & AS_PLAYING) && as->channel->ChannelAttribs.VolumeLevel.level != as->channel->ChannelAttribs.VolumeLevel.newLevel;
 }
 
@@ -753,12 +798,18 @@ void __fastcall AudioStreamerWaitForFade(AudioStreamer * as)
 // FUNCTION: GAMEMD 0x00408140
 TimeStamp __fastcall AudioStreamerEndTimeStamp(AudioStreamer * as)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	return as->end_time_stamp;
 }
 
 // FUNCTION: GAMEMD 0x00408150
 void AudioStreamerStarve(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioStreamer * as;
 
 	if (!initialized) {
@@ -776,6 +827,9 @@ void AudioStreamerStarve(void)
 // FUNCTION: GAMEMD 0x004081A0
 void AudioStreamerStopAllStreams(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioStreamer * as;
 
 	if (!initialized) {
@@ -791,6 +845,9 @@ void AudioStreamerStopAllStreams(void)
 // FUNCTION: GAMEMD 0x00408200
 void AudioStreamerLockAllStreams(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioStreamer * as;
 
 	if (!initialized) {
@@ -806,6 +863,9 @@ void AudioStreamerLockAllStreams(void)
 // FUNCTION: GAMEMD 0x00408230
 void AudioStreamerUnlockAllStreams(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioStreamer * as;
 
 	if (!initialized) {
@@ -821,6 +881,9 @@ void AudioStreamerUnlockAllStreams(void)
 // FUNCTION: GAMEMD 0x00408270
 void AudioStreamerPauseAllStreams(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioStreamer * as;
 
 	if (!initialized) {
@@ -836,6 +899,9 @@ void AudioStreamerPauseAllStreams(void)
 // FUNCTION: GAMEMD 0x004082F0
 void AudioStreamerResumeAllStreams(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioStreamer * as;
 
 	if (!initialized) {
@@ -851,6 +917,9 @@ void AudioStreamerResumeAllStreams(void)
 // FUNCTION: GAMEMD 0x00408390
 void AudioStreamerFadeOutAllStreams(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioStreamer * as;
 
 	if (!initialized) {
@@ -866,6 +935,9 @@ void AudioStreamerFadeOutAllStreams(void)
 // FUNCTION: GAMEMD 0x004083D0
 void AudioStreamerFadeInAllStreams(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioStreamer * as;
 
 	if (!initialized) {
@@ -881,6 +953,9 @@ void AudioStreamerFadeInAllStreams(void)
 // FUNCTION: GAMEMD 0x00408410
 int AudioStreamerAllFaded(void)
 {
+#ifdef RA2_MODERN_BUILD
+	AudioServiceGuard guard;
+#endif
 	AudioStreamer * as;
 
 	if (!initialized) {

@@ -10,6 +10,7 @@
 #include <mmsystem.h>
 #ifdef RA2_MODERN_BUILD
 #include <intrin.h>
+#include <climits>
 #endif
 
 
@@ -106,14 +107,31 @@ struct AudioThread
 static AudioThread thread;
 #ifdef RA2_MODERN_BUILD
 static Lock drv_ref;
+
+static CRITICAL_SECTION & AudioServiceLock()
+{
+	struct ServiceLock {
+		CRITICAL_SECTION cs;
+		ServiceLock() { InitializeCriticalSection(&cs); }
+	};
+	static ServiceLock lock;
+	return lock.cs;
+}
+
+AudioServiceGuard::AudioServiceGuard()
+{
+	EnterCriticalSection(&AudioServiceLock());
+}
+
+AudioServiceGuard::~AudioServiceGuard()
+{
+	LeaveCriticalSection(&AudioServiceLock());
+}
 #else
 static AudioLock drv_ref;
-#endif
 static CRITICAL_SECTION thread_access;
-static int thread_created;
-#ifdef RA2_MODERN_BUILD
-static int thread_access_init;
 #endif
+static int thread_created;
 
 static int __fastcall audioLoad(AudioSystem * system);
 static void __fastcall audioUnload(AudioSystem * system);
@@ -239,6 +257,10 @@ static int AUD_create_pcm_buffer(AUD_DRV_CHAN * ci, AudioFormat * format)
 	DSBUFFERDESC desc;
 	WAVEFORMATEX pcmwf;
 
+#ifdef RA2_MODERN_BUILD
+	if ((format->Channels != 1 && format->Channels != 2) || (format->SampleWidth != 1 && format->SampleWidth != 2) ||
+		format->Rate < DSBFREQUENCY_MIN || format->Rate > DSBFREQUENCY_MAX) return ERROR_CODE_FAIL;
+#endif
 	AudioChannelSetFormat(ci->chan, format);
 	if (ci->dsbuf) {
 		if (AUD_same_format(&ci->format, format)) {
@@ -282,11 +304,12 @@ static unsigned AUD_get_current_frame(AUD_DRV_CHAN * ci)
 	unsigned long pos;
 
 #ifdef RA2_MODERN_BUILD
-	if (!ci || !ci->dsbuf || ci->frame_bytes <= 0) {
-		return 0;
-	}
-#endif
+	if (!ci || !ci->dsbuf || ci->frame_bytes <= 0) return 0;
+	if (ci->dsbuf->GetCurrentPosition(&pos, (unsigned long *)&ci->write_pos) != DS_OK ||
+		pos >= static_cast<unsigned long>(ci->buf_size)) return ci->frame;
+#else
 	ci->dsbuf->GetCurrentPosition(&pos, (unsigned long *)&ci->write_pos);
+#endif
 	return pos / ci->frame_bytes;
 }
 
@@ -299,7 +322,12 @@ static void __fastcall AUD_init_buffer(AUD_DRV_CHAN * ci)
 	ci->frame = AUD_get_current_frame(ci);
 	ci->last_poll = AudioGetTime();
 	ci->min_fill = ci->buf_size;
+#ifdef RA2_MODERN_BUILD
+	if (ci->dsbuf->GetCurrentPosition((unsigned long *)&ci->dst_pos, (unsigned long *)&ci->write_pos) != DS_OK ||
+		ci->dst_pos >= static_cast<unsigned long>(ci->buf_size)) ci->dst_pos = 0;
+#else
 	ci->dsbuf->GetCurrentPosition((unsigned long *)&ci->dst_pos, (unsigned long *)&ci->write_pos);
+#endif
 	ci->dst_left = ci->buf_size - ci->dst_pos;
 	ci->service_count = 0;
 	ci->original_frame = ci->frame;
@@ -310,7 +338,9 @@ static void __fastcall AUD_init_buffer(AUD_DRV_CHAN * ci)
 static int AUD_restore_buffer(AUD_DRV_CHAN * ci)
 {
 	if (ci->dsbuf->Restore() == DS_OK) {
+#ifndef RA2_MODERN_BUILD
 		AUD_init_buffer(ci);
+#endif
 		return TRUE;
 	}
 	return FALSE;
@@ -370,10 +400,7 @@ static int __fastcall audioLoad(AudioSystem * system)
 #ifdef RA2_MODERN_BUILD
 	int result;
 
-	if (!thread_access_init) {
-		InitializeCriticalSection(&thread_access);
-		thread_access_init = 1;
-	}
+	AudioServiceGuard guard;
 	if (!AUD_sound_object) {
 		result = DirectSoundCreate(NULL, &AUD_sound_object, NULL);
 		if (result != DS_OK) {
@@ -532,10 +559,11 @@ DWORD WINAPI AUD_service_thread(AudioThread * thr)
 	_InterlockedExchange(reinterpret_cast<volatile long *>(&thr->running), TRUE);
 	_InterlockedExchange(reinterpret_cast<volatile long *>(&thr->leaving), FALSE);
 	while (!_InterlockedCompareExchange(reinterpret_cast<volatile long *>(&thr->quit), 0, 0)) {
-		EnterCriticalSection(&thread_access);
-		AudioDevice * dev = static_cast<AudioDevice *>(thr->data);
-		int serviced = AUD_service_device(dev);
-		LeaveCriticalSection(&thread_access);
+		int serviced;
+		{
+			AudioServiceGuard guard;
+			serviced = AUD_service_device(static_cast<AudioDevice *>(thr->data));
+		}
 		if (!serviced) {
 			Sleep(5);
 		} else {
@@ -589,6 +617,9 @@ static int __fastcall AUD_fill_buffer(AUD_DRV_CHAN * ci, int total_bytes)
 			goto done;
 		}
 		locked = TRUE;
+#ifdef RA2_MODERN_BUILD
+		if (!lpos1) goto done;
+#endif
 		if ((lpos2 != NULL) || (lbytes1 != bytes) || (lbytes2 != 0)) {
 			DebugString("Buffer management out by %d bytes\n", lbytes2);
 			goto done;
@@ -627,6 +658,9 @@ static int __fastcall AUD_fill_buffer(AUD_DRV_CHAN * ci, int total_bytes)
 			} else {
 				int src_bytes;
 
+#ifdef RA2_MODERN_BUILD
+				if (!ci->transfer || (ci->src_left > 0 && !ci->src_pos)) goto done;
+#endif
 				if ((src_bytes = ci->src_left) <= 0) {
 					if (!ci->transfer(ci, dst, (int *)&transfer, NULL, NULL)) {
 						goto done;
@@ -681,11 +715,19 @@ static void __fastcall AUD_new_buffer_src(AUD_DRV_CHAN * ci)
 	data->out_size_needed = 0;
 	data->channels = format->Channels;
 	data->pending = FALSE;
+#ifdef RA2_MODERN_BUILD
+	ci->transfer = NULL;
+	data->decode = NULL;
+#endif
 	switch (format->Compression) {
 	case AUDIO_COMPRESS_NONE:
 		ci->transfer = PCM_transfer;
 		break;
 	case AUDIO_COMPRESS_IMA_ADPCM:
+#ifdef RA2_MODERN_BUILD
+		if ((format->Channels != 1 && format->Channels != 2) || format->SampleWidth != 2 ||
+			format->BlockSize < 4 * format->Channels || format->BlockSize > (INT_MAX / 4) - 32) return;
+#endif
 		ci->transfer = ADPCM_transfer;
 		data->decode = IMA_decode_block;
 		data->in_size_needed = format->BlockSize;
@@ -693,7 +735,9 @@ static void __fastcall AUD_new_buffer_src(AUD_DRV_CHAN * ci)
 		data->out_size_needed = (format->BlockSize + 32) * 4;
 		break;
 	case AUDIO_COMPRESS_MS_ADPCM:
+#ifndef RA2_MODERN_BUILD
 		ci->transfer = ADPCM_transfer;
+#endif
 		break;
 	}
 	if (data->in_size < data->in_size_needed) {
@@ -760,6 +804,15 @@ static int __fastcall ADPCM_transfer(AUD_DRV_CHAN * ci, unsigned char * dst, int
 		switch (data->state) {
 		case STATE_READ_BLOCK:
 			if (!data->in_bytes_left || src == NULL) {
+#ifdef RA2_MODERN_BUILD
+				data->in_bytes -= data->in_bytes_left;
+				if (!data->in_bytes) {
+					data->state = STATE_INIT_BLOCK;
+					data->pending = FALSE;
+					done = TRUE;
+					break;
+				}
+#endif
 				data->state = data->next_state;
 				data->in_bytes_left = 0;
 				break;
@@ -838,14 +891,13 @@ static void __fastcall audioUnload(AudioSystem *)
 			refs = 0;
 		}
 		if (refs == 0) {
-			if (thread_access_init) {
-				EnterCriticalSection(&thread_access);
+			{
+				AudioServiceGuard guard;
 				thread.data = NULL;
-				LeaveCriticalSection(&thread_access);
 			}
 			_InterlockedExchange(reinterpret_cast<volatile long *>(&thread.quit), TRUE);
 			if (thread.handle) {
-				WaitForSingleObject(thread.handle, SECONDS(5));
+				WaitForSingleObject(thread.handle, INFINITE);
 				CloseHandle(thread.handle);
 				thread.handle = NULL;
 			}
@@ -853,11 +905,8 @@ static void __fastcall audioUnload(AudioSystem *)
 		}
 	}
 	if (!thread_created) {
-		if (thread_access_init) {
-			EnterCriticalSection(&thread_access);
-			thread.data = NULL;
-			LeaveCriticalSection(&thread_access);
-		}
+		AudioServiceGuard guard;
+		thread.data = NULL;
 		if (AUD_primary_buffer) {
 			AUD_primary_buffer->Stop();
 			AUD_primary_buffer->Release();
@@ -866,10 +915,6 @@ static void __fastcall audioUnload(AudioSystem *)
 		if (AUD_sound_object) {
 			AUD_sound_object->Release();
 			AUD_sound_object = NULL;
-		}
-		if (thread_access_init) {
-			DeleteCriticalSection(&thread_access);
-			thread_access_init = 0;
 		}
 	}
 #else
@@ -931,13 +976,8 @@ static int __fastcall audioOpen(AudioDevice * dev)
 	dev->Frames = vAUD_DRV_FRAMES;
 	dev->Oversample = vAUD_DRV_OVER_SAMPLE;
 	dev->Lag = vAUD_DRV_LAG_FRAMES;
-	if (thread_access_init) {
-		EnterCriticalSection(&thread_access);
-		thread.data = dev;
-		LeaveCriticalSection(&thread_access);
-	} else {
-		thread.data = dev;
-	}
+	AudioServiceGuard guard;
+	thread.data = dev;
 	return vNO_ERROR;
 #else
 	DSBUFFERDESC dsbdesc;
@@ -978,13 +1018,8 @@ static int __fastcall audioOpen(AudioDevice * dev)
 static void __fastcall audioClose(AudioDevice *)
 {
 #ifdef RA2_MODERN_BUILD
-	if (thread_access_init) {
-		EnterCriticalSection(&thread_access);
-		thread.data = NULL;
-		LeaveCriticalSection(&thread_access);
-	} else {
-		thread.data = NULL;
-	}
+	AudioServiceGuard guard;
+	thread.data = NULL;
 #else
 	EnterCriticalSection(&thread_access);
 	thread.data = NULL;
@@ -1165,9 +1200,7 @@ static int __fastcall audioQueueIt(AudioChannel *)
 static int __fastcall audioLock(AudioChannel *)
 {
 #ifdef RA2_MODERN_BUILD
-	if (thread_access_init) {
-		EnterCriticalSection(&thread_access);
-	}
+	EnterCriticalSection(&AudioServiceLock());
 #else
 	EnterCriticalSection(&thread_access);
 #endif
@@ -1178,9 +1211,7 @@ static int __fastcall audioLock(AudioChannel *)
 static int __fastcall audioUnlock(AudioChannel *)
 {
 #ifdef RA2_MODERN_BUILD
-	if (thread_access_init) {
-		LeaveCriticalSection(&thread_access);
-	}
+	LeaveCriticalSection(&AudioServiceLock());
 #else
 	LeaveCriticalSection(&thread_access);
 #endif
@@ -1316,6 +1347,13 @@ void __fastcall AUD_service_attribs(AudioDevice * dev)
 // FUNCTION: GAMEMD 0x0040AA70
 static int __fastcall IMA_decode_block(AUD_DRV_CHAN * ci)
 {
+#ifdef RA2_MODERN_BUILD
+	TRANSFER & data = ci->transfer_data;
+	int samples = AudioDecodeIMABlock(data.in, data.in_bytes, data.channels,
+		reinterpret_cast<short *>(data.out), data.out_size / sizeof(short));
+	data.out_bytes = samples * sizeof(short);
+	return samples != 0;
+#else
 	int i, j;
 	TRANSFER * data = &ci->transfer_data;
 	int bytes = data->in_bytes - data->in_bytes_left;
@@ -1379,7 +1417,43 @@ static int __fastcall IMA_decode_block(AUD_DRV_CHAN * ci)
 		return FALSE;
 	}
 	return TRUE;
+#endif
 }
+
+#ifdef RA2_MODERN_BUILD
+int AudioDecodeIMABlock(unsigned char const * input, int bytes, int channels, short * output, int capacity_samples)
+{
+	if (!input || !output || (channels != 1 && channels != 2) || bytes < 4 * channels) return 0;
+	int payload = bytes - 4 * channels;
+	if (capacity_samples < channels || payload > (capacity_samples - channels) / 2) return 0;
+	if (channels == 2 && payload % 8) return 0;
+
+	IMA_DATA state[2];
+	for (int ch = 0; ch < channels; ++ch, input += 4) {
+		if (input[2] > 88 || input[3]) return 0;
+		state[ch].index = input[2];
+		state[ch].previousValue = static_cast<short>(input[0] | (input[1] << 8));
+		output[ch] = static_cast<short>(state[ch].previousValue);
+	}
+	int written = channels;
+	while (payload) {
+		int group = payload < channels * 4 ? payload : channels * 4;
+		for (int ch = 0; ch < channels; ++ch) {
+			int pos = written + ch;
+			for (int j = 0; j < group / channels; ++j) {
+				unsigned char code = *input++;
+				output[pos] = ImaAdpcmDecode(code & 15, &state[ch]);
+				pos += channels;
+				output[pos] = ImaAdpcmDecode(code >> 4, &state[ch]);
+				pos += channels;
+			}
+		}
+		written += group * 2;
+		payload -= group;
+	}
+	return written;
+}
+#endif
 
 // FUNCTION: GAMEMD 0x0040ACD0
 short __fastcall ImaAdpcmDecode(unsigned char deltaCode, IMA_DATA * state)

@@ -26,6 +26,12 @@ LRESULT CALLBACK Windows_Procedure(HWND, UINT, WPARAM, LPARAM);
 #include "volinfo.h"
 #ifdef RA2_MODERN_BUILD
 #include "_map.h"
+#include "auddsnd.h"
+#include "audbag.h"
+#include "audevent.h"
+#include "ccfile.h"
+#include "voc.h"
+#include "vox.h"
 #include "_rect.h"
 #include "_rules.h"
 #include "classfactory.h"
@@ -46,9 +52,18 @@ LRESULT CALLBACK Windows_Procedure(HWND, UINT, WPARAM, LPARAM);
 #include <algorithm>
 #include <crtdbg.h>
 #include <cwchar>
+#include <malloc.h>
 #include <memory>
 bool Put_All(IStream * stream, int save_net);
 extern ListHead Voc_StaticSoundListHead;
+AudioEventClass * __fastcall Audio_Event_Type_Find(char const * name);
+void AudioServiceAllEvents();
+void AudioKillAllEvents();
+void AudioEventCloseDown();
+extern int AudioEventsCount;
+extern ListHead Vox_CriticalSpeechQueue;
+extern int Vox_NextSpeechId;
+void __fastcall Speech_Enqueue(VoxClass * vox, int type, int priority);
 #endif
 
 #include <atomic>
@@ -635,6 +650,190 @@ bool Test_Native64_Object_Stream()
 }
 #endif
 
+#ifdef RA2_MODERN_BUILD
+bool Test_Speech_Queue_Allocation()
+{
+	VoxClass voice("RuntimeTestSpeechQueue");
+	int const voiceIndex = Vox_From_Name(voice.Name);
+	TEST_CHECK(voiceIndex >= 0, "Register speech queue fixture");
+
+	ListHead savedQueue = Vox_CriticalSpeechQueue;
+	int const savedId = Vox_NextSpeechId;
+	ListInit(&Vox_CriticalSpeechQueue);
+	Speech_Enqueue(&voice, 0, 3);
+	ListNode * node = ListFirstItem(&Vox_CriticalSpeechQueue);
+	// The queued record contains its list links, voice pointer and four integer fields.
+	size_t const recordBytes = sizeof(ListNode) + sizeof(VoxClass *) + 4 * sizeof(int);
+	bool const queued = voice.State == 1 && node && _msize(node) >= recordBytes;
+	bool const heapValid = _CrtCheckMemory() != 0;
+	VoxClass::SilenceIndex(voiceIndex);
+	bool const released = !ListFirstItem(&Vox_CriticalSpeechQueue) && voice.State == 2;
+	Vox_CriticalSpeechQueue = savedQueue;
+	Vox_NextSpeechId = savedId;
+
+	TEST_CHECK(queued, "Speech allocation fits the native queue record");
+	TEST_CHECK(heapValid && released && _CrtCheckMemory(), "Speech enqueue and cancellation preserve the CRT heap");
+	std::puts("  PASS speech queue allocation and cancellation");
+	return true;
+}
+
+bool Test_Combat_Audio()
+{
+	std::atomic<bool> passed{true};
+	std::vector<std::thread> decoders;
+	for (int worker = 0; worker < 8; ++worker) {
+		decoders.emplace_back([&, worker] {
+			unsigned char mono[] = {0, 0, 0, 0, 0x91, 0xa2, 0xb3};
+			unsigned char stereo[] = {0, 0, 0, 0, 0, 0, 0, 0, 0x11, 0x11, 0x11, 0x11, 0xaa, 0xaa, 0xaa, 0xaa};
+			short pcm[20];
+			for (int i = 0; i < 1000; ++i) {
+				short first = static_cast<short>(worker * 1000 + i);
+				short second = -first;
+				std::memcpy(mono, &first, 2);
+				std::memcpy(stereo, &first, 2);
+				std::memcpy(stereo + 4, &second, 2);
+				std::fill_n(pcm, 20, short(0x5555));
+				if (AudioDecodeIMABlock(mono, sizeof(mono), 1, pcm + 1, 7) != 7) passed = false;
+				int deltas[] = {0, 1, 0, 3, 0, 4, 0};
+				for (int j = 0; j < 7; ++j) if (pcm[1 + j] != first + deltas[j]) passed = false;
+				if (pcm[0] != 0x5555 || pcm[8] != 0x5555) passed = false;
+				if (AudioDecodeIMABlock(stereo, sizeof(stereo), 2, pcm + 1, 18) != 18) passed = false;
+				for (int j = 0; j < 9; ++j) {
+					if (pcm[1 + j * 2] != first + j || pcm[2 + j * 2] != second - 3 * j) passed = false;
+				}
+				if (pcm[0] != 0x5555 || pcm[19] != 0x5555) passed = false;
+			}
+		});
+	}
+	for (auto & thread : decoders) thread.join();
+	TEST_CHECK(passed && _CrtCheckMemory(), "Concurrent short mono/stereo IMA blocks match PCM and retain buffer guards");
+	std::puts("  PASS 16000 IMA blocks on 8 decoding threads, exact PCM and guard samples");
+	return true;
+}
+
+bool Test_Event_Channel_Reuse(AudioDevice * device)
+{
+	struct TempBag {
+		char name[MAX_PATH]{};
+		~TempBag() { if (*name) DeleteFileA(name); }
+	} file;
+	TEST_CHECK(GetTempFileNameA(".", "aud", 0, file.name), "Reserve combat sample fixture");
+	CCFileClass samples(file.name);
+	std::vector<unsigned char> blocks(32768, 0);
+	TEST_CHECK(samples.Open(FileClass::WRITE) && samples.Write(blocks.data(), blocks.size()) == blocks.size(), "Write IMA audio frames");
+	samples.Close();
+	TEST_CHECK(samples.Open(FileClass::READ), "Open combat sample fixture");
+	AudioIDXEntry entry{"effect", 0, static_cast<int>(blocks.size()), 22050, 8, 256};
+	AudioIDXData index{};
+	index.SampleCount = 1;
+	index.Samples = &entry;
+	index.BagFile = &samples;
+	TEST_CHECK(AudioEventSetUp(device, &index), "Create audio event/cache pools");
+	struct EventScope { ~EventScope() { AudioEventCloseDown(); } } scope;
+	auto * effect = Audio_Event_Type_Find("Combat");
+	TEST_CHECK(effect && effect->Audio_Event_Type_Add_Sample("effect"), "Register cached combat effect");
+	effect->Audio_Event_Type_Set_Limit(4);
+	std::atomic<bool> done{false};
+	std::thread service([&] {
+		while (!done.load()) {
+			AudioServiceAllEvents();
+			Sleep(1);
+		}
+	});
+	int created = 0;
+	for (int burst = 0; burst < 64; ++burst) {
+		for (int i = 0; i < 64; ++i) if (AudioEventCreate(effect)) ++created;
+		AudioServiceAllEvents();
+		if (burst % 4 == 0) AudioKillAllEvents();
+	}
+	done = true;
+	service.join();
+	AudioKillAllEvents();
+	TEST_CHECK(created == 4096 && !AudioEventsCount && _CrtCheckMemory(), "Recycle 4096 events while callbacks and service run");
+	auto * last = AudioEventCreate(effect);
+	AudioServiceAllEvents();
+	TEST_CHECK(last && last->channel && last->numItems == 1 && last->state == AUDIO_EVENT_PLAYING, "Cached multi-frame sample starts after pool reuse");
+	std::puts("  PASS 4096 cached combat events with concurrent service, channel reuse and kill-all");
+	return true;
+}
+
+bool Test_DirectSound_Channels()
+{
+	LPDIRECTSOUND endpoint = nullptr;
+	HRESULT probe = DirectSoundCreate(nullptr, &endpoint, nullptr);
+	if (probe == DSERR_NODRIVER) {
+		std::puts("  SKIP DirectSound channel playback: no audio endpoint");
+		return true;
+	}
+	TEST_CHECK(SUCCEEDED(probe) && endpoint, "Probe DirectSound playback endpoint");
+	endpoint->Release();
+	InitAudioTimer();
+	TEST_CHECK(AudioSetUp() == vNO_ERROR, "Initialize audio system");
+	struct AudioScope {
+		AudioAttribs ** groups[8] = {&Audio_Global_Levels, &AudioSoundAttribs, &AudioScoreAttribs, &AudioVoiceAttribs,
+			&AudioFadeAttribs, &AudioGroupAttribs1, &AudioGroupAttribs2, &Audio_CompressionAttribs};
+		AudioAttribs attributes[8]{};
+		AudioAttribs * saved[8]{};
+		AudioScope() {
+			for (int i = 0; i < 8; ++i) {
+				saved[i] = *groups[i];
+				AudioAttribsInit(&attributes[i]);
+				*groups[i] = &attributes[i];
+			}
+		}
+		~AudioScope() {
+			AudioCloseDown();
+			for (int i = 0; i < 8; ++i) *groups[i] = saved[i];
+		}
+	} scope;
+	TEST_CHECK(AudioLoadSystem(AudioSystemDSD), "Load DirectSound driver");
+	AudioFormat format{};
+	format.Flags = mAUDIO_FORMAT_PCM;
+	format.Channels = format.SampleWidth = 2;
+	format.Rate = 22050;
+	AudioFormatUpdate(&format);
+	auto * device = AudioOpenDevice(AUDIO_DEVICE_DEFAULT, &format);
+	TEST_CHECK(device, "Open default DirectSound device");
+	AudioChannel * channels[4];
+	for (auto & channel : channels) {
+		channel = AudioDeviceCreateChannel(device);
+		TEST_CHECK(channel, "Create independent DirectSound effect channel");
+	}
+	std::vector<std::thread> players;
+	std::atomic<bool> passed{true};
+	for (auto channel : channels) {
+		players.emplace_back([&, channel] {
+			AudioFormat sound = format;
+			sound.Compression = AUDIO_COMPRESS_IMA_ADPCM;
+			sound.BlockSize = 256;
+			unsigned char blocks[256 * 8]{};
+			AudioSample sample{};
+			AudioSampleInit(&sample);
+			sample.Format = &sound;
+			sample.Data = reinterpret_cast<char *>(blocks);
+			for (int i = 0; i < 32; ++i) {
+				sound.Channels = 1 + (i % 2);
+				AudioFormatUpdate(&sound);
+				sample.Bytes = sizeof(blocks) - 256 + (sound.Channels == 1 ? 7 : 16);
+				AudioChannelLock(channel);
+				AudioChannelSetSample(channel, &sample);
+				int err = AudioChannelStart(channel);
+				AudioChannelUnlock(channel);
+				if (err != vNO_ERROR) passed = false;
+				Sleep(i % 8 == 0 ? 40 : 1);
+				AudioChannelLock(channel);
+				AudioChannelStop(channel);
+				AudioChannelUnlock(channel);
+			}
+		});
+	}
+	for (auto & thread : players) thread.join();
+	TEST_CHECK(passed && _CrtCheckMemory(), "DirectSound concurrent play/stop/reuse and heap integrity");
+	std::puts("  PASS DirectSound endpoint: 128 plays/stops on four reusable concurrent channels");
+	return Test_Event_Channel_Reuse(device);
+}
+#endif
+
 bool Test_Audio_Streamer_Lifecycle(void)
 {
 	std::printf("[TEST 7] Audio streamer clean shutdown & no-device Audio_Update...\n");
@@ -954,6 +1153,10 @@ int main(void)
 	ok = Test_Audio_Streamer_Lifecycle() && ok;
 	ok = Test_Com_Map_Identity_And_Lifetime() && ok;
 #ifdef RA2_MODERN_BUILD
+	ok = Test_Speech_Queue_Allocation() && ok;
+	ok = Test_Combat_Audio() && ok;
+	ok = Test_DirectSound_Channels() && ok;
+	ok = _CrtCheckMemory() && ok;
 	ok = Test_Packed_Wide_Strings() && ok;
 #ifdef _WIN64
 	ok = Test_Native64_Pointers() && ok;

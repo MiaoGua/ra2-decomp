@@ -23,6 +23,13 @@
 #include "facing.h"
 #include "globals.h"
 #include "goptions.h"
+#ifdef RA2_MODERN_BUILD
+#include "cell.h"
+#include "house.h"
+#include "isotype.h"
+#include "lightcon.h"
+#include "scheme.h"
+#endif
 #include "map.h"
 #include "msanim.h"
 #include "palette.h"
@@ -480,6 +487,177 @@ bool Test_Unit_Voxel_Composite_Queue(ConvertClass & conv)
 	std::printf("  PASS (0 byte diffs across 1/4/8w, mid_pass_flushes=0)\n");
 	return true;
 }
+
+#ifdef RA2_MODERN_BUILD
+bool Test_Empty_Iso_Extra(PaletteClass const & pal)
+{
+	MemDSurface target(64, 64);
+	Rect const view = target.Get_Rect();
+	ZBuffer zbuf(view);
+	ABuffer abuf(view);
+	Init_Buffers(target, zbuf, abuf, view, 0, 0);
+	LightConvertClass drawer(pal, pal, target);
+	IsoTileRecord record{};
+	record.IsHasExtraData = true;
+	record.ExtraX = 80;
+	MTRuntime::Configure(2, true, false);
+	MTRenderQueue::Reset_Stats();
+	MTRenderQueue::Begin_Pass(&target, view);
+	for (Point2D size : {Point2D(3, 0), Point2D(0, 3)}) {
+		record.ExtraWidth = size.X;
+		record.ExtraHeight = size.Y;
+		TEST_CHECK(MTRenderQueue::Try_Enqueue_Iso_Tile(&drawer, nullptr, nullptr, nullptr, &record,
+			30, target, -64, 8, view, 0, false, false, false, false, 0), "Handled tile with clipped diamond");
+	}
+	MTRenderQueue::End_Pass();
+	LogicalSurface = nullptr;
+	DepthBuffer = nullptr;
+	AlphaBuffer = nullptr;
+	TEST_CHECK(MTRenderQueue::Stat_Enqueued_Commands() == 0, "Empty tile extras enqueue no commands");
+	return true;
+}
+
+class RenderTestUnit final : public UnitClass
+{
+public:
+	RenderTestUnit() : UnitClass(NoInitClass{}) {}
+	Coord Center_Coord() const override { return Coord(128, 128, 0); }
+	int Get_Z_Adjust() const override { return -20; }
+	ZGradientType Get_Z_Gradient() const override { return ZGRAD_90DEG; }
+	VisualType Visual_Character(bool, HouseClass const *) const override { return VISUAL_NORMAL; }
+};
+
+bool Test_Cached_Unit_Scratch(PaletteClass const & pal)
+{
+	std::printf("[EXT] Cached Techno_Blit_Voxel to EightBitSurface followed by Unit_Blit_Voxel...\n");
+	constexpr int unit_count = 4000;
+	Rect const view(0, 8, 256, 184);
+	BSurface scratch(256, 256, 1);
+	ConvertClass scratch_drawer(pal, pal, scratch);
+	MemDSurface typical(16, 16);
+	ColorScheme scheme;
+	scheme.Converter = new LightConvertClass(pal, pal, typical);
+	alignas(RenderTestUnit) unsigned char unit_storage[sizeof(RenderTestUnit)]{};
+	alignas(UnitTypeClass) unsigned char type_storage[sizeof(UnitTypeClass)]{};
+	alignas(HouseClass) unsigned char house_storage[sizeof(HouseClass)]{};
+	auto * unit = ::new (unit_storage) RenderTestUnit;
+	unit->Class = ::new (type_storage) UnitTypeClass(NoInitClass{});
+	unit->House = ::new (house_storage) HouseClass(NoInitClass{});
+	unit->House->Scheme = ColorSchemes.ID(&scheme);
+	unit->TerrainPalette = true;
+	CellClass cell;
+	cell.CellID = Cell(0, 0);
+	cell.IsMapped = true;
+	bool const allocated_map = Map.Array.Length() == 0;
+	if (allocated_map) TEST_CHECK(Map.Array.Resize(1), "Allocated a map cell for the unit");
+	CellClass * saved_cell = allocated_map ? nullptr : Map.Array[0];
+	Map.Array[0] = &cell;
+	EightBitSurface = &scratch;
+	EightBitDrawer = &scratch_drawer;
+
+	BSurface part(31, 29, 1);
+	auto * pixels = static_cast<unsigned char *>(part.Lock());
+	for (int i = 0; i < 31 * 29; ++i) pixels[i] = i % 5 == 0 ? 0 : 1 + (i * 11) % 240;
+	part.Unlock();
+	StaticBufferClass cache(4096);
+	auto * entry = cache.Add(part, part.Get_Rect(), -15, -14);
+	TEST_CHECK(entry != nullptr, "Cached voxel contains compressed rows");
+	Rect const src(0, 0, entry->Width, entry->Height);
+	BSurface packed(src.Width, src.Height, 1, entry->Data);
+	auto run = [&](int workers, RenderSnapshot & snap) {
+		MTRuntime::Configure(workers, workers != 0, false);
+		MTRuntime::Set_Force_Parallel_For_Test(workers == 1);
+		MTRenderQueue::Set_Band_Height_For_Test(workers == 8 ? 17 : 32);
+		MTRenderQueue::Reset_Stats();
+		MemDSurface target(256, 192);
+		ZBuffer zbuf(view);
+		ABuffer abuf(view);
+		Init_Buffers(target, zbuf, abuf, view, -17, -29);
+		auto const initial_color = target.Pixels;
+		scratch.Fill(0);
+		LogicalSurface = &scratch;
+		if (workers != 0) MTRenderQueue::Begin_Pass(&target, view);
+		for (int i = 0; i < unit_count; ++i) {
+			UnitCompositeDirtyRect = RECT_NONE;
+			for (int layer = 0; layer < 2; ++layer) {
+				Point2D const point(128 + 3 * layer, 128 + 2 * layer);
+				auto const flags = layer ? SHAPE_TRANSLUCENT50 : SHAPE_NORMAL;
+				unsigned short const tint = (i % 3 == 0) ? 0x0841 : 0;
+				if (workers != 0) {
+					unit->Techno_Blit_Voxel(*entry, point, scratch.Get_Rect(), flags, NORMAL_LIGHT, tint);
+				} else {
+					Rect const dst(point.X + entry->X, point.Y + entry->Y, src.Width, src.Height);
+					auto const * blitter = scratch_drawer.RLEBlitter_From_Flags(flags);
+					TEST_CHECK(RLE_Blit(scratch, scratch.Get_Rect(), dst, static_cast<Surface const &>(packed),
+						src, src, *blitter, -20, ZGRAD_90DEG, NORMAL_LIGHT, 0, nullptr, Point2D(0, 0), tint),
+						"Scalar reference draws cached RLE");
+					UnitCompositeDirtyRect = Union(UnitCompositeDirtyRect, dst);
+				}
+			}
+			unit->Unit_Blit_Voxel(&target, Point2D(20 + (i * 29) % 210, 20 + (i * 19) % 142),
+				view, 700 + (i * 29) % 300, 0);
+			scratch.Fill_Rect(UnitCompositeDirtyRect, 0);
+		}
+		if (workers != 0) {
+			TEST_CHECK(MTRenderQueue::Stat_Enqueued_Commands() == unit_count, "One queued final composite per unit");
+			MTRenderQueue::End_Pass();
+			TEST_CHECK(MTRenderQueue::Stat_Mid_Pass_Flush_Count() == 0, "Scratch RLE never flushes pending composites");
+			TEST_CHECK(MTRenderQueue::Stat_Flush_Count() == 1, "All final composites share one flush");
+		}
+		TEST_CHECK(target.Pixels != initial_color, "Cached units paint visible pixels");
+		Copy_Surface_Bytes(target, snap.Color);
+		Copy_Surface_Bytes(*zbuf.Get_Surface(), snap.Depth);
+		Copy_Surface_Bytes(*abuf.Get_Surface(), snap.Alpha);
+
+		if (workers != 0) {
+			LogicalSurface = &target;
+			MTRenderQueue::Begin_Pass(&target, view);
+			Surface * const shared[] = {LogicalSurface, zbuf.Get_Surface(), abuf.Get_Surface()};
+			for (int i = 0; i < 3; ++i) {
+				TEST_CHECK(MTRenderQueue::Try_Enqueue_Fill_Rect(target, Rect(20, 30, 10, 2), i), "Queued direct-lock probe");
+				shared[i]->Lock();
+				shared[i]->Unlock();
+				TEST_CHECK(MTRenderQueue::Stat_Mid_Pass_Flush_Count() == i + 1, "Direct color, depth and alpha locks flush");
+			}
+			BSurface alpha_scratch(96, 96, 2);
+			Surface * const scratch_surfaces[] = {&scratch, &alpha_scratch};
+			RLEBlitter const * const readers[] = {scratch_drawer.RLEBlitter_From_Flags(SHAPE_ZREAD),
+				scheme.Converter->RLEBlitter_From_Flags(SHAPE_ALPHA)};
+			for (int i = 0; i < 2; ++i) {
+				TEST_CHECK(MTRenderQueue::Try_Enqueue_Fill_Rect(target, Rect(20, 30, 10, 2), i), "Queued scratch dependency probe");
+				Surface & dest = *scratch_surfaces[i];
+				TEST_CHECK(readers[i] != nullptr && RLE_Blit(dest, dest.Get_Rect(), Rect(32, 32, src.Width, src.Height),
+					packed, src, src, *readers[i]), "Depth and alpha readers draw on scratch");
+				TEST_CHECK(MTRenderQueue::Stat_Mid_Pass_Flush_Count() == 4 + i, "Dependent scratch draws flush once");
+			}
+			for (int i = 0; i < 3; ++i) {
+				BSurface alias(1, 1, 2, shared[i]->Lock(Point2D(20, 30)));
+				shared[i]->Unlock();
+				TEST_CHECK(MTRenderQueue::Try_Enqueue_Fill_Rect(target, Rect(20, 30, 10, 2), 7), "Queued alias probe");
+				auto const * pixel = static_cast<unsigned short const *>(alias.Lock());
+				TEST_CHECK(i != 0 || *pixel == 7, "Aliased lock sees queued color");
+				alias.Unlock();
+				TEST_CHECK(MTRenderQueue::Stat_Mid_Pass_Flush_Count() == 6 + i, "Aliased color, depth and alpha locks flush once");
+			}
+			MTRenderQueue::End_Pass();
+		}
+		LogicalSurface = nullptr;
+		DepthBuffer = nullptr;
+		AlphaBuffer = nullptr;
+		return true;
+	};
+	RenderSnapshot serial, m1, m4, m8;
+	bool const ok = run(0, serial) && run(1, m1) && run(4, m4) && run(8, m8)
+		&& Verify_Zero_Byte_Diff("CachedUnitScratch", 256, serial, m1, m4, m8);
+	EightBitSurface = nullptr;
+	EightBitDrawer = nullptr;
+	Map.Array[0] = saved_cell;
+	if (allocated_map) Map.Array.Clear();
+	if (ok) std::printf("  PASS (%d cached draws, %d unit composites, 1 end flush, 0 mid-pass flushes, 0-byte Color/Z/A diff at 1/4/8 workers)\n",
+		2 * unit_count, unit_count);
+	return ok;
+}
+#endif
 
 // Test 2: Techno_Blit_Voxel RLE cached voxels + shadows + VoxelStaticBuffer.Reset() overflow flush safety.
 bool Test_Techno_Rle_Voxel_And_Cache_Reset(ConvertClass & conv)
@@ -1176,6 +1354,10 @@ int main(void)
 
 	bool ok = true;
 	ok = ok && Test_Unit_Voxel_Composite_Queue(conv);
+#ifdef RA2_MODERN_BUILD
+	ok = ok && Test_Empty_Iso_Extra(pal);
+	ok = ok && Test_Cached_Unit_Scratch(pal);
+#endif
 	ok = ok && Test_Techno_Rle_Voxel_And_Cache_Reset(conv);
 	ok = ok && Test_Shape_Predator_Causality(conv);
 	ok = ok && Test_Batched_Draw_Objects_Primitives_And_Waves(conv);

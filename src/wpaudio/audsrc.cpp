@@ -7,6 +7,9 @@
 #include "wwfile.h"
 #include <stdlib.h>
 #include <string.h>
+#ifdef RA2_MODERN_BUILD
+#include <climits>
+#endif
 
 struct WaveFormat
 {
@@ -93,7 +96,12 @@ void __fastcall AudioSampleDeinit(AudioSample * sample)
 // FUNCTION: GAMEMD 0x00408540
 int __fastcall AudioFormatBytes(AudioFormat * format, TimeStamp time)
 {
+#ifdef RA2_MODERN_BUILD
+	if (format->BytesPerSecond <= 0 || time > static_cast<TimeStamp>(INT_MAX) * SECONDS(1) / format->BytesPerSecond) return 0;
+	return static_cast<int>(time * format->BytesPerSecond / SECONDS(1));
+#else
 	return format->BytesPerSecond * (int)time / SECONDS(1);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x00408560
@@ -139,6 +147,56 @@ void __fastcall AudioFrameDeinit(AudioFrame * frame)
 // FUNCTION: GAMEMD 0x00408610
 int __fastcall AudioFormatReadWaveFile(FileClass * file, AudioFormat * format, int * bytes)
 {
+#ifdef RA2_MODERN_BUILD
+	if (bytes) *bytes = 0;
+	if (!file || !format || file->Seek(0, SEEK_SET) != 0) return 0;
+	RiffHeader header;
+	int size = file->Size();
+	if (file->Read(&header, sizeof(header)) != sizeof(header) || header.form != 0x46464952 ||
+		header.type != 0x45564157 || size < 12 || header.length < 4 || header.length > unsigned(size - 8)) return 0;
+	AudioFormat parsed{};
+	unsigned remaining = header.length - 4;
+	while (remaining >= sizeof(RiffChunk)) {
+		RiffChunk chunk;
+		if (file->Read(&chunk, sizeof(chunk)) != sizeof(chunk)) return 0;
+		remaining -= sizeof(chunk);
+		if (chunk.length > remaining) return 0;
+		if (chunk.type == 0x61746164) {
+			if (!parsed.Flags) return 0;
+			*format = parsed;
+			if (bytes) *bytes = static_cast<int>(chunk.length);
+			return 1;
+		}
+		unsigned skip = chunk.length + (chunk.length & 1);
+		if (skip > remaining) return 0;
+		remaining -= skip;
+		if (chunk.type == 0x20746d66) {
+			WaveFormat wave{};
+			constexpr int fields = offsetof(WaveFormat, cbSize);
+			if (chunk.length < fields || file->Read(&wave, fields) != fields ||
+				(wave.nChannels != 1 && wave.nChannels != 2) || !wave.nSamplesPerSec ||
+				wave.nSamplesPerSec > INT_MAX / 4) return 0;
+			parsed.Channels = wave.nChannels;
+			parsed.Rate = wave.nSamplesPerSec;
+			if (wave.wFormatTag == 0x11 && wave.wBitsPerSample == 4 && wave.nBlockAlign >= 4 * wave.nChannels) {
+				parsed.Compression = AUDIO_COMPRESS_IMA_ADPCM;
+				parsed.BlockSize = wave.nBlockAlign;
+				parsed.SampleWidth = 2;
+			} else if (wave.wFormatTag == 1 && (wave.wBitsPerSample == 8 || wave.wBitsPerSample == 16)) {
+				parsed.Compression = AUDIO_COMPRESS_NONE;
+				parsed.SampleWidth = wave.wBitsPerSample / 8;
+				parsed.BlockSize = 0;
+			} else {
+				return 0;
+			}
+			parsed.Flags = mAUDIO_FORMAT_PCM;
+			AudioFormatUpdate(&parsed);
+			skip -= fields;
+		}
+		if (skip && file->Seek(static_cast<int>(skip), SEEK_CUR) != static_cast<int>(header.length + 8 - remaining)) return 0;
+	}
+	return 0;
+#else
 	RiffHeader rh;
 	RiffChunk chunk;
 	WaveFormat * wformat = NULL;
@@ -218,4 +276,5 @@ done:
 		free(wformat);
 	}
 	return result;
+#endif
 }

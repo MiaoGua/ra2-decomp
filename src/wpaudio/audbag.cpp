@@ -8,6 +8,15 @@
 #include <windows.h>
 #include <string.h>
 #include <stdlib.h>
+#ifdef RA2_MODERN_BUILD
+#include <climits>
+#include <cstdio>
+
+static int __cdecl CompareSampleNames(void const * left, void const * right)
+{
+	return _strnicmp(static_cast<char const *>(left), static_cast<char const *>(right), sizeof(AudioIDXEntry::Name));
+}
+#endif
 
 // FUNCTION: GAMEMD 0x004011B0
 AudioIDXEntry * __fastcall AudioIDXData::GetEntry(int index)
@@ -27,6 +36,10 @@ AudioIDXData * __fastcall AudioIDXData::Create(char const * filename, char const
 		int Count;
 	} header;
 
+#ifdef RA2_MODERN_BUILD
+	if (!filename || strlen(filename) + sizeof(".idx") > sizeof(name) ||
+		(path && strlen(path) + 2 > sizeof(AudioIDXData::Path))) return nullptr;
+#endif
 	idx = new AudioIDXData;
 	memset(idx, 0, sizeof(AudioIDXData));
 	strcpy(name, filename);
@@ -60,6 +73,13 @@ AudioIDXData * __fastcall AudioIDXData::Create(char const * filename, char const
 		goto fail;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	{
+		int const recordSize = header.Version == 1 ? 32 : sizeof(AudioIDXEntry);
+		if (header.Count < 0 || header.Count > INT_MAX / static_cast<int>(sizeof(AudioIDXEntry)) ||
+			header.Count > (idxFile.Size() - static_cast<int>(sizeof(header))) / recordSize) goto fail;
+	}
+#endif
 	idx->SampleCount = header.Count;
 
 	if (idx->SampleCount > 0) {
@@ -79,7 +99,11 @@ AudioIDXData * __fastcall AudioIDXData::Create(char const * filename, char const
 		}
 	}
 
+#ifdef RA2_MODERN_BUILD
+	if (idx->SampleCount) qsort(idx->Samples, idx->SampleCount, sizeof(AudioIDXEntry), CompareSampleNames);
+#else
 	qsort(idx->Samples, idx->SampleCount, sizeof(AudioIDXEntry), (int (__cdecl *)(void const *, void const *))stricmp);
+#endif
 
 	idx->PathFound = 0;
 
@@ -128,7 +152,11 @@ void AudioIDXData::Destroy(void)
 		delete ExternalFile;
 	}
 	if (Samples) {
+#ifdef RA2_MODERN_BUILD
+		delete[] Samples;
+#else
 		delete Samples;
+#endif
 	}
 	delete this;
 }
@@ -136,7 +164,12 @@ void AudioIDXData::Destroy(void)
 // FUNCTION: GAMEMD 0x004015C0
 int __fastcall AudioIDXData::FindSampleIndex(char const * name)
 {
+#ifdef RA2_MODERN_BUILD
+	if (!name || !SampleCount || strlen(name) > sizeof(AudioIDXEntry::Name)) return -1;
+	auto * found = static_cast<AudioIDXEntry *>(bsearch(name, Samples, SampleCount, sizeof(AudioIDXEntry), CompareSampleNames));
+#else
 	AudioIDXEntry * found = (AudioIDXEntry *)bsearch(name, Samples, SampleCount, sizeof(AudioIDXEntry), (int (__cdecl *)(void const *, void const *))stricmp);
+#endif
 
 	if (found) {
 		return (unsigned)((char *)found - (char *)Samples) / sizeof(AudioIDXEntry);
@@ -150,6 +183,13 @@ char const * __fastcall AudioIDXData::GetSampleName(int index)
 	if (index < 0 || index >= SampleCount) {
 		return "Invalid";
 	}
+#ifdef RA2_MODERN_BUILD
+	if (!memchr(Samples[index].Name, 0, sizeof(AudioIDXEntry::Name))) {
+		static thread_local char name[sizeof(AudioIDXEntry::Name) + 1]{};
+		memcpy(name, Samples[index].Name, sizeof(AudioIDXEntry::Name));
+		return name;
+	}
+#endif
 	return Samples[index].Name;
 }
 
@@ -201,6 +241,9 @@ void __fastcall AudioIDXData::SetSampleInformation(int index, AudioFormat * form
 // FUNCTION: GAMEMD 0x004016F0
 int __fastcall AudioIDXData::OpenSample(int index)
 {
+#ifdef RA2_MODERN_BUILD
+	if (index < 0 || index >= SampleCount) return 0;
+#endif
 	AudioIDXEntry * entry = &Samples[index];
 	int ok = 1;
 	AudioFormat format;
@@ -211,6 +254,12 @@ int __fastcall AudioIDXData::OpenSample(int index)
 	CurrentSampleFile = (RawFileClass *)BagFile;
 	CurrentSampleSize = entry->Size;
 
+#ifdef RA2_MODERN_BUILD
+	int const bagSize = BagFile->Size();
+	if (entry->Offset < 0 || entry->Size <= 0 || entry->Offset > bagSize || entry->Size > bagSize - entry->Offset) {
+		ok = 0;
+	} else
+#endif
 	if (CurrentSampleFile->Seek(entry->Offset, 0) != entry->Offset) {
 		ok = 0;
 	}
@@ -221,9 +270,13 @@ int __fastcall AudioIDXData::OpenSample(int index)
 	if (PathFound) {
 		char file[260];
 
+#ifdef RA2_MODERN_BUILD
+		if (std::snprintf(file, sizeof(file), "%s%.*s.wav", Path, int(sizeof(entry->Name)), entry->Name) >= static_cast<int>(sizeof(file))) return ok;
+#else
 		strcpy(file, Path);
 		strcat(file, entry->Name);
 		strcat(file, ".wav");
+#endif
 
 		RawFileClass * external = new RawFileClass(file);
 		ExternalFile = external;
@@ -233,6 +286,10 @@ int __fastcall AudioIDXData::OpenSample(int index)
 
 			if (AudioFormatReadWaveFile(external, &format, &size)) {
 				entry->Flags = 2;
+#ifdef RA2_MODERN_BUILD
+				entry->ChunkSize = format.BlockSize;
+				if (format.Compression == AUDIO_COMPRESS_IMA_ADPCM) entry->Flags |= 8;
+#endif
 				if (format.SampleWidth == 2) {
 					entry->Flags |= 4;
 				}
