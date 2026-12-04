@@ -45,6 +45,16 @@
 #include "data.h"
 #ifdef RA2_MODERN_BUILD
 #include "mt_runtime.h"
+#if __has_include("mt_interp.h")
+#include "mt_interp.h"
+#endif
+#if __has_include("gpu_render.h")
+#include "gpu_render.h"
+#endif
+#if __has_include("mt_world_opt.h")
+#include "mt_world_opt.h"
+#endif
+#include "ra2_ext_host.h"
 #include <float.h>
 #endif
 #include "dbgprint.h"
@@ -604,6 +614,16 @@ static void Read_Setup_Options(RawFileClass *config_file)
 #ifdef RA2_MODERN_BUILD
 	RA2MDINI.Load(*config_file, false, false);
 	MTRuntime::Configure_From_INI(RA2MDINI);
+#if __has_include("mt_interp.h")
+	MTInterp::Configure_From_INI(RA2MDINI);
+#endif
+#if __has_include("gpu_render.h")
+	GPURender::Configure_From_INI(RA2MDINI);
+#endif
+#if __has_include("mt_world_opt.h")
+	MTWorldOpt::Configure_From_INI(RA2MDINI);
+#endif
+	RA2ExtHost::Configure_From_INI(RA2MDINI);
 	Game::bVideoBackBuffer = RA2MDINI.Get_Bool("Video", "VideoBackBuffer", true);
 	Debug_IngameModeChange = RA2MDINI.Get_Bool("Video", "AllowModeToggle", false);
 	Options.ScreenWidth = RA2MDINI.Get_Int("Video", "ScreenWidth", Options.ScreenWidth);

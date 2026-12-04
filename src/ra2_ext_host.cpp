@@ -1,0 +1,759 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "always.h"
+
+#ifdef RA2_MODERN_BUILD
+
+#include "ra2_ext_host.h"
+#include "aircraft.h"
+#include "building.h"
+#include "bullet.h"
+#include "cell.h"
+#include "house.h"
+#include "infantry.h"
+#include "mouse.h"
+#include "mt_runtime.h"
+#include "scenario.h"
+#include "unit.h"
+#include <bit>
+#include <limits>
+#include <tuple>
+
+namespace {
+
+constexpr uint32_t slot_mask = 0x00ffffffu;
+
+RA2ExtEntityKind Entity_Kind(AbstractClass const & entity)
+{
+    switch (entity.Fetch_RTTI()) {
+        case RTTI_HOUSE: return RA2_EXT_HOUSE;
+        case RTTI_UNIT: return RA2_EXT_UNIT;
+        case RTTI_INFANTRY: return RA2_EXT_INFANTRY;
+        case RTTI_BUILDING: return RA2_EXT_BUILDING;
+        case RTTI_AIRCRAFT: return RA2_EXT_AIRCRAFT;
+        case RTTI_BULLET: return RA2_EXT_BULLET;
+        case RTTI_CELL: return RA2_EXT_CELL;
+        default: return RA2_EXT_INVALID;
+    }
+}
+
+bool Techno_Kind(RA2ExtEntityKind kind)
+{
+    return kind >= RA2_EXT_UNIT && kind <= RA2_EXT_AIRCRAFT;
+}
+
+bool Object_Kind(RA2ExtEntityKind kind)
+{
+    return Techno_Kind(kind) || kind == RA2_EXT_BULLET;
+}
+
+bool Live(RA2ExtEntityKind kind, AbstractClass const & entity)
+{
+    if (!Object_Kind(kind)) return true;
+    auto & object = static_cast<const ObjectClass &>(entity);
+    return object.IsActive && !object.IsInLimbo && (!Techno_Kind(kind) || object.Strength > 0);
+}
+
+template<class V>
+int Locate(V const & collection, int count, const AbstractClass * object, int hint)
+{
+    if (hint >= 0 && hint < count && collection[hint] == object) return hint;
+    for (int i = 0; i < count; ++i) {
+        if (collection[i] == object) return i;
+    }
+    return -1;
+}
+
+int Collection_Index(RA2ExtEntityKind kind, const AbstractClass * object, int hint)
+{
+    switch (kind) {
+        case RA2_EXT_HOUSE: return Locate(Houses, Houses.Count(), object, hint);
+        case RA2_EXT_UNIT: return Locate(Units, Units.Count(), object, hint);
+        case RA2_EXT_INFANTRY: return Locate(Infantry, Infantry.Count(), object, hint);
+        case RA2_EXT_BUILDING: return Locate(Buildings, Buildings.Count(), object, hint);
+        case RA2_EXT_AIRCRAFT: return Locate(Aircraft, Aircraft.Count(), object, hint);
+        case RA2_EXT_BULLET: return Locate(Bullets, Bullets.Count(), object, hint);
+        case RA2_EXT_CELL: return Locate(Map.Array, Map.Array.Length(), object, hint);
+        default: return -1;
+    }
+}
+
+RA2ExtEntityKind Handle_Kind(RA2ExtHandle handle)
+{
+    return static_cast<uint32_t>(handle) >> 24;
+}
+
+} // namespace
+
+RA2ExtHost & RA2ExtHost::Game()
+{
+    static RA2ExtHost host;
+    return host;
+}
+
+void RA2ExtHost::Configure_From_INI(INIClass const & ini)
+{
+    const auto config = MTRuntime::Read_Extension_Config(ini);
+    Game().Set_Extended_Houses(config.extended_houses);
+    Game().Set_Fuel_Budget(config.fuel_budget);
+}
+
+RA2ExtHandle RA2ExtHost::Bind_Entity(uint32_t slot, AbstractClass & entity)
+{
+    const auto kind = Entity_Kind(entity);
+    if (kind == RA2_EXT_INVALID || slot > slot_mask || !Live(kind, entity)) return 0;
+    return Bind((kind << 24) | slot, entity, Collection_Index(kind, &entity, static_cast<int>(slot)));
+}
+
+RA2ExtHandle RA2ExtHost::Bind(uint32_t key, AbstractClass & entity, int collection_index)
+{
+    auto existing = entities_.find(key);
+    if (existing != entities_.end() && existing->second.object == &entity && existing->second.engine_id == entity.ID) {
+        existing->second.collection_index = collection_index;
+        return existing->second.handle;
+    }
+    if (last_serial_ == UINT32_MAX) return 0;
+    Invalidate_Entity(entity);
+    Invalidate_Entity(key >> 24, key & slot_mask);
+    const auto handle = (static_cast<uint64_t>(++last_serial_) << 32) | key;
+    const int strength = Object_Kind(key >> 24) ? static_cast<ObjectClass &>(entity).Strength : 0;
+    entities_.emplace(key, Entity{&entity, handle, entity.ID, strength, collection_index, false});
+    keys_[&entity] = key;
+    return handle;
+}
+
+void RA2ExtHost::Invalidate_Entity(RA2ExtEntityKind kind, uint32_t slot)
+{
+    if (kind < RA2_EXT_HOUSE || kind > RA2_EXT_CELL || slot > slot_mask) return;
+    const auto it = entities_.find((kind << 24) | slot);
+    if (it != entities_.end()) {
+        keys_.erase(it->second.object);
+        entities_.erase(it);
+    }
+}
+
+void RA2ExtHost::Invalidate_Entity(AbstractClass const & entity)
+{
+    const auto it = keys_.find(&entity);
+    if (it != keys_.end()) {
+        entities_.erase(it->second);
+        keys_.erase(it);
+    }
+}
+
+RA2ExtResult RA2ExtHost::Resolve_Handle(RA2ExtHandle handle, AbstractClass *& entity) const
+{
+    entity = nullptr;
+    const auto it = entities_.find(static_cast<uint32_t>(handle));
+    if (it == entities_.end() || it->second.handle != handle) return RA2_EXT_ERR_STALE_HANDLE;
+    const auto & entry = it->second;
+    const auto kind = Handle_Kind(handle);
+    if (entry.collection_index >= 0 && Collection_Index(kind, entry.object, entry.collection_index) < 0) {
+        return RA2_EXT_ERR_STALE_HANDLE;
+    }
+    if (entry.engine_id != entry.object->ID || Entity_Kind(*entry.object) != kind || !Live(kind, *entry.object)) {
+        return RA2_EXT_ERR_STALE_HANDLE;
+    }
+    entity = entry.object;
+    return RA2_EXT_OK;
+}
+
+RA2ExtHandle RA2ExtHost::Handle_Of(AbstractClass const * entity) const
+{
+    const auto it = keys_.find(entity);
+    if (it == keys_.end()) return 0;
+    const auto handle = entities_.at(it->second).handle;
+    AbstractClass * resolved;
+    return Resolve_Handle(handle, resolved) == RA2_EXT_OK ? handle : 0;
+}
+
+RA2ExtResult RA2ExtHost::Read_Property(RA2ExtHandle handle, RA2ExtProperty prop, int64_t & value) const
+{
+    AbstractClass * entity;
+    if (Resolve_Handle(handle, entity) != RA2_EXT_OK) return RA2_EXT_ERR_STALE_HANDLE;
+    const auto kind = Handle_Kind(handle);
+    if (prop == RA2_EXT_PROP_HOUSE_CREDITS && kind == RA2_EXT_HOUSE) {
+        value = static_cast<HouseClass *>(entity)->Credits;
+    } else if (prop == RA2_EXT_PROP_OWNER_HANDLE && Techno_Kind(kind)) {
+        value = std::bit_cast<int64_t>(Handle_Of(static_cast<TechnoClass *>(entity)->House));
+    } else if (prop == RA2_EXT_PROP_MISSION && Techno_Kind(kind)) {
+        value = static_cast<TechnoClass *>(entity)->Get_Mission();
+    } else if (prop >= RA2_EXT_PROP_COORD_X && prop <= RA2_EXT_PROP_COORD_Z &&
+               (Object_Kind(kind) || kind == RA2_EXT_CELL)) {
+        const Coord coord = kind == RA2_EXT_CELL ? entity->As_Coord() : static_cast<ObjectClass *>(entity)->Get_Coord();
+        value = prop == RA2_EXT_PROP_COORD_X ? coord.X : prop == RA2_EXT_PROP_COORD_Y ? coord.Y : coord.Z;
+    } else if (prop == RA2_EXT_PROP_STRENGTH && Object_Kind(kind)) {
+        value = static_cast<ObjectClass *>(entity)->Strength;
+    } else if (prop == RA2_EXT_PROP_MAX_STRENGTH && Object_Kind(kind)) {
+        const auto * type = static_cast<ObjectClass *>(entity)->Class_Of();
+        if (!type) return RA2_EXT_ERR_INVALID_PROPERTY;
+        value = type->MaxStrength;
+    } else {
+        return RA2_EXT_ERR_INVALID_PROPERTY;
+    }
+    return RA2_EXT_OK;
+}
+
+RA2ExtResult RA2ExtHost::Validate_Property_Write(RA2ExtHandle handle, RA2ExtProperty prop, int64_t value) const
+{
+    int64_t previous;
+    const auto status = Read_Property(handle, prop, previous);
+    if (status != RA2_EXT_OK) return status;
+    if (prop != RA2_EXT_PROP_STRENGTH && prop != RA2_EXT_PROP_HOUSE_CREDITS) return RA2_EXT_ERR_PERMISSION_DENIED;
+    if (value < 0 || value > INT32_MAX || (prop == RA2_EXT_PROP_STRENGTH && value == 0)) {
+        return RA2_EXT_ERR_INVALID_ARGUMENT;
+    }
+    return RA2_EXT_OK;
+}
+
+RA2ExtResult RA2ExtHost::Write_Property(RA2ExtHandle handle, RA2ExtProperty prop, int64_t value)
+{
+    const auto status = Validate_Property_Write(handle, prop, value);
+    if (status != RA2_EXT_OK) return status;
+    auto & entry = entities_.at(static_cast<uint32_t>(handle));
+    if (prop == RA2_EXT_PROP_STRENGTH) {
+        static_cast<ObjectClass *>(entry.object)->Strength = static_cast<int>(value);
+        entry.strength = static_cast<int>(value);
+    } else {
+        static_cast<HouseClass *>(entry.object)->Credits = static_cast<int>(value);
+    }
+    return RA2_EXT_OK;
+}
+
+RA2ExtResult RA2ExtHost::House_IDs(RA2ExtHandle from, RA2ExtHandle to, int & source_id, int & target_id) const
+{
+    AbstractClass * source;
+    AbstractClass * target;
+    if (Resolve_Handle(from, source) != RA2_EXT_OK || Resolve_Handle(to, target) != RA2_EXT_OK) {
+        return RA2_EXT_ERR_STALE_HANDLE;
+    }
+    if (Handle_Kind(from) != RA2_EXT_HOUSE || Handle_Kind(to) != RA2_EXT_HOUSE) return RA2_EXT_ERR_INVALID_ARGUMENT;
+    source_id = static_cast<HouseClass *>(source)->HeapID;
+    target_id = static_cast<HouseClass *>(target)->HeapID;
+    return RA2_EXT_OK;
+}
+
+RA2ExtResult RA2ExtHost::Read_Alliance(RA2ExtHandle from, RA2ExtHandle to, bool & allied) const
+{
+    int source, target;
+    const auto status = House_IDs(from, to, source, target);
+    if (status == RA2_EXT_OK) allied = Is_Ally(source, target);
+    return status;
+}
+
+RA2ExtResult RA2ExtHost::Validate_Alliance_Write(RA2ExtHandle from, RA2ExtHandle to, bool allied) const
+{
+    int source, target;
+    const auto status = House_IDs(from, to, source, target);
+    if (status != RA2_EXT_OK) return status;
+    const int limit = extended_ ? RA2_EXT_MAX_HOUSES : 32;
+    return source >= 0 && source < limit && target >= 0 && target < limit && (allied || source != target)
+        ? RA2_EXT_OK : RA2_EXT_ERR_INVALID_ARGUMENT;
+}
+
+RA2ExtResult RA2ExtHost::Write_Alliance(RA2ExtHandle from, RA2ExtHandle to, bool allied)
+{
+    int source, target;
+    const auto status = House_IDs(from, to, source, target);
+    if (status != RA2_EXT_OK) return status;
+    Set_Ally(source, target, allied);
+    return RA2_EXT_OK;
+}
+
+void RA2ExtHost::Game_Destroy(const AbstractClass & entity, int frame)
+{
+    const auto found = keys_.find(&entity);
+    if (found == keys_.end()) return;
+    const uint32_t key = found->second;
+    const auto it = entities_.find(key);
+    if (it == entities_.end() || it->second.object != &entity || it->second.engine_id != entity.ID) return;
+    const auto binding = it->second;
+    const auto kind = key >> 24;
+    int64_t damage = 0;
+    if (binding.observed && kind >= RA2_EXT_UNIT && kind <= RA2_EXT_AIRCRAFT) {
+        damage = static_cast<int64_t>(binding.strength) - static_cast<const ObjectClass &>(entity).Strength;
+    }
+    Invalidate_Entity(kind, key & 0x00ffffffu);
+    const auto tick = static_cast<uint64_t>(frame);
+    if (damage > 0) Dispatch({RA2_EXT_ON_DAMAGE, 0, tick, binding.handle, 0, damage});
+    Dispatch({RA2_EXT_ON_DESTROY, 0, tick, binding.handle, 0, 0});
+}
+
+void RA2ExtHost::Game_Tick(int frame)
+{
+    if (frame < 0 || (scenario_ == Scen && last_frame_ == frame)) return;
+    const bool starting = last_frame_ < 0 || scenario_ != Scen || frame < last_frame_;
+    last_frame_ = frame;
+    scenario_ = Scen;
+    const auto tick = static_cast<uint64_t>(frame);
+    std::vector<RA2ExtEvent> events;
+    auto retire = [&](uint32_t key) {
+        const auto & entry = entities_.at(key);
+        if (entry.observed) events.push_back({RA2_EXT_ON_DESTROY, 0, tick, entry.handle, 0, 0});
+        Invalidate_Entity(key >> 24, key & 0x00ffffffu);
+    };
+
+    auto scan = [&](RA2ExtEntityKind kind, const auto & collection) {
+        constexpr uint32_t slot_mask = 0x00ffffffu;
+        const uint32_t base = kind << 24;
+        for (int i = 0; i < collection.Count(); ++i) {
+            ObjectClass * object = collection[i];
+            if (!object) continue;
+            auto known = keys_.find(object);
+            if (known != keys_.end()) {
+                const auto key = known->second;
+                auto & entry = entities_.at(key);
+                if (entry.engine_id != object->ID || (key >> 24) != kind) {
+                    retire(key);
+                    known = keys_.end();
+                } else {
+                    entry.collection_index = i;
+                }
+            }
+            if (kind != RA2_EXT_BULLET && object->Strength <= 0) {
+                if (known != keys_.end() && !object->IsInLimbo) {
+                    const auto & entry = entities_.at(known->second);
+                    const int64_t lost = static_cast<int64_t>(entry.strength) - object->Strength;
+                    if (entry.observed && lost > 0) {
+                        events.push_back({RA2_EXT_ON_DAMAGE, 0, tick, entry.handle, 0, lost});
+                    }
+                    retire(known->second);
+                }
+                continue;
+            }
+            if (!object->IsActive || object->IsInLimbo) continue;
+            uint32_t key;
+            if (known == keys_.end()) {
+                const uint32_t start = static_cast<uint32_t>(object->ID) & slot_mask;
+                uint32_t slot = start;
+                while (entities_.contains(base | slot)) {
+                    slot = (slot + 1) & slot_mask;
+                    if (slot == start) break;
+                }
+                key = base | slot;
+                if (entities_.contains(key) || !Bind(key, *object, i)) continue;
+            } else {
+                key = known->second;
+            }
+            auto & entry = entities_.at(key);
+            const int64_t lost = static_cast<int64_t>(entry.strength) - object->Strength;
+            if (entry.observed && kind != RA2_EXT_BULLET && lost > 0) {
+                events.push_back({RA2_EXT_ON_DAMAGE, 0, tick, entry.handle, 0, lost});
+            }
+            entry.strength = object->Strength;
+            entry.observed = true;
+        }
+        for (auto it = entities_.lower_bound(base); it != entities_.end() && (it->first >> 24) == kind;) {
+            const auto current = it++;
+            const auto & entry = current->second;
+            const int index = entry.collection_index;
+            if (index >= 0 && (index >= collection.Count() || collection[index] != entry.object)) {
+                retire(current->first);
+            }
+        }
+    };
+    scan(RA2_EXT_UNIT, Units);
+    scan(RA2_EXT_INFANTRY, Infantry);
+    scan(RA2_EXT_BUILDING, Buildings);
+    scan(RA2_EXT_AIRCRAFT, Aircraft);
+    scan(RA2_EXT_BULLET, Bullets);
+    if (starting) Dispatch({RA2_EXT_ON_SCENARIO_START, 0, tick, 0, 0, 0});
+    for (const auto & event : events) Dispatch(event);
+    Dispatch({RA2_EXT_ON_TICK, 0, tick, 0, 0, 0});
+}
+
+void RA2ExtHost::On_House_Init(int id, unsigned & legacy)
+{
+    if (id < 0 || id >= RA2_EXT_MAX_HOUSES) return;
+    if (mirrors_[id] && mirrors_[id] != &legacy) On_House_Destroy(id, *mirrors_[id]);
+    mirrors_[id] = &legacy;
+    rows_[id] = {legacy, 0};
+}
+
+void RA2ExtHost::On_House_Destroy(int id, unsigned & legacy)
+{
+    if (id < 0 || id >= RA2_EXT_MAX_HOUSES || mirrors_[id] != &legacy) return;
+    mirrors_[id] = nullptr;
+    rows_[id] = {};
+    const uint64_t keep = ~(UINT64_C(1) << (id % 64));
+    for (int i = 0; i < RA2_EXT_MAX_HOUSES; ++i) {
+        rows_[i][id / 64] &= keep;
+        if (id < 32 && mirrors_[i]) *mirrors_[i] &= static_cast<unsigned>(keep);
+    }
+    if (this == &Game()) {
+        for (const auto * mirror : mirrors_) if (mirror) return;
+        last_frame_ = -1;
+        scenario_ = nullptr;
+        keys_.clear();
+        entities_.clear();
+    }
+}
+
+std::array<uint64_t, 2> RA2ExtHost::Get_Alliance_Row(int id) const
+{
+    if (id < 0 || id >= RA2_EXT_MAX_HOUSES) return {};
+    auto row = rows_[id];
+    if (mirrors_[id]) row[0] = (row[0] & UINT64_C(0xffffffff00000000)) | *mirrors_[id];
+    return row;
+}
+
+void RA2ExtHost::Restore_Alliance_Row(int id, std::array<uint64_t, 2> row)
+{
+    if (id < 0 || id >= RA2_EXT_MAX_HOUSES) return;
+    rows_[id] = row;
+    if (mirrors_[id]) *mirrors_[id] = static_cast<unsigned>(row[0]);
+}
+
+bool RA2ExtHost::Is_Ally(int from, int to) const
+{
+    const int count = extended_ ? RA2_EXT_MAX_HOUSES : 32;
+    if (from < 0 || to < 0 || from >= count || to >= count) return false;
+    if (from == to && mirrors_[from]) return true;
+    return (Get_Alliance_Row(from)[to / 64] & (UINT64_C(1) << (to % 64))) != 0;
+}
+
+void RA2ExtHost::Set_Ally(int from, int to, bool allied)
+{
+    const int count = extended_ ? RA2_EXT_MAX_HOUSES : 32;
+    if (from < 0 || to < 0 || from >= count || to >= count) return;
+    auto row = Get_Alliance_Row(from);
+    const uint64_t mask = UINT64_C(1) << (to % 64);
+    if (allied) row[to / 64] |= mask;
+    else row[to / 64] &= ~mask;
+    Restore_Alliance_Row(from, row);
+}
+
+static_assert(sizeof(RA2ExtInstruction) == 16 && sizeof(RA2ExtEvent) == 40);
+static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<double>::is_iec559);
+
+extern "C" float RA2_EXT_CALL RA2Ext_Canonicalize_F32(float value)
+{
+    const auto bits = std::bit_cast<uint32_t>(value);
+    return (bits & UINT32_C(0x7FFFFFFF)) > UINT32_C(0x7F800000)
+        ? std::bit_cast<float>(UINT32_C(0x7FC00000)) : value;
+}
+
+extern "C" double RA2_EXT_CALL RA2Ext_Canonicalize_F64(double value)
+{
+    const auto bits = std::bit_cast<uint64_t>(value);
+    return (bits & UINT64_C(0x7FFFFFFFFFFFFFFF)) > UINT64_C(0x7FF0000000000000)
+        ? std::bit_cast<double>(UINT64_C(0x7FF8000000000000)) : value;
+}
+
+struct RA2ExtInvocation;
+
+namespace {
+
+bool Valid_Subscription(RA2ExtAuthority authority, uint32_t mask)
+{
+    constexpr uint32_t known_events = (RA2_EXT_EVENT_MASK(RA2_EXT_ON_DESTROY) << 1) - 1;
+    return (authority == RA2_EXT_SIM || authority == RA2_EXT_CLIENT_READ_ONLY)
+        && mask != 0 && (mask & ~known_events) == 0;
+}
+
+struct PendingWrite {
+    int64_t value;
+    int64_t original;
+};
+
+// The active invocation and its event data live on the simulation thread's stack.
+thread_local RA2ExtInvocation * ActiveInvocation = nullptr;
+
+} // namespace
+
+struct RA2ExtInvocation {
+    using WriteKey = std::tuple<uint32_t, RA2ExtHandle, uint64_t>;
+    RA2ExtHost & host;
+    RA2ExtAuthority authority;
+    uint32_t fuel;
+    uint32_t rng;
+    RA2ExtResult fault = RA2_EXT_OK;
+    RA2ExtResult native_error = RA2_EXT_OK;
+    uint64_t context = 0;
+    std::map<WriteKey, PendingWrite> writes;
+
+    bool Charge(uint32_t units = 1)
+    {
+        if (fault != RA2_EXT_OK) return false;
+        if (fuel < units) {
+            fuel = 0;
+            fault = RA2_EXT_ERR_OUT_OF_FUEL;
+            return false;
+        }
+        fuel -= units;
+        return true;
+    }
+
+    RA2ExtResult Read(const WriteKey & key, int64_t & value) const
+    {
+        const auto [service, handle, selector] = key;
+        if (service == RA2_EXT_SET_PROP) {
+            return host.Read_Property(handle, static_cast<RA2ExtProperty>(selector), value);
+        }
+        bool allied = false;
+        const auto status = host.Read_Alliance(handle, selector, allied);
+        value = allied;
+        return status;
+    }
+
+    RA2ExtResult Write(const WriteKey & key, int64_t value)
+    {
+        const auto [service, handle, selector] = key;
+        if (service == RA2_EXT_SET_PROP) {
+            return host.Write_Property(handle, static_cast<RA2ExtProperty>(selector), value);
+        }
+        return host.Write_Alliance(handle, selector, value != 0);
+    }
+
+    RA2ExtResult Validate(const WriteKey & key, int64_t value) const
+    {
+        const auto [service, handle, selector] = key;
+        if (service == RA2_EXT_SET_PROP) {
+            return host.Validate_Property_Write(handle, static_cast<RA2ExtProperty>(selector), value);
+        }
+        if (value != 0 && value != 1) return RA2_EXT_ERR_INVALID_ARGUMENT;
+        return host.Validate_Alliance_Write(handle, selector, value != 0);
+    }
+
+    RA2ExtResult Call(int64_t service, uint64_t first, uint64_t second, uint64_t third, uint64_t & result)
+    {
+        if (!Charge()) return fault;
+        const bool mutating = service == RA2_EXT_SET_PROP || service == RA2_EXT_SET_ALLY
+            || service == RA2_EXT_RANDOM_RANGED;
+        if (mutating && authority != RA2_EXT_SIM) return RA2_EXT_ERR_PERMISSION_DENIED;
+        if (service == RA2_EXT_RANDOM_RANGED) {
+            const auto low = std::bit_cast<int64_t>(first);
+            const auto high = std::bit_cast<int64_t>(second);
+            if (low < INT32_MIN || high > INT32_MAX || low > high) return RA2_EXT_ERR_INVALID_ARGUMENT;
+            rng ^= rng << 13;
+            rng ^= rng >> 17;
+            rng ^= rng << 5;
+            const auto width = static_cast<uint64_t>(high - low) + 1;
+            result = static_cast<uint64_t>(low + static_cast<int64_t>((rng * width) >> 32));
+            return RA2_EXT_OK;
+        }
+        const bool property = service == RA2_EXT_GET_PROP || service == RA2_EXT_SET_PROP;
+        if (!property && service != RA2_EXT_IS_ALLY && service != RA2_EXT_SET_ALLY) {
+            return RA2_EXT_ERR_INVALID_INSTRUCTION;
+        }
+        if (property && second > UINT32_MAX) return RA2_EXT_ERR_INVALID_PROPERTY;
+        WriteKey key{property ? RA2_EXT_SET_PROP : RA2_EXT_SET_ALLY, first, second};
+        if (mutating) {
+            const auto value = std::bit_cast<int64_t>(third);
+            const auto status = Validate(key, value);
+            if (status != RA2_EXT_OK) return status;
+            writes[key].value = value;
+            result = 0;
+        } else {
+            int64_t actual = 0;
+            const auto status = Read(key, actual);
+            if (status != RA2_EXT_OK) return status;
+            const auto it = writes.find(key);
+            result = static_cast<uint64_t>(it == writes.end() ? actual : it->second.value);
+        }
+        return RA2_EXT_OK;
+    }
+
+    RA2ExtResult Commit()
+    {
+        for (auto & [key, change] : writes) {
+            auto status = Validate(key, change.value);
+            if (status == RA2_EXT_OK) status = Read(key, change.original);
+            if (status != RA2_EXT_OK) return status;
+        }
+        for (auto it = writes.begin(); it != writes.end(); ++it) {
+            const auto status = Write(it->first, it->second.value);
+            if (status != RA2_EXT_OK) {
+                while (it != writes.begin()) {
+                    --it;
+                    Write(it->first, it->second.original);
+                }
+                return status;
+            }
+        }
+        host.rng_state_ = rng;
+        return RA2_EXT_OK;
+    }
+
+    // Integer arithmetic wraps modulo 2^64, including INT64_MIN divided by -1.
+    RA2ExtResult Execute(std::span<const RA2ExtInstruction> code, const RA2ExtEvent & event)
+    {
+        std::array<uint64_t, RA2_EXT_REGISTERS> regs{event.subject, event.other,
+            static_cast<uint64_t>(event.value), event.tick};
+        int64_t pc = 0;
+        const auto length = static_cast<int64_t>(code.size());
+        while (pc < length) {
+            if (!Charge()) return fault;
+            const auto & ins = code[static_cast<size_t>(pc++)];
+            if (ins.reserved != 0) return RA2_EXT_ERR_INVALID_INSTRUCTION;
+            if (ins.op == RA2_EXT_RET) return RA2_EXT_OK;
+            if (ins.op != RA2_EXT_JMP && ins.a >= regs.size()) return RA2_EXT_ERR_INVALID_INSTRUCTION;
+            if (ins.op == RA2_EXT_JMP || ins.op == RA2_EXT_JZ) {
+                if (ins.op == RA2_EXT_JMP || regs[ins.a] == 0) {
+                    if (ins.imm < -pc || ins.imm >= length - pc) return RA2_EXT_ERR_BAD_JUMP;
+                    pc += ins.imm;
+                }
+                continue;
+            }
+            if (ins.op == RA2_EXT_LOAD_IMM) {
+                regs[ins.a] = static_cast<uint64_t>(ins.imm);
+                continue;
+            }
+            if (ins.op == RA2_EXT_CALL_HOST) {
+                const int arity = ins.imm == RA2_EXT_SET_PROP || ins.imm == RA2_EXT_SET_ALLY ? 3 : 2;
+                if (ins.b + arity > RA2_EXT_REGISTERS) return RA2_EXT_ERR_INVALID_INSTRUCTION;
+                auto status = Call(ins.imm, regs[ins.b], regs[ins.b + 1],
+                    arity == 3 ? regs[ins.b + 2] : 0, regs[ins.a]);
+                if (status != RA2_EXT_OK) return status;
+                continue;
+            }
+            if (ins.b >= regs.size() || ins.c >= regs.size()) return RA2_EXT_ERR_INVALID_INSTRUCTION;
+            const uint64_t b = regs[ins.b], c = regs[ins.c];
+            const int64_t sb = std::bit_cast<int64_t>(b), sc = std::bit_cast<int64_t>(c);
+            switch (ins.op) {
+                case RA2_EXT_ADD: regs[ins.a] = b + c; break;
+                case RA2_EXT_SUB: regs[ins.a] = b - c; break;
+                case RA2_EXT_MUL: regs[ins.a] = b * c; break;
+                case RA2_EXT_DIV_SAFE:
+                    if (sc == 0) return RA2_EXT_ERR_DIVIDE_BY_ZERO;
+                    regs[ins.a] = sb == INT64_MIN && sc == -1 ? b : static_cast<uint64_t>(sb / sc);
+                    break;
+                case RA2_EXT_CMP_LT: regs[ins.a] = sb < sc; break;
+                case RA2_EXT_CMP_EQ: regs[ins.a] = b == c; break;
+                default: return RA2_EXT_ERR_INVALID_INSTRUCTION;
+            }
+        }
+        return RA2_EXT_ERR_BAD_JUMP;
+    }
+
+    static RA2ExtResult Check_Context(RA2ExtContext token)
+    {
+        auto * tx = ActiveInvocation;
+        if (!tx) return RA2_EXT_ERR_PERMISSION_DENIED;
+        if (token == tx->context) return RA2_EXT_OK;
+        if (!tx->Charge()) return tx->fault;
+        if (tx->native_error == RA2_EXT_OK) tx->native_error = RA2_EXT_ERR_PERMISSION_DENIED;
+        return RA2_EXT_ERR_PERMISSION_DENIED;
+    }
+
+    template<typename T>
+    static RA2ExtResult Native_Call(RA2ExtContext token, int64_t service, uint64_t a, uint64_t b, uint64_t c, T * out)
+    {
+        const auto access = Check_Context(token);
+        if (access != RA2_EXT_OK) return access;
+        auto * tx = ActiveInvocation;
+        uint64_t value = 0;
+        auto result = tx->Call(service, a, b, c, value);
+        if (result == RA2_EXT_OK) {
+            if (out) *out = static_cast<T>(value);
+            else result = RA2_EXT_ERR_INVALID_ARGUMENT;
+        }
+        if (tx->native_error == RA2_EXT_OK) tx->native_error = result;
+        return result;
+    }
+
+    static RA2ExtResult RA2_EXT_CALL Get_Prop(RA2ExtContext context, RA2ExtHandle entity, RA2ExtProperty prop, int64_t * out)
+    {
+        return Native_Call(context, RA2_EXT_GET_PROP, entity, prop, 0, out);
+    }
+
+    static RA2ExtResult RA2_EXT_CALL Set_Prop(RA2ExtContext context, RA2ExtHandle entity, RA2ExtProperty prop, int64_t value)
+    {
+        uint64_t ignored;
+        return Native_Call(context, RA2_EXT_SET_PROP, entity, prop, static_cast<uint64_t>(value), &ignored);
+    }
+
+    static RA2ExtResult RA2_EXT_CALL Is_Ally(RA2ExtContext context, RA2ExtHandle house, RA2ExtHandle other, uint32_t * out)
+    {
+        return Native_Call(context, RA2_EXT_IS_ALLY, house, other, 0, out);
+    }
+
+    static RA2ExtResult RA2_EXT_CALL Set_Ally(RA2ExtContext context, RA2ExtHandle house, RA2ExtHandle other, uint32_t allied)
+    {
+        uint64_t ignored;
+        return Native_Call(context, RA2_EXT_SET_ALLY, house, other, allied, &ignored);
+    }
+
+    static RA2ExtResult RA2_EXT_CALL Random_Ranged(RA2ExtContext context, int32_t low, int32_t high, int32_t * out)
+    {
+        return Native_Call(context, RA2_EXT_RANDOM_RANGED, static_cast<uint64_t>(low), static_cast<uint64_t>(high), 0, out);
+    }
+
+    static RA2ExtResult RA2_EXT_CALL Consume_Fuel(RA2ExtContext context, uint32_t units)
+    {
+        const auto access = Check_Context(context);
+        if (access != RA2_EXT_OK) return access;
+        auto * tx = ActiveInvocation;
+        if (tx->Charge()) tx->Charge(units);
+        return tx->fault;
+    }
+
+    RA2ExtResult Invoke(RA2ExtCallback callback, RA2ExtEvent event)
+    {
+        static const RA2ExtAPI api{RA2_EXT_ABI_VERSION, sizeof(RA2ExtAPI), Get_Prop, Set_Prop,
+            Is_Ally, Set_Ally, Random_Ranged, Consume_Fuel};
+        if (!Charge()) return fault;
+        const bool client = authority == RA2_EXT_CLIENT_READ_ONLY;
+        auto & serial = client ? host.client_invocation_serial_ : host.invocation_serial_;
+        constexpr uint64_t client_bit = UINT64_C(1) << 63;
+        if (serial == client_bit - 1) return RA2_EXT_ERR_CALLBACK;
+        context = ++serial | (client ? client_bit : 0);
+        struct Restore {
+            RA2ExtInvocation * previous;
+            ~Restore() { ActiveInvocation = previous; }
+        } restore{ActiveInvocation};
+        ActiveInvocation = this;
+        const auto result = callback(&api, context, &event);
+        if (fault != RA2_EXT_OK) return fault;
+        return native_error == RA2_EXT_OK ? result : native_error;
+    }
+};
+
+uint32_t RA2ExtHost::Register_Bytecode(RA2ExtAuthority authority, uint32_t event_mask,
+    std::span<const RA2ExtInstruction> code)
+{
+    if (dispatching_ || !Valid_Subscription(authority, event_mask) || code.empty()
+        || code.size() > UINT32_MAX || modules_.size() >= UINT32_MAX) return 0;
+    modules_.push_back({authority, event_mask, {code.begin(), code.end()}, nullptr, {}});
+    return static_cast<uint32_t>(modules_.size());
+}
+
+uint32_t RA2ExtHost::Register_Module(const RA2ExtModuleDesc & desc)
+{
+    if (dispatching_ || desc.abi_version != RA2_EXT_ABI_VERSION || desc.struct_size < sizeof(desc)
+        || !desc.callback || !Valid_Subscription(desc.authority, desc.event_mask)
+        || modules_.size() >= UINT32_MAX) return 0;
+    modules_.push_back({desc.authority, desc.event_mask, {}, desc.callback, {}});
+    return static_cast<uint32_t>(modules_.size());
+}
+
+void RA2ExtHost::Set_Fuel_Budget(uint32_t budget)
+{
+    if (!dispatching_) fuel_budget_ = budget;
+}
+
+RA2ExtModuleState RA2ExtHost::Module_State(uint32_t module) const
+{
+    if (module == 0 || module > modules_.size()) return {RA2_EXT_ERR_INVALID_ARGUMENT, 0, 0, true};
+    return modules_[module - 1].state;
+}
+
+void RA2ExtHost::Dispatch(const RA2ExtEvent & event)
+{
+    if (dispatching_ || event.kind > RA2_EXT_ON_DESTROY || event.reserved != 0) return;
+    dispatching_ = true;
+    for (auto & module : modules_) {
+        if (module.state.disabled || !(module.event_mask & RA2_EXT_EVENT_MASK(event.kind))) continue;
+        RA2ExtInvocation invocation{*this, module.authority, fuel_budget_, rng_state_};
+        RA2ExtResult result;
+        try {
+            result = module.callback ? invocation.Invoke(module.callback, event) : invocation.Execute(module.code, event);
+            if (result == RA2_EXT_OK) result = invocation.Commit();
+        } catch (...) {
+            result = RA2_EXT_ERR_CALLBACK;
+        }
+        module.state = {result, invocation.fuel, result == RA2_EXT_OK ? 0 : event.tick, result != RA2_EXT_OK};
+    }
+    dispatching_ = false;
+}
+
+#endif

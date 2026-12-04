@@ -6,6 +6,11 @@
 
 class INIClass;
 
+struct MTExtensionConfig {
+	bool extended_houses = true;
+	unsigned fuel_budget = 100000;
+};
+
 // Shared persistent worker thread pool for parallel tactical rendering and pathfinding.
 class MTRuntime
 {
@@ -14,6 +19,7 @@ public:
 
 	static void Configure(int worker_threads, bool enable_render, bool enable_pathfinding, bool enable_combat = true);
 	static void Configure_From_INI(INIClass const & ini);
+	static MTExtensionConfig Read_Extension_Config(INIClass const & ini);
 	static void Shutdown(void);
 
 	static int Default_Worker_Count(void);

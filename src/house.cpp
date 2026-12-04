@@ -10,6 +10,8 @@
 #include "_rand.h"
 #include "map.h"
 #include "fastmath.h"
+#include "ra2_ext_host.h"
+#include <string>
 #endif
 #include "rect.h"
 #include "velocity.h"
@@ -143,6 +145,29 @@ extern "C" const IID IID_IHouse = {
 // _$E198
 DynamicVectorClass<HouseClass::BuildChoiceClass *> HouseClass::BuildChoice;
 
+#ifdef RA2_MODERN_BUILD
+namespace {
+unsigned Legacy_House_Bit(int id)
+{
+	return id >= 0 && id < 32 ? (1u << id) : 0u;
+}
+
+bool Alliance_ID_Enabled(int id)
+{
+	return id >= 0 && id < (RA2ExtHost::Is_Extended_Houses_Enabled() ? RA2_EXT_MAX_HOUSES : 32);
+}
+
+HouseClass * Find_Alliance_House(int id)
+{
+	if (id < 0 || id >= RA2_EXT_MAX_HOUSES) return nullptr;
+	if (id < Houses.Count() && Houses[id] && Houses[id]->HeapID == id) return Houses[id];
+	for (int i = 0; i < Houses.Count(); ++i) {
+		if (Houses[i] && Houses[i]->HeapID == id) return Houses[i];
+	}
+	return nullptr;
+}
+}
+#endif
 // FUNCTION: GAMEMD 0x004F5190
 HouseClass::HouseClass(NoInitClass const & x) :
 	BASECLASS(x),
@@ -425,6 +450,13 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	ObjectPtrTracker.Add(this);
 
 	HeapID = (HousesType)Houses.Count();
+#ifdef RA2_MODERN_BUILD
+	if (Find_Alliance_House(HeapID)) {
+		int vacant = 0;
+		while (vacant < RA2_EXT_MAX_HOUSES && Find_Alliance_House(vacant)) ++vacant;
+		HeapID = static_cast<HousesType>(vacant);
+	}
+#endif
 
 	if (type != NULL) {
 		for (index = 0; index < Houses.Count(); index++) {
@@ -437,6 +469,12 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 	}
 
 	Houses.Add(this);
+#ifdef RA2_MODERN_BUILD
+	if (HeapID >= 0 && HeapID < RA2_EXT_MAX_HOUSES) {
+		RA2ExtHost::Game().On_House_Init(HeapID, Allies);
+		RA2ExtHost::Game().Bind_Entity(HeapID, *this);
+	}
+#endif
 
 	memset((void *)&Regions[0], 0x00, sizeof(Regions));
 
@@ -451,7 +489,11 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 		wcscpy(UIName, type->UIName);
 	}
 	memset((void *)&Regions[0], 0x00, sizeof(Regions));
+#ifdef RA2_MODERN_BUILD
+	Control.Allies |= (Legacy_House_Bit(HeapID));
+#else
 	Control.Allies |= (1L << HeapID);
+#endif
 
 	int attack = Random_Pick(TICKS_PER_MINUTE/2, TICKS_PER_MINUTE*2);
 	attack = int(attack * Rule->AttackDelay);
@@ -501,7 +543,11 @@ HouseClass::HouseClass(HouseTypeClass const * type) :
 
 inline UnitTypeClass const * First_Ownable(HouseClass const * house, TypeList<UnitTypeClass const *> const & list)
 {
+#ifdef RA2_MODERN_BUILD
+	int owners = Legacy_House_Bit(HouseTypeClass::From_Name(house->Class->ParentCountry));
+#else
 	int owners = 1 << HouseTypeClass::From_Name(house->Class->ParentCountry);
+#endif
 	for (int i = 0; i < list.Count(); i++) {
 		if (owners & list[i]->Ownable) {
 			return(list[i]);
@@ -818,6 +864,16 @@ HouseClass::~HouseClass(void)
 {
 	int index;
 
+#ifdef RA2_MODERN_BUILD
+	RA2ExtHost::Game().Game_Destroy(*this, Frame);
+	RA2ExtHost::Game().On_House_Destroy(HeapID, Allies);
+	const unsigned bit = Legacy_House_Bit(HeapID);
+	if (bit) {
+		for (int i = 0; i < Houses.Count(); ++i) {
+			if (Houses[i]) Houses[i]->Control.Allies &= ~bit;
+		}
+	}
+#endif
 	Detach_This_From_All(this, true);
 	Class = NULL;
 	for (index = 0; index < ARRAY_SIZE(Paths); index++) {
@@ -911,7 +967,11 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 		if (ttype->RequiresStolenSovietTech && !Side1TechInfiltrated) return(0);
 		if (ttype->RequiresStolenThirdTech && !Side2TechInfiltrated) return(0);
 
+#ifdef RA2_MODERN_BUILD
+		if (ttype->RequiredHouses != -1 && !((Legacy_House_Bit(Class->House)) & ttype->RequiredHouses) &&
+#else
 		if (ttype->RequiredHouses != -1 && !((1 << Class->House) & ttype->RequiredHouses) &&
+#endif
 			!((InfantryAltOwner & ttype->RequiredHouses) && ttype->Fetch_RTTI() == RTTI_INFANTRYTYPE) &&
 			!((UnitAltOwner & ttype->RequiredHouses) && ttype->Fetch_RTTI() == RTTI_UNITTYPE) &&
 			!((AircraftAltOwner & ttype->RequiredHouses) && ttype->Fetch_RTTI() == RTTI_AIRCRAFTTYPE) &&
@@ -919,7 +979,11 @@ int HouseClass::Can_Build(ObjectTypeClass const * type, bool forced, bool includ
 			return(0);
 		}
 
+#ifdef RA2_MODERN_BUILD
+		if (ttype->ForbiddenHouses != -1 && ((Legacy_House_Bit(Class->House)) & ttype->ForbiddenHouses)) return(0);
+#else
 		if (ttype->ForbiddenHouses != -1 && ((1 << Class->House) & ttype->ForbiddenHouses)) return(0);
+#endif
 
 		if (!Session.Options.SWAllowed && ttype->Fetch_RTTI() == RTTI_BUILDINGTYPE) {
 			BuildingTypeClass const * btype = (BuildingTypeClass const *)ttype;
@@ -1159,6 +1223,9 @@ extern int House_LowPowerWarningIssued;
 // FUNCTION: GAMEMD 0x004F8440
 void HouseClass::AI()
 {
+#ifdef RA2_MODERN_BUILD
+	RA2ExtHost::Game().Game_Tick(Frame);
+#endif
 	if (PowerBlackoutTimer.Value() == 1) {
 		PowerBlackoutTimer = CDTimerClass<FrameTimerClass>(0);
 		RecalcPower = true;
@@ -1583,20 +1650,31 @@ void HouseClass::Silo_Redraw_Check(int oldtib, int oldcap)
 // FUNCTION: GAMEMD 0x004F9A10
 bool HouseClass::Is_Ally(HousesType house) const
 {
+#ifdef RA2_MODERN_BUILD
+	if (!Alliance_ID_Enabled(HeapID) || !Alliance_ID_Enabled(house)) return false;
+	if (house == HeapID) return true;
+	if (house < 32) return (Allies & Legacy_House_Bit(house)) != 0;
+	return RA2ExtHost::Game().Is_Ally(HeapID, house);
+#else
 	if (house == HeapID) return(true);
 	if (house != HOUSE_NONE) {
 		return(((1<<house) & Allies) != 0);
 	}
 	return(false);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004F9A50
 bool HouseClass::Is_Ally(HouseClass const * house) const
 {
 	if (house) {
+#ifdef RA2_MODERN_BUILD
+		if (!Alliance_ID_Enabled(house->HeapID)) return false;
+#else
 		if (house == this) {
 			return(true);
 		}
+#endif
 		return(Is_Ally(house->HeapID));
 	}
 
@@ -1612,6 +1690,15 @@ bool HouseClass::Is_Ally(ObjectClass const * object) const
 	return(false);
 }
 
+#ifdef RA2_MODERN_BUILD
+bool HouseClass::Is_Ally(AbstractClass const * target) const
+{
+	if (!target) return false;
+	if (target->Fetch_RTTI() == RTTI_HOUSE) return Is_Ally(static_cast<const HouseClass *>(target));
+	return Is_Ally(target->Owner_HouseClass());
+}
+
+#endif
 // FUNCTION: GAMEMD 0x004F9AF0
 bool HouseClass::CanOverpower(AbstractClass const * target) const
 {
@@ -1624,7 +1711,11 @@ bool HouseClass::CanOverpower(AbstractClass const * target) const
 // FUNCTION: GAMEMD 0x004F9B50
 void HouseClass::Make_Ally(HousesType house, bool announce)
 {
+#ifdef RA2_MODERN_BUILD
+	Make_Ally(Find_Alliance_House(house), announce);
+#else
 	Make_Ally(Houses[house], announce);
+#endif
 }
 
 inline bool HouseClass::Is_Human_Player_Inline(void) const
@@ -1638,10 +1729,18 @@ inline bool HouseClass::Is_Human_Player_Inline(void) const
 // FUNCTION: GAMEMD 0x004F9B70
 void HouseClass::Make_Ally(HouseClass * house, bool announce)
 {
+#ifdef RA2_MODERN_BUILD
+	if (!house || !Alliance_ID_Enabled(HeapID) || !Alliance_ID_Enabled(house->HeapID)) return;
+#endif
 	if (Is_Allowed_To_Ally(house)) {
 		Map.Update_Technos_Visibility(false, false);
 
+#ifdef RA2_MODERN_BUILD
+		Allies |= Legacy_House_Bit(house->HeapID);
+		RA2ExtHost::Game().Set_Ally(HeapID, house->HeapID, true);
+#else
 		Allies |= (1L << house->HeapID);
+#endif
 
 		Recalc_Threat_Regions();
 		Clear_Anger(house);
@@ -1651,7 +1750,11 @@ void HouseClass::Make_Ally(HouseClass * house, bool announce)
 		}
 
 		if (ScenarioInit) {
+#ifdef RA2_MODERN_BUILD
+			Control.Allies |= (Legacy_House_Bit(house->HeapID));
+#else
 			Control.Allies |= (1L << house->HeapID);
+#endif
 		}
 
 		if (Session.Type == GAME_INTERNET || !ScenarioInit) {
@@ -1706,12 +1809,19 @@ void HouseClass::Make_Ally(HouseClass * house, bool announce)
 // FUNCTION: GAMEMD 0x004F9F70
 void HouseClass::Make_Enemy(HousesType house, bool announce)
 {
+#ifdef RA2_MODERN_BUILD
+	Make_Enemy(Find_Alliance_House(house), announce);
+#else
 	Make_Enemy(Houses[house], announce);
+#endif
 }
 
 // FUNCTION: GAMEMD 0x004F9F90
 void HouseClass::Make_Enemy(HouseClass * house, bool announce)
 {
+#ifdef RA2_MODERN_BUILD
+	if (!house || !Alliance_ID_Enabled(HeapID) || !Alliance_ID_Enabled(house->HeapID)) return;
+#endif
 	bool broken = false;
 
 	if (Session.Type == GAME_NORMAL || (!house->Class->IsMultiplayPassive && !Class->IsMultiplayPassive)) {
@@ -1719,20 +1829,38 @@ void HouseClass::Make_Enemy(HouseClass * house, bool announce)
 		Add_Anger(1, house);
 
 		if (house != NULL && Is_Ally(house)) {
+#ifdef RA2_MODERN_BUILD
+			Allies &= ~Legacy_House_Bit(house->HeapID);
+			RA2ExtHost::Game().Set_Ally(HeapID, house->HeapID, false);
+#else
 			Allies &= ~(1L << house->HeapID);
+#endif
 
 			if (ScenarioInit) {
+#ifdef RA2_MODERN_BUILD
+				if (house->HeapID < 32) Control.Allies = 0;
+#else
 				Control.Allies &= !(1L << house->HeapID);
+#endif
 			}
 
 			Recalc_Threat_Regions();
 
 			if (house->Is_Ally(this)) {
+#ifdef RA2_MODERN_BUILD
+				house->Allies &= ~Legacy_House_Bit(HeapID);
+				RA2ExtHost::Game().Set_Ally(house->HeapID, HeapID, false);
+#else
 				house->Allies &= ~(1L << HeapID);
+#endif
 				broken = true;
 
 				if (ScenarioInit) {
+#ifdef RA2_MODERN_BUILD
+					Control.Allies &= ~Legacy_House_Bit(HeapID);
+#else
 					Control.Allies &= ~(1L << HeapID);
+#endif
 				}
 				house->Recalc_Threat_Regions();
 				house->Add_Anger(1, house);
@@ -2431,6 +2559,12 @@ void HouseClass::Clobber_All(void)
 // FUNCTION: GAMEMD 0x004FB9B0
 void HouseClass::Detach(AbstractClass const * pointer, bool removed)
 {
+#ifdef RA2_MODERN_BUILD
+	if (removed && pointer) {
+		const TechnoClass * techno = pointer->As_TechnoClass();
+		if (techno && techno->Strength <= 0) RA2ExtHost::Game().Game_Destroy(*pointer, Frame);
+	}
+#endif
 	if (ToCapture == pointer)
 		ToCapture = 0;
 
@@ -2665,7 +2799,11 @@ void HouseClass::MPlayer_Defeated(void)
 		DebugString("MPlayer_Defeated() - Player %s has been defeated (OBIWAN MODE)\n", (char const *)IniName);
 	} else {
 		if (!Class->IsMultiplayPassive) {
+#ifdef RA2_MODERN_BUILD
+			MapIsClear = true;
+#else
 			Houses[HeapID]->MapIsClear = true;
+#endif
 			DebugString("MPlayer_Defeated: frame %d, house id %d, MapIsClear set to true\n", Frame, HeapID);
 			if (this != ObserverHouse) {
 				swprintf(txt, StringTable::LoadString("TXT_PLAYER_DEFEATED", NULL, "D:\\ra2mdpost\\House.CPP", 5017), UIName);
@@ -4138,6 +4276,30 @@ void HouseClass::Read_INI(CCINIClass const & ini)
 
 	AIGeneral = NULL;
 
+#ifdef RA2_MODERN_BUILD
+	Make_Ally(this, false);
+	std::array<bool, RA2_EXT_MAX_HOUSES> listed{};
+	char names[RA2_EXT_MAX_HOUSES * (HOUSE_NAME_MAX + 1) + 1];
+	ini.Get_String(name, "Allies", "", names, sizeof(names));
+	char * next = nullptr;
+	for (char * token = strtok_s(names, ",", &next); token; token = strtok_s(nullptr, ",", &next)) {
+		while (*token == ' ' || *token == '\t') ++token;
+		size_t length = strlen(token);
+		while (length && (token[length - 1] == ' ' || token[length - 1] == '\t')) token[--length] = '\0';
+		if (!length) continue;
+		for (int i = 0; i < Houses.Count(); ++i) {
+			HouseClass * other = Houses[i];
+			if (other && strcmp(other->IniName, token) == 0) {
+				if (Alliance_ID_Enabled(other->HeapID)) listed[other->HeapID] = true;
+				break;
+			}
+		}
+	}
+	for (int i = 0; i < Houses.Count(); ++i) {
+		HouseClass * other = Houses[i];
+		if (other && Alliance_ID_Enabled(other->HeapID) && listed[other->HeapID]) Make_Ally(other, false);
+	}
+#else
 	Make_Ally(Houses[HeapID], false);
 
 	int owners = ini.Get_Houses(name, "Allies", 0);
@@ -4147,6 +4309,7 @@ void HouseClass::Read_INI(CCINIClass const & ini)
 			Make_Ally(hptr, false);
 		}
 	}
+#endif
 
 	TeamTime = 175 * HeapID + Rule->TeamDelays[Difficulty];
 
@@ -4194,6 +4357,20 @@ void HouseClass::Write_INI(CCINIClass & ini)
 	ini.Put_Bool(name, "PlayerControl", IsPlayerControl);
 	ini.Put_Scheme_Index(name, "Color", Scheme);
 
+#ifdef RA2_MODERN_BUILD
+	std::string allies;
+	for (int i = 0; i < Houses.Count(); ++i) {
+		const HouseClass * other = Houses[i];
+		if (!other || !Alliance_ID_Enabled(other->HeapID)) continue;
+		const bool allied = other->HeapID < 32
+			? (Control.Allies & Legacy_House_Bit(other->HeapID)) != 0 : Is_Ally(other);
+		if (allied) {
+			if (!allies.empty()) allies += ',';
+			allies += static_cast<const char *>(other->IniName);
+		}
+	}
+	if (!allies.empty()) ini.Put_String(name, "Allies", allies.c_str());
+#else
 	int allies = 0;
 	for (int index = 0; index < Houses.Count(); index++) {
 		HouseClass * house = Houses[index];
@@ -4202,6 +4379,7 @@ void HouseClass::Write_INI(CCINIClass & ini)
 		}
 	}
 	ini.Put_Houses(name, "Allies", allies);
+#endif
 
 	if (UINameString[0]) {
 		ini.Put_String(name, "UIName", UINameString);
@@ -4283,7 +4461,11 @@ bool HouseClass::Is_Allowed_To_Ally(HouseClass * house) const
 
 	int housecount = 0;
 	int allycount = 0;
+#ifdef RA2_MODERN_BUILD
+	for (int house2 = HOUSE_FIRST; house2 < Houses.Count(); ++house2) {
+#else
 	for (HousesType house2 = HOUSE_FIRST; house2 < Houses.Count(); house2++) {
+#endif
 		HouseClass * hptr = Houses[house2];
 		if (!hptr->IsDefeated && !hptr->Class->IsMultiplayPassive) {
 			housecount++;
@@ -4441,7 +4623,11 @@ void HouseClass::Update_Spied_Power_Plants(void)
 			if (tech && tech->Fetch_RTTI() == RTTI_BUILDING) {
 				BuildingClass *bldg = (BuildingClass *)tech;
 				if (!bldg->IsOwnedByPlayer && bldg->Class->Power > 0) {
+#ifdef RA2_MODERN_BUILD
+					if ( bldg->SpiedBy & (Legacy_House_Bit(PlayerPtr->Class->House)) ) {
+#else
 					if ( bldg->SpiedBy & (1<<(PlayerPtr->Class->House)) ) {
+#endif
 						bldg->Mark(MARK_CHANGE);
 					}
 				}
@@ -4892,9 +5078,17 @@ HRESULT STDMETHODCALLTYPE HouseClass::Load(IStream * stream)
 		SuperWeapon.Delete_Index(0);
 	}
 
+#ifdef RA2_MODERN_BUILD
+	const int previous_id = HeapID;
+	RA2ExtHost::Game().Invalidate_Entity(*this);
+#endif
 	HRESULT result = BASECLASS::Load(stream);
 	if (SUCCEEDED(result)) {
 		new(this) HouseClass(NoInitClass());
+#ifdef RA2_MODERN_BUILD
+		if (HeapID != previous_id) RA2ExtHost::Game().On_House_Destroy(previous_id, Allies);
+		RA2ExtHost::Game().On_House_Init(HeapID, Allies);
+#endif
 
 		BaseClass * base = &Base;
 		base->Load(stream);
@@ -5236,11 +5430,32 @@ HRESULT STDMETHODCALLTYPE HouseClass::Load(IStream * stream)
 			Swizzle_Pointer(&StartingUnits[index]->Type);
 		}
 
+#ifdef RA2_MODERN_BUILD
+		uint32_t flags = 0;
+		ULONG bytes_read = 0;
+		result = stream->Read(&flags, sizeof(flags), &bytes_read);
+		if (FAILED(result)) return result;
+		if (bytes_read != sizeof(flags) || flags > 3u) return STG_E_READFAULT;
+		if (flags & 2u) {
+			uint32_t high[3]{};
+			result = stream->Read(high, sizeof(high), &bytes_read);
+			if (FAILED(result)) return result;
+			if (bytes_read != sizeof(high)) return STG_E_READFAULT;
+			RA2ExtHost::Game().Restore_Alliance_Row(HeapID, {
+				(static_cast<uint64_t>(high[0]) << 32) | Allies,
+				(static_cast<uint64_t>(high[2]) << 32) | high[1]});
+		}
+		if (flags & 1u) result = OleLoadFromStream(stream, IID_IAIHouse, (void **)&AIGeneral);
+		if (SUCCEEDED(result) && HeapID >= 0 && HeapID < RA2_EXT_MAX_HOUSES) {
+			RA2ExtHost::Game().Bind_Entity(HeapID, *this);
+		}
+#else
 		int hasaigen = false;
 		result = stream->Read(&hasaigen, sizeof(hasaigen), NULL);
 		if (SUCCEEDED(result) && hasaigen) {
 			result = OleLoadFromStream(stream, IID_IAIHouse, (void **)&AIGeneral);
 		}
+#endif
 	}
 	return(result);
 }
@@ -5473,9 +5688,27 @@ HRESULT STDMETHODCALLTYPE HouseClass::Save(IStream * stream, BOOL cleardirty)
 			}
 		}
 
+#ifdef RA2_MODERN_BUILD
+		const auto row = RA2ExtHost::Game().Get_Alliance_Row(HeapID);
+		const uint32_t high[] = {static_cast<uint32_t>(row[0] >> 32),
+			static_cast<uint32_t>(row[1]), static_cast<uint32_t>(row[1] >> 32)};
+		const bool has_extended = high[0] || high[1] || high[2];
+		const uint32_t flags = (AIGeneral ? 1u : 0u) | (has_extended ? 2u : 0u);
+		ULONG written = 0;
+		result = stream->Write(&flags, sizeof(flags), &written);
+		if (FAILED(result)) return result;
+		if (written != sizeof(flags)) return STG_E_WRITEFAULT;
+		if (has_extended) {
+			result = stream->Write(high, sizeof(high), &written);
+			if (FAILED(result)) return result;
+			if (written != sizeof(high)) return STG_E_WRITEFAULT;
+		}
+		if (AIGeneral) {
+#else
 		int hasaigen = AIGeneral != NULL;
 		result = stream->Write(&hasaigen, sizeof(hasaigen), NULL);
 		if (SUCCEEDED(result) && hasaigen) {
+#endif
 			IPersistStreamPtr ptr(AIGeneral);
 			result = OleSaveToStream(ptr, stream);
 		}
@@ -5626,7 +5859,11 @@ void HouseClass::Plan_Naval_Yard_Node(int index)
 		return;
 	}
 
+#ifdef RA2_MODERN_BUILD
+	int mask = Legacy_House_Bit(HeapID);
+#else
 	int mask = 1 << HeapID;
+#endif
 	Cell cell = start;
 	int first = 0;
 	Cell last = start;
@@ -5678,12 +5915,24 @@ void HouseClass::Begin_Construction(void)
 // FUNCTION: GAMEMD 0x005051E0
 TechnoTypeClass const * HouseClass::FirstBuildableFromArray(DynamicVectorClass<BuildingTypeClass const *> const & list) const
 {
+#ifdef RA2_MODERN_BUILD
+	int owners = Legacy_House_Bit(HouseTypeClass::From_Name(Class->ParentCountry));
+#else
 	int owners = 1 << HouseTypeClass::From_Name(Class->ParentCountry);
+#endif
 	for (int i = 0; i < list.Count(); i++) {
 		BuildingTypeClass const * b = list[i];
 		if (b->Ownable & owners) {
+#ifdef RA2_MODERN_BUILD
+			if (b->RequiredHouses == -1 || (b->RequiredHouses & (Legacy_House_Bit(Class->House)))) {
+#else
 			if (b->RequiredHouses == -1 || (b->RequiredHouses & (1 << Class->House))) {
+#endif
+#ifdef RA2_MODERN_BUILD
+				if (b->ForbiddenHouses == -1 || !(b->ForbiddenHouses & (Legacy_House_Bit(Class->House)))) {
+#else
 				if (b->ForbiddenHouses == -1 || !(b->ForbiddenHouses & (1 << Class->House))) {
+#endif
 					if (b->AIBasePlanningSide == -1 || b->AIBasePlanningSide == Class->Side) {
 						if (Session.Options.SWAllowed || b->SuperWeapon == -1) {
 							return(b);
@@ -5707,7 +5956,11 @@ TechnoTypeClass const * HouseClass::FirstBuildableFromArray(DynamicVectorClass<B
 // FUNCTION: GAMEMD 0x00505310
 BuildingTypeClass const * HouseClass::Get_First_Ownable(DynamicVectorClass<BuildingTypeClass const *> const & vector) const
 {
+#ifdef RA2_MODERN_BUILD
+	int owners = Legacy_House_Bit(HouseTypeClass::From_Name(Class->ParentCountry));
+#else
 	int owners = 1 << HouseTypeClass::From_Name(Class->ParentCountry);
+#endif
 	for (int i = 0; i < vector.Count(); i++) {
 		if (owners & vector[i]->Ownable) {
 			return(vector[i]);
@@ -5719,7 +5972,11 @@ BuildingTypeClass const * HouseClass::Get_First_Ownable(DynamicVectorClass<Build
 
 UnitTypeClass const * HouseClass::Get_First_Ownable(DynamicVectorClass<UnitTypeClass const *> const & vector) const
 {
+#ifdef RA2_MODERN_BUILD
+	int owners = Legacy_House_Bit(HouseTypeClass::From_Name(Class->ParentCountry));
+#else
 	int owners = 1 << HouseTypeClass::From_Name(Class->ParentCountry);
+#endif
 	for (int i = 0; i < vector.Count(); i++) {
 		if (owners & vector[i]->Ownable) {
 			return(vector[i]);
@@ -5784,7 +6041,11 @@ void HouseClass::Make_Base_Nodes(void)
 
 	int side = Class->Side;
 	Base.Init();
+#ifdef RA2_MODERN_BUILD
+	int owners = Legacy_House_Bit(HouseTypeClass::From_Name(Class->ParentCountry));
+#else
 	int owners = 1 << HouseTypeClass::From_Name(Class->ParentCountry);
+#endif
 
 	DynamicVectorClass<BuildingTypeClass const *> buildables;
 	DynamicVectorClass<bool> isadded;
@@ -5794,10 +6055,18 @@ void HouseClass::Make_Base_Nodes(void)
 			!b->CanAIBuildThis || b->Level > Control.TechLevel) {
 			continue;
 		}
+#ifdef RA2_MODERN_BUILD
+		if (b->RequiredHouses != -1 && !((Legacy_House_Bit(Class->House)) & b->RequiredHouses)) {
+#else
 		if (b->RequiredHouses != -1 && !((1 << Class->House) & b->RequiredHouses)) {
+#endif
 			continue;
 		}
+#ifdef RA2_MODERN_BUILD
+		if (b->ForbiddenHouses != -1 && ((Legacy_House_Bit(Class->House)) & b->ForbiddenHouses)) {
+#else
 		if (b->ForbiddenHouses != -1 && ((1 << Class->House) & b->ForbiddenHouses)) {
+#endif
 			continue;
 		}
 		if (!Session.Options.SWAllowed && b->SuperWeapon != -1) {
@@ -6001,7 +6270,11 @@ Cell HouseClass::Where_To_Place_Building(BuildingTypeClass *buildingtype, int (*
 	}
 
 	int base_height = Map[Base.PlacementCenter].Height;
+#ifdef RA2_MODERN_BUILD
+	int house_mask = Legacy_House_Bit(HeapID);
+#else
 	int house_mask = 1 << HeapID;
+#endif
 
 	for (int pass = 0; pass < 2; pass++) {
 		for (i = 0; i < sorted_cells.Count(); i++) {
@@ -6398,7 +6671,11 @@ bool HouseClass::AI_Build_Defense(int nodeindex, DynamicVectorClass<Cell> * cell
 // FUNCTION: GAMEMD 0x00507B80
 DynamicVectorClass<BuildingTypeClass *> HouseClass::Get_Anti_Air_Defense_Buildings(DynamicVectorClass<BuildingTypeClass const *> & owned) const
 {
+#ifdef RA2_MODERN_BUILD
+	unsigned ownable = Legacy_House_Bit(HouseTypeClass::From_Name(Class->ParentCountry));
+#else
 	unsigned ownable = 1 << HouseTypeClass::From_Name(Class->ParentCountry);
+#endif
 	DynamicVectorClass<BuildingTypeClass *> defenses;
 
 	TypeList<BuildingTypeClass const *> * list;
@@ -6423,7 +6700,11 @@ DynamicVectorClass<BuildingTypeClass *> HouseClass::Get_Anti_Air_Defense_Buildin
 // FUNCTION: GAMEMD 0x00507D70
 DynamicVectorClass<BuildingTypeClass *> HouseClass::Get_Anti_Armor_Defense_Buildings(DynamicVectorClass<BuildingTypeClass const *> & owned) const
 {
+#ifdef RA2_MODERN_BUILD
+	unsigned ownable = Legacy_House_Bit(HouseTypeClass::From_Name(Class->ParentCountry));
+#else
 	unsigned ownable = 1 << HouseTypeClass::From_Name(Class->ParentCountry);
+#endif
 	DynamicVectorClass<BuildingTypeClass *> defenses;
 
 	TypeList<BuildingTypeClass const *> * list;
@@ -6448,7 +6729,11 @@ DynamicVectorClass<BuildingTypeClass *> HouseClass::Get_Anti_Armor_Defense_Build
 // FUNCTION: GAMEMD 0x00507F60
 DynamicVectorClass<BuildingTypeClass *> HouseClass::Get_Anti_Ground_Defense_Buildings(DynamicVectorClass<BuildingTypeClass const *> & owned) const
 {
+#ifdef RA2_MODERN_BUILD
+	unsigned ownable = Legacy_House_Bit(HouseTypeClass::From_Name(Class->ParentCountry));
+#else
 	unsigned ownable = 1 << HouseTypeClass::From_Name(Class->ParentCountry);
+#endif
 	DynamicVectorClass<BuildingTypeClass *> defenses;
 
 	TypeList<BuildingTypeClass const *> * list;
@@ -6818,7 +7103,11 @@ void HouseClass::Update_Factories(RTTIType rtti, bool naval, int buildcat)
 // FUNCTION: GAMEMD 0x005092F0
 void HouseClass::Update_Spied_Radar(HouseClass * house)
 {
+#ifdef RA2_MODERN_BUILD
+	RadarSpied |= Legacy_House_Bit(house->Class->House);
+#else
 	RadarSpied |= 1 << house->Class->House;
+#endif
 	if (house == PlayerPtr) {
 		for (int index = 0; index < Technos.Count(); index++) {
 			TechnoClass * obj = Technos[index];
@@ -7717,7 +8006,11 @@ bool HouseClass::Is_Within_Base_Spacing(BuildingTypeClass const * type, Cell con
 	int spacing = Rule->AIBaseSpacing;
 	int width = type->Width() + 2 * spacing;
 	int height = type->Height(false) + 2 * spacing;
+#ifdef RA2_MODERN_BUILD
+	unsigned owner = Legacy_House_Bit(HeapID);
+#else
 	unsigned owner = 1 << HeapID;
+#endif
 
 	for (int x = cell.X - spacing - 1; x < cell.X + width + 1; x++) {
 		for (int y = cell.Y - spacing - 1; y < cell.Y + height + 1; y++) {

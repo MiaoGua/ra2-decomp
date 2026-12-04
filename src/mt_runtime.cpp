@@ -226,6 +226,15 @@ void MTRuntime::Configure_From_INI(INIClass const & ini)
 	Configure(threads, enable_render, enable_path, enable_combat);
 }
 
+MTExtensionConfig MTRuntime::Read_Extension_Config(INIClass const & ini)
+{
+	MTExtensionConfig config;
+	config.extended_houses = ini.Get_Bool("MultiThreading", "EnableExtendedHouses", config.extended_houses);
+	int const budget = ini.Get_Int("MultiThreading", "ExtensionFuelBudget", config.fuel_budget);
+	config.fuel_budget = budget >= 0 ? static_cast<unsigned>(budget) : 0;
+	return config;
+}
+
 void MTRuntime::Shutdown(void)
 {
 	WorkerPoolState & pool = Pool();
