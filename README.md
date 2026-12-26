@@ -154,16 +154,20 @@ Electronic Arts Inc.
 
 ## Licence
 
-- **Game source** (`src/`, `include/`): GNU GPL version 3 or later, in `COPYING.md`. Part
+- **MiaoGua's original documentation in this fork** and independent files marked
+  `LicenseRef-MITNC-1.1` use [MITNC-1.1 (MIT + No Capture)](LICENSE.MITNC).
+  Upstream contributions retain their original terms. See [LICENSE](LICENSE) for scope.
+- **Game source** (`src/`, `include/`, `plugins/`) uses the [GNU GPL version 3 or later](COPYING.md). Part
   of it derives from source Electronic Arts released under the GPL (Command & Conquer,
   Red Alert, Renegade, Generals) and from [OpenTS](https://github.com/OpenTS-Developers), so
   Electronic Arts' additional terms at the end of `COPYING.md` apply to that material.
-- **Tooling and data** (everything else): MIT, in `LICENSE`.
+- **Upstream documentation, tooling and data** retain the [MIT licence](LICENSE)
+  unless a file has its own licence notice.
   `tools/permute.py` and `tools/permute_mutate.py` are adapted from the MIT-licensed
   tools of [Byte Tactics](https://github.com/HectorBailey/byte-tactics) and keep their
   notice.
 
-Neither licence grants any right to Electronic Arts' trademarks or to the game itself.
+These licences grant no rights to Electronic Arts' trademarks or to the game itself.
 
 The standalone assembly files retain the pinned archive's licence headers. C++ files in
 `src/` and `include/` start with this header; the second copyright line and the last line
